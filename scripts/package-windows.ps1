@@ -85,24 +85,34 @@ Expand-Archive -Path $NodeZip -DestinationPath $NodeExtract -Force
 $NodeInner = Get-ChildItem $NodeExtract -Directory | Select-Object -First 1
 Copy-Item -Path (Join-Path $NodeInner.FullName "*") -Destination (Join-Path $OutDir "runtime/node") -Recurse -Force
 
-$NodeExe = Join-Path $OutDir "runtime\node\node.exe"
-$NpmCmd = Join-Path $OutDir "runtime\node\npm.cmd"
+$NodeDir = Join-Path $OutDir "runtime\node"
+$NodeExe = Join-Path $NodeDir "node.exe"
+$NpmCli = Join-Path $NodeDir "node_modules\npm\bin\npm-cli.js"
+if (-not (Test-Path $NodeExe)) { throw "portable node.exe missing: $NodeExe" }
+if (-not (Test-Path $NpmCli)) { throw "portable npm-cli.js missing: $NpmCli" }
 $BridgeDir = Join-Path $OutDir "bridge"
 Copy-Item -Path (Join-Path $Root "bridge\*") -Destination $BridgeDir -Recurse -Force
-# npm.cmd must run via cmd.exe; bare & with relative paths breaks in pwsh ("module 'dist'").
+if (-not (Test-Path (Join-Path $BridgeDir "package.json"))) {
+  throw "bridge/package.json missing after copy"
+}
+# Prefer node + npm-cli.js (avoids pwsh/cmd quoting issues with npm.cmd).
+$env:PATH = "$NodeDir;$env:PATH"
 function Invoke-Npm {
-  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$NpmArgs)
-  $argLine = ($NpmArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
-  cmd.exe /c "`"$NpmCmd`" $argLine"
-  return $LASTEXITCODE
+  param([string[]]$NpmArgs)
+  Write-Host ("npm " + ($NpmArgs -join " "))
+  & "$NodeExe" "$NpmCli" @NpmArgs
+  if ($LASTEXITCODE -ne 0) {
+    throw "npm failed ($LASTEXITCODE): $($NpmArgs -join ' ')"
+  }
 }
 Push-Location $BridgeDir
 try {
-  $code = Invoke-Npm ci --omit=dev
-  if ($code -ne 0) {
-    $code = Invoke-Npm install --omit=dev
+  try {
+    Invoke-Npm @("ci", "--omit=dev")
+  } catch {
+    Write-Host "npm ci failed; falling back to npm install"
+    Invoke-Npm @("install", "--omit=dev")
   }
-  if ($code -ne 0) { throw "npm install bridge failed" }
   if (-not $SkipBrowser) {
     Write-Host "Installing Playwright Chromium into runtime/browser (best-effort)"
     $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path $OutDir "runtime\browser")
