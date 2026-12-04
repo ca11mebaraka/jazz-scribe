@@ -49,6 +49,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install package (editable) with dev extras
         run: python -m pip install -e ".[dev]"
 

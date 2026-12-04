@@ -113,7 +113,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 ## Ограничения релиза v0.1.0
 
-- Тег `v0.1.0` ещё не ставится автоматически: остаются открыты quality-задачи [#22](https://github.com/ca11mebaraka/jazz-scribe/issues/22) и [#23](https://github.com/ca11mebaraka/jazz-scribe/issues/23).
+- Тег `v0.1.0` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
 - Секреты допускаются только через локальный `.env`, переменные окружения или Cursor Secrets.
 - История встреч и локальные логи остаются на диске пользователя, пока он не очистит их вручную или через `meetings purge`.
 
