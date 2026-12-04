@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Secret helper `jazz_scribe.secrets` for `JAZZ_SDK_KEY` / `JAZZ_SDK_KEY_FILE` (no value logging).
 - **M2 skeleton:** IPC framing v1, meeting store, roster with rejoin, fixed-window segmenter, mock ASR, room simulator, incremental `transcript.jsonl`/`transcript.md`, CLI `simulate`/`replay`, `docs/architecture/ipc.md`.
 - **M3 protocol LLM:** `LLMProvider` factory (`none` / local `openai_compatible` / `gigachat` with `allow_cloud`), extractive fallback, hierarchical chunk→merge, Russian prompts, `protocol.json` + `protocol.md`, CLI `protocol` / `simulate --protocol`.
+- **ASR + bridge:** engine factory (gigaam/faster_whisper/mock/auto), energy/Silero VAD, TCP ingest server, Node SaluteJazz bridge (`bridge/`) with mock + SDK session scaffold.
 
 ### Changed
 

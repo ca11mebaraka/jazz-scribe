@@ -1,17 +1,34 @@
-"""CLI entrypoints for fixture / simulator / protocol runs."""
+"""CLI entrypoints for fixture / simulator / protocol / ingest runs."""
 
 from __future__ import annotations
 
 import argparse
+import time
 from pathlib import Path
 
 from jazz_scribe import __version__
-from jazz_scribe.asr.mock import MockAsrEngine
+from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.meeting_store import MeetingStore
-from jazz_scribe.pipeline import run_fixture_lines
+from jazz_scribe.pipeline import MeetingPipeline, run_fixture_lines
 from jazz_scribe.simulator import build_demo_meeting_lines, iter_fixture_file
+
+
+def _add_asr_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--asr",
+        choices=["mock", "gigaam", "faster_whisper", "auto"],
+        default="mock",
+        help="ASR engine (CI default: mock)",
+    )
+    p.add_argument(
+        "--asr-profile",
+        choices=["fast", "balanced", "quality"],
+        default="balanced",
+    )
+    p.add_argument("--vad", choices=["energy", "silero"], default="energy")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,12 +46,14 @@ def main(argv: list[str] | None = None) -> int:
         default="none",
         help="Build protocol after simulate (default: none/extractive)",
     )
+    _add_asr_args(sim)
 
     fix = sub.add_parser("replay", help="Replay IPC jsonl fixture file")
     fix.add_argument("fixture", type=Path)
     fix.add_argument("--meetings-root", type=Path, default=Path("meetings"))
     fix.add_argument("--meeting-id", default="replay")
     fix.add_argument("--window-seconds", type=float, default=1.0)
+    _add_asr_args(fix)
 
     proto = sub.add_parser("protocol", help="Build protocol.md from an existing meeting folder")
     proto.add_argument("--meetings-root", type=Path, default=Path("meetings"))
@@ -49,10 +68,23 @@ def main(argv: list[str] | None = None) -> int:
     proto.add_argument("--model", default="local-model")
     proto.add_argument("--prompts-dir", type=Path, default=None)
 
+    ingest = sub.add_parser(
+        "serve-ingest",
+        help="TCP IPC ingest server for the JS bridge (default 127.0.0.1:8765)",
+    )
+    ingest.add_argument("--host", default="127.0.0.1")
+    ingest.add_argument("--port", type=int, default=8765)
+    ingest.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    ingest.add_argument("--meeting-id", default="live")
+    ingest.add_argument("--window-seconds", type=float, default=2.0)
+    _add_asr_args(ingest)
+
     args = parser.parse_args(argv)
 
     if args.cmd in {"simulate", "replay"}:
-        asr = MockAsrEngine()
+        asr = build_asr_engine(
+            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
+        )
         if args.cmd == "simulate":
             lines = build_demo_meeting_lines()
             store = run_fixture_lines(
@@ -61,7 +93,11 @@ def main(argv: list[str] | None = None) -> int:
                 meeting_id=args.meeting_id,
                 asr=asr,
                 window_seconds=args.window_seconds,
-                meta={"source": "simulator", "app_version": __version__},
+                meta={
+                    "source": "simulator",
+                    "app_version": __version__,
+                    "asr": args.asr,
+                },
             )
             if args.protocol != "skip":
                 _write_protocol(
@@ -84,9 +120,40 @@ def main(argv: list[str] | None = None) -> int:
                     "source": "replay",
                     "fixture": str(args.fixture),
                     "app_version": __version__,
+                    "asr": args.asr,
                 },
             )
         print(f"Wrote meeting artifacts to {store.path}")
+        return 0
+
+    if args.cmd == "serve-ingest":
+        asr = build_asr_engine(
+            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
+        )
+        store = MeetingStore(args.meetings_root, args.meeting_id)
+        store.write_meta(
+            {
+                "source": "ingest",
+                "app_version": __version__,
+                "asr": args.asr,
+                "asr_profile": args.asr_profile,
+            }
+        )
+        pipeline = MeetingPipeline(store, asr, window_seconds=args.window_seconds)
+        server, _thread = serve_ingest(
+            pipeline.handle_line, host=args.host, port=args.port
+        )
+        print(
+            f"Ingest listening on {args.host}:{args.port} → {store.path} (asr={args.asr})",
+            flush=True,
+        )
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pipeline.finish()
+            server.shutdown()
+            print("Ingest stopped", flush=True)
         return 0
 
     store = MeetingStore(args.meetings_root, args.meeting_id)
@@ -118,7 +185,6 @@ def _write_protocol(
         model=model,
         prompts_dir=prompts_dir or Path("prompts/ru"),
     )
-    # default_config validates none; for openai path validate via cfg.validate()
     if provider == "none":
         cfg = default_config(provider="none")
     else:

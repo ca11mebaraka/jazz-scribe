@@ -1,0 +1,73 @@
+"""Voice activity gate before ASR (energy + optional Silero)."""
+
+from __future__ import annotations
+
+import array
+import math
+
+
+class EnergyVad:
+    """Lightweight RMS energy gate — always available, no native deps."""
+
+    def __init__(self, *, rms_threshold: float = 0.01, min_speech_ms: int = 200) -> None:
+        self.rms_threshold = rms_threshold
+        self.min_speech_ms = min_speech_ms
+
+    def is_speech(self, pcm16_le: bytes, sample_rate: int) -> bool:
+        if len(pcm16_le) < 4:
+            return False
+        samples = array.array("h")
+        samples.frombytes(pcm16_le)
+        if not samples:
+            return False
+        acc = 0.0
+        for s in samples:
+            acc += (s / 32768.0) ** 2
+        rms = math.sqrt(acc / len(samples))
+        duration_ms = int(len(samples) / max(sample_rate, 1) * 1000)
+        return rms >= self.rms_threshold and duration_ms >= self.min_speech_ms
+
+
+class SileroVad:
+    """Optional Silero VAD via torch/torchaudio if installed; else falls back to energy."""
+
+    def __init__(self) -> None:
+        self._energy = EnergyVad()
+        self._model = None
+        try:
+            import torch  # type: ignore
+
+            self._torch = torch
+            # Lazy: model download only on first use if JAZZ_SILERO=1
+            import os
+
+            if os.environ.get("JAZZ_SILERO", "").lower() in {"1", "true", "yes"}:
+                model, _utils = torch.hub.load(
+                    repo_or_dir="snakers4/silero-vad",
+                    model="silero_vad",
+                    trust_repo=True,
+                )
+                self._model = model
+        except Exception:  # noqa: BLE001
+            self._model = None
+
+    def is_speech(self, pcm16_le: bytes, sample_rate: int) -> bool:
+        if self._model is None:
+            return self._energy.is_speech(pcm16_le, sample_rate)
+        # Silero expects float32 waveform; keep path best-effort.
+        try:
+            samples = array.array("h")
+            samples.frombytes(pcm16_le)
+            tensor = self._torch.tensor(samples, dtype=self._torch.float32) / 32768.0
+            if sample_rate != 16000:
+                return self._energy.is_speech(pcm16_le, sample_rate)
+            speech_prob = self._model(tensor, sample_rate).item()
+            return float(speech_prob) >= 0.5
+        except Exception:  # noqa: BLE001
+            return self._energy.is_speech(pcm16_le, sample_rate)
+
+
+def build_vad(name: str = "energy") -> EnergyVad | SileroVad:
+    if name == "silero":
+        return SileroVad()
+    return EnergyVad()

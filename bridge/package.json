@@ -1,0 +1,19 @@
+{
+  "name": "jazz-scribe-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SaluteJazz Web SDK bridge → jazz-scribe IPC v1",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "mock": "node src/index.mjs --mock",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@salutejs/jazz-sdk-web": "26.11.23",
+    "playwright-core": "^1.49.0"
+  }
+}

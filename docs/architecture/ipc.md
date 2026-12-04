@@ -1,6 +1,6 @@
 # Bridge ↔ Pipeline IPC (v1)
 
-Status: **M2 skeleton**. Transport may be WebSocket (`ws://127.0.0.1:<port>`) or stdio; framing is identical.
+Status: **M2+**. Transport: **TCP newline JSON** (Python `serve-ingest`, Node bridge) or stdio; framing is identical. WebSocket may be added later without changing the envelope.
 
 ## Envelope
 
