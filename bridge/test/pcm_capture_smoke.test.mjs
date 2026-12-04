@@ -1,8 +1,12 @@
 /**
  * Headless Chromium smoke: oscillator → MediaStream → ScriptProcessor RMS.
  * Proves Playwright's default `--mute-audio` is the silent-PCM root cause.
+ *
+ * Skips when Chromium is not installed (CI runs `npm ci` without browsers).
+ * Launch-option guards in browser_launch.test.mjs still cover the mute fix.
  */
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
@@ -10,6 +14,17 @@ import {
   PLAYWRIGHT_MUTE_AUDIO_ARG,
   chromiumLaunchOptions,
 } from "../src/browser_launch.mjs";
+
+function chromiumBrowserInstalled() {
+  try {
+    const exe = chromium.executablePath();
+    return Boolean(exe && existsSync(exe));
+  } catch {
+    return false;
+  }
+}
+
+const BROWSER_SMOKE = chromiumBrowserInstalled();
 
 const CAPTURE_HTML = `<!doctype html>
 <html><body>
@@ -77,18 +92,21 @@ async function withPage(launchOpts, fn) {
   }
 }
 
-test("synthetic MediaStream has energy when --mute-audio is ignored", async () => {
-  const result = await withPage(chromiumLaunchOptions({ headless: true }), (page) =>
-    page.evaluate(() => window.__RESULT__),
-  );
-  assert.equal(result.error, undefined);
-  assert.ok(result.frames >= 8, `expected frames, got ${result.frames}`);
-  assert.ok(
-    result.maxRms > 0.01,
-    `expected audible RMS with unmute launch, got ${result.maxRms}`,
-  );
-});
-
+test(
+  "synthetic MediaStream has energy when --mute-audio is ignored",
+  { skip: !BROWSER_SMOKE && "Chromium not installed (CI without browsers)" },
+  async () => {
+    const result = await withPage(chromiumLaunchOptions({ headless: true }), (page) =>
+      page.evaluate(() => window.__RESULT__),
+    );
+    assert.equal(result.error, undefined);
+    assert.ok(result.frames >= 8, `expected frames, got ${result.frames}`);
+    assert.ok(
+      result.maxRms > 0.01,
+      `expected audible RMS with unmute launch, got ${result.maxRms}`,
+    );
+  },
+);
 test("Playwright headless defaults still list --mute-audio (documented root cause)", async () => {
   // Local MediaStreamDestination may still have energy under --mute-audio;
   // remote WebRTC tracks in live #4 were silent until we ignored this default.

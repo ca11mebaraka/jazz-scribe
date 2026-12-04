@@ -10,11 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
+- Bridge Chromium PCM smoke skips when browsers are not installed (keeps CI `npm ci` without Playwright browsers from hanging).
 
 ### Added
 
 - Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
 - Bridge launch helper + synthetic MediaStream PCM smoke tests.
+- Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
 
 ## [1.0.0] - 2026-12-04
 
