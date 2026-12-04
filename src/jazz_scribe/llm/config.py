@@ -17,7 +17,7 @@ class LlmConfig:
     provider: str = "none"
     allow_cloud: bool = False
     base_url: str = "http://127.0.0.1:11434/v1"
-    model: str = "local-model"
+    model: str = "qwen2.5:1.5b-instruct-q4_K_M"
     api_key_env: str = "JAZZ_LLM_API_KEY"
     temperature: float = 0.2
     max_tokens: int = 2048

@@ -32,6 +32,12 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
     for key in required:
         if key not in data:
             raise ProtocolValidationError(f"missing field: {key}")
+    topic = str(data.get("topic") or "").strip()
+    summary = str(data.get("summary") or "").strip()
+    if not topic:
+        raise ProtocolValidationError("empty field: topic")
+    if not summary:
+        raise ProtocolValidationError("empty field: summary")
 
     participants = [
         ProtocolParticipant(
@@ -78,14 +84,22 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
                 status=str(a.get("status") or "open"),
             )
         )
-    questions = [str(q).strip() for q in (data.get("open_questions") or []) if str(q).strip()]
+    questions: list[str] = []
+    for q in data.get("open_questions") or []:
+        if isinstance(q, str) and q.strip():
+            questions.append(q.strip())
+            continue
+        if isinstance(q, dict):
+            text = str(q.get("question") or "").strip()
+            if text:
+                questions.append(text)
     meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
     return MeetingProtocol(
         schema_version=str(data.get("schema_version") or "1.0"),
         language=str(data.get("language") or "ru"),
-        topic=str(data["topic"]).strip() or "Без темы",
+        topic=topic,
         participants=participants,
-        summary=str(data["summary"] or "").strip(),
+        summary=summary,
         key_discussions=discussions,
         decisions=decisions,
         action_items=actions,

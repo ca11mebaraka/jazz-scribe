@@ -10,6 +10,7 @@ import pytest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.llm.providers import build_provider
+from jazz_scribe.llm.providers.gigachat import GigaChatProvider
 from jazz_scribe.llm.providers.openai_compatible import OpenAICompatibleProvider
 from jazz_scribe.llm.types import ChatMessage, CompletionRequest, CompletionResult
 from jazz_scribe.meeting_store import MeetingStore
@@ -44,7 +45,7 @@ def _sample_protocol_dict() -> dict:
         "action_items": [
             {"what": "подготовить чеклист", "owner": "Боб", "deadline": "пятница", "status": "open"}
         ],
-        "open_questions": ["Нужен ли hotfix?"],
+        "open_questions": [{"question": "Нужен ли hotfix?"}],
         "meta": {},
     }
 
@@ -84,6 +85,7 @@ def test_extractive_none_provider(tmp_path: Path) -> None:
         participants=[{"name": "Алиса"}, {"name": "Боб"}],
     )
     assert protocol.meta["mode"] == "extractive"
+    assert isinstance(protocol.meta.get("elapsed_ms"), int)
     assert protocol.decisions
     assert protocol.action_items
     assert protocol.open_questions
@@ -110,6 +112,8 @@ def test_llm_path_with_fake_provider() -> None:
     assert protocol.topic == "Планирование релиза"
     assert fake.calls >= 1
     assert protocol.meta.get("provider") == "openai_compatible"
+    assert isinstance(protocol.meta.get("elapsed_ms"), int)
+    assert protocol.open_questions[0] == "Нужен ли hotfix?"
 
 
 def test_hierarchical_chunks_trigger_merge() -> None:
@@ -137,6 +141,40 @@ def test_llm_failure_falls_back_extractive() -> None:
 
     cfg = LlmConfig(provider="openai_compatible", base_url="http://127.0.0.1:9/v1")
     builder = ProtocolBuilder(cfg, provider=Boom())
+    protocol = builder.build(
+        transcript_lines=["[t] Алиса: Решили перенести дедлайн"],
+        participants=[{"name": "Алиса"}],
+    )
+    assert protocol.meta["mode"] == "extractive"
+    assert protocol.meta["warnings"]
+    assert isinstance(protocol.meta.get("elapsed_ms"), int)
+
+
+def test_llm_validation_failure_falls_back_extractive() -> None:
+    class BadPayload:
+        name = "openai_compatible"
+
+        def complete(self, request: CompletionRequest) -> CompletionResult:
+            payload = {
+                "schema_version": "1.0",
+                "language": "ru",
+                "topic": "",
+                "participants": [],
+                "summary": "",
+                "key_discussions": [],
+                "decisions": [],
+                "action_items": [],
+                "open_questions": [],
+                "meta": {},
+            }
+            return CompletionResult(
+                content=json.dumps(payload, ensure_ascii=False),
+                model="bad",
+                provider=self.name,
+            )
+
+    cfg = LlmConfig(provider="openai_compatible", base_url="http://127.0.0.1:9/v1")
+    builder = ProtocolBuilder(cfg, provider=BadPayload())
     protocol = builder.build(
         transcript_lines=["[t] Алиса: Решили перенести дедлайн"],
         participants=[{"name": "Алиса"}],
@@ -207,3 +245,14 @@ def test_openai_compatible_provider_hits_localhost_http(monkeypatch: pytest.Monk
         assert protocol.topic == "Планирование релиза"
     finally:
         server.shutdown()
+
+
+def test_gigachat_provider_uses_openai_compatible_transport() -> None:
+    cfg = LlmConfig(
+        provider="gigachat",
+        allow_cloud=True,
+        base_url="http://127.0.0.1:11434/v1",
+        model="qwen2.5:1.5b-instruct",
+    )
+    provider = build_provider(cfg)
+    assert isinstance(provider, GigaChatProvider)
