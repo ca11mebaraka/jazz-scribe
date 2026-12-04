@@ -1,14 +1,15 @@
 # Язык реализации и разделение процессов (bridge + pipeline)
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-04
-- Deciders: архитектор, координатор
+- Accepted: 2026-12-04 (customer: portable Python/Node/Chromium OK; aligns with ADR-0004; PR #5)
+- Deciders: архитектор, координатор; заказчик (рантаймы в профиле)
 - Tags: m1, architecture, python, node
 - Related: ADR-0001, ADR-0003, ADR-0004
 
 ## Context and Problem Statement
 
-SaluteJazz Web SDK живёт в JS/браузерном контексте; ASR (faster-whisper) и LLM-оркестрация естественно ложатся на Python. Нужно зафиксировать split до продуктового кода M2.
+SaluteJazz Web SDK живёт в JS/браузерном контексте; ASR (GigaAM / faster-whisper) и LLM-оркестрация естественно ложатся на Python. Нужно зафиксировать split до продуктового кода M2.
 
 ## Decision Drivers
 

@@ -1,8 +1,9 @@
 # Portable Windows packaging without administrator rights
 
-- Status: proposed
+- Status: accepted
 - Deciders: Windows/packaging engineer (spike), architect, coordinator; customer (Nikolay Melikhov) for runtime-in-profile approval
 - Date: 2026-12-04
+- Accepted: 2026-12-04 (customer: portable Python/Node/Chromium in user profile OK; PR #5 review + green CI)
 - Tags: windows, packaging, portable, no-admin, m1
 - Consulted research: [docs/research/windows-packaging.md](../research/windows-packaging.md)
 
@@ -37,7 +38,7 @@ How should we package, launch, and verify jazz-scribe so a clean non-admin accou
 
 Chosen option: **Option 1 — dual portable runtimes**, with Option 3 as the likely M5 UX evolution and Option 2 as a fallback if antivirus or IT policy rejects an embeddable CPython tree.
 
-Concrete defaults while status is `proposed`:
+Concrete defaults (**accepted**):
 
 | Concern | Decision |
 |---|---|
@@ -50,12 +51,9 @@ Concrete defaults while status is `proposed`:
 | Registry / PATH | No `HKLM`; no machine PATH; session PATH only inside `.cmd` |
 | Services / drivers | None |
 
-### Customer confirmation required
+### Customer confirmation
 
-**Question:** Is it acceptable that portable Python, Node, and a Chromium/Electron build live under the user profile (or another user-writable folder next to the app), without a system-wide install?
-
-- If **yes** → move this ADR to `accepted` and implement layout in M2/M5 packaging tasks.
-- If **no** → escalate: only viable no-admin alternatives are “bring your own” runtimes already present for the user, or a signed single-folder binary strategy (Option 2/3) still placed in a user-writable directory — system install remains out of scope.
+**2026-12-04 — yes:** portable Python, Node, and Chromium/Electron **may** live under the user profile (or another user-writable folder next to the app), without a system-wide install. Implement layout in M2/M5 packaging tasks.
 
 ### Consequences
 
@@ -82,7 +80,7 @@ Neutral:
 - Clean-account checklist in the research spike passes on Win10 and Win11 standard users.
 - Package job on `windows-latest` uploads the zip; `--self-check` exits 0 without network after models are present.
 - Process Monitor / manual before-after checks show no `HKLM`, no service install, no machine PATH mutation.
-- Customer answers the portable-runtime-in-profile question.
+- Customer answered **yes** (2026-12-04): portable runtimes in user profile are allowed.
 
 ## Pros and Cons of the Options
 

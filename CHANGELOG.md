@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- (none yet)
+- ADR-0003: customer cloud policy — local LLM default; cloud optional via `allow_cloud`.
+- ADR-0004, ADR-0005: status **accepted** (portable Python/Node/Chromium in user profile OK).
 
 ### Fixed
 

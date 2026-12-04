@@ -42,6 +42,8 @@
 ### LLM / protocol
 
 - Provider: `openai_compatible` | `gigachat` | `none` | …
+- **Default:** local `openai_compatible` (или `none`); `allow_cloud: false`
+- Cloud (`gigachat` / remote URL): optional, requires `allow_cloud: true` + env credentials (ADR-0003)
 - `base_url`, `model`, temperature, max context
 - Prompt templates; hierarchical summary toggles
 

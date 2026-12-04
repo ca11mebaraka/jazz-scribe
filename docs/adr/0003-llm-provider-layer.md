@@ -1,10 +1,10 @@
 ---
 status: proposed
-date: 2024-12-04
+date: 2026-12-04
 deciders:
   - LLM/NLP engineer (author)
   - Architect (review)
-  - Customer — cloud API policy (pending)
+  - Customer — cloud API policy (decided 2026-12-04)
 consulted:
   - Coordinator
   - Privacy/security reviewer
@@ -56,7 +56,7 @@ Research basis: [docs/research/llm-layer.md](../research/llm-layer.md).
 
 **Chosen option: B.**
 
-Adopt a thin jazz-scribe-owned provider layer and protocol pipeline as specified below. Status of this ADR: **proposed** until architect review and customer cloud-policy answer; implementation target: **M3**.
+Adopt a thin jazz-scribe-owned provider layer and protocol pipeline as specified below. Status of this ADR: **proposed** (implementation target: **M3**); cloud-policy blocker below is **resolved**.
 
 ### Consequences
 
@@ -78,17 +78,22 @@ Adopt a thin jazz-scribe-owned provider layer and protocol pipeline as specified
 - Additional Russian clouds (e.g. YandexGPT) are not implemented in M3; extension point reserved.
 - Exact default local model id deferred to CPU smoke tests with packaging/ASR peers.
 
-## Customer decision required (blocking for cloud defaults)
+## Customer decision (cloud API policy) — 2026-12-04
 
-**Cloud API policy is not decided by this ADR.**
+**Решение заказчика:** облачные LLM **разрешены** через API, но **приоритет у локальных** решений.
 
-Until the customer (Николай Мелихов) confirms which external APIs may receive transcript text:
+Defaults (обязательны для конфига и docs):
 
-- Default config MUST keep `llm.allow_cloud: false`.
-- Default runtime path: local `openai_compatible` (localhost) **or** `none`.
-- `gigachat` and non-loopback remote base URLs remain implemented but require explicit opt-in (`allow_cloud: true`) plus env credentials.
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `llm.provider` | `openai_compatible` (локальный endpoint) или `none`, если локальный LLM недоступен | Не облако |
+| `llm.allow_cloud` | `false` | Облако только явным opt-in |
+| Cloud providers (`gigachat`, remote OpenAI-compatible) | optional | Включаются конфигом + env credentials при `allow_cloud: true` |
 
-Questions for the customer are listed in the research spike §9.
+- Локальная модель (Ollama / llama.cpp / LM Studio / иной localhost OpenAI-compatible) — **путь по умолчанию**.
+- Облако — **опциональный** провайдер, не default и не единственный путь.
+- Режим `none` (extractive) остаётся first-class для offline / CI / отказа от LLM.
+- Передача текста встречи во внешний API допускается только после явного выбора облачного провайдера пользователем; зафиксировать в `privacy.md` / config.
 
 ## Design
 
@@ -185,5 +190,5 @@ Detail: research spike §8.
 | Checkpoint | Owner | Done when |
 |---|---|---|
 | Architect review of interface + schema | Architect | Comments addressed; status → accepted |
-| Customer cloud API policy | Customer / Coordinator | Written allowlist + `allow_cloud` default agreed |
-| M3 implementation + golden smoke | LLM/NLP + QA | Providers switch by config; `none` works offline |
+| Customer cloud API policy | Customer / Coordinator | **Done 2026-12-04:** cloud allowed; local default; cloud optional via `allow_cloud` |
+| M3 implementation + golden smoke | LLM/NLP + QA | Providers switch by config; local default; `none` works offline |

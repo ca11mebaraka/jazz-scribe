@@ -29,9 +29,9 @@
 |----|------|------|-------|
 | M1-spike-join-docs | Spike+ADR SaluteJazz (docs) | Integration | ADR-0001 proposed; live pending |
 | M1-spike-asr-docs | Spike+ADR ASR (docs) | ASR | ADR-0002 proposed; Win/live bench pending |
-| M1-spike-llm-docs | Spike+ADR LLM | LLM | ADR-0003 proposed |
-| M1-spike-packaging-docs | Spike+ADR packaging | DevOps | ADR-0004 proposed |
-| M1-adr-language | ADR-0005 language split | Architect | proposed |
+| M1-spike-llm-docs | Spike+ADR LLM | LLM | ADR-0003 proposed; cloud policy fixed (local default) |
+| M1-spike-packaging-docs | Spike+ADR packaging | DevOps | ADR-0004 **accepted** |
+| M1-adr-language | ADR-0005 language split | Architect | ADR-0005 **accepted** |
 
 ### In review
 
@@ -75,13 +75,15 @@
 
 | Item | Status |
 |------|--------|
-| `JAZZ_SDK_KEY` в Secrets Cursor | Заказчик добавил; на VM координатора **ABSENT** (ожидаемо) — прототипы на новых агентах |
-| Тестовая комната + пароль | **Нет** — live join pending |
-| Облачные LLM разрешены? | Нужен выбор заказчика |
-| Portable Python/Node/Chromium в профиле OK? | Нужен выбор заказчика (ADR-0004) |
+| `JAZZ_SDK_KEY` в Secrets Cursor | Добавлен; на старых VM может отсутствовать — прототипы на новых агентах |
+| Тестовая комната + пароль | **Нет** — live join (#4) pending; **не** блокирует старт M2 скелета на фикстурах/симуляторе |
+| Облачные LLM | **Решено:** разрешены; default = локальная модель; облако optional (`allow_cloud`) — ADR-0003 |
+| Portable Python/Node/Chromium в профиле | **Решено: OK** — ADR-0004/0005 accepted |
+| Labels/Projects | Заказчик выдаст отдельно; пока Markdown `docs/backlog.md` |
+| Merge PR #5 | Ждём заказчика; после merge → M2 |
 
 ## Label plan (mirror CONTRIBUTING)
 
 `feature` `bug` `spike` `docs` `adr` · `role:*` · `prio:p0|p1|p2` · `m0`…`m5`
 
-> Создание custom labels через текущий token: **403**.
+> Custom labels: ждать прав от заказчика; доска — этот файл.
