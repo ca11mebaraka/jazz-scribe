@@ -42,6 +42,8 @@ node src/index.mjs --port 8765
 
 Опционально headed: `node src/index.mjs --port 8765 --headed`.
 
+> Headless OK for PCM: bridge **must** ignore Playwright `--mute-audio` (default in `browser_launch.mjs`). Otherwise `pcm_stats.maxRms` stays 0 and ASR/VAD drops everything (#16).
+
 ## Ожидаемый результат
 
 1. Бот виден в комнате под disclosure-именем (default «Протоколист (запись)»).

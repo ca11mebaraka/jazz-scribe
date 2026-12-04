@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
+
 ### Added
 
 - Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
+- Bridge launch helper + synthetic MediaStream PCM smoke tests.
 
 ## [1.0.0] - 2026-12-04
 
