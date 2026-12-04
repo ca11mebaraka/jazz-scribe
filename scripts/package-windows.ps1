@@ -65,8 +65,10 @@ Get-Url "https://bootstrap.pypa.io/get-pip.py" $GetPip
 & $EmbedPy $GetPip --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "get-pip failed" }
 
-& $EmbedPy -m pip install --upgrade pip wheel --no-warn-script-location
-& $EmbedPy -m pip install "$Root" --no-warn-script-location
+# Embeddable Python has no setuptools; build isolation also needs it preinstalled.
+& $EmbedPy -m pip install --upgrade pip setuptools wheel --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "pip bootstrap (setuptools/wheel) failed" }
+& $EmbedPy -m pip install --no-build-isolation "$Root" --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
 
 # --- Portable Node ---
