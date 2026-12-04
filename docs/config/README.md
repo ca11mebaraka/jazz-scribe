@@ -1,0 +1,74 @@
+# Configuration reference (stub)
+
+Полный справочник появится с конфигурационной моделью (M2+).
+
+## Sources (planned)
+
+| Источник | Назначение |
+|----------|------------|
+| `config/*.toml` | Несекретные настройки |
+| Environment / `.env` | Секреты |
+| Опциональный файл ключа вне repo | SDK key |
+| CLI flags | Переопределение на запуск |
+
+Секреты **никогда** не коммитятся. См. `.gitignore`, [`.env.example`](../../.env.example), [`docs/privacy.md`](../privacy.md).
+
+## Secrets
+
+| Variable / file | Required | Notes |
+|-----------------|----------|-------|
+| `JAZZ_SDK_KEY` | Yes for SDK join | Приватный ключ проекта SaluteJazz Studio |
+| `JAZZ_SDK_KEY_FILE` | No | Абсолютный путь к файлу с ключом вне репозитория |
+| `JAZZ_ROOM_PASSWORD` | If not only via CLI | Пароль комнаты; не логировать |
+| `JAZZ_LLM_API_KEY` | If cloud LLM | OpenAI-compatible / GigaChat и т.п. |
+
+Заказчик задаёт `JAZZ_SDK_KEY` в секретах Cursor самостоятельно. Агенты значение в чат не запрашивают. При утечке — ротация ([runbook](../runbook/README.md)).
+
+## Planned setting groups
+
+### Room / bot
+
+- `room.url` / `room.conference_id`
+- `room.password` (secret)
+- `bot.display_name` (default явно помечает протоколиста)
+- `bot.disclosure_message`
+
+### Audio / ASR
+
+- 16 kHz mono PCM; VAD; segment `N` seconds
+- ASR engine + model under `models/`
+- Profiles: `fast` / `balanced` / `quality` (ADR-0002)
+
+### LLM / protocol
+
+- Provider: `openai_compatible` | `gigachat` | `none` | …
+- **Default:** local `openai_compatible` (или `none`); `allow_cloud: false`
+- Cloud (`gigachat` / remote URL): optional, requires `allow_cloud: true` + env credentials (ADR-0003)
+- `base_url`, `model`, temperature, max context
+- Prompt templates; hierarchical summary toggles
+
+### Storage
+
+- `meetings.root`; retention / auto-delete
+
+### Bridge
+
+- WebSocket/stdio; portable Chromium/Electron paths
+
+## Example (illustrative, no secrets)
+
+```toml
+# config/example.toml
+bot.display_name = "Протоколист (запись)"
+asr.profile = "balanced"
+llm.provider = "none"
+meetings.root = "./meetings"
+```
+
+```env
+# .env — local only
+JAZZ_SDK_KEY=
+# JAZZ_SDK_KEY_FILE=C:\Users\...\AppData\Local\jazz-scribe\secrets\jazz_sdk_key
+JAZZ_ROOM_PASSWORD=
+JAZZ_LLM_API_KEY=
+```
