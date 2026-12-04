@@ -13,7 +13,10 @@
 | #10 ASR+bridge | Merged #12 |
 | #11 M4 packaging | Merged #13 |
 | #14 M5 harden | Merged #15 |
-| #4 live join (partial) | Report `docs/verification/live-join-report-2026-12-04.md` — join OK; PCM silence follow-up |
+| #4 live join | Report + #19 |
+| #16 Headless PCM silence | Merged #20 |
+| #17 Two-speaker PCM retest | Closed after live-pcm-fix-1 |
+| #18 SDK bot flag | Documented limitation (disclosure + local `bot: true`); SDK `sdkBot` null |
 
 ### In progress
 | ID | Task | Notes |
@@ -23,9 +26,7 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #16 | Headless PCM silence | Fix: ignore Playwright `--mute-audio` |
-| #17 | Two-speaker PCM retest | After #16 live |
-| #18 | SDK bot flag | Disclosure name; no createSdkToken bot API |
+| — | RU WER / multi-speaker live with 2 remote ids | After #21; optional GigaAM |
 
 ### Backlog
 | ID | Task |
@@ -37,4 +38,5 @@
 |------|--------|
 | Test room + password | Provided for live check (session env / Secrets only) |
 | `JAZZ_SDK_KEY` | Present on agent VM (length-only in logs) |
-| Headless non-silent PCM | Open — blocks live ASR acceptance |
+| Headless non-silent PCM | Fixed (#20) |
+| Real ASR live transcript | In progress (faster-whisper) |

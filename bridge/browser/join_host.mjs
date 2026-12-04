@@ -95,14 +95,20 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
   };
 }
 
-function participantSnapshot(p) {
+function participantSnapshot(p, extra = {}) {
   if (!p) return null;
+  // Web SDK createSdkToken has no JazzRoomParticipantBot flag; sdkBot stays null.
+  // For the local scribe we mark bot=true ourselves (disclosure still via display name).
+  const sdkBot = p.bot ?? null;
+  const markedBot = extra.local === true ? true : sdkBot;
   return {
     id: p.id,
     name: p.name,
     role: p.role,
     isGuest: p.isGuest,
-    bot: p.bot || null,
+    bot: markedBot,
+    sdkBot,
+    scribeLocal: extra.local === true,
   };
 }
 
@@ -237,13 +243,18 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   });
 
   const seenParticipants = new Set();
+  let localParticipantId = null;
   const emitJoined = (p, extra = {}) => {
     if (!p?.id || seenParticipants.has(p.id)) return;
+    const isLocal =
+      extra.local === true ||
+      Boolean(localParticipantId && p.id === localParticipantId);
+    const merged = { ...extra, local: isLocal || Boolean(extra.local) };
     seenParticipants.add(p.id);
     report("participant_joined", {
       participant_id: p.id,
       participant_name: p.name,
-      detail: { ...participantSnapshot(p), ...extra },
+      detail: { ...participantSnapshot(p, merged), ...merged },
     });
   };
 
@@ -253,10 +264,11 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   const unsubLeft = handleEvent(room.event$, "participantLeft", ({ payload }) => {
     const p = payload.participant;
     if (p?.id) seenParticipants.delete(p.id);
+    const isLocal = Boolean(localParticipantId && p?.id === localParticipantId);
     report("participant_left", {
       participant_id: p.id,
       participant_name: p.name,
-      detail: participantSnapshot(p),
+      detail: participantSnapshot(p, { local: isLocal }),
     });
   });
   const unsubUpdate = handleEvent(
@@ -264,10 +276,11 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     "participantUpdate",
     ({ payload }) => {
       const p = payload.participant || payload;
+      const isLocal = Boolean(localParticipantId && p?.id === localParticipantId);
       report("participant_updated", {
         participant_id: p.id,
         participant_name: p.name,
-        detail: participantSnapshot(p),
+        detail: participantSnapshot(p, { local: isLocal }),
       });
     },
   );
@@ -345,13 +358,23 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     } catch (_) {
       local = null;
     }
-    const localId = local?.id;
+    const localId = local?.id || null;
+    localParticipantId = localId;
 
     for (const p of roster) {
       if (!p?.id) continue;
       const isLocal = Boolean(localId && p.id === localId);
+      const alreadySeen = seenParticipants.has(p.id);
       emitJoined(p, { synced: true, local: isLocal });
       if (isLocal) {
+        // Join may have fired before localId was known — enrich bot mark.
+        if (alreadySeen) {
+          report("participant_updated", {
+            participant_id: p.id,
+            participant_name: p.name,
+            detail: participantSnapshot(p, { local: true }),
+          });
+        }
         await attachAudio(p.id, null, { local: true });
         continue;
       }

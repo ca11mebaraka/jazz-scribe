@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from jazz_scribe.asr.config import AsrConfig, resolve_model
+from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
 
 
@@ -19,25 +23,32 @@ class FasterWhisperEngine:
             ) from exc
         self.model = resolve_model(config)
         self._language = config.language
+        download_root = os.environ.get("JAZZ_WHISPER_DOWNLOAD_ROOT")
+        root = (
+            Path(download_root).expanduser()
+            if download_root
+            else faster_whisper_download_root()
+        )
+        root.mkdir(parents=True, exist_ok=True)
+        self.download_root = str(root)
         self._whisper = WhisperModel(
             self.model,
             device=config.device,
             compute_type=config.compute_type,
+            download_root=self.download_root,
         )
 
     def transcribe(self, segment: AudioSegment) -> str:
-        import io
-        import wave
+        # Pass float32 PCM directly — avoids PyAV decode of in-memory WAV
+        # (newer PyAV breaks faster-whisper's decode_audio metadata_errors kw).
+        import numpy as np
 
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(segment.sample_rate)
-            wf.writeframes(segment.pcm16_le)
-        buf.seek(0)
+        pcm = np.frombuffer(segment.pcm16_le, dtype=np.int16)
+        if pcm.size == 0:
+            return ""
+        audio = pcm.astype(np.float32) / 32768.0
         segments, _info = self._whisper.transcribe(
-            buf,
+            audio,
             language=self._language,
             vad_filter=True,
             beam_size=1,
