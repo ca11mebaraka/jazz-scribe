@@ -1,0 +1,44 @@
+{
+  "topic": "как тебе получается",
+  "participants": [
+    {
+      "name": "Протоколист (запись)",
+      "role": null,
+      "joined_at": "2026-12-04T21:33:17.720Z",
+      "left_at": null
+    },
+    {
+      "name": "Nikolay",
+      "role": null,
+      "joined_at": "2026-12-04T21:33:17.725Z",
+      "left_at": null
+    }
+  ],
+  "summary": "как тебе получается сроватит текст Как вы думаете? transcribing this text. Сверху. Сверху.",
+  "key_discussions": [
+    {
+      "title": "Основное обсуждение",
+      "points": [
+        "как тебе получается",
+        "сроватит текст"
+      ]
+    },
+    {
+      "title": "Дополнительно",
+      "points": [
+        "Как вы думаете?",
+        "transcribing this text.",
+        "Сверху. Сверху."
+      ]
+    }
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [],
+  "schema_version": "1.0",
+  "language": "ru",
+  "meta": {
+    "mode": "extractive",
+    "warnings": []
+  }
+}

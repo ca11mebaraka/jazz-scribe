@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
 - Portable faster-whisper download root under `JAZZ_SCRIBE_HOME` / user profile; `asr_chunk` latency/RTF/CPU events.
 - Local scribe marked `bot: true` / `scribeLocal: true` in bridge events; SDK `sdkBot` documented as always null (#18).
+- Live faster-whisper verification report + sanitized `live-asr-whisper-1` evidence (real transcript, extractive protocol, metrics).
 
 ## [1.0.0] - 2026-12-04
 

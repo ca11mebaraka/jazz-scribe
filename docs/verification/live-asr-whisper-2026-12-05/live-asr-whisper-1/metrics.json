@@ -1,0 +1,30 @@
+{
+  "meeting_id": "live-asr-whisper-1",
+  "engine": "faster_whisper",
+  "model": "small",
+  "compute_type": "int8",
+  "device": "cpu",
+  "profile": "fast",
+  "window_seconds": 2.0,
+  "remote_speakers_in_roster": 1,
+  "transcript_lines": 5,
+  "asr_chunks_total": 60,
+  "asr_chunks_nonempty": 5,
+  "asr_chunks_empty": 55,
+  "nonempty_latency_ms": {
+    "min": 575.3,
+    "median": 2385.7,
+    "max": 5285.7
+  },
+  "nonempty_rtf": {
+    "min": 0.288,
+    "median": 1.193,
+    "max": 2.643
+  },
+  "nonempty_cpu_seconds": {
+    "min": 1.757,
+    "median": 5.744,
+    "max": 13.343
+  },
+  "note": "Only one remote participant (Nikolay) appeared in roster; second human not seen as separate id."
+}

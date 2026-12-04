@@ -21,12 +21,12 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| SAV-11 | Live faster-whisper | CPU int8 small; latency/CPU metrics |
+| — | — | — |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| — | — | — |
+| — | RU WER / multi-speaker live with 2 remote ids | After #21; optional GigaAM |
 
 ### Backlog
 | ID | Task |
