@@ -45,13 +45,13 @@
 
 | ID | Task | Role | AC summary |
 |----|------|------|------------|
-| — | | | |
+| M2-skeleton | Pipeline skeleton on fixtures | Architect / Integration / ASR | PR **#7**; epic **#6**; independent review APPROVE |
 
 ### In progress
 
 | ID | Task | Role | Notes |
 |----|------|------|-------|
-| M2-skeleton | Pipeline skeleton on fixtures | Architect / Integration / ASR | Epic **#6**; branch `cursor/m2-pipeline-skeleton-26ab` |
+| — | | | |
 
 ### Ready
 
