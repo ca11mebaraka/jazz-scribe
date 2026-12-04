@@ -15,6 +15,7 @@ class EventType(StrEnum):
     MEETING_ENDED = "meeting_ended"
     AUDIO_SEGMENT = "audio_segment"
     ASR_PROFILE_CHANGED = "asr_profile_changed"
+    ASR_CHUNK = "asr_chunk"
     BRIDGE_RECONNECTED = "bridge_reconnected"
     SHUTDOWN = "shutdown"
 

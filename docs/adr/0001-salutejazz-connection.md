@@ -46,9 +46,13 @@ Playwright-UI и DIY WebRTC — out of scope (ToS / reverse engineering). REST-�
 
 ### Consequences
 
-- Good: легитимный API; live join UI-комнаты заказчика подтверждён; display name бота виден
-- Bad: нужен тариф/ключ SDK; headless PCM пока с `maxRms=0` (ASR live не закрыт); признак `bot` в SDK не выставляется
+- Good: легитимный API; live join UI-комнаты заказчика подтверждён; display name бота виден; headless PCM unmuted (#20)
+- Bad: нужен тариф/ключ SDK; **`createSdkToken` не принимает bot-флаг** — UI SaluteJazz не показывает системный тип бота
 - Neutral: invite `?psw=` нужно декодировать в сырой `roomPassword` (сделано в bridge)
+
+### Bot flag (#18) — accepted limitation
+
+Web SDK types include `JazzRoomParticipantBot`, but the Studio token path used by jazz-scribe (`createSdkToken` + `loginBySdkToken` + `conferences.join`) has **no API** to set it. Live retests always report SDK `bot: null`. Mitigation: disclosure display name + local event enrichment (`bot: true`, `scribeLocal: true`, `sdkBot: null`). Issue #18 closed as documented limitation.
 
 ### Live verification (2026-12-04)
 
@@ -56,11 +60,9 @@ Playwright-UI и DIY WebRTC — out of scope (ToS / reverse engineering). REST-�
 
 1. Join комнаты по `conferenceId` + password (после decode `psw`) с ключом Studio заказчика — **ok**
 2. `serverUrl=https://salutejazz.ru` — **ok** (auth через `bk.salutejazz.ru`)
-3. Отображаемое имя «Протоколист (запись)» — **ok**; поле `bot` в SDK — **null**
-4. Раздельный remote `MediaStream` / `addTrack` — **частично**; PCM frames есть, но энергия 0 в headless → транскрипт пуст
-5. Два одновременных говорящих → два независимых PCM — **не закрыто** (блокер: silent PCM)
-
-Follow-ups: issues на silent PCM / bot flag / повторный two-speaker тест.
+3. Отображаемое имя «Протоколист (запись)» — **ok**; поле `bot` в SDK — **null** (disclosure-only)
+4. Раздельный remote PCM с non-zero maxRms после unmute Chromium (#20) — **ok**
+5. Два говорящих → две дорожки + mock transcript — **ok**; real faster-whisper live — см. `docs/verification/live-asr-whisper-*.md`
 
 ## Pros and Cons of the Options
 

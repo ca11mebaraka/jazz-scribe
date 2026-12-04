@@ -57,7 +57,7 @@ Recommended runtime: headless Chromium with the options above is enough for capt
 
 When the bridge reports missing room env, ask the customer to add room id/password or `JAZZ_ROOM_URL` to Secrets (not chat).
 
-Bot disclosure: Web SDK types include `JazzRoomParticipantBot`, but `createSdkToken` has no bot flag — participants see the configured display name (default «Протоколист (запись)»).
+Bot disclosure: Web SDK types include `JazzRoomParticipantBot`, but `createSdkToken` has no bot flag — participants see the configured display name (default «Протоколист (запись)»). Bridge events set `bot: true` / `scribeLocal: true` for the local scribe and keep `sdkBot: null` for the SDK field (#18).
 
 ## Notes
 

@@ -24,10 +24,18 @@ node bridge/src/index.mjs --status-only
 
 ## Команды (два терминала)
 
-Терминал A — ingest (mock ASR для smoke; `auto` если extras установлены):
+Терминал A — ingest (mock для smoke; faster-whisper для реального ASR):
 
 ```bat
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,asr-whisper]"
+set JAZZ_SCRIBE_HOME=%LOCALAPPDATA%\jazz-scribe
+REM weights: %JAZZ_SCRIBE_HOME%\models\faster-whisper (no admin)
+python -m jazz_scribe serve-ingest --meeting-id live-asr-1 --asr faster_whisper --asr-profile fast --port 8765
+```
+
+Mock smoke:
+
+```bat
 python -m jazz_scribe serve-ingest --meeting-id live-accept-1 --asr mock --port 8765
 ```
 

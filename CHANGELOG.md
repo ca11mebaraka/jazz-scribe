@@ -11,12 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
 - Bridge Chromium PCM smoke skips when browsers are not installed (keeps CI `npm ci` without Playwright browsers from hanging).
+- faster-whisper transcribe uses float32 PCM (avoids PyAV `metadata_errors` break on newer `av`).
 
 ### Added
 
 - Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
 - Bridge launch helper + synthetic MediaStream PCM smoke tests.
 - Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
+- Portable faster-whisper download root under `JAZZ_SCRIBE_HOME` / user profile; `asr_chunk` latency/RTF/CPU events.
+- Local scribe marked `bot: true` / `scribeLocal: true` in bridge events; SDK `sdkBot` documented as always null (#18).
 
 ## [1.0.0] - 2026-12-04
 

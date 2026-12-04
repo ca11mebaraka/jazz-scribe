@@ -112,14 +112,40 @@ class MeetingPipeline:
         import time
 
         started = time.monotonic()
+        cpu0 = time.process_time()
         if self._last_flush_mono is not None:
             self.note_queue_lag(started - self._last_flush_mono)
         text = self.asr.transcribe(segment).strip()
-        self._last_flush_mono = time.monotonic()
+        ended = time.monotonic()
+        cpu1 = time.process_time()
+        self._last_flush_mono = ended
         self._segment_count += 1
+        audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        latency_ms = (ended - started) * 1000.0
+        rtf = (ended - started) / audio_seconds if audio_seconds > 0 else 0.0
+        cpu_seconds = max(0.0, cpu1 - cpu0)
+        name = self._names.get(segment.participant_id, segment.participant_id)
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.ASR_CHUNK.value,
+                participant_id=segment.participant_id,
+                participant_name=name,
+                detail={
+                    "engine": self.asr.name,
+                    "model": getattr(self.asr, "model", None),
+                    "profile": self.asr_profile,
+                    "audio_seconds": round(audio_seconds, 3),
+                    "latency_ms": round(latency_ms, 1),
+                    "rtf": round(rtf, 3),
+                    "cpu_seconds": round(cpu_seconds, 3),
+                    "text_chars": len(text),
+                    "empty": not bool(text),
+                },
+            )
+        )
         if not text:
             return
-        name = self._names.get(segment.participant_id, segment.participant_id)
         now = _utc_now()
         self.store.append_transcript_segment(
             TranscriptSegment(
