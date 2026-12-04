@@ -1,0 +1,130 @@
+# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
+# Run on windows-latest. Does not require admin.
+param(
+  [string]$OutDir = "dist/jazz-scribe",
+  [string]$PythonVersion = "3.12.8",
+  [string]$NodeVersion = "22.12.0",
+  [switch]$SkipBrowser,
+  [switch]$SkipZip
+)
+
+$ErrorActionPreference = "Stop"
+$Root = Resolve-Path (Join-Path $PSScriptRoot "..")
+Set-Location $Root
+
+$Version = "0.0.0"
+$PyProject = Get-Content (Join-Path $Root "pyproject.toml") -Raw
+if ($PyProject -match 'version\s*=\s*"([^"]+)"') { $Version = $Matches[1] }
+
+Write-Host "Packaging jazz-scribe $Version → $OutDir"
+
+if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/python") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/node") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/browser") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "models") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "meetings") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "logs") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "bridge") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Root "wheels") -ErrorAction SilentlyContinue | Out-Null
+
+$Cache = Join-Path $Root ".cache/portable"
+New-Item -ItemType Directory -Force -Path $Cache | Out-Null
+
+function Get-Url([string]$Url, [string]$Dest) {
+  if (Test-Path $Dest) { return }
+  Write-Host "Downloading $Url"
+  Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing
+}
+
+# --- Embeddable CPython ---
+$PyZipName = "python-$PythonVersion-embed-amd64.zip"
+$PyZip = Join-Path $Cache $PyZipName
+Get-Url "https://www.python.org/ftp/python/$PythonVersion/$PyZipName" $PyZip
+Expand-Archive -Path $PyZip -DestinationPath (Join-Path $OutDir "runtime/python") -Force
+
+$Pth = Get-ChildItem (Join-Path $OutDir "runtime/python") -Filter "python*._pth" | Select-Object -First 1
+if ($null -eq $Pth) { throw "python ._pth not found in embed package" }
+$PthText = Get-Content $Pth.FullName -Raw
+if ($PthText -notmatch "(?m)^import site") {
+  # Uncomment / append import site for pip + site-packages
+  $PthText = $PthText -replace "(?m)^#import site", "import site"
+  if ($PthText -notmatch "(?m)^import site") {
+    $PthText = $PthText.TrimEnd() + "`r`nimport site`r`n"
+  }
+  if ($PthText -notmatch "Lib\\site-packages") {
+    $PthText = $PthText.TrimEnd() + "`r`nLib\\site-packages`r`n"
+  }
+  Set-Content -Path $Pth.FullName -Value $PthText -NoNewline
+}
+
+$EmbedPy = Join-Path $OutDir "runtime/python/python.exe"
+$GetPip = Join-Path $Cache "get-pip.py"
+Get-Url "https://bootstrap.pypa.io/get-pip.py" $GetPip
+& $EmbedPy $GetPip --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "get-pip failed" }
+
+& $EmbedPy -m pip install --upgrade pip wheel --no-warn-script-location
+& $EmbedPy -m pip install "$Root" --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
+
+# --- Portable Node ---
+$NodeZipName = "node-v$NodeVersion-win-x64.zip"
+$NodeZip = Join-Path $Cache $NodeZipName
+Get-Url "https://nodejs.org/dist/v$NodeVersion/$NodeZipName" $NodeZip
+$NodeExtract = Join-Path $Cache "node-extract"
+if (Test-Path $NodeExtract) { Remove-Item -Recurse -Force $NodeExtract }
+Expand-Archive -Path $NodeZip -DestinationPath $NodeExtract -Force
+$NodeInner = Get-ChildItem $NodeExtract -Directory | Select-Object -First 1
+Copy-Item -Path (Join-Path $NodeInner.FullName "*") -Destination (Join-Path $OutDir "runtime/node") -Recurse -Force
+
+$NodeExe = Join-Path $OutDir "runtime/node/node.exe"
+$NpmCmd = Join-Path $OutDir "runtime/node/npm.cmd"
+Copy-Item -Path (Join-Path $Root "bridge/*") -Destination (Join-Path $OutDir "bridge") -Recurse -Force
+Push-Location (Join-Path $OutDir "bridge")
+try {
+  & $NpmCmd ci --omit=dev
+  if ($LASTEXITCODE -ne 0) {
+    & $NpmCmd install --omit=dev
+  }
+  if ($LASTEXITCODE -ne 0) { throw "npm install bridge failed" }
+  if (-not $SkipBrowser) {
+    Write-Host "Installing Playwright Chromium into runtime/browser (best-effort)"
+    $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path $OutDir "runtime/browser")
+    & $NodeExe .\node_modules\playwright-core\cli.js install chromium
+  }
+} finally {
+  Pop-Location
+}
+
+# --- App files ---
+Copy-Item (Join-Path $Root "jazz-scribe.cmd") (Join-Path $OutDir "jazz-scribe.cmd") -Force
+Copy-Item (Join-Path $Root "jazz-scribe.ps1") (Join-Path $OutDir "jazz-scribe.ps1") -Force
+Copy-Item (Join-Path $Root "LICENSE") (Join-Path $OutDir "LICENSE") -Force
+Copy-Item (Join-Path $Root ".env.example") (Join-Path $OutDir ".env.example") -Force
+Copy-Item (Join-Path $Root "packaging/README.txt") (Join-Path $OutDir "README.txt") -Force
+Copy-Item (Join-Path $Root "packaging/models.manifest.json") (Join-Path $OutDir "models/manifest.json") -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "docs/runbook") | Out-Null
+Copy-Item (Join-Path $Root "docs/runbook/*") (Join-Path $OutDir "docs/runbook") -Recurse -Force
+if (Test-Path (Join-Path $Root "prompts")) {
+  Copy-Item (Join-Path $Root "prompts") (Join-Path $OutDir "prompts") -Recurse -Force
+}
+
+# --- Smoke ---
+Write-Host "Running --self-check"
+$env:JAZZ_SCRIBE_HOME = (Resolve-Path $OutDir).Path
+$env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
+& $EmbedPy -m jazz_scribe self-check --app-home $env:JAZZ_SCRIBE_HOME
+if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
+
+if (-not $SkipZip) {
+  $ZipName = "jazz-scribe-$Version-win-x64.zip"
+  $ZipPath = Join-Path $Root "dist/$ZipName"
+  New-Item -ItemType Directory -Force -Path (Join-Path $Root "dist") | Out-Null
+  if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
+  Compress-Archive -Path (Join-Path $OutDir "*") -DestinationPath $ZipPath -Force
+  Write-Host "Wrote $ZipPath"
+}
+
+Write-Host "Package OK"

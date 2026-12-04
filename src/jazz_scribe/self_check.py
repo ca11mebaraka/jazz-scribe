@@ -1,0 +1,110 @@
+"""Portable install smoke checks (M4 / ADR-0004)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from jazz_scribe import __version__
+from jazz_scribe.asr import AsrConfig, build_asr_engine
+
+
+@dataclass(slots=True)
+class SelfCheckResult:
+    ok: bool
+    checks: list[str] = field(default_factory=list)
+    failures: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+def resolve_app_home(explicit: Path | None = None) -> Path:
+    if explicit is not None:
+        return explicit.resolve()
+    env = os.environ.get("JAZZ_SCRIBE_HOME")
+    if env:
+        return Path(env).resolve()
+    return Path.cwd().resolve()
+
+
+def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
+    home = resolve_app_home(app_home)
+    result = SelfCheckResult(ok=True)
+    result.checks.append(f"app_home={home}")
+    result.checks.append(f"jazz-scribe {__version__}")
+
+    result.checks.append(f"python {sys.version.split()[0]} ok")
+
+    try:
+        engine = build_asr_engine(AsrConfig(engine="mock", profile="fast"))
+        _ = engine.name
+        result.checks.append(f"asr mock engine={engine.name}")
+    except Exception as exc:  # noqa: BLE001 — surface any bootstrap failure
+        result.failures.append(f"asr mock failed: {exc}")
+
+    bridge_pkg = home / "bridge" / "package.json"
+    if bridge_pkg.is_file():
+        result.checks.append("bridge/package.json present")
+    else:
+        result.failures.append(f"missing bridge package: {bridge_pkg}")
+
+    manifest = home / "models" / "manifest.json"
+    packaging_manifest = home / "packaging" / "models.manifest.json"
+    if manifest.is_file():
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            profiles = sorted((data.get("profiles") or {}).keys())
+            result.checks.append(f"models manifest ok profiles={profiles}")
+        except json.JSONDecodeError as exc:
+            result.failures.append(f"models/manifest.json invalid: {exc}")
+    elif packaging_manifest.is_file():
+        result.checks.append("packaging/models.manifest.json present (models/ empty until fetch)")
+    else:
+        result.warnings.append("no models manifest yet (ok for source checkout before package)")
+
+    for name in ("meetings", "logs", "models"):
+        path = home / name
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+            probe = path / ".write_probe"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+            result.checks.append(f"writable {name}/")
+        except OSError as exc:
+            result.failures.append(f"not writable {path}: {exc}")
+
+    node = shutil.which("node")
+    if node:
+        result.checks.append(f"node on PATH: {node}")
+    else:
+        runtime_node = home / "runtime" / "node" / "node.exe"
+        runtime_node_unix = home / "runtime" / "node" / "bin" / "node"
+        if runtime_node.is_file() or runtime_node_unix.is_file():
+            result.checks.append("portable node under runtime/node")
+        else:
+            result.warnings.append("node not found (bridge launch needs portable or system Node)")
+
+    runtime_py = home / "runtime" / "python" / "python.exe"
+    if runtime_py.is_file():
+        result.checks.append("portable python under runtime/python")
+    elif (home / "runtime" / "python").is_dir():
+        result.checks.append("runtime/python present")
+
+    result.ok = not result.failures
+    return result
+
+
+def format_report(result: SelfCheckResult) -> str:
+    lines = ["jazz-scribe self-check", ""]
+    for item in result.checks:
+        lines.append(f"  OK  {item}")
+    for item in result.warnings:
+        lines.append(f" WARN {item}")
+    for item in result.failures:
+        lines.append(f" FAIL {item}")
+    lines.append("")
+    lines.append("PASS" if result.ok else "FAIL")
+    return "\n".join(lines)

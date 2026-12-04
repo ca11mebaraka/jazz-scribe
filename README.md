@@ -2,19 +2,17 @@
 
 Бот-участник видеоконференции **SaluteJazz**: отдельно транскрибирует речь каждого участника (ASR на CPU) и по итогам встречи формирует протокол — резюме, решения и договорённости — через настраиваемый LLM.
 
-> Статус: основание репозитория (M0). Продуктовый код и упаковка появятся после исследований M1 и скелета пайплайна M2. Архитектура ниже — **предложение**, решения фиксируются ADR.
+> Статус: M0–M3 и ASR/мост в `main`; **M4** — портативный Windows zip (ADR-0004).
 
 ## Быстрый старт (Windows 10/11, без прав администратора)
 
-Плейсхолдер до портативной сборки. Ожидаемый сценарий для пользователя:
+1. Скачайте артефакт CI / релизный `jazz-scribe-<ver>-win-x64.zip` (или соберите `pwsh ./scripts/package-windows.ps1`) и распакуйте в каталог пользователя — **без** установщика и UAC, не в `Program Files`.
+2. Рядом с `jazz-scribe.cmd` лежат `runtime/python`, `runtime/node` (и при полной сборке Chromium) — системный Python/Node не нужны.
+3. Скопируйте [`.env.example`](.env.example) → `.env` и задайте **`JAZZ_SDK_KEY`** и при живом join — `JAZZ_ROOM_ID` / `JAZZ_ROOM_PASSWORD` **только локально** (или Cursor Secrets). Не в чат и не в git.
+4. Проверка: `jazz-scribe.cmd --self-check`. Модели: `jazz-scribe.cmd --fetch-models --profile balanced` (или offline pack в `models/`).
+5. Мок: `jazz-scribe.cmd simulate --asr mock`. После встречи смотрите `meetings/<id>/transcript.md` и `protocol.md`.
 
-1. Скачайте релизный zip (или клонируйте репозиторий) в каталог пользователя — без установщика с повышением прав.
-2. Распакуйте архив; Python/рантайм и модели лежат рядом с приложением (не в `Program Files`).
-3. Скопируйте [`.env.example`](.env.example) → `.env` и задайте **`JAZZ_SDK_KEY`** (ключ Studio), ссылку/пароль комнаты и параметры LLM **только локально**. Секреты не коммитятся и не присылаются в чат; в Cursor — через Secrets.
-4. Запустите `jazz-scribe.cmd` (или `python -m jazz_scribe …`) из распакованной папки.
-5. После встречи откройте папку `meetings/<id>/`: `transcript.md`, `protocol.md`, журналы участников и событий.
-
-Подробности установки и диагностики: [`docs/runbook/`](docs/runbook/README.md). Справочник конфигурации: [`docs/config/`](docs/config/README.md).
+Подробности: [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md), [`docs/runbook/`](docs/runbook/README.md). Конфиг: [`docs/config/`](docs/config/README.md).
 
 ## Приватность
 

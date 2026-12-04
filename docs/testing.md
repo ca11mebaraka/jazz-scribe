@@ -9,15 +9,16 @@
 | Unit | Сегментация, writers, config parsing, LLM prompt assembly, pure functions | Every PR (M2+) |
 | Fixtures | Записанные PCM/события/эталонные транскрипты **без** конфиденциальных данных | ASR/NLP regressions |
 | Room simulator | Имитатор моста: synthetic roster + PCM → pipeline без SaluteJazz | Integration CI |
-| Windows CI | `windows-latest`: install, lint, tests, later packaging smoke | Every PR |
+| Windows CI | `windows-latest`: lint, tests, **package-windows** zip + `--self-check` | Every PR |
 | Live room acceptance | Реальная тестовая комната SaluteJazz | Manual / scheduled; **pending** dedicated test room |
 
-## Current state (M2)
+## Current state (M4)
 
-- Unit: transport framing, roster/store, pipeline crash-flush.
-- Room simulator: `python -m jazz_scribe simulate` / `jazz_scribe.simulator.build_demo_meeting_lines`.
-- Mock ASR for CI (no model download). Real engines (GigaAM / faster-whisper) — follow-up behind `AsrEngine`.
-- Live SaluteJazz — still **pending** test room (#4).
+- Unit: transport, roster/store, pipeline crash-flush, ASR factory/VAD, LLM protocol, **self-check**, **model fetch** (local HTTP), ASR profiles.
+- Room simulator: `python -m jazz_scribe simulate`.
+- Mock ASR default in CI; optional engines behind extras.
+- Package job: embeddable Python + portable Node → `jazz-scribe-*-win-x64.zip` artifact; Chromium optional (`-SkipBrowser` in PR smoke).
+- Live SaluteJazz — **pending** test room Secrets (#4).
 
 ## Fixtures guidelines
 

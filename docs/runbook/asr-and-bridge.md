@@ -9,7 +9,7 @@
 | `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Fallback / multilingual |
 | `auto` | tries gigaam → faster_whisper → mock | Convenience |
 
-Profiles: `--asr-profile fast|balanced|quality`. VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
+Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 
 ```bat
 python -m jazz_scribe simulate --asr mock

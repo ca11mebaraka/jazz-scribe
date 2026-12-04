@@ -1,5 +1,4 @@
-# M0 scaffold: placeholder lint/test on windows-latest.
-# Real ASR/LLM/integration coverage lands in M2+.
+# Lint/test + portable Windows package smoke (ADR-0004 / M4).
 
 name: CI
 
@@ -11,7 +10,7 @@ on:
 
 jobs:
   lint:
-    name: Lint (placeholder)
+    name: Lint
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -25,7 +24,7 @@ jobs:
       - name: Install package (editable) with dev extras
         run: python -m pip install -e ".[dev]"
 
-      - name: Ruff check (non-blocking style until M2)
+      - name: Ruff check
         run: python -m ruff check src tests
         continue-on-error: false
 
@@ -33,7 +32,7 @@ jobs:
         run: python -m compileall -q src tests
 
   test:
-    name: Test (smoke)
+    name: Test
     runs-on: windows-latest
     needs: []
     steps:
@@ -48,7 +47,33 @@ jobs:
       - name: Install package (editable) with dev extras
         run: python -m pip install -e ".[dev]"
 
-      - name: Run smoke tests
+      - name: Run tests
         run: python -m pytest -q
 
-      # TODO(M2+): room simulator, ASR fixtures, Windows packaging checks, live-room acceptance.
+  package-windows:
+    name: Package (portable zip smoke)
+    runs-on: windows-latest
+    needs: [lint, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache portable runtimes
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/portable
+          key: portable-${{ runner.os }}-py3.12.8-node22.12.0
+
+      - name: Build portable layout + zip
+        shell: pwsh
+        run: |
+          ./scripts/package-windows.ps1 -SkipBrowser
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: jazz-scribe-win-x64
+          path: dist/jazz-scribe-*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14

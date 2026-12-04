@@ -1,8 +1,9 @@
-"""CLI entrypoints for fixture / simulator / protocol / ingest runs."""
+"""CLI entrypoints for fixture / simulator / protocol / ingest / packaging runs."""
 
 from __future__ import annotations
 
 import argparse
+import sys
 import time
 from pathlib import Path
 
@@ -12,7 +13,9 @@ from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.meeting_store import MeetingStore
+from jazz_scribe.models_fetch import default_manifest_path, fetch_models
 from jazz_scribe.pipeline import MeetingPipeline, run_fixture_lines
+from jazz_scribe.self_check import format_report, resolve_app_home, run_self_check
 from jazz_scribe.simulator import build_demo_meeting_lines, iter_fixture_file
 
 
@@ -27,14 +30,41 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         "--asr-profile",
         choices=["fast", "balanced", "quality"],
         default="balanced",
+        help="Speed/quality profile (ADR-0002); see jazz_scribe.asr.profiles",
     )
     p.add_argument("--vad", choices=["energy", "silero"], default="energy")
 
 
+def _normalize_argv(argv: list[str] | None) -> list[str]:
+    """Map jazz-scribe.cmd style flags to subcommands."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args:
+        return args
+    if args[0] == "--self-check":
+        return ["self-check", *args[1:]]
+    if args[0] == "--fetch-models":
+        return ["fetch-models", *args[1:]]
+    return args
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = _normalize_argv(argv)
     parser = argparse.ArgumentParser(prog="jazz-scribe", description="jazz-scribe meeting pipeline")
     parser.add_argument("--version", action="version", version=f"jazz-scribe {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sc = sub.add_parser("self-check", help="Portable install smoke check (M4)")
+    sc.add_argument("--app-home", type=Path, default=None)
+
+    fm = sub.add_parser("fetch-models", help="Download model profile into models/")
+    fm.add_argument(
+        "--profile",
+        choices=["smoke", "fast", "balanced", "quality"],
+        default="balanced",
+    )
+    fm.add_argument("--models-dir", type=Path, default=None)
+    fm.add_argument("--manifest", type=Path, default=None)
+    fm.add_argument("--app-home", type=Path, default=None)
 
     sim = sub.add_parser("simulate", help="Run built-in room simulator into meetings/")
     sim.add_argument("--meetings-root", type=Path, default=Path("meetings"))
@@ -80,6 +110,30 @@ def main(argv: list[str] | None = None) -> int:
     _add_asr_args(ingest)
 
     args = parser.parse_args(argv)
+
+    if args.cmd == "self-check":
+        result = run_self_check(app_home=args.app_home)
+        print(format_report(result))
+        return 0 if result.ok else 1
+
+    if args.cmd == "fetch-models":
+        home = resolve_app_home(args.app_home)
+        models_dir = args.models_dir or (home / "models")
+        manifest = args.manifest or default_manifest_path(home)
+        paths = fetch_models(
+            profile=args.profile,
+            models_dir=models_dir,
+            manifest_path=manifest,
+        )
+        if paths:
+            for path in paths:
+                print(f"Fetched {path}")
+        else:
+            print(
+                f"Profile {args.profile!r}: no remote weights in manifest "
+                f"(copied metadata to {models_dir}). Place offline packs under models/."
+            )
+        return 0
 
     if args.cmd in {"simulate", "replay"}:
         asr = build_asr_engine(

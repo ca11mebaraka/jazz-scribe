@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "notes": "Weights are not shipped in the slim runtime zip. Use jazz-scribe.cmd --fetch-models or drop an offline model pack into models/. Profile 'smoke' is for CI/self-check only.",
+  "profiles": {
+    "smoke": [],
+    "fast": [],
+    "balanced": [],
+    "quality": []
+  }
+}

@@ -1,0 +1,144 @@
+"""Model manifest fetch into models/ (M4)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+from jazz_scribe.cli import main
+from jazz_scribe.models_fetch import fetch_models, load_manifest
+
+
+def _serve(content: bytes) -> tuple[HTTPServer, str]:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, format: str, *args) -> None:  # noqa: A003
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    return server, f"http://{host}:{port}/fixture.bin"
+
+
+def test_fetch_models_writes_and_verifies_sha(tmp_path: Path) -> None:
+    payload = b"jazz-scribe-smoke-model-v1"
+    digest = hashlib.sha256(payload).hexdigest()
+    server, url = _serve(payload)
+    try:
+        models_dir = tmp_path / "models"
+        manifest = {
+            "version": 1,
+            "profiles": {
+                "smoke": [
+                    {
+                        "id": "smoke-fixture",
+                        "url": url,
+                        "sha256": digest,
+                        "path": "smoke/fixture.bin",
+                        "bytes": len(payload),
+                    }
+                ]
+            },
+        }
+        manifest_path = tmp_path / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        paths = fetch_models(profile="smoke", models_dir=models_dir, manifest_path=manifest_path)
+        assert len(paths) == 1
+        out = paths[0]
+        assert out.is_file()
+        assert out.read_bytes() == payload
+        assert hashlib.sha256(out.read_bytes()).hexdigest() == digest
+    finally:
+        server.shutdown()
+
+
+def test_fetch_models_rejects_bad_hash(tmp_path: Path) -> None:
+    server, url = _serve(b"wrong")
+    try:
+        models_dir = tmp_path / "models"
+        manifest_path = tmp_path / "manifest.json"
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "profiles": {
+                        "smoke": [
+                            {
+                                "id": "x",
+                                "url": url,
+                                "sha256": "0" * 64,
+                                "path": "smoke/x.bin",
+                            }
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="sha256"):
+            fetch_models(profile="smoke", models_dir=models_dir, manifest_path=manifest_path)
+    finally:
+        server.shutdown()
+
+
+def test_load_packaged_manifest() -> None:
+    root = Path(__file__).resolve().parents[1]
+    manifest = load_manifest(root / "packaging" / "models.manifest.json")
+    assert "smoke" in manifest["profiles"]
+    assert "fast" in manifest["profiles"]
+
+
+def test_fetch_models_cli(tmp_path: Path, monkeypatch) -> None:
+    payload = b"cli-smoke"
+    digest = hashlib.sha256(payload).hexdigest()
+    server, url = _serve(payload)
+    try:
+        manifest_path = tmp_path / "manifest.json"
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "profiles": {
+                        "smoke": [
+                            {
+                                "id": "cli",
+                                "url": url,
+                                "sha256": digest,
+                                "path": "smoke/cli.bin",
+                            }
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(tmp_path)
+        assert (
+            main(
+                [
+                    "fetch-models",
+                    "--profile",
+                    "smoke",
+                    "--models-dir",
+                    str(tmp_path / "models"),
+                    "--manifest",
+                    str(manifest_path),
+                ]
+            )
+            == 0
+        )
+        assert (tmp_path / "models" / "smoke" / "cli.bin").is_file()
+    finally:
+        server.shutdown()
