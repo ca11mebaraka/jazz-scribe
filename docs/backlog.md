@@ -1,12 +1,10 @@
 # Backlog board (Markdown)
 
-> **Трекер:** GitHub Issues + этот файл. GitHub Projects и кастомные Labels **не используем** (решение заказчика). См. [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+> **Трекер:** GitHub Issues + этот файл. GitHub Projects и кастомные Labels **не используем**. См. [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 >
-> Эпики: [#2](https://github.com/ca11mebaraka/jazz-scribe/issues/2) M0 (closed), [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) M1, [#4](https://github.com/ca11mebaraka/jazz-scribe/issues/4) live join, [#6](https://github.com/ca11mebaraka/jazz-scribe/issues/6) M2.
+> Эпики: [#2](https://github.com/ca11mebaraka/jazz-scribe/issues/2) M0 ✓, [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) M1, [#4](https://github.com/ca11mebaraka/jazz-scribe/issues/4) live join, [#6](https://github.com/ca11mebaraka/jazz-scribe/issues/6) M2 ✓, [#8](https://github.com/ca11mebaraka/jazz-scribe/issues/8) M3.
 
 Колонки: **Backlog** → **Ready** → **In progress** → **In review** → **Done**.
-
-Один PR ↔ один issue. Задачи без критериев приёмки не берутся в работу. Тип / роль / приоритет / этап пишутся в теле issue и в таблице ниже.
 
 ---
 
@@ -14,12 +12,12 @@
 
 | Epic | Milestone | Issue | Goal |
 |------|-----------|-------|------|
-| M0 Основание | M0 | **#2** (done) | Репозиторий, шаблоны, CI-каркас, docs, процесс |
-| M1 Исследование | M1 | **#3** | Spikes + ADR; live join остаётся в #4 |
-| M2 Скелет пайплайна | M2 | **#6** | Ingest, roster, сегменты, mock ASR → transcript |
-| M3 Протокол LLM | M3 | TBD | Провайдеры, шаблоны, protocol.md, длинные встречи |
-| M4 Упаковка Windows | M4 | TBD | Portable zip, no-admin runbook, release artifacts |
-| M5 Harden & accept | M5 | TBD | Simulator CI, live acceptance, retention, polish |
+| M0 Основание | M0 | **#2** ✓ | Foundation |
+| M1 Исследование | M1 | **#3** | ADRs; live join → #4 |
+| M2 Скелет пайплайна | M2 | **#6** ✓ | Simulator + transcript |
+| M3 Протокол LLM | M3 | **#8** | Providers, protocol.md, none mode |
+| M4 Упаковка Windows | M4 | TBD | Portable zip |
+| M5 Harden & accept | M5 | TBD | Live acceptance |
 
 ---
 
@@ -27,49 +25,32 @@
 
 ### Done
 
-| ID | Task | Role | Notes |
-|----|------|------|-------|
-| M0-scaffold | Foundation + M1 ADRs | Team | Merged PR #5; issue #2 closed |
-| M1-spike-* / ADR-0004/0005 | Research docs | Team | 0004/0005 accepted; 0001–0003 proposed |
-| M0-tracker-docs | Issues + backlog.md | Coordinator | No Projects/Labels |
-| M0-verify-ci | CI green | DevOps | windows-latest |
-
-### Canceled
-
 | ID | Task | Notes |
 |----|------|-------|
-| M0-labels | GitHub Labels | Не используем |
-| M0-projects | GitHub Projects | Не используем |
-
-### In review
-
-| ID | Task | Role | AC summary |
-|----|------|------|------------|
-| M2-skeleton | Pipeline skeleton on fixtures | Architect / Integration / ASR | PR **#7**; epic **#6**; independent review APPROVE |
+| M0 / M1 docs / M2 skeleton | Merged #5, #7 |
+| ADR-0003/0004/0005 | accepted |
 
 ### In progress
 
 | ID | Task | Role | Notes |
 |----|------|------|-------|
-| — | | | |
+| M3-protocol | LLM layer + protocol.md | LLM | Epic **#8**; branch `cursor/m3-protocol-llm-26ab` |
 
 ### Ready
 
 | ID | Task | Epic | Role | Acceptance criteria |
 |----|------|------|------|---------------------|
-| M1-live-join-proto | Live SDK join + PCM | M1 #3 / #4 | Integration | Новый агент + тестовая комната; ключ не в логах |
+| M1-live-join-proto | Live SDK join + PCM | #4 | Integration | Тестовая комната через Secrets; не блокирует M3/M4 |
 
 ### Backlog
 
 | ID | Task | Epic | Role | Acceptance criteria |
 |----|------|------|------|---------------------|
-| M2-real-asr-plugin | Подключить GigaAM/faster-whisper за AsrEngine | M2/M4 | ASR | Config switch; mock остаётся для CI |
-| M2-bridge-node | JS bridge stub emitting IPC v1 | M2 | Integration | Совместим с `docs/architecture/ipc.md` |
-| M3-llm-providers | openai_compatible + none (+ GigaChat) | M3 | LLM | Local default; `allow_cloud` opt-in |
-| M3-protocol-templates | Русские шаблоны протокола | M3 | LLM / Tech Writer | protocol.md на эталоне |
-| M4-portable-zip | Release zip no-admin | M4 | DevOps | Чистая учётка Win10/11 |
-| M5-live-accept | Live acceptance | M5 | QA | Чеклист testing.md |
-| M5-retention | Retention / purge | M5 | Architect / Tech Writer | Документировано |
+| M2-real-asr-plugin | GigaAM/faster-whisper engine | M2/M4 | ASR | Config switch; mock for CI |
+| M2-bridge-node | JS bridge IPC stub | M2 | Integration | ipc.md compatible |
+| M3-live-local-llm | Smoke vs real Ollama | M3 | LLM | Optional; localhost only |
+| M4-portable-zip | Release zip no-admin | M4 | DevOps | Win10/11 user account |
+| M5-live-accept | Live acceptance | M5 | QA | testing.md checklist |
 
 ---
 
@@ -77,8 +58,6 @@
 
 | Item | Status |
 |------|--------|
-| `JAZZ_SDK_KEY` | В Secrets; live join на новых агентах |
-| Тестовая комната | **Нет** — #4 pending; M2 на симуляторе |
-| Cloud LLM / portable runtimes | Решено (ADR-0003/0004/0005) |
-| Projects / Labels | Не используем |
-| Merge policy | Координатор squash-merge при green CI + review + AC + docs |
+| Тестовая комната (#4) | Пришлёт через Secrets по запросу; **не блокер M3** |
+| Cloud LLM / portable / tracker | Решено |
+| Merge policy | Squash при CI+review+AC+docs |
