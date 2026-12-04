@@ -137,3 +137,10 @@ Vosk `small-ru-0.22` is allowed for CI smoke / extreme low-resource only — **n
 - Packaging interaction: portable Python must ship/run ONNX Runtime and/or CTranslate2 without admin ([ADR 0004](0004-windows-portable-packaging.md) when merged).  
 - Audio source assumption: per-participant PCM from SaluteJazz SDK path ([ADR 0001](0001-salutejazz-connection.md) when available).  
 - Revisit triggers: failed Windows RTF headroom; test-room WER gap > agreed threshold vs Whisper; ONNX packaging blocker → fall back to Option 2 as default via new ADR supersession.
+
+
+## Implementation note (code)
+
+Factory `jazz_scribe.asr.build_asr_engine` supports `mock` | `gigaam` | `faster_whisper` | `auto` with VAD gating.
+CI defaults to `mock`. Product default remains **GigaAM when installed**, else faster-whisper (`auto`).
+Status stays **proposed** until Windows CPU + test-room measurements are recorded.

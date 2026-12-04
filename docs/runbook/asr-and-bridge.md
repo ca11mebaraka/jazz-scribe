@@ -1,0 +1,33 @@
+# ASR + SaluteJazz bridge
+
+## ASR (ADR-0002)
+
+| Engine | Install | When |
+|--------|---------|------|
+| `mock` | default | CI / offline |
+| `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | **Default product** when available |
+| `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Fallback / multilingual |
+| `auto` | tries gigaam → faster_whisper → mock | Convenience |
+
+Profiles: `--asr-profile fast|balanced|quality`. VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
+
+```bat
+python -m jazz_scribe simulate --asr mock
+python -m jazz_scribe serve-ingest --asr auto --asr-profile balanced --port 8765
+```
+
+Models download into cache / `models/` (gitignored). Never commit weights.
+
+## Bridge
+
+See [`bridge/README.md`](../../bridge/README.md).
+
+1. `python -m jazz_scribe serve-ingest --meeting-id live1 --asr mock`
+2. `cd bridge && npm install && npm run mock -- --port 8765`
+3. Live: set Secrets (`JAZZ_SDK_KEY`, `JAZZ_ROOM_ID`, `JAZZ_ROOM_PASSWORD`) then `node src/index.mjs --port 8765`
+
+`--status-only` prints env **presence** (and `JAZZ_SDK_KEY` length only).
+
+## Live room request
+
+When the bridge is ready for a real join, ask the customer to put **test room id + password** into Cursor Secrets (not chat). Tracked as issue #4.
