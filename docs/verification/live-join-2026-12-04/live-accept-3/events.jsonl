@@ -1,0 +1,20 @@
+{"ts": "2026-12-04T20:52:27.139Z", "type": "meeting_started", "participant_id": null, "participant_name": null, "detail": {"mode": "sdk", "serverUrlPresent": true, "conferenceIdPresent": true, "displayName": "Протоколист (запись)", "headless": true, "dwellMs": 900000}}
+{"ts": "2026-12-04T20:52:27.427Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "sdk_init", "serverUrlPresent": true}}
+{"ts": "2026-12-04T20:52:27.445Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "token"}}
+{"ts": "2026-12-04T20:52:30.838Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "get_details"}}
+{"ts": "2026-12-04T20:52:31.702Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "get_details_ok", "titlePresent": true, "lobbyEnabled": null}}
+{"ts": "2026-12-04T20:52:31.703Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "join"}}
+{"ts": "2026-12-04T20:52:33.583Z", "type": "participant_joined", "participant_id": "LJKZBWsT", "participant_name": "Протоколист (запись)", "detail": {"id": "LJKZBWsT", "name": "Протоколист (запись)", "role": "member", "isGuest": true, "bot": null}}
+{"ts": "2026-12-04T20:52:33.584Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "connected"}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "roster_sync", "count": 3}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "participant_joined", "participant_id": "LJKZBWsT", "participant_name": "Протоколист (запись)", "detail": {"id": "LJKZBWsT", "name": "Протоколист (запись)", "role": "member", "isGuest": true, "bot": null, "synced": true, "local": true}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "bridge_status", "participant_id": "LJKZBWsT", "participant_name": null, "detail": {"phase": "audio_track_skipped_local"}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "participant_joined", "participant_id": "nTma58uU", "participant_name": "Nikolay", "detail": {"id": "nTma58uU", "name": "Nikolay", "role": "member", "isGuest": true, "bot": null, "synced": true, "local": false}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "bridge_status", "participant_id": "nTma58uU", "participant_name": null, "detail": {"phase": "audio_track", "hasStream": false, "trackCount": 0, "streamType": "function"}}
+{"ts": "2026-12-04T20:52:33.585Z", "type": "participant_joined", "participant_id": "Py9V8zR1", "participant_name": "Николай Мелихов (Sber2b)", "detail": {"id": "Py9V8zR1", "name": "Николай Мелихов (Sber2b)", "role": "member", "isGuest": true, "bot": null, "synced": true, "local": false}}
+{"ts": "2026-12-04T20:52:33.586Z", "type": "bridge_status", "participant_id": "Py9V8zR1", "participant_name": null, "detail": {"phase": "audio_track", "hasStream": false, "trackCount": 0, "streamType": "function"}}
+{"ts": "2026-12-04T20:52:41.742Z", "type": "bridge_status", "participant_id": "Py9V8zR1", "participant_name": null, "detail": {"phase": "audio_track", "hasStream": true, "trackCount": 1, "streamType": "object"}}
+{"ts": "2026-12-04T20:52:42.005Z", "type": "bridge_status", "participant_id": "Py9V8zR1", "participant_name": null, "detail": {"phase": "pcm_stats", "frames": 1, "maxRms": 0, "sampleRate": 16000, "ctxState": "running"}}
+{"ts": "2026-12-04T20:52:54.545Z", "type": "bridge_status", "participant_id": "Py9V8zR1", "participant_name": null, "detail": {"phase": "pcm_stats", "frames": 50, "maxRms": 0, "sampleRate": 16000, "ctxState": "running"}}
+{"ts": "2026-12-04T20:53:07.344Z", "type": "bridge_status", "participant_id": "Py9V8zR1", "participant_name": null, "detail": {"phase": "pcm_stats", "frames": 100, "maxRms": 0, "sampleRate": 16000, "ctxState": "running"}}
+{"ts": "2026-12-04T20:53:10.607Z", "type": "meeting_ended", "participant_id": null, "participant_name": null, "detail": {"mode": "sdk", "pcmParticipants": 1, "pcmSummary": {"Py9V8zR1": {"frames": 112, "bytes": 917504}}}}

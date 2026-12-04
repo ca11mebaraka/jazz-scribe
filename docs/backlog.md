@@ -2,26 +2,30 @@
 
 > Issues + этот файл. Без Projects/Labels.
 
-Эпики: #2 M0 ✓ · #3 M1 · #4 live join · #6 M2 ✓ · #8 M3 ✓ · #10 ASR+bridge ✓ · #11 M4 ✓ · **#14 M5**
+Эпики: #2 M0 ✓ · #3 M1 · #4 live join (report) · #6 M2 ✓ · #8 M3 ✓ · #10 ASR+bridge ✓ · #11 M4 ✓ · #14 M5 ✓
 
 ## Board
 
 ### Done
 | ID | Notes |
 |----|-------|
-| M0–M4 | Merged #5 #7 #9 #12 #13 |
+| M0–M5 | Merged #5 #7 #9 #12 #13 #15 |
 | #10 ASR+bridge | Merged #12 |
 | #11 M4 packaging | Merged #13 |
+| #14 M5 harden | Merged #15 |
+| #4 live join (partial) | Report `docs/verification/live-join-report-2026-12-04.md` — join OK; PCM silence follow-up |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| #14 | M5 harden & 1.0 | Branch `cursor/m5-harden-26ab` — retention, reconnect, load-sim, docs 1.0, release zip |
+| — | — | — |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #4 | Live join | Secrets → **новый агент**; runbook: `docs/runbook/live-join-verification.md` |
+| #16 | Headless PCM silence | Blocks live ASR after join |
+| #17 | Two-speaker PCM retest | After #16 |
+| #18 | SDK bot flag | Disclosure name works; `bot` null |
 
 ### Backlog
 | ID | Task |
@@ -31,5 +35,6 @@
 ## Customer blockers
 | Item | Status |
 |------|--------|
-| Test room + password | Waiting — Cursor Secrets only |
-| `JAZZ_SDK_KEY` | Customer Secrets; may be absent on agent VMs |
+| Test room + password | Provided for live check (session env / Secrets only) |
+| `JAZZ_SDK_KEY` | Present on agent VM (length-only in logs) |
+| Headless non-silent PCM | Open — blocks live ASR acceptance |

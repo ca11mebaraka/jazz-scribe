@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node src/index.mjs",
     "mock": "node src/index.mjs --mock",
+    "build:browser": "esbuild browser/join_host.mjs --bundle --format=iife --platform=browser --outfile=browser/join_host.bundle.js --log-override:direct-eval=silent",
+    "prestart": "npm run build:browser",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
@@ -14,6 +16,15 @@
   },
   "dependencies": {
     "@salutejs/jazz-sdk-web": "26.11.23",
-    "playwright-core": "^1.49.0"
+    "ditox": "^3.3.1",
+    "events": "^3.3.0",
+    "immer": "^11.2.14",
+    "nrgy": "^0.0.46",
+    "playwright-core": "^1.49.0",
+    "rx-effects": "^1.1.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

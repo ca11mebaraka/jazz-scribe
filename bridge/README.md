@@ -7,10 +7,12 @@ Node bridge that joins SaluteJazz (or runs `--mock`) and streams **per-participa
 | Env | Purpose |
 |-----|---------|
 | `JAZZ_SDK_KEY` | Studio private key (presence+length only in logs) |
-| `JAZZ_ROOM_ID` / `JAZZ_CONFERENCE_ID` | Conference id |
-| `JAZZ_ROOM_PASSWORD` | Room password |
+| `JAZZ_ROOM_ID` / `JAZZ_CONFERENCE_ID` | Conference id (or parse from `JAZZ_ROOM_URL`) |
+| `JAZZ_ROOM_PASSWORD` | Raw room password **or** invite `psw` (auto-decoded) |
+| `JAZZ_ROOM_URL` | Full invite URL with optional `?psw=` |
 | `JAZZ_SERVER_URL` | Default `https://salutejazz.ru` |
 | `JAZZ_BOT_NAME` | Display name (default «Протоколист (запись)») |
+| `JAZZ_BRIDGE_DWELL_MS` | How long to stay connected (default 900000) |
 
 Check readiness without joining:
 
@@ -39,13 +41,16 @@ npm run mock -- --port 8765
 1. Set secrets in Cursor / local env (not chat).
 2. `npm install` (pulls `@salutejs/jazz-sdk-web`, `playwright-core`).
 3. Install Chromium for Playwright if needed: `npx playwright install chromium`.
-4. Start Python `serve-ingest`, then:
+4. `npm run build:browser` (bundles SDK host; also `prestart`).
+5. Start Python `serve-ingest`, then:
 
 ```bat
 node src/index.mjs --port 8765
 ```
 
-When the bridge reports missing room env, ask the customer to add `JAZZ_ROOM_ID` + `JAZZ_ROOM_PASSWORD` to Secrets.
+Chromium is launched with `--disable-web-security` so SDK auth against SaluteJazz backends is not blocked by localhost CORS (automation-only browser).
+
+When the bridge reports missing room env, ask the customer to add room id/password or `JAZZ_ROOM_URL` to Secrets (not chat).
 
 ## Notes
 
