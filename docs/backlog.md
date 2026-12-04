@@ -23,9 +23,9 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #16 | Headless PCM silence | Blocks live ASR after join |
-| #17 | Two-speaker PCM retest | After #16 |
-| #18 | SDK bot flag | Disclosure name works; `bot` null |
+| #16 | Headless PCM silence | Fix: ignore Playwright `--mute-audio` |
+| #17 | Two-speaker PCM retest | After #16 live |
+| #18 | SDK bot flag | Disclosure name; no createSdkToken bot API |
 
 ### Backlog
 | ID | Task |

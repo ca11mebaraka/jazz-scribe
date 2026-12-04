@@ -9,6 +9,7 @@ import {
   handleEvent,
   USER_MEDIA_TYPE,
 } from "@salutejs/jazz-sdk-web";
+import { floatToPcm16, rmsFloat32 } from "../src/pcm_math.mjs";
 
 function b64FromInt16(int16) {
   const u8 = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
@@ -20,12 +21,6 @@ function b64FromInt16(int16) {
   return btoa(s);
 }
 
-function rmsFloat32(input) {
-  let sum = 0;
-  for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-  return Math.sqrt(sum / Math.max(input.length, 1));
-}
-
 async function capturePcm(stream, participantId, onPcm, onStats) {
   const tracks = stream.getAudioTracks();
   const trackInfo = tracks.map((t) => ({
@@ -35,7 +30,6 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     muted: t.muted,
     readyState: t.readyState,
   }));
-  // Ensure tracks are enabled for capture.
   for (const t of tracks) {
     try {
       t.enabled = true;
@@ -49,17 +43,16 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     } catch (_) {}
   }
 
-  // Drive decoding via a muted HTMLAudioElement — more reliable for remote
-  // WebRTC tracks in headless Chromium than MediaStreamSource alone.
+  // Keep a playing HTMLAudioElement attached so Chromium continues decoding
+  // remote WebRTC audio into the MediaStream (volume 0 — no local speakers).
   const audioEl = new Audio();
   audioEl.srcObject = stream;
   audioEl.autoplay = true;
-  audioEl.muted = true;
+  audioEl.volume = 0;
+  audioEl.muted = false;
   try {
     await audioEl.play();
-  } catch (_) {
-    // autoplay may still fail; MediaStreamSource path remains
-  }
+  } catch (_) {}
 
   let src;
   try {
@@ -85,22 +78,17 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
         trackInfo,
       });
     }
-    const int16 = new Int16Array(input.length);
-    for (let i = 0; i < input.length; i++) {
-      const s = Math.max(-1, Math.min(1, input[i]));
-      int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-    }
-    onPcm(participantId, ctx.sampleRate, b64FromInt16(int16));
+    onPcm(participantId, ctx.sampleRate, b64FromInt16(floatToPcm16(input)));
   };
   src.connect(processor);
-  const mute = ctx.createGain();
-  mute.gain.value = 0;
-  processor.connect(mute);
-  mute.connect(ctx.destination);
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  processor.connect(gain);
+  gain.connect(ctx.destination);
   return {
     ctx,
     processor,
-    mute,
+    mute: gain,
     audioEl,
     getFrames: () => frames,
     getMaxRms: () => maxRms,

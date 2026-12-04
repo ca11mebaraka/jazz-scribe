@@ -48,9 +48,16 @@ npm run mock -- --port 8765
 node src/index.mjs --port 8765
 ```
 
-Chromium is launched with `--disable-web-security` so SDK auth against SaluteJazz backends is not blocked by localhost CORS (automation-only browser).
+Chromium launch notes (automation-only browser, not end-user policy):
+
+- `--disable-web-security` — SDK auth against SaluteJazz backends is not blocked by localhost CORS.
+- Playwright’s default `--mute-audio` is **ignored** (`ignoreDefaultArgs`). Leaving it on yields PCM frames with `maxRms=0` and empty transcripts (issue #16).
+
+Recommended runtime: headless Chromium with the options above is enough for capture after #16; headed/Electron remain optional for debugging.
 
 When the bridge reports missing room env, ask the customer to add room id/password or `JAZZ_ROOM_URL` to Secrets (not chat).
+
+Bot disclosure: Web SDK types include `JazzRoomParticipantBot`, but `createSdkToken` has no bot flag — participants see the configured display name (default «Протоколист (запись)»).
 
 ## Notes
 

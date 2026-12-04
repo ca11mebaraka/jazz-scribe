@@ -20,6 +20,7 @@ import { chromium } from "playwright-core";
 import { encodeEvent, encodePcmFrame, encodeShutdown } from "./ipc.mjs";
 import { writeLine } from "./tcp_client.mjs";
 import { parseRoomUrl, resolveRoomPassword } from "./psw_codec.mjs";
+import { chromiumLaunchOptions } from "./browser_launch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE_ROOT = path.resolve(__dirname, "..");
@@ -151,19 +152,11 @@ export async function runSdkSession(socket, options = {}) {
 
   const { server, origin } = await startBundleServer(bundleJs);
 
-  // SaluteJazz API does not allow arbitrary localhost origins; Chromium CORS
-  // would block loginBySdkToken. Disable web security only inside this private
-  // automation browser (not a general browser policy for end users).
-  const browser = await chromium.launch({
-    headless: options.headless !== false,
-    args: [
-      "--disable-web-security",
-      "--disable-features=IsolateOrigins,site-per-process,WebRtcHideLocalIpsWithMdns",
-      "--use-fake-ui-for-media-stream",
-      "--use-fake-device-for-media-stream",
-      "--autoplay-policy=no-user-gesture-required",
-    ],
-  });
+  // SaluteJazz API CORS + Playwright's default `--mute-audio` (silent PCM):
+  // see browser_launch.mjs / issue #16.
+  const browser = await chromium.launch(
+    chromiumLaunchOptions({ headless: options.headless !== false }),
+  );
   const context = await browser.newContext({
     permissions: ["microphone", "camera"],
     bypassCSP: true,
@@ -239,6 +232,8 @@ export async function runSdkSession(socket, options = {}) {
       displayName,
       headless: options.headless !== false,
       dwellMs,
+      // Playwright mute-audio ignored so remote WebRTC PCM has energy (#16).
+      muteAudioIgnored: true,
     },
   });
 

@@ -1,0 +1,53 @@
+{
+  "topic": "…",
+  "participants": [
+    {
+      "name": "Протоколист (запись)",
+      "role": null,
+      "joined_at": "2026-12-04T21:15:05.924Z",
+      "left_at": null
+    },
+    {
+      "name": "Nikolay",
+      "role": null,
+      "joined_at": "2026-12-04T21:15:05.927Z",
+      "left_at": null
+    },
+    {
+      "name": "Николай Мелихов (Sber2b)",
+      "role": null,
+      "joined_at": "2026-12-04T21:15:05.927Z",
+      "left_at": null
+    }
+  ],
+  "summary": "… … … … …",
+  "key_discussions": [
+    {
+      "title": "Основное обсуждение",
+      "points": [
+        "…",
+        "…",
+        "…",
+        "…"
+      ]
+    },
+    {
+      "title": "Дополнительно",
+      "points": [
+        "…",
+        "…",
+        "…",
+        "…"
+      ]
+    }
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [],
+  "schema_version": "1.0",
+  "language": "ru",
+  "meta": {
+    "mode": "extractive",
+    "warnings": []
+  }
+}
