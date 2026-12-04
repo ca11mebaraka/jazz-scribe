@@ -24,14 +24,16 @@ jazz-scribe предназначен для **явного** протоколи�
 
 ## Retention and deletion
 
-| Политика | Описание (план) |
-|----------|-----------------|
+| Политика | Описание |
+|----------|----------|
 | По умолчанию | Артефакты встреч хранятся, пока пользователь не удалит папку `meetings/<id>/` |
-| Настраиваемое хранение | Параметр retention (дни) — удаление старше N дней (реализация M2+) |
-| Немедленное удаление | Удалить каталог встречи вручную; при наличии — команда `jazz-scribe meetings purge` |
+| Список | `jazz-scribe meetings list --meetings-root meetings` |
+| По возрасту | `jazz-scribe meetings purge --older-than-days 30 --yes` |
+| По id | `jazz-scribe meetings purge --meeting-id <id> --yes` |
+| Dry-run | добавьте `--dry-run` (без `--yes`) |
 | Модели | Веса в `models/` — локальный кэш; удаляются пользователем |
 
-Точные флаги CLI и defaults появятся в [`docs/config/`](config/README.md) и runbook после реализации хранилища.
+Env (опционально для автоматизации): `JAZZ_RETENTION_DAYS` — документированный hint; scheduled purge остаётся за пользователем/планировщиком (без Windows Service).
 
 ## Logging
 

@@ -26,6 +26,8 @@ class MeetingPipeline:
         *,
         window_seconds: float = 1.0,
         names: dict[str, str] | None = None,
+        asr_profile: str = "balanced",
+        lag_downgrade_seconds: float = 8.0,
     ) -> None:
         self.store = store
         self.asr = asr
@@ -33,6 +35,10 @@ class MeetingPipeline:
         self.segmenter = FixedWindowSegmenter(window_seconds=window_seconds)
         self._names = names or {}
         self._ended = False
+        self.asr_profile = asr_profile
+        self.lag_downgrade_seconds = lag_downgrade_seconds
+        self._segment_count = 0
+        self._last_flush_mono: float | None = None
 
     def handle_line(self, line: bytes | str) -> None:
         msg_type, payload = decode_message(line)
@@ -59,19 +65,13 @@ class MeetingPipeline:
             EventType.PARTICIPANT_JOINED.value,
             EventType.PARTICIPANT_LEFT.value,
             EventType.PARTICIPANT_UPDATED.value,
-            EventType.MEETING_STARTED.value,
-            EventType.MEETING_ENDED.value,
         }:
-            if event.type in {
-                EventType.PARTICIPANT_JOINED.value,
-                EventType.PARTICIPANT_LEFT.value,
-                EventType.PARTICIPANT_UPDATED.value,
-            }:
-                self.roster.handle_event(event)
-            else:
-                self.store.append_event(event)
-            if event.type == EventType.MEETING_ENDED.value:
-                self.finish()
+            self.roster.handle_event(event)
+        else:
+            # meeting_started/ended, bridge_reconnected, asr_profile_changed, …
+            self.store.append_event(event)
+        if event.type == EventType.MEETING_ENDED.value:
+            self.finish()
 
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
@@ -85,8 +85,38 @@ class MeetingPipeline:
             self._transcribe_and_flush(segment)
         self._ended = True
 
+    def note_queue_lag(self, lag_seconds: float) -> None:
+        """Apply ASR speed-profile downgrade when segment queue lag is high (M5)."""
+        from jazz_scribe.asr.profiles import suggest_profile_downgrade
+
+        if lag_seconds < self.lag_downgrade_seconds:
+            return
+        suggested = suggest_profile_downgrade(self.asr_profile, queue_lag_seconds=lag_seconds)
+        if suggested == self.asr_profile:
+            return
+        previous = self.asr_profile
+        self.asr_profile = suggested
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.ASR_PROFILE_CHANGED.value,
+                detail={
+                    "from": previous,
+                    "to": suggested,
+                    "queue_lag_seconds": lag_seconds,
+                },
+            )
+        )
+
     def _transcribe_and_flush(self, segment: Any) -> None:
+        import time
+
+        started = time.monotonic()
+        if self._last_flush_mono is not None:
+            self.note_queue_lag(started - self._last_flush_mono)
         text = self.asr.transcribe(segment).strip()
+        self._last_flush_mono = time.monotonic()
+        self._segment_count += 1
         if not text:
             return
         name = self._names.get(segment.participant_id, segment.participant_id)

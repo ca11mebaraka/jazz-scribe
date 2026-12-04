@@ -15,8 +15,13 @@ from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.models_fetch import default_manifest_path, fetch_models
 from jazz_scribe.pipeline import MeetingPipeline, run_fixture_lines
+from jazz_scribe.retention import list_meetings, purge_meetings
 from jazz_scribe.self_check import format_report, resolve_app_home, run_self_check
-from jazz_scribe.simulator import build_demo_meeting_lines, iter_fixture_file
+from jazz_scribe.simulator import (
+    build_demo_meeting_lines,
+    iter_fixture_file,
+    run_load_simulation,
+)
 
 
 def _add_asr_args(p: argparse.ArgumentParser) -> None:
@@ -109,6 +114,30 @@ def main(argv: list[str] | None = None) -> int:
     ingest.add_argument("--window-seconds", type=float, default=2.0)
     _add_asr_args(ingest)
 
+    load = sub.add_parser("load-sim", help="N-speaker load simulation with RTF proxy metrics (M5)")
+    load.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    load.add_argument("--meeting-id", default="load-sim")
+    load.add_argument("--speakers", type=int, default=4)
+    load.add_argument("--rounds", type=int, default=5)
+    load.add_argument("--window-seconds", type=float, default=1.0)
+    load.add_argument("--chunk-seconds", type=float, default=0.5)
+    _add_asr_args(load)
+
+    meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
+    meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
+    m_list = meetings_sub.add_parser("list", help="List meetings under meetings-root")
+    m_list.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    m_purge = meetings_sub.add_parser("purge", help="Delete meetings by id and/or age")
+    m_purge.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    m_purge.add_argument("--older-than-days", type=float, default=None)
+    m_purge.add_argument("--meeting-id", action="append", default=[])
+    m_purge.add_argument("--dry-run", action="store_true")
+    m_purge.add_argument(
+        "--yes",
+        action="store_true",
+        help="Required for destructive purge (unless --dry-run)",
+    )
+
     args = parser.parse_args(argv)
 
     if args.cmd == "self-check":
@@ -180,6 +209,47 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote meeting artifacts to {store.path}")
         return 0
 
+    if args.cmd == "load-sim":
+        asr = build_asr_engine(
+            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
+        )
+        metrics = run_load_simulation(
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            speakers=args.speakers,
+            rounds=args.rounds,
+            window_seconds=args.window_seconds,
+            chunk_seconds=args.chunk_seconds,
+            asr_profile=args.asr_profile,
+        )
+        print(metrics)
+        return 0
+
+    if args.cmd == "meetings":
+        if args.meetings_cmd == "list":
+            for info in list_meetings(args.meetings_root):
+                print(
+                    f"{info.meeting_id}\tage_days={info.age_days:.1f}\t"
+                    f"size_bytes={info.size_bytes}\t{info.path}"
+                )
+            return 0
+        if not args.dry_run and not args.yes:
+            print("Refusing purge without --yes (or pass --dry-run)", flush=True)
+            return 2
+        if args.older_than_days is None and not args.meeting_id:
+            print("Specify --older-than-days and/or --meeting-id", flush=True)
+            return 2
+        removed = purge_meetings(
+            args.meetings_root,
+            older_than_days=args.older_than_days,
+            meeting_ids=args.meeting_id or None,
+            dry_run=args.dry_run,
+        )
+        prefix = "Would remove" if args.dry_run else "Removed"
+        print(f"{prefix}: {', '.join(removed) if removed else '(none)'}")
+        return 0
+
     if args.cmd == "serve-ingest":
         asr = build_asr_engine(
             AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
@@ -193,7 +263,12 @@ def main(argv: list[str] | None = None) -> int:
                 "asr_profile": args.asr_profile,
             }
         )
-        pipeline = MeetingPipeline(store, asr, window_seconds=args.window_seconds)
+        pipeline = MeetingPipeline(
+            store,
+            asr,
+            window_seconds=args.window_seconds,
+            asr_profile=args.asr_profile,
+        )
         server, _thread = serve_ingest(
             pipeline.handle_line, host=args.host, port=args.port
         )

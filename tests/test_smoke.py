@@ -4,7 +4,7 @@ from jazz_scribe import __version__
 
 
 def test_package_version() -> None:
-    assert __version__ == "0.0.0"
+    assert __version__ == "1.0.0"
 
 
 def test_truth() -> None:

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { connectTcp } from "./tcp_client.mjs";
+import { connectTcpWithRetry, writeLine } from "./tcp_client.mjs";
+import { encodeEvent } from "./ipc.mjs";
 import { runMockSession } from "./mock_session.mjs";
 import { liveConfigStatus, runSdkSession } from "./sdk_session.mjs";
 
@@ -11,6 +12,7 @@ const { values } = parseArgs({
     port: { type: "string", default: "8765" },
     headed: { type: "boolean", default: false },
     "status-only": { type: "boolean", default: false },
+    "connect-attempts": { type: "string", default: "8" },
   },
 });
 
@@ -22,7 +24,26 @@ if (values["status-only"]) {
 }
 
 const port = Number(values.port);
-const socket = await connectTcp(values.host, port);
+const attempts = Math.max(1, Number(values["connect-attempts"] || 8));
+const socket = await connectTcpWithRetry(values.host, port, {
+  attempts,
+  onAttempt: (i, n) => {
+    if (i > 1) console.error(`ingest reconnect attempt ${i}/${n}`);
+  },
+  onReconnect: (sock, i) => {
+    try {
+      writeLine(
+        sock,
+        encodeEvent({
+          type: "bridge_reconnected",
+          detail: { attempt: i },
+        }),
+      );
+    } catch {
+      // best-effort journal hint; session continues
+    }
+  },
+});
 socket.setNoDelay(true);
 
 try {

@@ -18,7 +18,9 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
 
 5. Запуск (мок без живой комнаты):
      jazz-scribe.cmd simulate --asr mock
+   Нагрузка: jazz-scribe.cmd load-sim --speakers 4
+   Очистка: jazz-scribe.cmd meetings purge --older-than-days 30 --yes
    Живой join: Python serve-ingest + bridge (см. docs\runbook\).
    После встречи смотрите meetings\<id>\transcript.md и protocol.md.
 
-Подробности: docs\runbook\README.md  ·  ADR-0004 portable packaging
+Подробности: docs\runbook\README.md  ·  ADR-0004  ·  jazz-scribe 1.0.0
