@@ -3,16 +3,15 @@
 ## Раскладка zip
 
 ```text
-jazz-scribe/
-  jazz-scribe.cmd          # основной лаунчер (без admin / без Bypass)
-  jazz-scribe.ps1          # опционально
-  README.txt               # 5 шагов
-  runtime/python/          # embeddable CPython + site-packages
-  runtime/node/            # portable Node
-  runtime/browser/         # bundled Chromium (Playwright), если собран без -SkipBrowser
-  bridge/                  # SaluteJazz JS-мост
-  models/manifest.json     # веса качаются отдельно
-  meetings/  logs/
+jazz-scribe.cmd            # основной лаунчер (без admin / без Bypass)
+jazz-scribe.ps1            # опционально
+README.txt                 # 5 шагов
+runtime/python/            # embeddable CPython + site-packages
+runtime/node/              # portable Node
+runtime/browser/           # bundled Chromium (Playwright), если собран без -SkipBrowser
+bridge/                    # SaluteJazz JS-мост
+models/manifest.json       # веса качаются отдельно
+meetings/  logs/
 ```
 
 Сборка: `pwsh ./scripts/package-windows.ps1` на `windows-latest` → `dist/jazz-scribe-<ver>-win-x64.zip`.

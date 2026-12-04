@@ -17,6 +17,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag points to main HEAD
+        shell: bash
+        run: |
+          git fetch origin main
+          TAG_COMMIT="$(git rev-parse HEAD)"
+          MAIN_COMMIT="$(git rev-parse origin/main)"
+          if [ "$TAG_COMMIT" != "$MAIN_COMMIT" ]; then
+            echo "Refusing release: tag commit $TAG_COMMIT is not origin/main HEAD $MAIN_COMMIT"
+            exit 1
+          fi
 
       - name: Cache portable runtimes
         uses: actions/cache@v4

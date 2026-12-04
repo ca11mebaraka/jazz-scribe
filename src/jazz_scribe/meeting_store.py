@@ -59,6 +59,7 @@ class MeetingStore:
     def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
         self._write_json(self.protocol_json_path, protocol_dict)
         self.protocol_md_path.write_text(markdown, encoding="utf-8")
+        restrict_file(self.protocol_md_path)
 
     def read_transcript_lines(self) -> list[str]:
         if not self.transcript_md_path.exists():
