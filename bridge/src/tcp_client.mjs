@@ -9,6 +9,34 @@ export function connectTcp(host, port) {
   });
 }
 
+/**
+ * Connect with exponential backoff (M5 resilience).
+ * @param {string} host
+ * @param {number} port
+ * @param {{ attempts?: number, initialDelayMs?: number, maxDelayMs?: number, onAttempt?: Function }} [opts]
+ */
+export async function connectTcpWithRetry(host, port, opts = {}) {
+  const attempts = opts.attempts ?? 8;
+  const initialDelayMs = opts.initialDelayMs ?? 250;
+  const maxDelayMs = opts.maxDelayMs ?? 8000;
+  let delay = initialDelayMs;
+  let lastErr;
+  for (let i = 1; i <= attempts; i++) {
+    if (opts.onAttempt) opts.onAttempt(i, attempts);
+    try {
+      const socket = await connectTcp(host, port);
+      if (i > 1 && opts.onReconnect) opts.onReconnect(socket, i);
+      return socket;
+    } catch (err) {
+      lastErr = err;
+      if (i === attempts) break;
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(maxDelayMs, delay * 2);
+    }
+  }
+  throw lastErr ?? new Error(`connectTcpWithRetry failed after ${attempts} attempts`);
+}
+
 export function writeLine(socket, line) {
   if (!socket.writable) throw new Error("socket not writable");
   socket.write(typeof line === "string" ? line : line);

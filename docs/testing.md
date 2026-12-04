@@ -12,12 +12,12 @@
 | Windows CI | `windows-latest`: lint, tests, **package-windows** zip + `--self-check` | Every PR |
 | Live room acceptance | Реальная тестовая комната SaluteJazz | Manual / scheduled; **pending** dedicated test room |
 
-## Current state (M4)
+## Current state (M5 / 1.0)
 
-- Unit: transport, roster/store, pipeline crash-flush, ASR factory/VAD, LLM protocol, **self-check**, **model fetch** (local HTTP), ASR profiles.
-- Room simulator: `python -m jazz_scribe simulate`.
-- Mock ASR default in CI; optional engines behind extras.
-- Package job: embeddable Python + portable Node → `jazz-scribe-*-win-x64.zip` artifact; Chromium optional (`-SkipBrowser` in PR smoke).
+- Unit: transport, roster/store, crash-flush, ASR/VAD, LLM, self-check, model fetch, profiles, **retention/purge**, **load-sim**, **profile downgrade events**.
+- Room simulator + **load-sim** (`speakers`/`rounds`, `rtf_proxy` in `run_meta.json`).
+- Bridge: TCP reconnect backoff tests (`bridge/test/reconnect.test.mjs`).
+- Package + **Release** workflow on `v*` tags → `jazz-scribe-<ver>-win-x64.zip`.
 - Live SaluteJazz — **pending** test room Secrets (#4).
 
 ## Fixtures guidelines

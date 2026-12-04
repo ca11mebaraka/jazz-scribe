@@ -2,7 +2,7 @@
 
 Бот-участник видеоконференции **SaluteJazz**: отдельно транскрибирует речь каждого участника (ASR на CPU) и по итогам встречи формирует протокол — резюме, решения и договорённости — через настраиваемый LLM.
 
-> Статус: M0–M3 и ASR/мост в `main`; **M4** — портативный Windows zip (ADR-0004).
+> Статус: **1.0.0** — M0–M5 (portable zip, retention, reconnect, load-sim). Живой join (#4) — после Secrets комнаты.
 
 ## Быстрый старт (Windows 10/11, без прав администратора)
 
@@ -10,9 +10,9 @@
 2. Рядом с `jazz-scribe.cmd` лежат `runtime/python`, `runtime/node` (и при полной сборке Chromium) — системный Python/Node не нужны.
 3. Скопируйте [`.env.example`](.env.example) → `.env` и задайте **`JAZZ_SDK_KEY`** и при живом join — `JAZZ_ROOM_ID` / `JAZZ_ROOM_PASSWORD` **только локально** (или Cursor Secrets). Не в чат и не в git.
 4. Проверка: `jazz-scribe.cmd --self-check`. Модели: `jazz-scribe.cmd --fetch-models --profile balanced` (или offline pack в `models/`).
-5. Мок: `jazz-scribe.cmd simulate --asr mock`. После встречи смотрите `meetings/<id>/transcript.md` и `protocol.md`.
+5. Мок: `jazz-scribe.cmd simulate --asr mock`. Нагрузка: `jazz-scribe.cmd load-sim --speakers 4`. Очистка: `jazz-scribe.cmd meetings purge --older-than-days 30 --yes`. После встречи — `meetings/<id>/transcript.md` и `protocol.md`.
 
-Подробности: [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md), [`docs/runbook/`](docs/runbook/README.md). Конфиг: [`docs/config/`](docs/config/README.md).
+Релизный zip: CI package job / tag `v1.0.0` → `jazz-scribe-1.0.0-win-x64.zip`. Подробности: [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md), [`docs/runbook/`](docs/runbook/README.md). Конфиг: [`docs/config/`](docs/config/README.md).
 
 ## Приватность
 

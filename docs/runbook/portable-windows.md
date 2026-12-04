@@ -41,10 +41,13 @@ Session PATH только внутри `.cmd` (не machine PATH, не HKLM).
 ## Устойчивость / reconnect
 
 1. **Ingest TCP** (`serve-ingest`): при обрыве моста уже сброшенные строки `transcript.jsonl` / `transcript.md` сохраняются в `meetings/<id>/`. Перезапустите bridge с тем же `--meeting-id`.
-2. **Bridge → Python**: клиент должен повторять connect к `127.0.0.1:8765` с backoff (см. `bridge/`); не пересоздавайте meeting folder без нужды.
+2. **Bridge → Python**: `connectTcpWithRetry` (экспоненциальный backoff, `--connect-attempts`); при успехе после retry шлёт событие `bridge_reconnected` в journal.
 3. **Живая комната**: при kick/lobby — повторный join через SDK после восстановления сети; секреты комнаты только из env/Secrets.
-4. **ASR OOM / exception**: сегмент логируется как ошибка; предыдущие flushed lines не откатываются.
-5. **Офлайн после fetch**: `--self-check` и `simulate --asr mock` не требуют сети; реальные движки нуждаются в весах в `models/` или кэше движка.
+4. **ASR lag**: `MeetingPipeline.note_queue_lag` → `asr_profile_changed` в `events.jsonl` (quality→balanced→fast).
+5. **ASR OOM / exception**: предыдущие flushed lines не откатываются.
+6. **Офлайн после fetch**: `--self-check` и `simulate --asr mock` не требуют сети; реальные движки нуждаются в весах в `models/` или кэше движка.
+7. **Retention**: `jazz-scribe meetings list|purge` — см. privacy.md.
+8. **Нагрузка**: `jazz-scribe load-sim --speakers 6 --rounds 8 --asr mock` пишет метрики (`rtf_proxy`) в `run_meta.json`.
 
 ## Чистая учётка (чеклист)
 

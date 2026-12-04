@@ -1,0 +1,45 @@
+# Build and attach portable Windows zip on version tags (M5 / 1.0).
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Release portable zip
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache portable runtimes
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/portable
+          key: portable-${{ runner.os }}-py3.12.8-node22.12.0
+
+      - name: Build portable layout + zip
+        shell: pwsh
+        run: |
+          ./scripts/package-windows.ps1 -SkipBrowser
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jazz-scribe-win-x64-release
+          path: dist/jazz-scribe-*-win-x64.zip
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/jazz-scribe-*-win-x64.zip
+          generate_release_notes: true
+          draft: false

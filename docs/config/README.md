@@ -50,7 +50,9 @@
 
 ### Storage
 
-- `meetings.root`; retention / auto-delete
+- `meetings.root` (default `./meetings`)
+- Retention: `jazz-scribe meetings purge --older-than-days N --yes`
+- Optional env hint: `JAZZ_RETENTION_DAYS` (document for ops; no background Windows service)
 
 ### Bridge
 

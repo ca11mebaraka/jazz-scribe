@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- (none yet)
+
+## [1.0.0] - 2026-12-04
+
+### Added
+
+- **M5 harden:** meeting retention `meetings list|purge`, bridge TCP reconnect with backoff + `bridge_reconnected`, load simulator `load-sim` with RTF proxy, ASR lag → `asr_profile_changed`, release workflow on `v*` tags.
 - **M0 foundation:** repository scaffold — `.gitignore`, MIT license, issue/PR templates, Windows CI smoke pipeline, `CONTRIBUTING.md`, docs tree (architecture C4 stubs, ADR index + template, runbook/config/privacy/testing, Markdown backlog), minimal `jazz-scribe` Python package and smoke test, `.env.example`.
 - **M1 research (proposed ADRs):** SaluteJazz Web SDK join (`0001`), CPU ASR (`0002`), LLM provider layer (`0003`), portable Windows packaging (`0004`), Python+JS bridge (`0005`) + research notes under `docs/research/`.
 - Secret helper `jazz_scribe.secrets` for `JAZZ_SDK_KEY` / `JAZZ_SDK_KEY_FILE` (no value logging).
@@ -19,9 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Version **1.0.0** — portable packaging + harden/retention/load-sim documented for release zip `jazz-scribe-1.0.0-win-x64.zip`.
 - ADR-0003: **accepted** — local LLM default; cloud optional via `allow_cloud`; M3 implementation.
 - ADR-0004, ADR-0005: **accepted** (portable Python/Node/Chromium in user profile OK).
 - Tracker: GitHub Issues + `docs/backlog.md` only (no GitHub Projects / custom Labels).
+- Privacy retention section: concrete CLI for purge/list.
 
 ### Fixed
 

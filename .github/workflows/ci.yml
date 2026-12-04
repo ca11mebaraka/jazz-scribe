@@ -50,6 +50,16 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      - name: Bridge unit tests
+        shell: pwsh
+        run: |
+          cd bridge
+          npm ci --omit=dev
+          npm test
+
+      - name: Load simulator smoke
+        run: python -m jazz_scribe load-sim --speakers 3 --rounds 2 --asr mock --meeting-id ci-load
+
   package-windows:
     name: Package (portable zip smoke)
     runs-on: windows-latest
