@@ -146,19 +146,40 @@ function listParticipants(room) {
   return [];
 }
 
+function readAtom(value) {
+  if (value == null) return undefined;
+  // nrgy/SDK atoms may be callable or expose .get()
+  if (typeof value === "function") {
+    try {
+      return value();
+    } catch (_) {
+      return undefined;
+    }
+  }
+  if (typeof value.get === "function") {
+    try {
+      return value.get();
+    } catch (_) {
+      return undefined;
+    }
+  }
+  return value;
+}
+
 function existingAudioStream(room, participantId) {
+  try {
+    if (typeof room.getAudioStream === "function") {
+      const legacy = room.getAudioStream(participantId);
+      if (legacy instanceof MediaStream) return legacy;
+    }
+  } catch (_) {}
   try {
     if (typeof room.getParticipantMediaSource === "function") {
       const src =
         room.getParticipantMediaSource(participantId, USER_MEDIA_TYPE.AUDIO) ||
         room.getParticipantMediaSource(participantId, "audio");
-      const stream = src?.stream || src?.get?.()?.stream;
-      if (stream) return stream;
-    }
-  } catch (_) {}
-  try {
-    if (typeof room.getAudioStream === "function") {
-      return room.getAudioStream(participantId);
+      const stream = readAtom(src?.stream);
+      if (stream instanceof MediaStream) return stream;
     }
   } catch (_) {}
   return undefined;
@@ -227,16 +248,23 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     password: cfg.password || "",
   });
 
-  const unsubJoin = handleEvent(room.event$, "participantJoined", ({ payload }) => {
-    const p = payload.participant;
+  const seenParticipants = new Set();
+  const emitJoined = (p, extra = {}) => {
+    if (!p?.id || seenParticipants.has(p.id)) return;
+    seenParticipants.add(p.id);
     report("participant_joined", {
       participant_id: p.id,
       participant_name: p.name,
-      detail: participantSnapshot(p),
+      detail: { ...participantSnapshot(p), ...extra },
     });
+  };
+
+  const unsubJoin = handleEvent(room.event$, "participantJoined", ({ payload }) => {
+    emitJoined(payload.participant);
   });
   const unsubLeft = handleEvent(room.event$, "participantLeft", ({ payload }) => {
     const p = payload.participant;
+    if (p?.id) seenParticipants.delete(p.id);
     report("participant_left", {
       participant_id: p.id,
       participant_name: p.name,
@@ -334,11 +362,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     for (const p of roster) {
       if (!p?.id) continue;
       const isLocal = Boolean(localId && p.id === localId);
-      report("participant_joined", {
-        participant_id: p.id,
-        participant_name: p.name,
-        detail: { ...participantSnapshot(p), synced: true, local: isLocal },
-      });
+      emitJoined(p, { synced: true, local: isLocal });
       if (isLocal) {
         await attachAudio(p.id, null, { local: true });
         continue;
@@ -348,17 +372,15 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     }
 
     if (local && !roster.some((p) => p?.id === local.id)) {
-      report("participant_joined", {
-        participant_id: local.id,
-        participant_name: local.name || cfg.displayName,
-        detail: { ...participantSnapshot(local), local: true },
-      });
+      emitJoined(
+        { ...local, name: local.name || cfg.displayName },
+        { local: true },
+      );
     } else if (!local && roster.length === 0) {
-      report("participant_joined", {
-        participant_id: "local-bot",
-        participant_name: cfg.displayName,
-        detail: { bot: true, local: true, note: "localParticipant unavailable" },
-      });
+      emitJoined(
+        { id: "local-bot", name: cfg.displayName },
+        { bot: true, local: true, note: "localParticipant unavailable" },
+      );
     }
 
     try {
