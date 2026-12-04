@@ -43,13 +43,29 @@ def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
         try:
             from jazz_scribe.asr.gigaam_engine import GigaAMEngine
 
-            inner = GigaAMEngine(AsrConfig(engine="gigaam", profile=cfg.profile, vad=cfg.vad))
+            inner = GigaAMEngine(
+                AsrConfig(
+                    engine="gigaam",
+                    profile=cfg.profile,
+                    vad=cfg.vad,
+                    language=cfg.language,
+                    glossary=cfg.glossary,
+                    initial_prompt=cfg.initial_prompt,
+                )
+            )
         except ImportError:
             try:
                 from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
 
                 inner = FasterWhisperEngine(
-                    AsrConfig(engine="faster_whisper", profile=cfg.profile, vad=cfg.vad)
+                    AsrConfig(
+                        engine="faster_whisper",
+                        profile=cfg.profile,
+                        vad=cfg.vad,
+                        language=cfg.language,
+                        glossary=cfg.glossary,
+                        initial_prompt=cfg.initial_prompt,
+                    )
                 )
             except ImportError:
                 inner = MockAsrEngine()

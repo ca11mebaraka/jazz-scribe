@@ -50,6 +50,16 @@ Chosen option: **Option 1 — GigaAM-v3 + Silero VAD as the proposed default**, 
 
 Status is **`proposed`**, not `accepted`: evidence is literature-heavy plus a tiny Linux synthetic smoke. Promotion to `accepted` requires **pending Windows CPU measurement** and **pending real meeting audio** WER/RTF tables checked into the research spike.
 
+### 2026-12-05 benchmark update
+
+Synthetic RU CPU benchmark (`docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`) compared faster-whisper `small` / `medium` / `large-v3-turbo` (int8) and GigaAM-v3 (`onnx-asr`, int8, portable run).  
+Interim profile defaults for current code:
+
+- `fast` = faster-whisper `small`
+- `balanced` / `quality` = faster-whisper `medium`
+
+Rationale: `large-v3-turbo` produced lower synthetic WER but less stable short-chunk outputs (hallucination-like artifacts) and higher memory. GigaAM ran portably but is still treated as optional until non-synthetic Windows/live evidence is collected.
+
 ### Default model and profiles
 
 | Profile | Engine / model | Rationale |

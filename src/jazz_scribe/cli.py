@@ -38,6 +38,29 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         help="Speed/quality profile (ADR-0002); see jazz_scribe.asr.profiles",
     )
     p.add_argument("--vad", choices=["energy", "silero"], default="energy")
+    p.add_argument("--asr-language", default="ru", help="ASR language code (default: ru)")
+    p.add_argument(
+        "--asr-glossary",
+        action="append",
+        default=[],
+        help="Term for ASR initial_prompt glossary (repeatable)",
+    )
+    p.add_argument(
+        "--asr-initial-prompt",
+        default=None,
+        help="Optional custom initial_prompt for ASR decode",
+    )
+
+
+def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
+    return AsrConfig(
+        engine=args.asr,
+        profile=args.asr_profile,
+        vad=args.vad,
+        language=args.asr_language,
+        glossary=list(args.asr_glossary or []),
+        initial_prompt=args.asr_initial_prompt,
+    )
 
 
 def _normalize_argv(argv: list[str] | None) -> list[str]:
@@ -165,9 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd in {"simulate", "replay"}:
-        asr = build_asr_engine(
-            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
-        )
+        asr = build_asr_engine(_asr_config_from_args(args))
         if args.cmd == "simulate":
             lines = build_demo_meeting_lines()
             store = run_fixture_lines(
@@ -210,9 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "load-sim":
-        asr = build_asr_engine(
-            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
-        )
+        asr = build_asr_engine(_asr_config_from_args(args))
         metrics = run_load_simulation(
             meetings_root=args.meetings_root,
             meeting_id=args.meeting_id,
@@ -251,9 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "serve-ingest":
-        asr = build_asr_engine(
-            AsrConfig(engine=args.asr, profile=args.asr_profile, vad=args.vad)
-        )
+        asr = build_asr_engine(_asr_config_from_args(args))
         store = MeetingStore(args.meetings_root, args.meeting_id)
         store.write_meta(
             {
