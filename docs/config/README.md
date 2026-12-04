@@ -45,8 +45,13 @@
 - **CLI/product default for offline CI:** `none` (extractive). Preferred interactive default when a local server exists: `openai_compatible` on loopback.
 - `allow_cloud: false` by default; remote URLs / `gigachat` require `--allow-cloud` / `allow_cloud: true`
 - `base_url`, `model`, `api_key_env` (name only), temperature, context limits
+- Recommended compact local model: `qwen2.5:1.5b-instruct` (Ollama/llama.cpp OpenAI-compatible).
+- Code default model id in config: `qwen2.5:1.5b-instruct-q4_K_M`.
 - Prompts: packaged `jazz_scribe/prompts/ru/` (+ optional override dir)
 - Hierarchical chunk→merge when transcript exceeds `context_limit_chars`
+- Build time is written to protocol meta as `meta.elapsed_ms`.
+
+See also: [`docs/runbook/llm-local.md`](../runbook/llm-local.md)
 
 ### Storage
 

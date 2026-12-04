@@ -21,7 +21,7 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| — | — | — |
+| #23 | LLM итоги протокола: local CPU + валидация + fallback | In progress: prompts/schema/tests + local Ollama verification |
 
 ### Ready
 | ID | Task | Notes |
@@ -39,4 +39,4 @@
 | Test room + password | Provided for live check (session env / Secrets only) |
 | `JAZZ_SDK_KEY` | Present on agent VM (length-only in logs) |
 | Headless non-silent PCM | Fixed (#20) |
-| Real ASR live transcript | In progress (faster-whisper) |
+| Real ASR live transcript | Done (#21) |

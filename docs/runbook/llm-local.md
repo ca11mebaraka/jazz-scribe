@@ -1,0 +1,61 @@
+# Runbook: локальные LLM для протокола (CPU, portable)
+
+Цель: запуск `jazz-scribe protocol` через локальный OpenAI-compatible endpoint без админ-прав.
+
+## 1) Рекомендуемая компактная модель
+
+- Базовый профиль: `qwen2.5:1.5b-instruct` (Ollama, CPU).
+- Для более качественной сводки при достаточной RAM: `qwen2.5:3b-instruct`.
+- По умолчанию в `LlmConfig.model`: `qwen2.5:1.5b-instruct-q4_K_M` (portable-local-first).
+
+## 2) Ollama (localhost:11434)
+
+Linux/macOS:
+
+```bash
+ollama serve
+ollama pull qwen2.5:1.5b-instruct
+```
+
+Windows (portable ZIP без админ-прав):
+
+1. Распаковать Ollama в каталог пользователя.
+2. Запустить локальный сервер Ollama.
+3. Загрузить модель `qwen2.5:1.5b-instruct`.
+
+## 3) llama.cpp (альтернатива)
+
+Поддерживается любой OpenAI-compatible endpoint. Пример:
+
+```bash
+llama-server -m ./models/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 11434
+```
+
+В `jazz-scribe` указать:
+
+- `--provider openai_compatible`
+- `--base-url http://127.0.0.1:11434/v1`
+- `--model <id модели, который ждёт endpoint>`
+
+## 4) Запуск генерации протокола
+
+```bash
+python -m jazz_scribe protocol \
+  --meetings-root docs/verification/live-asr-whisper-2026-12-05 \
+  --meeting-id live-asr-whisper-1 \
+  --provider openai_compatible \
+  --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5:1.5b-instruct
+```
+
+## 5) Политика cloud-провайдеров
+
+- По умолчанию: `allow_cloud=false`.
+- GigaChat и удалённые endpoint'ы включаются только явным opt-in.
+- Секреты только через env/Cursor Secrets (не в repo, не в чат).
+
+## 6) Диагностика
+
+- `LLM unreachable`: проверить, что endpoint поднят и доступен по loopback.
+- `llm_failed:ProtocolValidationError`: модель вернула невалидный JSON, сработал fallback на extractive.
+- Проверить `meta.elapsed_ms` в `protocol.json` для оценки времени генерации.

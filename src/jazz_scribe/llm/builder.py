@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 from jazz_scribe.llm.config import LlmConfig
@@ -26,19 +27,35 @@ class ProtocolBuilder:
         transcript_lines: list[str],
         participants: list[dict[str, Any]] | None = None,
     ) -> MeetingProtocol:
+        started = time.perf_counter()
         if self.config.provider == "none":
-            return build_extractive_protocol(
+            protocol = build_extractive_protocol(
                 transcript_lines=transcript_lines, participants=participants
             )
+            protocol.meta = {
+                **protocol.meta,
+                "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            }
+            return protocol
         try:
-            return self._build_with_llm(transcript_lines, participants or [])
+            protocol = self._build_with_llm(transcript_lines, participants or [])
+            protocol.meta = {
+                **protocol.meta,
+                "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            }
+            return protocol
         except Exception as exc:  # noqa: BLE001 — fallback is intentional product behavior
             warning = f"llm_failed:{type(exc).__name__}"
-            return build_extractive_protocol(
+            protocol = build_extractive_protocol(
                 transcript_lines=transcript_lines,
                 participants=participants,
                 warnings=[warning],
             )
+            protocol.meta = {
+                **protocol.meta,
+                "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            }
+            return protocol
 
     def _build_with_llm(
         self, transcript_lines: list[str], participants: list[dict[str, Any]]

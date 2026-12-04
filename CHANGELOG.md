@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- LLM protocol quality hardening for #23: stricter schema validation, `open_questions` object normalization, `meta.elapsed_ms` timing, and new golden/live protocol tests.
+- Local LLM runbook (`docs/runbook/llm-local.md`) and verification report on real + synthetic RU transcripts (`docs/verification/llm-protocol-report-2026-12-05.md`).
+
+### Changed
+
+- Russian LLM prompts updated for stronger anti-hallucination guidance and clearer chunk/merge constraints.
+- Local model default updated to compact CPU profile (`qwen2.5:1.5b-instruct-q4_K_M`) for OpenAI-compatible providers.
+
 ### Fixed
 
 - Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
