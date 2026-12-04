@@ -29,8 +29,8 @@
 | [`docs/architecture/`](docs/architecture/README.md) | C4 (контекст, контейнеры, компоненты, потоки) |
 | [`docs/adr/`](docs/adr/README.md) | Архитектурные решения (MADR) |
 | [`docs/testing.md`](docs/testing.md) | Стратегия тестов |
-| [`docs/backlog.md`](docs/backlog.md) | Доска задач (Markdown; GitHub Projects может быть недоступен) |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Процесс разработки и Definition of Done |
+| [`docs/backlog.md`](docs/backlog.md) | Доска задач (Markdown) + GitHub Issues — без Projects |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Процесс, трекер (Issues + backlog), Definition of Done |
 
 ## Разработка
 

@@ -2,8 +2,14 @@
 name: Bug
 about: Сообщить об ошибке в jazz-scribe
 title: "[bug] "
-labels: bug
 ---
+
+## Мета
+
+- Тип: bug
+- Этап (m0–m5):
+- Роль:
+- Приоритет (p0/p1/p2):
 
 ## Контекст
 
