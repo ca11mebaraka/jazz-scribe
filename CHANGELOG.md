@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **M0 foundation:** repository scaffold — `.gitignore`, MIT license, issue/PR templates, Windows CI smoke pipeline, `CONTRIBUTING.md`, docs tree (architecture C4 stubs, ADR index + template, runbook/config/privacy/testing, Markdown backlog), minimal `jazz-scribe` Python package and smoke test, `.env.example`.
 - **M1 research (proposed ADRs):** SaluteJazz Web SDK join (`0001`), CPU ASR (`0002`), LLM provider layer (`0003`), portable Windows packaging (`0004`), Python+JS bridge (`0005`) + research notes under `docs/research/`.
 - Secret helper `jazz_scribe.secrets` for `JAZZ_SDK_KEY` / `JAZZ_SDK_KEY_FILE` (no value logging).
+- **M2 skeleton:** IPC framing v1, meeting store, roster with rejoin, fixed-window segmenter, mock ASR, room simulator, incremental `transcript.jsonl`/`transcript.md`, CLI `simulate`/`replay`, `docs/architecture/ipc.md`.
 
 ### Changed
 

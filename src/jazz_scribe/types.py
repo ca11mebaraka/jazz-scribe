@@ -1,0 +1,65 @@
+"""Shared DTOs for ingest, roster, and transcripts."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from enum import StrEnum
+from typing import Any
+
+
+class EventType(StrEnum):
+    PARTICIPANT_JOINED = "participant_joined"
+    PARTICIPANT_LEFT = "participant_left"
+    PARTICIPANT_UPDATED = "participant_updated"
+    MEETING_STARTED = "meeting_started"
+    MEETING_ENDED = "meeting_ended"
+    AUDIO_SEGMENT = "audio_segment"
+    SHUTDOWN = "shutdown"
+
+
+@dataclass(slots=True)
+class ParticipantRecord:
+    id: str
+    name: str
+    joined_at: str
+    left_at: str | None = None
+    rejoin_count: int = 0
+
+
+@dataclass(slots=True)
+class MeetingEvent:
+    ts: str
+    type: str
+    participant_id: str | None = None
+    participant_name: str | None = None
+    detail: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        return data
+
+
+@dataclass(slots=True)
+class PcmFrame:
+    participant_id: str
+    seq: int
+    sample_rate: int
+    pcm16_le: bytes
+
+
+@dataclass(slots=True)
+class TranscriptSegment:
+    ts_start: str
+    ts_end: str
+    participant_id: str
+    participant_name: str
+    text: str
+    engine: str
+    model: str
+    is_partial: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def markdown_line(self) -> str:
+        return f"[{self.ts_start}] {self.participant_name}: {self.text}"

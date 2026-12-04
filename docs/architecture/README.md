@@ -10,6 +10,7 @@
 | Containers (C2) | [`containers.md`](containers.md) |
 | Components (C3) | [`components.md`](components.md) |
 | Data flows | [`data-flows.md`](data-flows.md) |
+| IPC v1 | [`ipc.md`](ipc.md) |
 
 ## Краткое предложение
 
