@@ -39,13 +39,14 @@
 - ASR engine + model under `models/`
 - Profiles: `fast` / `balanced` / `quality` (ADR-0002)
 
-### LLM / protocol
+### LLM / protocol (M3)
 
-- Provider: `openai_compatible` | `gigachat` | `none` | …
-- **Default:** local `openai_compatible` (или `none`); `allow_cloud: false`
-- Cloud (`gigachat` / remote URL): optional, requires `allow_cloud: true` + env credentials (ADR-0003)
-- `base_url`, `model`, temperature, max context
-- Prompt templates; hierarchical summary toggles
+- Provider: `openai_compatible` | `gigachat` | `none`
+- **CLI/product default for offline CI:** `none` (extractive). Preferred interactive default when a local server exists: `openai_compatible` on loopback.
+- `allow_cloud: false` by default; remote URLs / `gigachat` require `--allow-cloud` / `allow_cloud: true`
+- `base_url`, `model`, `api_key_env` (name only), temperature, context limits
+- Prompts: packaged `jazz_scribe/prompts/ru/` (+ optional override dir)
+- Hierarchical chunk→merge when transcript exceeds `context_limit_chars`
 
 ### Storage
 

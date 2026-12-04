@@ -20,6 +20,8 @@ class MeetingStore:
         self.events_path = self.path / "events.jsonl"
         self.transcript_jsonl_path = self.path / "transcript.jsonl"
         self.transcript_md_path = self.path / "transcript.md"
+        self.protocol_json_path = self.path / "protocol.json"
+        self.protocol_md_path = self.path / "protocol.md"
         self.meta_path = self.path / "run_meta.json"
         if not self.participants_path.exists():
             self._write_json(self.participants_path, [])
@@ -50,6 +52,25 @@ class MeetingStore:
         with self.transcript_md_path.open("a", encoding="utf-8") as fh:
             fh.write(segment.markdown_line() + "\n")
             fh.flush()
+
+    def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
+        self._write_json(self.protocol_json_path, protocol_dict)
+        self.protocol_md_path.write_text(markdown, encoding="utf-8")
+
+    def read_transcript_lines(self) -> list[str]:
+        if not self.transcript_md_path.exists():
+            return []
+        return [
+            ln.rstrip("\n")
+            for ln in self.transcript_md_path.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+
+    def read_participants_raw(self) -> list[dict[str, Any]]:
+        if not self.participants_path.exists():
+            return []
+        data = json.loads(self.participants_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
 
     @staticmethod
     def _write_json(path: Path, payload: Any) -> None:

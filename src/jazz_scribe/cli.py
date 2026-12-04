@@ -1,4 +1,4 @@
-"""CLI entrypoints for fixture / simulator runs."""
+"""CLI entrypoints for fixture / simulator / protocol runs."""
 
 from __future__ import annotations
 
@@ -7,6 +7,9 @@ from pathlib import Path
 
 from jazz_scribe import __version__
 from jazz_scribe.asr.mock import MockAsrEngine
+from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
+from jazz_scribe.llm.config import LlmConfig
+from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.pipeline import run_fixture_lines
 from jazz_scribe.simulator import build_demo_meeting_lines, iter_fixture_file
 
@@ -20,6 +23,12 @@ def main(argv: list[str] | None = None) -> int:
     sim.add_argument("--meetings-root", type=Path, default=Path("meetings"))
     sim.add_argument("--meeting-id", default="sim-demo")
     sim.add_argument("--window-seconds", type=float, default=1.0)
+    sim.add_argument(
+        "--protocol",
+        choices=["none", "openai_compatible", "skip"],
+        default="none",
+        help="Build protocol after simulate (default: none/extractive)",
+    )
 
     fix = sub.add_parser("replay", help="Replay IPC jsonl fixture file")
     fix.add_argument("fixture", type=Path)
@@ -27,30 +36,99 @@ def main(argv: list[str] | None = None) -> int:
     fix.add_argument("--meeting-id", default="replay")
     fix.add_argument("--window-seconds", type=float, default=1.0)
 
+    proto = sub.add_parser("protocol", help="Build protocol.md from an existing meeting folder")
+    proto.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    proto.add_argument("--meeting-id", required=True)
+    proto.add_argument(
+        "--provider",
+        choices=["none", "openai_compatible", "gigachat"],
+        default="none",
+    )
+    proto.add_argument("--allow-cloud", action="store_true", default=False)
+    proto.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
+    proto.add_argument("--model", default="local-model")
+    proto.add_argument("--prompts-dir", type=Path, default=None)
+
     args = parser.parse_args(argv)
-    asr = MockAsrEngine()
-    if args.cmd == "simulate":
-        lines = build_demo_meeting_lines()
-        store = run_fixture_lines(
-            lines,
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            window_seconds=args.window_seconds,
-            meta={"source": "simulator", "app_version": __version__},
-        )
-    else:
-        lines = list(iter_fixture_file(str(args.fixture)))
-        store = run_fixture_lines(
-            lines,
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            window_seconds=args.window_seconds,
-            meta={"source": "replay", "fixture": str(args.fixture), "app_version": __version__},
-        )
-    print(f"Wrote meeting artifacts to {store.path}")
+
+    if args.cmd in {"simulate", "replay"}:
+        asr = MockAsrEngine()
+        if args.cmd == "simulate":
+            lines = build_demo_meeting_lines()
+            store = run_fixture_lines(
+                lines,
+                meetings_root=args.meetings_root,
+                meeting_id=args.meeting_id,
+                asr=asr,
+                window_seconds=args.window_seconds,
+                meta={"source": "simulator", "app_version": __version__},
+            )
+            if args.protocol != "skip":
+                _write_protocol(
+                    store,
+                    provider=args.protocol,
+                    allow_cloud=False,
+                    base_url="http://127.0.0.1:11434/v1",
+                    model="local-model",
+                    prompts_dir=None,
+                )
+        else:
+            lines = list(iter_fixture_file(str(args.fixture)))
+            store = run_fixture_lines(
+                lines,
+                meetings_root=args.meetings_root,
+                meeting_id=args.meeting_id,
+                asr=asr,
+                window_seconds=args.window_seconds,
+                meta={
+                    "source": "replay",
+                    "fixture": str(args.fixture),
+                    "app_version": __version__,
+                },
+            )
+        print(f"Wrote meeting artifacts to {store.path}")
+        return 0
+
+    store = MeetingStore(args.meetings_root, args.meeting_id)
+    _write_protocol(
+        store,
+        provider=args.provider,
+        allow_cloud=args.allow_cloud,
+        base_url=args.base_url,
+        model=args.model,
+        prompts_dir=args.prompts_dir,
+    )
+    print(f"Wrote protocol to {store.protocol_md_path}")
     return 0
+
+
+def _write_protocol(
+    store: MeetingStore,
+    *,
+    provider: str,
+    allow_cloud: bool,
+    base_url: str,
+    model: str,
+    prompts_dir: Path | None,
+) -> None:
+    cfg = LlmConfig(
+        provider=provider,
+        allow_cloud=allow_cloud,
+        base_url=base_url,
+        model=model,
+        prompts_dir=prompts_dir or Path("prompts/ru"),
+    )
+    # default_config validates none; for openai path validate via cfg.validate()
+    if provider == "none":
+        cfg = default_config(provider="none")
+    else:
+        cfg.validate()
+    builder = ProtocolBuilder(cfg)
+    protocol = builder.build(
+        transcript_lines=store.read_transcript_lines(),
+        participants=store.read_participants_raw(),
+    )
+    store.write_protocol(protocol.to_dict(), render_protocol_md(protocol))
 
 
 if __name__ == "__main__":

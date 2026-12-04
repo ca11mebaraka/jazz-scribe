@@ -13,11 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **M1 research (proposed ADRs):** SaluteJazz Web SDK join (`0001`), CPU ASR (`0002`), LLM provider layer (`0003`), portable Windows packaging (`0004`), Python+JS bridge (`0005`) + research notes under `docs/research/`.
 - Secret helper `jazz_scribe.secrets` for `JAZZ_SDK_KEY` / `JAZZ_SDK_KEY_FILE` (no value logging).
 - **M2 skeleton:** IPC framing v1, meeting store, roster with rejoin, fixed-window segmenter, mock ASR, room simulator, incremental `transcript.jsonl`/`transcript.md`, CLI `simulate`/`replay`, `docs/architecture/ipc.md`.
+- **M3 protocol LLM:** `LLMProvider` factory (`none` / local `openai_compatible` / `gigachat` with `allow_cloud`), extractive fallback, hierarchical chunk→merge, Russian prompts, `protocol.json` + `protocol.md`, CLI `protocol` / `simulate --protocol`.
 
 ### Changed
 
-- ADR-0003: customer cloud policy — local LLM default; cloud optional via `allow_cloud`.
-- ADR-0004, ADR-0005: status **accepted** (portable Python/Node/Chromium in user profile OK).
+- ADR-0003: **accepted** — local LLM default; cloud optional via `allow_cloud`; M3 implementation.
+- ADR-0004, ADR-0005: **accepted** (portable Python/Node/Chromium in user profile OK).
 - Tracker: GitHub Issues + `docs/backlog.md` only (no GitHub Projects / custom Labels).
 
 ### Fixed

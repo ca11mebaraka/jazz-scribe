@@ -1,10 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
+accepted: 2026-12-04
 deciders:
   - LLM/NLP engineer (author)
   - Architect (review)
-  - Customer — cloud API policy (decided 2026-12-04)
+  - Customer — cloud API policy (decided 2026-12-04); M3 implementation
 consulted:
   - Coordinator
   - Privacy/security reviewer
@@ -56,7 +57,7 @@ Research basis: [docs/research/llm-layer.md](../research/llm-layer.md).
 
 **Chosen option: B.**
 
-Adopt a thin jazz-scribe-owned provider layer and protocol pipeline as specified below. Status of this ADR: **proposed** (implementation target: **M3**); cloud-policy blocker below is **resolved**.
+Adopt a thin jazz-scribe-owned provider layer and protocol pipeline as specified below. Status of this ADR: **accepted** (implemented in M3); cloud-policy blocker below is **resolved**.
 
 ### Consequences
 

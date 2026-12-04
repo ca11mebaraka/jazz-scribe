@@ -38,8 +38,11 @@ sequenceDiagram
 | `events.jsonl` | Журнал событий с метками времени |
 | `transcript.md` | Хронологическая лента `[time] Speaker: text` |
 | `transcript.jsonl` | Сырые сегменты по участникам |
-| `protocol.md` | Итоговый протокол |
+| `protocol.json` | Структурированный протокол (MeetingProtocol v1) |
+| `protocol.md` | Человекочитаемый рендер протокола |
 | метаданные запуска | Версия конфига / приложения |
+
+CLI: `python -m jazz_scribe protocol --meeting-id <id> --provider none` (default extractive); local OpenAI-compatible with `--provider openai_compatible --base-url http://127.0.0.1:11434/v1`.
 
 ## Privacy notes on flows
 
