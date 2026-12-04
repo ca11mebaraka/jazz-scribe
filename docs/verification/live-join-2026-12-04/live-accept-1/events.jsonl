@@ -1,0 +1,11 @@
+{"ts": "2026-12-04T20:47:29.876Z", "type": "meeting_started", "participant_id": null, "participant_name": null, "detail": {"mode": "sdk", "serverUrlPresent": true, "conferenceIdPresent": true, "displayName": "Протоколист (запись)", "headless": true, "dwellMs": 900000}}
+{"ts": "2026-12-04T20:47:30.153Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "sdk_init", "serverUrlPresent": true}}
+{"ts": "2026-12-04T20:47:30.167Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "token"}}
+{"ts": "2026-12-04T20:47:33.209Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "get_details"}}
+{"ts": "2026-12-04T20:47:33.661Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "get_details_ok", "titlePresent": true, "lobbyEnabled": null}}
+{"ts": "2026-12-04T20:47:33.661Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "join"}}
+{"ts": "2026-12-04T20:47:35.166Z", "type": "participant_joined", "participant_id": "O8bBbofv", "participant_name": "Протоколист (запись)", "detail": {"id": "O8bBbofv", "name": "Протоколист (запись)", "role": "member", "isGuest": true, "bot": null}}
+{"ts": "2026-12-04T20:47:35.167Z", "type": "bridge_status", "participant_id": null, "participant_name": null, "detail": {"phase": "connected"}}
+{"ts": "2026-12-04T20:47:35.167Z", "type": "participant_joined", "participant_id": "O8bBbofv", "participant_name": "Протоколист (запись)", "detail": {"id": "O8bBbofv", "name": "Протоколист (запись)", "role": "member", "isGuest": true, "bot": null, "local": true}}
+{"ts": "2026-12-04T20:49:03.949Z", "type": "bridge_status", "participant_id": "nTma58uU", "participant_name": null, "detail": {"phase": "audio_track", "hasStream": true, "trackCount": 1}}
+{"ts": "2026-12-04T20:50:31.618Z", "type": "meeting_ended", "participant_id": null, "participant_name": null, "detail": {"mode": "sdk"}}

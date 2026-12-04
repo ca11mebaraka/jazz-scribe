@@ -6,28 +6,115 @@
  *   JAZZ_ROOM_ID / JAZZ_CONFERENCE_ID — conference id
  *   JAZZ_ROOM_PASSWORD — room password (optional if encoded in URL)
  *   JAZZ_SERVER_URL — default https://salutejazz.ru
+ *   JAZZ_BOT_NAME — display name (default «Протоколист (запись)»)
+ *   JAZZ_BRIDGE_DWELL_MS — how long to stay connected (default 900000 = 15m)
  *
  * Captures per-participant MediaStream tracks in-page and streams PCM over IPC.
- * Status: ready for live verification once a test room is provided via Secrets.
  */
 
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { encodeEvent, encodePcmFrame, encodeShutdown } from "./ipc.mjs";
 import { writeLine } from "./tcp_client.mjs";
+import { parseRoomUrl, resolveRoomPassword } from "./psw_codec.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BRIDGE_ROOT = path.resolve(__dirname, "..");
+const BUNDLE_PATH = path.join(BRIDGE_ROOT, "browser", "join_host.bundle.js");
 
 function envPresent(name) {
   const v = process.env[name];
   return Boolean(v && v.length > 0);
 }
 
+export function resolveLiveRoomConfig() {
+  const fromUrl = process.env.JAZZ_ROOM_URL
+    ? parseRoomUrl(process.env.JAZZ_ROOM_URL)
+    : null;
+  const conferenceId =
+    process.env.JAZZ_ROOM_ID ||
+    process.env.JAZZ_CONFERENCE_ID ||
+    fromUrl?.roomId ||
+    "";
+  const passwordRaw =
+    process.env.JAZZ_ROOM_PASSWORD || fromUrl?.password || "";
+  const password = resolveRoomPassword(passwordRaw);
+  const serverUrl =
+    process.env.JAZZ_SERVER_URL || fromUrl?.serverUrl || "https://salutejazz.ru";
+  return { conferenceId, password, serverUrl };
+}
+
 export function liveConfigStatus() {
+  const room = resolveLiveRoomConfig();
   return {
     JAZZ_SDK_KEY: envPresent("JAZZ_SDK_KEY"),
     JAZZ_SDK_KEY_length: process.env.JAZZ_SDK_KEY ? process.env.JAZZ_SDK_KEY.length : 0,
-    JAZZ_ROOM_ID: envPresent("JAZZ_ROOM_ID") || envPresent("JAZZ_CONFERENCE_ID"),
-    JAZZ_ROOM_PASSWORD: envPresent("JAZZ_ROOM_PASSWORD"),
-    JAZZ_SERVER_URL: process.env.JAZZ_SERVER_URL || "https://salutejazz.ru",
+    JAZZ_ROOM_ID: Boolean(room.conferenceId),
+    JAZZ_ROOM_PASSWORD: Boolean(room.password),
+    JAZZ_ROOM_URL: envPresent("JAZZ_ROOM_URL"),
+    JAZZ_SERVER_URL: room.serverUrl,
+    JAZZ_BOT_NAME: process.env.JAZZ_BOT_NAME || "Протоколист (запись)",
   };
+}
+
+function safeDetail(detail) {
+  // Never forward secret-like keys into IPC/logs.
+  if (!detail || typeof detail !== "object") return {};
+  const out = {};
+  for (const [k, v] of Object.entries(detail)) {
+    const key = String(k).toLowerCase();
+    if (
+      key.includes("password") ||
+      key.includes("secret") ||
+      key.includes("token") ||
+      key.includes("sdk_key") ||
+      key.includes("sdkkey") ||
+      key.includes("authorization")
+    ) {
+      continue;
+    }
+    if (typeof v === "string" && v.length > 500) {
+      out[k] = `${v.slice(0, 500)}…`;
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+async function startBundleServer(bundleJs) {
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>jazz-scribe bridge</title></head>
+<body>
+<p id="status">jazz-scribe SaluteJazz bridge loading…</p>
+<script src="/join_host.bundle.js"></script>
+<script>
+  window.__jazzScribeReady = true;
+  document.getElementById("status").textContent = "bundle ready";
+</script>
+</body></html>`;
+
+  const server = createServer((req, res) => {
+    if (req.url === "/" || req.url === "/index.html") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(html);
+      return;
+    }
+    if (req.url === "/join_host.bundle.js") {
+      res.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
+      res.end(bundleJs);
+      return;
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  return { server, origin: `http://127.0.0.1:${port}` };
 }
 
 export async function runSdkSession(socket, options = {}) {
@@ -43,25 +130,71 @@ export async function runSdkSession(socket, options = {}) {
     );
   }
 
-  const conferenceId = process.env.JAZZ_ROOM_ID || process.env.JAZZ_CONFERENCE_ID;
-  const password = process.env.JAZZ_ROOM_PASSWORD || "";
-  const serverUrl = process.env.JAZZ_SERVER_URL || "https://salutejazz.ru";
+  const { conferenceId, password, serverUrl } = resolveLiveRoomConfig();
   const displayName = process.env.JAZZ_BOT_NAME || "Протоколист (запись)";
-  // Key is read inside page via page.exposeBinding / init script from env passed carefully.
-  // We inject only into page memory, never console.log it.
   const sdkKey = process.env.JAZZ_SDK_KEY;
+  const dwellMs = Number(process.env.JAZZ_BRIDGE_DWELL_MS || 900_000);
+  if (!conferenceId) {
+    throw new Error(
+      "Live SDK session missing JAZZ_ROOM_ID / JAZZ_CONFERENCE_ID / JAZZ_ROOM_URL.",
+    );
+  }
 
+  let bundleJs;
+  try {
+    bundleJs = await readFile(BUNDLE_PATH, "utf8");
+  } catch {
+    throw new Error(
+      `Missing browser bundle at ${BUNDLE_PATH}. Run: npm run build:browser`,
+    );
+  }
+
+  const { server, origin } = await startBundleServer(bundleJs);
+
+  // SaluteJazz API does not allow arbitrary localhost origins; Chromium CORS
+  // would block loginBySdkToken. Disable web security only inside this private
+  // automation browser (not a general browser policy for end users).
   const browser = await chromium.launch({
     headless: options.headless !== false,
-    channel: options.channel, // e.g. 'chrome' / undefined for bundled
+    args: [
+      "--disable-web-security",
+      "--disable-features=IsolateOrigins,site-per-process,WebRtcHideLocalIpsWithMdns",
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      "--autoplay-policy=no-user-gesture-required",
+    ],
   });
-  const page = await browser.newPage();
+  const context = await browser.newContext({
+    permissions: ["microphone", "camera"],
+    bypassCSP: true,
+  });
+  const page = await context.newPage();
 
-  // Expose IPC sink from browser → Node
   let seq = 0;
+  const pcmByParticipant = new Map();
+  const emitEvent = (partial) => {
+    writeLine(
+      socket,
+      encodeEvent({
+        type: partial.type,
+        participant_id: partial.participant_id,
+        participant_name: partial.participant_name,
+        detail: safeDetail(partial.detail || {}),
+      }),
+    );
+  };
+
+  // Key via binding only — never put into page URL, console, or evaluate args that tools may log.
+  await page.exposeFunction("jazzScribeGetSdkKey", () => sdkKey);
+
   await page.exposeBinding("jazzScribeSend", (_source, message) => {
     if (message?.type === "pcm" && message.pcm_b64) {
       const pcm = Buffer.from(message.pcm_b64, "base64");
+      const pid = message.participant_id || "unknown";
+      const prev = pcmByParticipant.get(pid) || { frames: 0, bytes: 0 };
+      prev.frames += 1;
+      prev.bytes += pcm.length;
+      pcmByParticipant.set(pid, prev);
       writeLine(
         socket,
         encodePcmFrame({
@@ -74,84 +207,141 @@ export async function runSdkSession(socket, options = {}) {
       return;
     }
     if (message?.type === "event") {
-      writeLine(
-        socket,
-        encodeEvent({
-          type: message.event_type,
-          participant_id: message.participant_id,
-          participant_name: message.participant_name,
-          detail: message.detail || {},
-        }),
-      );
+      const eventType = message.event_type || "bridge_status";
+      // Map unknown bridge diagnostics into detail-bearing events the store accepts.
+      const known = new Set([
+        "meeting_started",
+        "meeting_ended",
+        "participant_joined",
+        "participant_left",
+        "participant_updated",
+        "bridge_reconnected",
+        "bridge_status",
+      ]);
+      emitEvent({
+        type: known.has(eventType) ? eventType : "bridge_status",
+        participant_id: message.participant_id,
+        participant_name: message.participant_name,
+        detail: {
+          ...(message.detail || {}),
+          ...(known.has(eventType) ? {} : { original_type: eventType }),
+        },
+      });
     }
   });
 
-  writeLine(
-    socket,
-    encodeEvent({
-      type: "meeting_started",
-      detail: { mode: "sdk", serverUrl, conferenceIdPresent: true },
-    }),
-  );
-
-  // Minimal host page that loads SDK from bundled node_modules via file URL is fragile;
-  // use about:blank + addScriptTag from installed package path when possible.
-  await page.goto("about:blank");
-  await page.addInitScript(
-    ({ conferenceId, password, serverUrl, displayName }) => {
-      window.__JAZZ_SCRIBE__ = { conferenceId, password, serverUrl, displayName };
+  emitEvent({
+    type: "meeting_started",
+    detail: {
+      mode: "sdk",
+      serverUrlPresent: true,
+      conferenceIdPresent: true,
+      displayName,
+      headless: options.headless !== false,
+      dwellMs,
     },
-    { conferenceId, password, serverUrl, displayName },
-  );
-
-  // Pass key via binding once (not via URL).
-  await page.exposeFunction("jazzScribeGetSdkKey", () => sdkKey);
-
-  await page.setContent(`<!doctype html>
-<html><head><meta charset="utf-8"><title>jazz-scribe bridge</title></head>
-<body>
-<p>jazz-scribe SaluteJazz bridge — bot visible as participant</p>
-<script type="module">
-  // Dynamic import of SDK — resolved by Playwright from file path injection below.
-  const cfg = window.__JAZZ_SCRIBE__;
-  const key = await window.jazzScribeGetSdkKey();
-  if (!key) throw new Error("SDK key missing in page");
-
-  // Placeholder session controller: real createSdkToken/login/join wired when
-  // @salutejs/jazz-sdk-web is importable in this context.
-  // Until then we surface readiness and wait for tracks via custom events.
-  window.addEventListener("jazz-scribe-track", (ev) => {
-    const { participant_id, sample_rate, pcm_b64 } = ev.detail;
-    window.jazzScribeSend({ type: "pcm", participant_id, sample_rate, pcm_b64 });
-  });
-  window.addEventListener("jazz-scribe-event", (ev) => {
-    window.jazzScribeSend({ type: "event", ...ev.detail });
   });
 
-  await window.jazzScribeSend({
-    type: "event",
-    event_type: "participant_joined",
-    participant_id: "local-bot",
-    participant_name: cfg.displayName,
-    detail: { bot: true, sdk: "pending-import" },
+  page.on("console", (msg) => {
+    // Never print secrets; truncate page console for diagnostics only.
+    const text = msg.text().slice(0, 300);
+    if (/sdk.?key|password|token|authorization/i.test(text)) return;
+    console.error(`[page:${msg.type()}] ${text}`);
+  });
+  page.on("pageerror", (err) => {
+    const text = String(err?.message || err).slice(0, 300);
+    if (/sdk.?key|password|token|authorization/i.test(text)) return;
+    console.error(`[pageerror] ${text}`);
   });
 
-  // Attempt SDK import if vendor bundle was injected as window.JazzSdk
-  if (window.JazzSdk?.createJazzWebSdk) {
-    const sdk = window.JazzSdk.createJazzWebSdk();
-    // Token minting is environment-specific; document required helper in README.
-    console.info("Jazz SDK present — complete join with createSdkToken helper");
-  } else {
-    console.info("Jazz SDK bundle not injected yet — bridge host ready for live wiring");
+  try {
+    await page.goto(origin + "/", { waitUntil: "load" });
+    await page.waitForFunction(() => window.__jazzScribeReady === true, null, {
+      timeout: 30_000,
+    });
+
+    const startResult = await page.evaluate(
+      async ({ conferenceId, password, serverUrl, displayName }) => {
+        try {
+          const sdkKey = await window.jazzScribeGetSdkKey();
+          const result = await window.__jazzScribeStart({
+            conferenceId,
+            password,
+            serverUrl,
+            displayName,
+            sdkKey,
+          });
+          return { ok: true, result };
+        } catch (e) {
+          return {
+            ok: false,
+            name: e?.name || "Error",
+            message: String(e?.message || e).slice(0, 500),
+            reason: e?.reason ? String(e.reason).slice(0, 300) : undefined,
+          };
+        }
+      },
+      { conferenceId, password, serverUrl, displayName },
+    );
+
+    if (!startResult.ok) {
+      emitEvent({
+        type: "bridge_status",
+        detail: {
+          phase: "join_failed",
+          name: startResult.name,
+          message: startResult.message,
+          reason: startResult.reason,
+        },
+      });
+      console.error(
+        `SDK join failed: ${startResult.name}: ${startResult.message}`,
+      );
+      // Stay briefly so ingest flushes diagnostics, then end.
+      await page.waitForTimeout(2_000);
+    } else {
+      console.error(`SDK join connected; dwelling ${dwellMs}ms`);
+      // Wait for participants / speech up to dwellMs, abortable via SIGINT.
+      await Promise.race([
+        page.waitForTimeout(dwellMs),
+        new Promise((resolve) => {
+          const onSig = () => {
+            process.off("SIGINT", onSig);
+            process.off("SIGTERM", onSig);
+            resolve();
+          };
+          process.on("SIGINT", onSig);
+          process.on("SIGTERM", onSig);
+        }),
+      ]);
+    }
+  } finally {
+    try {
+      await page.evaluate(() => {
+        if (typeof window.__jazzScribeCleanup === "function") {
+          window.__jazzScribeCleanup();
+        }
+      });
+    } catch {
+      // page may already be closed
+    }
+    const pcmSummary = {};
+    for (const [pid, stats] of pcmByParticipant.entries()) {
+      pcmSummary[pid] = { frames: stats.frames, bytes: stats.bytes };
+    }
+    emitEvent({
+      type: "meeting_ended",
+      detail: {
+        mode: "sdk",
+        pcmParticipants: Object.keys(pcmSummary).length,
+        pcmSummary,
+      },
+    });
+    console.error(
+      `PCM summary: participants=${Object.keys(pcmSummary).length} totalFrames=${seq}`,
+    );
+    writeLine(socket, encodeShutdown());
+    await browser.close().catch(() => {});
+    await new Promise((resolve) => server.close(resolve));
   }
-</script>
-</body></html>`);
-
-  // Keep session open until signal or timeout (live rooms).
-  const dwellMs = Number(process.env.JAZZ_BRIDGE_DWELL_MS || 5000);
-  await page.waitForTimeout(dwellMs);
-
-  writeLine(socket, encodeEvent({ type: "meeting_ended" }));
-  writeLine(socket, encodeShutdown());
-  await browser.close();
 }

@@ -129,3 +129,6 @@ wheels/
 .yarn/
 yarn-debug.log*
 yarn-error.log*
+
+# Generated SDK browser bundle (npm run build:browser)
+bridge/browser/join_host.bundle.js

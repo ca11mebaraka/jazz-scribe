@@ -18,7 +18,7 @@
 - Room simulator + **load-sim** (`speakers`/`rounds`, `rtf_proxy` in `run_meta.json`).
 - Bridge: TCP reconnect backoff tests (`bridge/test/reconnect.test.mjs`).
 - Package + **Release** workflow on `v*` tags → `jazz-scribe-<ver>-win-x64.zip`.
-- Live SaluteJazz — **pending** test room Secrets (#4).
+- Live SaluteJazz — join verified 2026-12-04 (#4 report); headless PCM silence follow-up.
 
 ## Fixtures guidelines
 
@@ -30,19 +30,18 @@
 
 Совместим с IPC v1 (`docs/architecture/ipc.md`): synthetic roster + PCM → pipeline без Web SDK.
 
-## Live acceptance (pending test room)
+## Live acceptance
 
-Операционный runbook для нового агента: [`docs/runbook/live-join-verification.md`](runbook/live-join-verification.md).
+Операционный runbook: [`docs/runbook/live-join-verification.md`](runbook/live-join-verification.md).  
+Отчёт 2026-12-04: [`docs/verification/live-join-report-2026-12-04.md`](verification/live-join-report-2026-12-04.md).
 
 Чек-лист:
 
-1. Бот виден в комнате под disclosure-именем.
-2. Два+ участника → раздельные реплики в `transcript.*`.
-3. Join/leave отражены в `events.jsonl`.
-4. После окончания — непустой `protocol.md` (или корректный режим `llm=none`).
-5. Повторный запуск не требует админ-прав; секреты только из env/Secrets.
-
-Блокер: Secrets комнаты у заказчика; проверка только на VM, стартовавшей **после** добавления Secrets.
+1. Бот виден в комнате под disclosure-именем. **(pass)**
+2. Два+ участника → раздельные реплики в `transcript.*`. **(blocked: headless PCM `maxRms=0`)**
+3. Join/leave отражены в `events.jsonl`. **(pass for join / roster sync)**
+4. После окончания — `protocol.md` (или корректный режим `llm=none`). **(pass, empty transcript)**
+5. Повторный запуск не требует админ-прав; секреты только из env/Secrets. **(pass)**
 
 ## Quality bars (targets, refined in M1 spikes)
 

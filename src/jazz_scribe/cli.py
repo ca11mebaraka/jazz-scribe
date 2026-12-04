@@ -282,6 +282,18 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             pipeline.finish()
             server.shutdown()
+            try:
+                _write_protocol(
+                    store,
+                    provider="none",
+                    allow_cloud=False,
+                    base_url="http://127.0.0.1:11434/v1",
+                    model="local-model",
+                    prompts_dir=None,
+                )
+                print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
+            except Exception as exc:  # noqa: BLE001 — best-effort after live ingest
+                print(f"Protocol write skipped: {exc}", flush=True)
             print("Ingest stopped", flush=True)
         return 0
 

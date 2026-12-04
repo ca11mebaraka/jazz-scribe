@@ -7,10 +7,12 @@
 | Env | Нужен |
 |-----|--------|
 | `JAZZ_SDK_KEY` | да |
-| `JAZZ_ROOM_ID` или `JAZZ_CONFERENCE_ID` | да |
-| `JAZZ_ROOM_PASSWORD` | да (если комната с паролем) |
+| `JAZZ_ROOM_ID` / `JAZZ_CONFERENCE_ID` **или** `JAZZ_ROOM_URL` | да |
+| `JAZZ_ROOM_PASSWORD` | да, если нет `?psw=` в URL (сырой пароль **или** значение `psw`) |
+| `JAZZ_ROOM_URL` | опционально: полный invite (`/calls/<id>?psw=…`); bridge сам декодирует `psw` |
 | `JAZZ_SERVER_URL` | опционально (`https://salutejazz.ru`) |
 | `JAZZ_BOT_NAME` | опционально |
+| `JAZZ_BRIDGE_DWELL_MS` | опционально (по умолчанию 900000 = 15 мин) |
 
 Проверка наличия (длина ключа только):
 

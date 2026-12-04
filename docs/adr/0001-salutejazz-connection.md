@@ -1,10 +1,11 @@
 # Подключение к SaluteJazz и захват раздельных аудиодорожек
 
-- Status: proposed
+- Status: accepted (with follow-ups)
 - Date: 2026-12-04
 - Deciders: архитектор, инженер интеграции SaluteJazz, координатор; заказчик — тариф/ключ SDK и тестовая комната
 - Tags: m1, salutejazz, webrtc, sdk, secrets
 - Consulted research: [docs/research/salutejazz-connection.md](../research/salutejazz-connection.md), внутренний spike `internal/spike-salutejazz.md`
+- Live verification: [docs/verification/live-join-report-2026-12-04.md](../verification/live-join-report-2026-12-04.md)
 
 ## Context and Problem Statement
 
@@ -45,20 +46,21 @@ Playwright-UI и DIY WebRTC — out of scope (ToS / reverse engineering). REST-�
 
 ### Consequences
 
-- Good: легитимный API, раздельные дорожки на бумаге, явный bot-участник
-- Bad: нужен тариф/ключ SDK; join «чужой» UI-комнаты ещё не подтверждён live
-- Neutral: тестовая комната и пароль пока отсутствуют — проверки join/PCM помечены **pending**
+- Good: легитимный API; live join UI-комнаты заказчика подтверждён; display name бота виден
+- Bad: нужен тариф/ключ SDK; headless PCM пока с `maxRms=0` (ASR live не закрыт); признак `bot` в SDK не выставляется
+- Neutral: invite `?psw=` нужно декодировать в сырой `roomPassword` (сделано в bridge)
 
-### Pending live verification (блокирует `accepted`)
+### Live verification (2026-12-04)
 
-Без тестовой комнаты и без подстановки секрета в этой среде:
+Подтверждено:
 
-1. Join комнаты по `conferenceId` + password с ключом Studio заказчика
-2. Два одновременных говорящих → два независимых PCM
-3. Стабильный `serverUrl` для cloud
-4. Отображаемое имя бота / признак bot
+1. Join комнаты по `conferenceId` + password (после decode `psw`) с ключом Studio заказчика — **ok**
+2. `serverUrl=https://salutejazz.ru` — **ok** (auth через `bk.salutejazz.ru`)
+3. Отображаемое имя «Протоколист (запись)» — **ok**; поле `bot` в SDK — **null**
+4. Раздельный remote `MediaStream` / `addTrack` — **частично**; PCM frames есть, но энергия 0 в headless → транскрипт пуст
+5. Два одновременных говорящих → два независимых PCM — **не закрыто** (блокер: silent PCM)
 
-Если SDK не пускает в произвольную ссылку заказчика — эскалация заказчику с вариантами (комнаты через API; вендорская транскрипция; партнёрский доступ).
+Follow-ups: issues на silent PCM / bot flag / повторный two-speaker тест.
 
 ## Pros and Cons of the Options
 
