@@ -21,7 +21,7 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #4 | Live join | Waiting on Secrets: `JAZZ_ROOM_ID` + `JAZZ_ROOM_PASSWORD` (+ key) |
+| #4 | Live join | Secrets → **новый агент**; runbook: `docs/runbook/live-join-verification.md` |
 
 ### Backlog
 | ID | Task |

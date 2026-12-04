@@ -32,15 +32,17 @@
 
 ## Live acceptance (pending test room)
 
-Чек-лист (черновик):
+Операционный runbook для нового агента: [`docs/runbook/live-join-verification.md`](runbook/live-join-verification.md).
+
+Чек-лист:
 
 1. Бот виден в комнате под disclosure-именем.
 2. Два+ участника → раздельные реплики в `transcript.*`.
 3. Join/leave отражены в `events.jsonl`.
 4. После окончания — непустой `protocol.md` (или корректный режим `llm=none`).
-5. Повторный запуск не требует админ-прав; секреты только из локального config.
+5. Повторный запуск не требует админ-прав; секреты только из env/Secrets.
 
-Блокер: доступ к стабильной тестовой комнате SaluteJazz у команды QA.
+Блокер: Secrets комнаты у заказчика; проверка только на VM, стартовавшей **после** добавления Secrets.
 
 ## Quality bars (targets, refined in M1 spikes)
 
