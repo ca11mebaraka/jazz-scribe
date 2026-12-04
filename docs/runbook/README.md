@@ -6,10 +6,11 @@
 
 1. Распакуйте портативный дистрибутив в каталог пользователя (не `Program Files`).
 2. Не требуются службы, драйверы, правки HKLM или системного PATH.
-3. Модели ASR/LLM скачиваются в локальный `models/` (см. config).
+3. Модели ASR/LLM скачиваются в локальный `models/` (`jazz-scribe.cmd --fetch-models`).
 4. Секреты — только в окружении / `.env` / файле вне git (см. ниже).
+5. Дымовая проверка: `jazz-scribe.cmd --self-check`.
 
-См. ADR-0004 (portable packaging).
+Полная раскладка, профили скорости и reconnect: [`portable-windows.md`](portable-windows.md). ADR-0004.
 
 ## Secrets: SaluteJazz SDK key
 
@@ -37,7 +38,9 @@
 
 ```bat
 REM Secrets via environment or local .env — never commit real values
-jazz-scribe.cmd --config config\local.toml
+jazz-scribe.cmd --self-check
+jazz-scribe.cmd simulate --asr mock --asr-profile balanced
+jazz-scribe.cmd serve-ingest --asr mock --port 8765
 ```
 
 Из исходников (разработчики):
@@ -47,13 +50,13 @@ python -m pip install -e ".[dev]"
 python -m jazz_scribe --help
 ```
 
-> CLI join появится в M2+; сейчас пакет — каркас `0.0.0`.
+Живой join: Python ingest + Node bridge ([`asr-and-bridge.md`](asr-and-bridge.md)); комната — через Secrets (#4).
 
 ## Diagnostics
 
 | Симптом | Что проверить |
 |---------|----------------|
-| Не стартует | Пути; наличие рантайма в папке |
+| Не стартует | `jazz-scribe.cmd --self-check`; `runtime/python` и `runtime/node` |
 | `JAZZ_SDK_KEY` missing | Env / `.env` / Cursor secret; не просить ключ в чат |
 | Нет входа в комнату | Ссылка/пароль локально; сеть; тариф SDK; лобби |
 | Пустой транскрипт | Мост PCM; логи ingest без секретов |

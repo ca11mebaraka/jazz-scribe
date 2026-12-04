@@ -1,0 +1,37 @@
+@echo off
+setlocal EnableExtensions
+REM Primary portable launcher (ADR-0004). No admin. No ExecutionPolicy Bypass.
+cd /d "%~dp0"
+set "JAZZ_SCRIBE_HOME=%~dp0"
+set "PATH=%~dp0runtime\python;%~dp0runtime\node;%~dp0runtime\node\bin;%PATH%"
+
+set "PY="
+if exist "%~dp0runtime\python\python.exe" set "PY=%~dp0runtime\python\python.exe"
+if not defined PY if exist "%~dp0runtime\python\python" set "PY=%~dp0runtime\python\python"
+if not defined PY set "PY=python"
+
+if /I "%~1"=="--self-check" (
+  "%PY%" -m jazz_scribe self-check --app-home "%JAZZ_SCRIBE_HOME%" %2 %3 %4 %5
+  exit /b %ERRORLEVEL%
+)
+if /I "%~1"=="--fetch-models" (
+  "%PY%" -m jazz_scribe fetch-models --app-home "%JAZZ_SCRIBE_HOME%" %2 %3 %4 %5 %6 %7
+  exit /b %ERRORLEVEL%
+)
+if /I "%~1"=="--help" goto :help
+if "%~1"=="" goto :help
+
+"%PY%" -m jazz_scribe %*
+exit /b %ERRORLEVEL%
+
+:help
+echo jazz-scribe portable launcher
+echo.
+echo   jazz-scribe.cmd --self-check
+echo   jazz-scribe.cmd --fetch-models [--profile fast^|balanced^|quality^|smoke]
+echo   jazz-scribe.cmd simulate [options]
+echo   jazz-scribe.cmd serve-ingest [options]
+echo   jazz-scribe.cmd protocol [options]
+echo.
+echo Secrets via environment / .env only — never commit. See docs\runbook\README.md
+exit /b 0
