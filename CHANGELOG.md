@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
 - Bridge launch helper + synthetic MediaStream PCM smoke tests.
 - Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
+- RU ASR CPU benchmark report for profile tuning: faster-whisper `small`/`medium`/`large-v3-turbo` + portable GigaAM (`onnx-asr`) with WER/RTF/RSS output in `docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`.
+- Synthetic RU benchmark script `scripts/benchmark_ru_asr.py` (no secrets, no model weights in git).
+- Whisper decode options: RU initial prompt + glossary, beam by profile, `no_speech_threshold`, `compression_ratio_threshold`, and output anti-hallucination post-filter.
 - Portable faster-whisper download root under `JAZZ_SCRIBE_HOME` / user profile; `asr_chunk` latency/RTF/CPU events.
 - Local scribe marked `bot: true` / `scribeLocal: true` in bridge events; SDK `sdkBot` documented as always null (#18).
 - Live faster-whisper verification report + sanitized `live-asr-whisper-1` evidence (real transcript, extractive protocol, metrics).

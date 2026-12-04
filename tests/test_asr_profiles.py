@@ -8,7 +8,8 @@ from jazz_scribe.asr.profiles import PROFILE_SPECS, suggest_profile_downgrade
 
 def test_profile_models_resolve() -> None:
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="fast")) == "small"
-    assert resolve_model(AsrConfig(engine="faster_whisper", profile="quality")) == "large-v3-turbo"
+    assert resolve_model(AsrConfig(engine="faster_whisper", profile="quality")) == "medium"
+    assert resolve_model(AsrConfig(engine="faster_whisper", profile="balanced")) == "medium"
     assert resolve_model(AsrConfig(engine="gigaam", profile="quality")) == "e2e_rnnt"
 
 

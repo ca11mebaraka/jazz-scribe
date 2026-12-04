@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from jazz_scribe.asr.config import AsrConfig, resolve_model
+from jazz_scribe.asr.config import AsrConfig, resolve_decode_options, resolve_model
+from jazz_scribe.asr.postprocess import clean_asr_text
 from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
 
@@ -22,7 +23,8 @@ class FasterWhisperEngine:
                 'pip install "jazz-scribe[asr-whisper]"'
             ) from exc
         self.model = resolve_model(config)
-        self._language = config.language
+        self._profile = config.profile
+        self._decode = resolve_decode_options(config)
         download_root = os.environ.get("JAZZ_WHISPER_DOWNLOAD_ROOT")
         root = (
             Path(download_root).expanduser()
@@ -49,10 +51,15 @@ class FasterWhisperEngine:
         audio = pcm.astype(np.float32) / 32768.0
         segments, _info = self._whisper.transcribe(
             audio,
-            language=self._language,
-            vad_filter=True,
-            beam_size=1,
-            condition_on_previous_text=False,
+            language=self._decode.language,
+            vad_filter=self._decode.vad_filter,
+            beam_size=self._decode.beam_size,
+            no_speech_threshold=self._decode.no_speech_threshold,
+            compression_ratio_threshold=self._decode.compression_ratio_threshold,
+            condition_on_previous_text=self._decode.condition_on_previous_text,
+            initial_prompt=self._decode.initial_prompt,
         )
         parts = [s.text.strip() for s in segments if s.text and s.text.strip()]
-        return " ".join(parts).strip()
+        text = " ".join(parts).strip()
+        duration_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        return clean_asr_text(text, profile=self._profile, segment_duration_s=duration_s)

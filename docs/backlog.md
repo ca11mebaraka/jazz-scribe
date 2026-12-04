@@ -22,11 +22,12 @@
 | ID | Task | Notes |
 |----|------|-------|
 | #23 | LLM итоги протокола: local CPU + валидация + fallback | In progress: prompts/schema/tests + local Ollama verification |
+| #22 | RU ASR quality benchmark + profiles | FW small/medium/turbo + GigaAM portable, WER/RTF/RSS report |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| — | RU WER / multi-speaker live with 2 remote ids | After #21; optional GigaAM |
+| — | RU WER / multi-speaker live with 2 remote ids | After #22 synthetic baseline; optional open corpus |
 
 ### Backlog
 | ID | Task |

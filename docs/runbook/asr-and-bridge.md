@@ -11,9 +11,22 @@
 
 Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 
+Default profile mapping after RU CPU benchmark (issue #22):
+
+- `fast` → faster-whisper `small` int8, `beam=1`
+- `balanced` / `quality` → faster-whisper `medium` int8, `beam=3`
+
+Decode safety defaults (Whisper path):
+
+- `language=ru`
+- `initial_prompt` with meeting context + glossary terms
+- `condition_on_previous_text=False`
+- `no_speech_threshold` + `compression_ratio_threshold`
+- post-filter: drops known subtitle-like hallucinations
+
 ```bat
 python -m jazz_scribe simulate --asr mock
-python -m jazz_scribe serve-ingest --asr auto --asr-profile balanced --port 8765
+python -m jazz_scribe serve-ingest --asr auto --asr-profile balanced --asr-language ru --asr-glossary "СалютДжаз" --asr-glossary "протоколист" --port 8765
 ```
 
 Models download into cache / `models/` (gitignored). Never commit weights.

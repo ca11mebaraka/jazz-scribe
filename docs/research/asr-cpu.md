@@ -4,6 +4,19 @@ Date: 2026-12-04.
 Scope: local CPU transcription for per-participant PCM streams from SaluteJazz (no diarization). Compare engines/models for WER, RTF, memory; define fast/quality profiles; sketch VAD, incremental write, and silence-hallucination mitigations.  
 Related ADR: [docs/adr/0002-asr-on-cpu.md](../adr/0002-asr-on-cpu.md).
 
+## 2026-12-05 update (synthetic RU benchmark)
+
+New benchmark artifact: [`docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`](../verification/ru-asr-cpu-benchmark-report-2026-12-05.md) with raw data in `docs/verification/ru-asr-cpu-benchmark-2026-12-05/results.json`.
+
+Quick summary (Linux CPU, synthetic RU TTS set):
+
+- faster-whisper `small` int8: WER 0.8437, peak RSS ~1459 MB
+- faster-whisper `medium` int8: WER 0.7857, peak RSS ~4455 MB
+- faster-whisper `large-v3-turbo` int8: WER 0.5786, peak RSS ~5053 MB (but noisier short-chunk outputs)
+- GigaAM-v3 (`onnx-asr`, int8): WER 0.7667, RTF 0.0466 (portable run confirmed)
+
+Interim default profile mapping in code: `fast=small`, `balanced/quality=medium`, while we wait for non-synthetic Windows/live measurements.
+
 ## 1. Verdict (proposed)
 
 **Recommend default stack:** **GigaAM-v3 `e2e_rnnt` (ONNX, int8 where available) + Silero VAD segmenter**, behind a thin `AsrEngine` interface.
