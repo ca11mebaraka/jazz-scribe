@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 from pathlib import Path
 
 from jazz_scribe.meeting_store import MeetingStore
@@ -42,3 +44,29 @@ def test_rejoin_updates_participants(tmp_path: Path) -> None:
     assert data[0]["rejoin_count"] == 1
     events = store.events_path.read_text(encoding="utf-8").strip().splitlines()
     assert len(events) == 3
+
+
+def test_meeting_store_uses_private_permissions_on_posix(tmp_path: Path) -> None:
+    store = MeetingStore(tmp_path, "secure")
+    store.append_event(
+        MeetingEvent(ts="t1", type="meeting_started", detail={"mode": "test"})
+    )
+    store.append_transcript_segment(
+        type(
+            "Segment",
+            (),
+            {
+                "to_dict": lambda self: {"participant_id": "alice", "text": "hi"},
+                "markdown_line": lambda self: "- alice: hi",
+            },
+        )()
+    )
+
+    if os.name == "nt":
+        return
+
+    assert stat.S_IMODE(store.path.stat().st_mode) == 0o700
+    assert stat.S_IMODE(store.participants_path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(store.events_path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(store.transcript_jsonl_path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(store.transcript_md_path.stat().st_mode) == 0o600

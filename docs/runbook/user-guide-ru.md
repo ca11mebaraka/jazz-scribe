@@ -1,0 +1,162 @@
+# Руководство пользователя jazz-scribe (Windows 10/11, без прав администратора)
+
+## 1. Для чего нужен jazz-scribe
+
+`jazz-scribe` подключается к встрече SaluteJazz как видимый участник, локально сохраняет расшифровку речи по участникам и формирует протокол встречи. Проект рассчитан на работу **без административных прав**: без установщика, без Windows Service и без записи в machine PATH.
+
+## 2. Установка portable zip
+
+1. Скачайте `jazz-scribe-0.1.0-win-x64.zip`.
+2. Распакуйте архив в папку пользователя, например:
+
+```text
+%USERPROFILE%\Apps\jazz-scribe\
+```
+
+3. Не используйте:
+   - `C:\Program Files\`
+   - установщик с UAC
+   - изменение системного PATH
+
+После распаковки рядом с `jazz-scribe.cmd` должны быть каталоги `runtime\python`, `runtime\node`, `bridge`, `models`, `meetings`, `logs`.
+
+## 3. Первичная настройка
+
+1. Скопируйте `.env.example` в `.env`.
+2. Заполняйте секреты **только локально**:
+
+| Переменная | Когда нужна | Комментарий |
+|------------|-------------|-------------|
+| `JAZZ_SDK_KEY` | всегда для live join | ключ проекта SaluteJazz Studio |
+| `JAZZ_ROOM_ID` / `JAZZ_ROOM_PASSWORD` | для подключения к комнате | не публиковать в чате/issue |
+| `JAZZ_ROOM_URL` | альтернатива `ROOM_ID` + `ROOM_PASSWORD` | можно использовать invite URL |
+| `JAZZ_LLM_API_KEY` | только для облачного LLM | например, GigaChat/OpenAI-compatible |
+
+3. Если используете Cursor Cloud Agents, секреты добавляйте только через Cursor Secrets.
+
+## 4. Самопроверка
+
+Проверьте portable-раскладку:
+
+```bat
+jazz-scribe.cmd --self-check
+```
+
+Команда должна подтвердить:
+
+- наличие рабочей Python runtime;
+- наличие bridge/package.json;
+- доступность записи в `meetings\`, `logs\`, `models\`;
+- наличие manifest для моделей или заготовки под него.
+
+## 5. Профили ASR
+
+Поддерживаются три профиля:
+
+| Профиль | Когда использовать |
+|---------|--------------------|
+| `fast` | слабый CPU, важен realtime |
+| `balanced` | обычный режим по умолчанию |
+| `quality` | качество важнее скорости |
+
+Примеры:
+
+```bat
+jazz-scribe.cmd simulate --asr mock --asr-profile balanced
+jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
+```
+
+Модели подгружаются так:
+
+```bat
+jazz-scribe.cmd --fetch-models --profile balanced
+```
+
+Если сеть недоступна, можно заранее положить offline model-pack в `models\`.
+
+## 6. Настройка LLM
+
+### Локальный режим
+
+Предпочтительный вариант для приватности — локальный OpenAI-compatible endpoint на `localhost`:
+
+- Ollama
+- LM Studio
+- llama.cpp server
+
+В этом режиме транскрипт остаётся внутри машины пользователя.
+
+### Облачный режим (например, GigaChat)
+
+Используйте только при явном разрешении вашей организации:
+
+- сохраните credentials локально или в Cursor Secrets;
+- включите cloud provider и `allow_cloud`;
+- помните, что текст транскрипта будет отправляться на внешний endpoint.
+
+Если LLM не нужен, используйте режим `none`.
+
+## 7. Где лежат результаты
+
+Все результаты встречи сохраняются локально в:
+
+```text
+meetings\<meeting-id>\
+```
+
+Обычно там находятся:
+
+- `participants.json`
+- `events.jsonl`
+- `transcript.jsonl`
+- `transcript.md`
+- `protocol.json`
+- `protocol.md`
+- `run_meta.json`
+
+Логи лежат в `logs\`.
+
+## 8. Очистка и retention
+
+Старые встречи удаляются вручную, без фонового сервиса:
+
+```bat
+jazz-scribe.cmd meetings list
+jazz-scribe.cmd meetings purge --older-than-days 30 --yes
+```
+
+Проект не удаляет историю встреч автоматически без команды пользователя.
+
+## 9. Этические требования и уведомление участников
+
+- Бот должен быть видимым участником встречи.
+- Имя по умолчанию: `Протоколист (запись)`.
+- Перед началом встречи организатор обязан предупредить участников о записи/транскрибации и соблюдать внутренние политики компании.
+- Скрытая запись и обход пользовательского интерфейса не поддерживаются.
+
+## 10. Важные ограничения
+
+- В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
+- Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
+- Релизный тег `v0.1.0` нужно ставить только после merge quality-PR по ASR и LLM и зелёного CI на `main`.
+
+## 11. Минимальный сценарий проверки
+
+### Без живой комнаты
+
+```bat
+jazz-scribe.cmd simulate --asr mock
+```
+
+### Живая комната
+
+1. Заполните `JAZZ_SDK_KEY` и room secrets локально.
+2. Выполните `jazz-scribe.cmd --self-check`.
+3. Запустите ingest/pipeline и bridge по runbook.
+4. После завершения проверьте `meetings\<id>\transcript.md` и `protocol.md`.
+
+## 12. Чего не делать
+
+- Не коммитить `.env`, ключи, room password и файлы из `meetings\`.
+- Не вставлять секреты в issue, PR, чат или CI logs.
+- Не переносить portable-папку в системные каталоги, где потребуются admin-права.

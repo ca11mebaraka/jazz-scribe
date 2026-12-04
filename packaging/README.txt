@@ -23,4 +23,4 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
    Живой join: Python serve-ingest + bridge (см. docs\runbook\).
    После встречи смотрите meetings\<id>\transcript.md и protocol.md.
 
-Подробности: docs\runbook\README.md  ·  ADR-0004  ·  jazz-scribe 1.0.0
+Подробности: docs\runbook\README.md  ·  docs\runbook\user-guide-ru.md  ·  ADR-0004  ·  jazz-scribe 0.1.0

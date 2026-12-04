@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from jazz_scribe.fs_security import restrict_dir, restrict_file
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
 
 
@@ -16,6 +17,7 @@ class MeetingStore:
         self.meeting_id = meeting_id
         self.path = root / meeting_id
         self.path.mkdir(parents=True, exist_ok=True)
+        restrict_dir(self.path)
         self.participants_path = self.path / "participants.json"
         self.events_path = self.path / "events.jsonl"
         self.transcript_jsonl_path = self.path / "transcript.jsonl"
@@ -27,6 +29,7 @@ class MeetingStore:
             self._write_json(self.participants_path, [])
         if not self.transcript_md_path.exists():
             self.transcript_md_path.write_text("", encoding="utf-8")
+            restrict_file(self.transcript_md_path)
 
     def write_meta(self, meta: dict[str, Any]) -> None:
         self._write_json(self.meta_path, meta)
@@ -75,9 +78,11 @@ class MeetingStore:
     @staticmethod
     def _write_json(path: Path, payload: Any) -> None:
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        restrict_file(path)
 
     @staticmethod
     def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
             fh.flush()
+        restrict_file(path)

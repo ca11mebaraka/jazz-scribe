@@ -19,7 +19,9 @@
 |-----------------|----------|-------|
 | `JAZZ_SDK_KEY` | Yes for SDK join | Приватный ключ проекта SaluteJazz Studio |
 | `JAZZ_SDK_KEY_FILE` | No | Абсолютный путь к файлу с ключом вне репозитория |
+| `JAZZ_ROOM_ID` / `JAZZ_CONFERENCE_ID` | For live room | Идентификатор комнаты/конференции |
 | `JAZZ_ROOM_PASSWORD` | If not only via CLI | Пароль комнаты; не логировать |
+| `JAZZ_ROOM_URL` | Optional alternative | Invite URL; `?psw=` автоматически декодируется |
 | `JAZZ_LLM_API_KEY` | If cloud LLM | OpenAI-compatible / GigaChat и т.п. |
 
 Заказчик задаёт `JAZZ_SDK_KEY` в секретах Cursor самостоятельно. Агенты значение в чат не запрашивают. При утечке — ротация ([runbook](../runbook/README.md)).
@@ -52,6 +54,12 @@
 - Build time is written to protocol meta as `meta.elapsed_ms`.
 
 See also: [`docs/runbook/llm-local.md`](../runbook/llm-local.md)
+
+Практика для релиза `v0.1.0`:
+
+- для локального запуска рекомендуйте localhost endpoint (Ollama / LM Studio / llama.cpp server);
+- `gigachat` и прочие удалённые endpoint'ы включайте только при явном согласии на отправку транскрипта во внешний API;
+- секреты провайдера держите только в локальном env/Cursor Secrets.
 
 ### Storage
 

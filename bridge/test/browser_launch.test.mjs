@@ -5,6 +5,7 @@ import {
   argvAllowsAudioCapture,
   chromiumLaunchOptions,
 } from "../src/browser_launch.mjs";
+import { browserJoinConfigFromEnv } from "../src/sdk_session.mjs";
 
 test("chromiumLaunchOptions ignores Playwright --mute-audio default", () => {
   const opts = chromiumLaunchOptions({ headless: true });
@@ -18,4 +19,26 @@ test("chromiumLaunchOptions ignores Playwright --mute-audio default", () => {
 test("argvAllowsAudioCapture rejects muted Chromium argv", () => {
   assert.equal(argvAllowsAudioCapture(["--headless", "--mute-audio"]), false);
   assert.equal(argvAllowsAudioCapture(["--headless"]), true);
+});
+
+test("browserJoinConfigFromEnv excludes secrets from page evaluate args", () => {
+  process.env.JAZZ_ROOM_ID = "room-42";
+  process.env.JAZZ_ROOM_PASSWORD = "super-secret";
+  process.env.JAZZ_SERVER_URL = "https://salutejazz.ru";
+  process.env.JAZZ_BOT_NAME = "Протоколист (запись)";
+  process.env.JAZZ_SDK_KEY = "sdk-secret";
+
+  const cfg = browserJoinConfigFromEnv();
+
+  assert.deepEqual(cfg.publicConfig, {
+    conferenceId: "room-42",
+    serverUrl: "https://salutejazz.ru",
+    displayName: "Протоколист (запись)",
+  });
+  assert.deepEqual(cfg.secretConfig, {
+    password: "super-secret",
+    sdkKey: "sdk-secret",
+  });
+  assert.equal("password" in cfg.publicConfig, false);
+  assert.equal("sdkKey" in cfg.publicConfig, false);
 });

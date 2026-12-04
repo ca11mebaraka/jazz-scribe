@@ -11,6 +11,7 @@
 5. Дымовая проверка: `jazz-scribe.cmd --self-check`.
 
 Полная раскладка, профили скорости и reconnect: [`portable-windows.md`](portable-windows.md). ADR-0004.
+Пользовательское руководство: [`user-guide-ru.md`](user-guide-ru.md).
 
 ## Secrets: SaluteJazz SDK key
 

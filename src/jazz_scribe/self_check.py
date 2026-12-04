@@ -11,6 +11,7 @@ from pathlib import Path
 
 from jazz_scribe import __version__
 from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.fs_security import restrict_dir, restrict_file
 
 
 @dataclass(slots=True)
@@ -69,8 +70,10 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         path = home / name
         try:
             path.mkdir(parents=True, exist_ok=True)
+            restrict_dir(path)
             probe = path / ".write_probe"
             probe.write_text("ok", encoding="utf-8")
+            restrict_file(probe)
             probe.unlink(missing_ok=True)
             result.checks.append(f"writable {name}/")
         except OSError as exc:

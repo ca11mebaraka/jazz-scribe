@@ -61,6 +61,21 @@ export function liveConfigStatus() {
   };
 }
 
+export function browserJoinConfigFromEnv() {
+  const { conferenceId, password, serverUrl } = resolveLiveRoomConfig();
+  return {
+    publicConfig: {
+      conferenceId,
+      serverUrl,
+      displayName: process.env.JAZZ_BOT_NAME || "Протоколист (запись)",
+    },
+    secretConfig: {
+      password,
+      sdkKey: process.env.JAZZ_SDK_KEY,
+    },
+  };
+}
+
 function safeDetail(detail) {
   // Never forward secret-like keys into IPC/logs.
   if (!detail || typeof detail !== "object") return {};
@@ -131,9 +146,9 @@ export async function runSdkSession(socket, options = {}) {
     );
   }
 
-  const { conferenceId, password, serverUrl } = resolveLiveRoomConfig();
-  const displayName = process.env.JAZZ_BOT_NAME || "Протоколист (запись)";
-  const sdkKey = process.env.JAZZ_SDK_KEY;
+  const { publicConfig, secretConfig } = browserJoinConfigFromEnv();
+  const { conferenceId, serverUrl, displayName } = publicConfig;
+  const { password, sdkKey } = secretConfig;
   const dwellMs = Number(process.env.JAZZ_BRIDGE_DWELL_MS || 900_000);
   if (!conferenceId) {
     throw new Error(
@@ -177,8 +192,9 @@ export async function runSdkSession(socket, options = {}) {
     );
   };
 
-  // Key via binding only — never put into page URL, console, or evaluate args that tools may log.
+  // Secrets via bindings only — never put into page URL, console, or evaluate args that tools may log.
   await page.exposeFunction("jazzScribeGetSdkKey", () => sdkKey);
+  await page.exposeFunction("jazzScribeGetRoomPassword", () => password);
 
   await page.exposeBinding("jazzScribeSend", (_source, message) => {
     if (message?.type === "pcm" && message.pcm_b64) {
@@ -256,9 +272,10 @@ export async function runSdkSession(socket, options = {}) {
     });
 
     const startResult = await page.evaluate(
-      async ({ conferenceId, password, serverUrl, displayName }) => {
+      async ({ conferenceId, serverUrl, displayName }) => {
         try {
           const sdkKey = await window.jazzScribeGetSdkKey();
+          const password = await window.jazzScribeGetRoomPassword();
           const result = await window.__jazzScribeStart({
             conferenceId,
             password,
@@ -276,7 +293,7 @@ export async function runSdkSession(socket, options = {}) {
           };
         }
       },
-      { conferenceId, password, serverUrl, displayName },
+      { conferenceId, serverUrl, displayName },
     );
 
     if (!startResult.ok) {

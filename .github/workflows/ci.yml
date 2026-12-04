@@ -21,6 +21,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install package (editable) with dev extras
         run: python -m pip install -e ".[dev]"
 
@@ -54,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           cd bridge
-          npm ci --omit=dev
+          npm ci
           npm test
 
       - name: Load simulator smoke
@@ -79,6 +84,17 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/package-windows.ps1 -SkipBrowser
+
+      - name: Verify packaged zip self-check
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          if ($null -eq $zip) { throw "portable zip not found" }
+          $extractDir = Join-Path $env:RUNNER_TEMP "jazz-scribe-portable"
+          if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
+          Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
+          & (Join-Path $extractDir "jazz-scribe.cmd") --self-check
+          if ($LASTEXITCODE -ne 0) { throw "portable self-check failed" }
 
       - name: Upload portable zip
         uses: actions/upload-artifact@v4

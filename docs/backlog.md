@@ -17,22 +17,25 @@
 | #16 Headless PCM silence | Merged #20 |
 | #17 Two-speaker PCM retest | Closed after live-pcm-fix-1 |
 | #18 SDK bot flag | Documented limitation (disclosure + local `bot: true`); SDK `sdkBot` null |
+| #22 RU ASR quality | Merged #26 |
+| #23 LLM protocol quality | Merged #25 |
+| v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| #23 | LLM итоги протокола: local CPU + валидация + fallback | In progress: prompts/schema/tests + local Ollama verification |
-| #22 | RU ASR quality benchmark + profiles | FW small/medium/turbo + GigaAM portable, WER/RTF/RSS report |
+| — | — | — |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| — | RU WER / multi-speaker live with 2 remote ids | After #22 synthetic baseline; optional open corpus |
+| — | RU WER / multi-speaker live with 2 remote ids | Optional follow-up after synthetic baseline |
 
 ### Backlog
 | ID | Task |
 |----|------|
 | — | Electron UX / Authenticode (needs customer cert) |
+| #1 | Housekeeping: stale placeholder issue `test-permissions` — triage/close separately |
 
 ## Customer blockers
 | Item | Status |
@@ -41,3 +44,4 @@
 | `JAZZ_SDK_KEY` | Present on agent VM (length-only in logs) |
 | Headless non-silent PCM | Fixed (#20) |
 | Real ASR live transcript | Done (#21) |
+| Release tag `v0.1.0` | Ready after merge of #24, green CI on `main`, and successful release workflow |

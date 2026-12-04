@@ -7,35 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- LLM protocol quality hardening for #23: stricter schema validation, `open_questions` object normalization, `meta.elapsed_ms` timing, and new golden/live protocol tests.
-- Local LLM runbook (`docs/runbook/llm-local.md`) and verification report on real + synthetic RU transcripts (`docs/verification/llm-protocol-report-2026-12-05.md`).
-
-### Changed
-
-- Russian LLM prompts updated for stronger anti-hallucination guidance and clearer chunk/merge constraints.
-- Local model default updated to compact CPU profile (`qwen2.5:1.5b-instruct-q4_K_M`) for OpenAI-compatible providers.
-
-### Fixed
-
-- Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
-- Bridge Chromium PCM smoke skips when browsers are not installed (keeps CI `npm ci` without Playwright browsers from hanging).
-- faster-whisper transcribe uses float32 PCM (avoids PyAV `metadata_errors` break on newer `av`).
-
-### Added
-
-- Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
-- Bridge launch helper + synthetic MediaStream PCM smoke tests.
-- Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
-- RU ASR CPU benchmark report for profile tuning: faster-whisper `small`/`medium`/`large-v3-turbo` + portable GigaAM (`onnx-asr`) with WER/RTF/RSS output in `docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`.
-- Synthetic RU benchmark script `scripts/benchmark_ru_asr.py` (no secrets, no model weights in git).
-- Whisper decode options: RU initial prompt + glossary, beam by profile, `no_speech_threshold`, `compression_ratio_threshold`, and output anti-hallucination post-filter.
-- Portable faster-whisper download root under `JAZZ_SCRIBE_HOME` / user profile; `asr_chunk` latency/RTF/CPU events.
-- Local scribe marked `bot: true` / `scribeLocal: true` in bridge events; SDK `sdkBot` documented as always null (#18).
-- Live faster-whisper verification report + sanitized `live-asr-whisper-1` evidence (real transcript, extractive protocol, metrics).
-
-## [1.0.0] - 2026-12-04
+## [0.1.0] - 2026-12-05
 
 ### Added
 
@@ -47,18 +19,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **M3 protocol LLM:** `LLMProvider` factory (`none` / local `openai_compatible` / `gigachat` with `allow_cloud`), extractive fallback, hierarchical chunk→merge, Russian prompts, `protocol.json` + `protocol.md`, CLI `protocol` / `simulate --protocol`.
 - **ASR + bridge:** engine factory (gigaam/faster_whisper/mock/auto), energy/Silero VAD, TCP ingest server, Node SaluteJazz bridge (`bridge/`) with mock + SDK session scaffold.
 - **M4 portable Windows:** `jazz-scribe.cmd` / optional `.ps1`, `--self-check`, `--fetch-models` + `packaging/models.manifest.json`, ASR profile specs + lag downgrade helper, `scripts/package-windows.ps1`, CI `package-windows` artifact `jazz-scribe-*-win-x64.zip`, runbook [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md).
+- LLM protocol quality hardening for #23: stricter schema validation, `open_questions` object normalization, `meta.elapsed_ms` timing, and new golden/live protocol tests.
+- Local LLM runbook (`docs/runbook/llm-local.md`) and verification report on real + synthetic RU transcripts (`docs/verification/llm-protocol-report-2026-12-05.md`).
+- RU ASR CPU benchmark report for profile tuning: faster-whisper `small`/`medium`/`large-v3-turbo` + portable GigaAM (`onnx-asr`) with WER/RTF/RSS output in `docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`.
+- Synthetic RU benchmark script `scripts/benchmark_ru_asr.py` (no secrets, no model weights in git).
+- Live SaluteJazz SDK join via Playwright + browser bundle; invite `?psw=` codec; `JAZZ_ROOM_URL` parsing; roster sync; PCM stats; live verification report for #4.
+- Bridge launch helper + synthetic MediaStream PCM smoke tests.
+- Live retest evidence `live-pcm-fix-1` for #16/#17 (two speakers, non-zero maxRms, separate tracks).
 
 ### Changed
 
-- Version **1.0.0** — portable packaging + harden/retention/load-sim documented for release zip `jazz-scribe-1.0.0-win-x64.zip`.
+- Version **0.1.0** — portable packaging + harden/retention/load-sim documented for release zip `jazz-scribe-0.1.0-win-x64.zip`.
 - ADR-0003: **accepted** — local LLM default; cloud optional via `allow_cloud`; M3 implementation.
 - ADR-0004, ADR-0005: **accepted** (portable Python/Node/Chromium in user profile OK).
 - Tracker: GitHub Issues + `docs/backlog.md` only (no GitHub Projects / custom Labels).
 - Privacy retention section: concrete CLI for purge/list.
+- Russian LLM prompts updated for stronger anti-hallucination guidance and clearer chunk/merge constraints.
+- Local model default updated to compact CPU profile (`qwen2.5:1.5b-instruct-q4_K_M`) for OpenAI-compatible providers.
+- Whisper decode options: RU initial prompt + glossary, beam by profile, `no_speech_threshold`, `compression_ratio_threshold`, and output anti-hallucination post-filter.
+- Portable faster-whisper download root under `JAZZ_SCRIBE_HOME` / user profile; `asr_chunk` latency/RTF/CPU events.
+- Local scribe marked `bot: true` / `scribeLocal: true` in bridge events; SDK `sdkBot` documented as always null (#18).
+- Release/version alignment for `v0.1.0`: docs, packaging text, README and smoke assertions now point to `0.1.0`.
+- CI/release packaging now re-opens the produced zip and runs `jazz-scribe.cmd --self-check` from the extracted portable layout.
 
 ### Fixed
 
-- (none yet)
+- Hardened local meeting artifacts with owner-only permissions on POSIX (`0700` for meeting dirs, `0600` for files) on write paths and self-check bootstrap.
+- Live bridge no longer passes room passwords through `page.evaluate` args; browser join config now separates public values from secrets.
+- Headless PCM silence: ignore Playwright `--mute-audio` so remote WebRTC tracks produce non-zero RMS (#16).
+- Bridge Chromium PCM smoke skips when browsers are not installed (keeps CI `npm ci` without Playwright browsers from hanging).
+- faster-whisper transcribe uses float32 PCM (avoids PyAV `metadata_errors` break on newer `av`).
+
+### Docs
+
+- README rewritten in Russian for the user release scenario.
+- Added `docs/runbook/user-guide-ru.md` with Windows 10/11 no-admin setup, ASR profiles, LLM options, storage, ethics, and release limitations.
 
 ### Security
 
