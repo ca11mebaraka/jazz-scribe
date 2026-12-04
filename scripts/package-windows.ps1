@@ -16,13 +16,17 @@ $Version = "0.0.0"
 $PyProject = Get-Content (Join-Path $Root "pyproject.toml") -Raw
 if ($PyProject -match 'version\s*=\s*"([^"]+)"') { $Version = $Matches[1] }
 
+if (-not [System.IO.Path]::IsPathRooted($OutDir)) {
+  $OutDir = Join-Path $Root $OutDir
+}
 Write-Host "Packaging jazz-scribe $Version → $OutDir"
 
 if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/python") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/node") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime/browser") | Out-Null
+$OutDir = (Resolve-Path $OutDir).Path
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\python") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\node") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\browser") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "models") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "meetings") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "logs") | Out-Null
@@ -59,16 +63,16 @@ if ($PthText -notmatch "(?m)^import site") {
   Set-Content -Path $Pth.FullName -Value $PthText -NoNewline
 }
 
-$EmbedPy = Join-Path $OutDir "runtime/python/python.exe"
+$EmbedPy = Join-Path $OutDir "runtime\python\python.exe"
 $GetPip = Join-Path $Cache "get-pip.py"
 Get-Url "https://bootstrap.pypa.io/get-pip.py" $GetPip
-& $EmbedPy $GetPip --no-warn-script-location
+& "$EmbedPy" "$GetPip" --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "get-pip failed" }
 
 # Embeddable Python has no setuptools; build isolation also needs it preinstalled.
-& $EmbedPy -m pip install --upgrade pip setuptools wheel --no-warn-script-location
+& "$EmbedPy" -m pip install --upgrade pip setuptools wheel --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip bootstrap (setuptools/wheel) failed" }
-& $EmbedPy -m pip install --no-build-isolation "$Root" --no-warn-script-location
+& "$EmbedPy" -m pip install --no-build-isolation "$Root" --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
 
 # --- Portable Node ---
@@ -81,20 +85,28 @@ Expand-Archive -Path $NodeZip -DestinationPath $NodeExtract -Force
 $NodeInner = Get-ChildItem $NodeExtract -Directory | Select-Object -First 1
 Copy-Item -Path (Join-Path $NodeInner.FullName "*") -Destination (Join-Path $OutDir "runtime/node") -Recurse -Force
 
-$NodeExe = Join-Path $OutDir "runtime/node/node.exe"
-$NpmCmd = Join-Path $OutDir "runtime/node/npm.cmd"
-Copy-Item -Path (Join-Path $Root "bridge/*") -Destination (Join-Path $OutDir "bridge") -Recurse -Force
-Push-Location (Join-Path $OutDir "bridge")
+$NodeExe = Join-Path $OutDir "runtime\node\node.exe"
+$NpmCmd = Join-Path $OutDir "runtime\node\npm.cmd"
+$BridgeDir = Join-Path $OutDir "bridge"
+Copy-Item -Path (Join-Path $Root "bridge\*") -Destination $BridgeDir -Recurse -Force
+# npm.cmd must run via cmd.exe; bare & with relative paths breaks in pwsh ("module 'dist'").
+function Invoke-Npm {
+  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$NpmArgs)
+  $argLine = ($NpmArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
+  cmd.exe /c "`"$NpmCmd`" $argLine"
+  return $LASTEXITCODE
+}
+Push-Location $BridgeDir
 try {
-  & $NpmCmd ci --omit=dev
-  if ($LASTEXITCODE -ne 0) {
-    & $NpmCmd install --omit=dev
+  $code = Invoke-Npm ci --omit=dev
+  if ($code -ne 0) {
+    $code = Invoke-Npm install --omit=dev
   }
-  if ($LASTEXITCODE -ne 0) { throw "npm install bridge failed" }
+  if ($code -ne 0) { throw "npm install bridge failed" }
   if (-not $SkipBrowser) {
     Write-Host "Installing Playwright Chromium into runtime/browser (best-effort)"
-    $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path $OutDir "runtime/browser")
-    & $NodeExe .\node_modules\playwright-core\cli.js install chromium
+    $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path $OutDir "runtime\browser")
+    & "$NodeExe" ".\node_modules\playwright-core\cli.js" install chromium
   }
 } finally {
   Pop-Location
@@ -115,15 +127,16 @@ if (Test-Path (Join-Path $Root "prompts")) {
 
 # --- Smoke ---
 Write-Host "Running --self-check"
-$env:JAZZ_SCRIBE_HOME = (Resolve-Path $OutDir).Path
+$env:JAZZ_SCRIBE_HOME = $OutDir
 $env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
-& $EmbedPy -m jazz_scribe self-check --app-home $env:JAZZ_SCRIBE_HOME
+& "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
 
 if (-not $SkipZip) {
   $ZipName = "jazz-scribe-$Version-win-x64.zip"
-  $ZipPath = Join-Path $Root "dist/$ZipName"
-  New-Item -ItemType Directory -Force -Path (Join-Path $Root "dist") | Out-Null
+  $DistDir = Join-Path $Root "dist"
+  $ZipPath = Join-Path $DistDir $ZipName
+  New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
   if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
   Compress-Archive -Path (Join-Path $OutDir "*") -DestinationPath $ZipPath -Force
   Write-Host "Wrote $ZipPath"
