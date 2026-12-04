@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -8,7 +10,8 @@ import pytest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.llm.providers import build_provider
-from jazz_scribe.llm.types import CompletionRequest, CompletionResult
+from jazz_scribe.llm.providers.openai_compatible import OpenAICompatibleProvider
+from jazz_scribe.llm.types import ChatMessage, CompletionRequest, CompletionResult
 from jazz_scribe.meeting_store import MeetingStore
 
 
@@ -140,3 +143,67 @@ def test_llm_failure_falls_back_extractive() -> None:
     )
     assert protocol.meta["mode"] == "extractive"
     assert protocol.meta["warnings"]
+
+
+def test_openai_compatible_provider_hits_localhost_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = _sample_protocol_dict()
+    seen: dict[str, object] = {"auth": None, "body": None}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            seen["auth"] = self.headers.get("Authorization")
+            seen["body"] = self.rfile.read(length)
+            assert self.path.endswith("/chat/completions")
+            data = json.dumps(
+                {
+                    "model": "local-test",
+                    "choices": [{"message": {"content": json.dumps(payload, ensure_ascii=False)}}],
+                }
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A003
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setenv("JAZZ_LLM_API_KEY", "unit-test-key-not-real")
+        cfg = LlmConfig(
+            provider="openai_compatible",
+            allow_cloud=False,
+            base_url=f"http://127.0.0.1:{port}/v1",
+            model="local-test",
+            api_key_env="JAZZ_LLM_API_KEY",
+            timeout_seconds=5,
+        )
+        provider = OpenAICompatibleProvider(cfg)
+        result = provider.complete(
+            CompletionRequest(
+                messages=[ChatMessage(role="user", content="ping")],
+                response_json=True,
+            )
+        )
+        assert json.loads(result.content)["topic"] == "Планирование релиза"
+        assert result.provider == "openai_compatible"
+        assert seen["auth"] == "Bearer unit-test-key-not-real"
+        body = json.loads(seen["body"])  # type: ignore[arg-type]
+        assert body["model"] == "local-test"
+        assert body["response_format"]["type"] == "json_object"
+
+        # Full builder path through real HTTP provider
+        builder = ProtocolBuilder(cfg, provider=provider)
+        protocol = builder.build(
+            transcript_lines=["[t] Алиса: короткий текст"],
+            participants=[{"name": "Алиса"}],
+        )
+        assert protocol.topic == "Планирование релиза"
+    finally:
+        server.shutdown()
