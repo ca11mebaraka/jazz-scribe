@@ -12,10 +12,12 @@
 | Windows CI | `windows-latest`: install, lint, tests, later packaging smoke | Every PR |
 | Live room acceptance | Реальная тестовая комната SaluteJazz | Manual / scheduled; **pending** dedicated test room |
 
-## M0 / current state
+## Current state (M2)
 
-- Smoke: `tests/test_smoke.py` + `python -m compileall` / ruff в CI.
-- Реальное покрытие ASR, моста и протокола — **M2+**.
+- Unit: transport framing, roster/store, pipeline crash-flush.
+- Room simulator: `python -m jazz_scribe simulate` / `jazz_scribe.simulator.build_demo_meeting_lines`.
+- Mock ASR for CI (no model download). Real engines (GigaAM / faster-whisper) — follow-up behind `AsrEngine`.
+- Live SaluteJazz — still **pending** test room (#4).
 
 ## Fixtures guidelines
 
@@ -23,9 +25,9 @@
 - Не коммитить длинные сырые записи встреч; держать короткие клипы в `tests/fixtures/` при необходимости.
 - Эталоны для WER и качества протокола версионируются рядом с метриками.
 
-## Room simulator (planned)
+## Room simulator
 
-Компонент, совместимый с контрактом Local Transport (PCM + events), чтобы Python pipeline тестировался без Web SDK. Контракт фиксируется ADR join-пути.
+Совместим с IPC v1 (`docs/architecture/ipc.md`): synthetic roster + PCM → pipeline без Web SDK.
 
 ## Live acceptance (pending test room)
 
