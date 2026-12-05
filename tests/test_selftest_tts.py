@@ -75,3 +75,19 @@ def test_build_tts_provider_fixture_and_silence(tmp_path: Path) -> None:
 def test_build_unknown_provider_raises() -> None:
     with pytest.raises(ValueError):
         build_tts_provider("not-a-provider")
+
+
+def test_ensure_wav_16k_mono_python_resamples(tmp_path: Path) -> None:
+    from jazz_scribe.selftest.tts import SAMPLE_RATE, ensure_wav_16k_mono
+
+    src = tmp_path / "in.wav"
+    # 8 kHz mono tone-ish silence frames
+    with wave.open(str(src), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(8000)
+        wf.writeframes(b"\x00\x10" * 800)  # 0.1 s
+    dst = tmp_path / "out.wav"
+    ensure_wav_16k_mono(src, dst)
+    ch, rate, width = _wav_info(dst)
+    assert (ch, rate, width) == (1, SAMPLE_RATE, 2)

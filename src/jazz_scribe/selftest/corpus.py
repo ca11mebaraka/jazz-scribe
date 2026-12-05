@@ -33,10 +33,25 @@ class Corpus:
 
 
 def default_fixtures_dir() -> Path:
-    """Repo fixtures path when running from a source checkout."""
-    # src/jazz_scribe/selftest/corpus.py → repo root → tests/fixtures/selftest
-    here = Path(__file__).resolve()
-    repo_root = here.parents[3]
+    """Resolve corpus fixtures for checkout, portable zip, or editable install.
+
+    Order: ``JAZZ_SELFTEST_FIXTURES`` → ``$JAZZ_SCRIBE_HOME/selftest/fixtures`` →
+    packaged ``jazz_scribe/selftest/fixtures`` → repo ``tests/fixtures/selftest``.
+    """
+    import os
+
+    env = os.environ.get("JAZZ_SELFTEST_FIXTURES", "").strip()
+    if env:
+        return Path(env)
+    home = os.environ.get("JAZZ_SCRIBE_HOME", "").strip()
+    if home:
+        under_home = Path(home) / "selftest" / "fixtures"
+        if (under_home / "smoke_ru.json").is_file():
+            return under_home
+    packaged = Path(__file__).resolve().parent / "fixtures"
+    if (packaged / "smoke_ru.json").is_file():
+        return packaged
+    repo_root = Path(__file__).resolve().parents[3]
     return repo_root / "tests" / "fixtures" / "selftest"
 
 
@@ -71,7 +86,11 @@ def load_corpus(corpus_id: str, *, fixtures_dir: Path | None = None) -> Corpus:
                 id=uid,
                 speaker=str(item["speaker"]),
                 text=str(item["text"]),
-                pause_ms_after=int(item.get("pause_ms_after") or 300),
+                pause_ms_after=(
+                    int(item["pause_ms_after"])
+                    if "pause_ms_after" in item and item["pause_ms_after"] is not None
+                    else 300
+                ),
                 audio_wav=wav_path,
             )
         )

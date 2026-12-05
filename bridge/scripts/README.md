@@ -44,3 +44,22 @@ Do **not** pass `--use-fake-device-for-media-stream` on the scribe (see `browser
 Path C (MediaStreamDestination) is the default and was confirmed live.
 
 Report: `docs/design/selftest-spike-result-ru.md`.
+
+## `run_selftest_dual_join.mjs` (issue #73)
+
+Production dual-join harness on path C: two Playwright contexts, `createRoom`,
+disclosure names «Спикер (самотест)» / «Протоколист (запись)», leave + `endConference`.
+Reuses the spike host bundle; short publish/capture by default.
+
+```bash
+cd bridge
+node scripts/run_selftest_dual_join.mjs
+```
+
+Or from portable zip / venv:
+
+```bat
+jazz-scribe.cmd selftest-dual-join
+```
+
+Skip when `JAZZ_SDK_KEY` absent (exit 2). Do not enable fake-device on the scribe.
