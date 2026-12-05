@@ -99,6 +99,71 @@ def parse_dual_join_stdout(stdout: str) -> dict[str, Any]:
     return {"ok": False, "fatal": "no JSON in dual-join stdout"}
 
 
+def node_result_json_path(artifacts_dir: Path) -> Path:
+    """Path where Node writes dual-join JSON before leave/close finishes."""
+    return artifacts_dir / "dual-join-node-result.json"
+
+
+def load_early_dual_join_result(artifacts_dir: Path | None) -> dict[str, Any] | None:
+    """
+    Load early Node result written to SELFTEST_RESULT_JSON.
+
+    Customer v0.1.15: process hung after same_room; Python dual-join.json was
+    only a timeout envelope (stdout_tail=null). If Node already flushed a
+    result file, we can finish without waiting for process exit.
+    """
+    if artifacts_dir is None:
+        return None
+    path = node_result_json_path(artifacts_dir)
+    if not path.is_file() or path.stat().st_size <= 0:
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    # Accept timeout-recoverable payloads that look like dual-join / spike JSON.
+    if raw.get("fatal") and not (
+        raw.get("participants") or raw.get("speaker") or raw.get("scribe")
+    ):
+        # Pure error object is still useful if process never exited cleanly.
+        return raw
+    if any(k in raw for k in ("participants", "speaker", "scribe", "spikeOk", "mode", "ok")):
+        return raw
+    return None
+
+
+def dual_join_result_from_raw(
+    raw: dict[str, Any],
+    *,
+    exit_code: int,
+    artifacts: dict[str, str] | None = None,
+    timeout_s: float | None = None,
+) -> DualJoinResult:
+    """Build DualJoinResult from Node JSON (stdout or early result file)."""
+    data = scrub_secrets(raw if isinstance(raw, dict) else {"ok": False})
+    if artifacts:
+        data["artifacts"] = {**(data.get("artifacts") or {}), **artifacts}
+    if timeout_s is not None:
+        data["timeout_s"] = timeout_s
+    names = [str(x) for x in (data.get("participants") or data.get("roster_names") or [])]
+    if not names and isinstance(data.get("scribe"), dict):
+        for p in data["scribe"].get("participants") or []:
+            if isinstance(p, dict) and p.get("name"):
+                names.append(str(p["name"]))
+    ok = bool(data.get("ok")) and roster_has_disclosure(names)
+    return DualJoinResult(
+        ok=ok,
+        roster_names=names,
+        room_created=bool(
+            data.get("room_created") or (data.get("speaker") or {}).get("room", {}).get("created")
+        ),
+        raw=data,
+        exit_code=exit_code,
+    )
+
+
 def roster_has_disclosure(names: list[str]) -> bool:
     norm = {n.casefold() for n in names}
     return SPEAKER_DISPLAY_NAME.casefold() in norm and SCRIBE_DISPLAY_NAME.casefold() in norm
@@ -243,6 +308,15 @@ def _write_artifact(path: Path, body: str) -> str | None:
         return None
 
 
+def decode_subprocess_bytes(data: bytes) -> str:
+    """Decode child output; never raise on Windows cp1251 / Chromium noise."""
+    if not data:
+        return ""
+    # Prefer UTF-8; replace invalid (e.g. 0x93 from cp1251/OEM) so the reader
+    # thread never dies and pipes keep draining.
+    return data.decode("utf-8", errors="replace")
+
+
 def _drain_pipe(
     pipe: Any,
     chunks: list[str],
@@ -250,16 +324,33 @@ def _drain_pipe(
     echo: bool,
     prefix: str,
 ) -> None:
+    """Read binary pipe forever until EOF; decode with replace (never abort)."""
     try:
-        for line in iter(pipe.readline, ""):
-            if not line:
+        while True:
+            try:
+                block = pipe.read(4096)
+            except (ValueError, OSError) as exc:
+                chunks.append(f"\n[dual-join-reader-io] {exc}\n")
                 break
-            chunks.append(line)
+            if not block:
+                break
+            try:
+                text = decode_subprocess_bytes(block)
+            except Exception as exc:  # noqa: BLE001 — reader must not die
+                text = f"\n[dual-join-reader-decode] {exc}\n"
+            chunks.append(text)
             if echo:
-                sys.stderr.write(f"{prefix}{line}")
-                sys.stderr.flush()
-    except (ValueError, OSError):
-        pass
+                try:
+                    sys.stderr.buffer.write(f"{prefix}{text}".encode("utf-8", errors="replace"))
+                    sys.stderr.buffer.flush()
+                except Exception:
+                    try:
+                        sys.stderr.write(f"{prefix}{text}")
+                        sys.stderr.flush()
+                    except Exception:
+                        pass
+    except Exception as exc:  # noqa: BLE001
+        chunks.append(f"\n[dual-join-reader-fatal] {exc}\n")
     finally:
         try:
             pipe.close()
@@ -280,16 +371,23 @@ def run_node_dual_join_process(
 
     Returns ``(returncode, stdout, stderr, timed_out)``.
     On timeout returncode is -9 and timed_out is True.
+
+    Pipes are binary; decoding uses ``errors='replace'`` so a Windows
+    cp1251/Chromium byte (e.g. 0x93) cannot kill the reader thread and stall
+    the child on a full pipe.
     """
+    child_env = dict(env)
+    # Nudge Node/Python children toward UTF-8 on Windows consoles.
+    child_env.setdefault("PYTHONUTF8", "1")
+    child_env.setdefault("PYTHONIOENCODING", "utf-8")
+
     popen_kwargs: dict[str, Any] = {
         "cwd": str(cwd),
-        "env": env,
+        "env": child_env,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
-        "text": True,
-        "encoding": "utf-8",
-        "errors": "replace",
-        "bufsize": 1,
+        "text": False,  # binary — decode ourselves
+        "bufsize": 0,
     }
     if sys.platform != "win32":
         # Separate session so SIGKILL of the group reaps Chromium children.
@@ -305,12 +403,14 @@ def run_node_dual_join_process(
         args=(proc.stdout, out_chunks),
         kwargs={"echo": False, "prefix": ""},
         daemon=True,
+        name="dual-join-stdout",
     )
     t_err = threading.Thread(
         target=_drain_pipe,
         args=(proc.stderr, err_chunks),
         kwargs={"echo": True, "prefix": "[dual-join] "},
         daemon=True,
+        name="dual-join-stderr",
     )
     t_out.start()
     t_err.start()
@@ -396,9 +496,7 @@ def ensure_spike_bundle(
         if _cache_ok():
             pstat = prebuilt.stat()
             cstat = cache_bundle.stat()
-            need_copy = (
-                pstat.st_mtime_ns > cstat.st_mtime_ns or pstat.st_size != cstat.st_size
-            )
+            need_copy = pstat.st_mtime_ns > cstat.st_mtime_ns or pstat.st_size != cstat.st_size
         if need_copy:
             cache_bundle.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(prebuilt, cache_bundle)
@@ -527,9 +625,10 @@ def run_dual_join(
 
     effective_timeout = resolve_dual_join_timeout_s(timeout_s, env=merged)
 
-    if not (merged.get("JAZZ_SDK_KEY") or "").strip() and not (
-        merged.get("JAZZ_SDK_KEY_FILE") or ""
-    ).strip():
+    if (
+        not (merged.get("JAZZ_SDK_KEY") or "").strip()
+        and not (merged.get("JAZZ_SDK_KEY_FILE") or "").strip()
+    ):
         return DualJoinResult(
             ok=False,
             roster_names=[],
@@ -592,9 +691,7 @@ def run_dual_join(
     cache = home / "logs" / "selftest-cache"
     cache.mkdir(parents=True, exist_ok=True)
     bundle = cache / "selftest_audio_spike_host.esm.js"
-    bundle_err = ensure_spike_bundle(
-        bridge=bridge, home=home, cache_bundle=bundle, env=merged
-    )
+    bundle_err = ensure_spike_bundle(bridge=bridge, home=home, cache_bundle=bundle, env=merged)
     if bundle_err is not None:
         return bundle_err
 
@@ -607,6 +704,10 @@ def run_dual_join(
     if art is None:
         art = home / "logs" / "selftest-dual-join"
     art.mkdir(parents=True, exist_ok=True)
+    # Node writes dual-join JSON here before leave/close; on timeout Python
+    # prefers this file over a pure infra-timeout envelope (v0.1.15 hang).
+    result_json = node_result_json_path(art)
+    merged["SELFTEST_RESULT_JSON"] = str(result_json)
 
     if playlist and audio_dir is not None:
         manifest = cache / "selftest-playlist.json"
@@ -659,6 +760,31 @@ def run_dual_join(
     stderr_path = art / "dual-join-stderr.txt"
     stderr_tail = _tail_text(stderr, max_chars=1200)
     stdout_tail = _tail_text(stdout, max_chars=800)
+    art_paths = {
+        "stdout": str(stdout_path),
+        "stderr": str(stderr_path),
+        "result_json": str(result_json),
+    }
+
+    early = load_early_dual_join_result(art)
+    stdout_raw = scrub_secrets(parse_dual_join_stdout(stdout or ""))
+    # Prefer a real Node payload over empty/no-JSON parse of blank stdout.
+    stdout_usable = (
+        isinstance(stdout_raw, dict)
+        and not stdout_raw.get("fatal")
+        and (
+            stdout_raw.get("participants") is not None
+            or stdout_raw.get("speaker") is not None
+            or stdout_raw.get("scribe") is not None
+            or stdout_raw.get("mode") == "dual-join"
+        )
+    )
+    if early and not stdout_usable:
+        preferred: dict[str, Any] = early
+    elif stdout_usable:
+        preferred = stdout_raw
+    else:
+        preferred = early or stdout_raw
 
     if timed_out:
         print(
@@ -668,9 +794,27 @@ def run_dual_join(
         )
         if stdout_tail:
             print(f"dual-join: stdout tail:\n{stdout_tail}", flush=True)
+        if early is not None:
+            print(
+                "dual-join: recovered early Node result file after timeout "
+                f"({result_json.name}); not treating as pure infra timeout.",
+                flush=True,
+            )
+            preferred = dict(early)
+            preferred["timed_out"] = True
+            preferred["recovered_from_result_file"] = True
+            preferred["timeout_s"] = effective_timeout
+            if stderr_tail and not preferred.get("stderr_tail"):
+                preferred["stderr_tail"] = stderr_tail
+            recovered_code = 0 if preferred.get("ok") else 1
+            return dual_join_result_from_raw(
+                preferred,
+                exit_code=recovered_code,
+                artifacts=art_paths,
+                timeout_s=effective_timeout,
+            )
         return _infra_fail(
-            f"dual-join timed out after {effective_timeout}s "
-            f"({node_path.name} {script.name})",
+            f"dual-join timed out after {effective_timeout}s ({node_path.name} {script.name})",
             hint=(
                 "Check stage logs above / dual-join-stderr.txt. Common causes: "
                 "Chromium missing or blocked, network/proxy to salutejazz.ru, "
@@ -683,36 +827,37 @@ def run_dual_join(
                 "timeout_s": effective_timeout,
                 "stderr_tail": stderr_tail or None,
                 "stdout_tail": stdout_tail or None,
-                "artifacts": {
-                    "stdout": str(stdout_path),
-                    "stderr": str(stderr_path),
-                },
+                "artifacts": art_paths,
             },
         )
 
-    raw = scrub_secrets(parse_dual_join_stdout(stdout or stderr or ""))
+    raw = preferred if isinstance(preferred, dict) else {"ok": False}
     if not raw.get("ok") and code not in (0, 1, 2):
         raw.setdefault("stderr_tail", stderr_tail or stdout_tail)
     if stderr_tail and not raw.get("stderr_tail"):
         raw["stderr_tail"] = stderr_tail
-    raw["artifacts"] = {"stdout": str(stdout_path), "stderr": str(stderr_path)}
-    raw["timeout_s"] = effective_timeout
-
-    names = [str(x) for x in (raw.get("participants") or raw.get("roster_names") or [])]
-    if not names and isinstance(raw.get("scribe"), dict):
-        for p in raw["scribe"].get("participants") or []:
-            if isinstance(p, dict) and p.get("name"):
-                names.append(str(p["name"]))
-    ok = bool(raw.get("ok")) and roster_has_disclosure(names)
+    result = dual_join_result_from_raw(
+        raw,
+        exit_code=code,
+        artifacts=art_paths,
+        timeout_s=effective_timeout,
+    )
+    # Normalize exit: disclosure ok → 0; missing secrets stay 2.
+    if result.ok:
+        return DualJoinResult(
+            ok=True,
+            roster_names=result.roster_names,
+            room_created=result.room_created,
+            raw=result.raw,
+            exit_code=0,
+        )
+    exit_code = 2 if code == 2 else (code if code > 0 else 1)
     return DualJoinResult(
-        ok=ok,
-        roster_names=names,
-        room_created=bool(
-            raw.get("room_created")
-            or (raw.get("speaker") or {}).get("room", {}).get("created")
-        ),
-        raw=raw if isinstance(raw, dict) else {"ok": False},
-        exit_code=0 if ok else (2 if code == 2 else (code if code > 0 else 1)),
+        ok=False,
+        roster_names=result.roster_names,
+        room_created=result.room_created,
+        raw=result.raw,
+        exit_code=exit_code,
     )
 
 
@@ -723,9 +868,7 @@ def live_runtime_hints(home: Path | None = None) -> list[str]:
     hints: list[str] = []
     node = resolve_node_exe(h)
     if node is None:
-        hints.append(
-            "live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)"
-        )
+        hints.append("live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)")
     else:
         hints.append(f"live selftest: node={node}")
     script = dual_join_script(bridge)
