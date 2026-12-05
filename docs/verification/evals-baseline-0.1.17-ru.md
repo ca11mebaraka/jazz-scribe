@@ -37,4 +37,4 @@
 
 1. Nightly / local deep с `--jev` при ключе.
 2. Улучшение T2: glossary/initial_prompt или лучший TTS (piper) через hillclimb PR.
-3. Hotfix zip **не обязателен** для git/CI; нужен только если заказчику срочно нужен portable zip с T2 audio — тогда отдельный 0.1.18.
+3. Portable zip с T2/T3 WAV: релиз **v0.1.18**.

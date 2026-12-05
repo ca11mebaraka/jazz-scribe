@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-05
+
+### Added
+
+- Packaged espeak-ng WAV fixtures for `hard_terms_ru` (T2) and `fast_speech_ru` (T3); offline fixture selftest no longer falls back to silence on those corpora.
+- Recalculated offline baseline T0–T2 (`docs/verification/evals-baseline-0.1.17-ru.md` / `evals/baselines/`).
+
 ## [0.1.17] - 2026-12-05
 
 ### Added
