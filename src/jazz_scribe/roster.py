@@ -26,12 +26,14 @@ class Roster:
         self._store.save_participants(self.participants)
 
     def _on_join(self, event: MeetingEvent) -> None:
-        assert event.participant_id is not None
-        name = event.participant_name or event.participant_id
-        existing = self._by_id.get(event.participant_id)
+        pid = event.participant_id
+        if not pid:
+            return
+        name = event.participant_name or pid
+        existing = self._by_id.get(pid)
         if existing is None:
-            self._by_id[event.participant_id] = ParticipantRecord(
-                id=event.participant_id,
+            self._by_id[pid] = ParticipantRecord(
+                id=pid,
                 name=name,
                 joined_at=event.ts,
             )
@@ -42,15 +44,19 @@ class Roster:
         existing.joined_at = event.ts
 
     def _on_leave(self, event: MeetingEvent) -> None:
-        assert event.participant_id is not None
-        existing = self._by_id.get(event.participant_id)
+        pid = event.participant_id
+        if not pid:
+            return
+        existing = self._by_id.get(pid)
         if existing is None:
             return
         existing.left_at = event.ts
 
     def _on_update(self, event: MeetingEvent) -> None:
-        assert event.participant_id is not None
-        existing = self._by_id.get(event.participant_id)
+        pid = event.participant_id
+        if not pid:
+            return
+        existing = self._by_id.get(pid)
         if existing is None:
             return
         if event.participant_name:
