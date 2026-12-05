@@ -1,0 +1,96 @@
+"""Short-chunk turbo hallucination guards (synthetic PCM, mocked Whisper)."""
+
+from __future__ import annotations
+
+import struct
+from types import SimpleNamespace
+
+import pytest
+
+from jazz_scribe.asr.config import AsrConfig, resolve_decode_options
+from jazz_scribe.asr.postprocess import clean_asr_text
+from jazz_scribe.segmenter import AudioSegment
+from jazz_scribe.vad import EnergyVad, build_vad
+
+
+def _pcm_silence(sample_rate: int = 16000, seconds: float = 0.4) -> bytes:
+    return b"\x00\x00" * int(sample_rate * seconds)
+
+
+def _pcm_tone(sample_rate: int = 16000, seconds: float = 0.4, amp: int = 10000) -> bytes:
+    n = int(sample_rate * seconds)
+    out = bytearray()
+    for i in range(n):
+        sample = amp if (i // 40) % 2 == 0 else -amp
+        out.extend(struct.pack("<h", sample))
+    return bytes(out)
+
+
+def test_turbo_vad_rejects_short_blip() -> None:
+    opts = resolve_decode_options(
+        AsrConfig(engine="faster_whisper", profile="balanced", model="large-v3-turbo")
+    )
+    vad = build_vad("energy", min_speech_ms=opts.min_speech_ms)
+    assert vad.is_speech(_pcm_tone(seconds=0.2), 16000) is False
+    assert vad.is_speech(_pcm_tone(seconds=0.6), 16000) is True
+
+
+def test_turbo_min_chunk_would_drop_subsecond_audio() -> None:
+    opts = resolve_decode_options(
+        AsrConfig(engine="faster_whisper", profile="quality", model="large-v3-turbo")
+    )
+    duration = 0.5
+    assert duration < opts.min_chunk_s
+
+
+def test_engine_skips_short_chunk_before_decode(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    class FakeModel:
+        def __init__(self, *args, **kwargs) -> None:
+            self.calls = 0
+
+        def transcribe(self, *args, **kwargs):
+            self.calls += 1
+            return iter([SimpleNamespace(text="Продолжение следует")]), None
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
+    monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+
+    from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
+
+    engine = FasterWhisperEngine(
+        AsrConfig(engine="faster_whisper", profile="balanced", model="large-v3-turbo")
+    )
+    short = AudioSegment("alice", 0, 0, 16000, _pcm_tone(seconds=0.4))
+    assert engine.transcribe(short) == ""
+    assert engine._whisper.calls == 0
+
+    long_enough = AudioSegment("alice", 0, 0, 16000, _pcm_tone(seconds=1.0))
+    assert engine.transcribe(long_enough) == ""
+    assert engine._whisper.calls == 1
+
+
+def test_silence_energy_gate_before_asr() -> None:
+    vad = EnergyVad(min_speech_ms=400)
+    assert vad.is_speech(_pcm_silence(seconds=1.0), 16000) is False
+
+
+def test_turbo_postfilter_on_synthetic_hallucinations() -> None:
+    samples = [
+        ("Продолжение следует", 0.9),
+        ("да " * 12, 0.7),
+        ("субтитры создавал Dima", 1.0),
+        ("нужно согласовать сроки поставки", 2.0),
+    ]
+    kept = []
+    for text, dur in samples:
+        out = clean_asr_text(
+            text.strip(),
+            profile="balanced",
+            segment_duration_s=dur,
+            model="large-v3-turbo",
+        )
+        if out:
+            kept.append(out)
+    assert kept == ["нужно согласовать сроки поставки"]

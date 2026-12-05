@@ -13,7 +13,12 @@ from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.meeting_store import MeetingStore
-from jazz_scribe.models_fetch import default_manifest_path, fetch_models
+from jazz_scribe.models_fetch import (
+    default_manifest_path,
+    fetch_models,
+    load_manifest,
+    profile_size_hint,
+)
 from jazz_scribe.pipeline import MeetingPipeline, run_fixture_lines
 from jazz_scribe.retention import list_meetings, purge_meetings
 from jazz_scribe.self_check import format_report, resolve_app_home, run_self_check
@@ -37,6 +42,17 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         default="balanced",
         help="Speed/quality profile (ADR-0002); see jazz_scribe.asr.profiles",
     )
+    p.add_argument(
+        "--asr-model",
+        default=None,
+        help="Explicit Whisper/GigaAM model id (skips RAM auto-fallback)",
+    )
+    p.add_argument(
+        "--asr-low-memory",
+        action="store_true",
+        default=False,
+        help="Prefer medium/small instead of large-v3-turbo (~5 GB RAM)",
+    )
     p.add_argument("--vad", choices=["energy", "silero"], default="energy")
     p.add_argument("--asr-language", default="ru", help="ASR language code (default: ru)")
     p.add_argument(
@@ -56,10 +72,12 @@ def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
     return AsrConfig(
         engine=args.asr,
         profile=args.asr_profile,
+        model=args.asr_model,
         vad=args.vad,
         language=args.asr_language,
         glossary=list(args.asr_glossary or []),
         initial_prompt=args.asr_initial_prompt,
+        low_memory=bool(getattr(args, "asr_low_memory", False)),
     )
 
 
@@ -177,13 +195,21 @@ def main(argv: list[str] | None = None) -> int:
             models_dir=models_dir,
             manifest_path=manifest,
         )
+        try:
+            hint = profile_size_hint(load_manifest(manifest), args.profile)
+        except (OSError, ValueError, TypeError):
+            hint = ""
         if paths:
             for path in paths:
                 print(f"Fetched {path}")
         else:
+            extra = f" ({hint})" if hint else ""
             print(
-                f"Profile {args.profile!r}: no remote weights in manifest "
-                f"(copied metadata to {models_dir}). Place offline packs under models/."
+                f"Profile {args.profile!r}{extra}: no remote weights in manifest "
+                f"(copied metadata to {models_dir}). Place offline packs under models/ "
+                "or let faster-whisper download on first use. "
+                "balanced/quality ≈ large-v3-turbo (~1.7 GB disk, ~5 GB RAM); "
+                "use --asr-low-memory on smaller machines."
             )
         return 0
 

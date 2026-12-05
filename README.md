@@ -7,11 +7,11 @@
 3. сохраняет локальные артефакты встречи;
 4. по итогам строит протокол через локальный или явно разрешённый облачный LLM.
 
-> Целевой релиз: **v0.1.0**. Тег ставится только после merge в `main` PR по качеству ASR (#22) и LLM-итогам (#23) и зелёного CI.
+> Текущий патч-релиз: **v0.1.1** (turbo ASR profiles). Тег только с зелёного `main`.
 
 ## Быстрый старт: Windows 10/11 без прав администратора
 
-1. Скачайте `jazz-scribe-0.1.0-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.1-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Не используйте `Program Files`, не запускайте установщик и не меняйте machine PATH: дистрибутив портативный.
 3. Скопируйте [`.env.example`](.env.example) в `.env` рядом с `jazz-scribe.cmd`.
 4. Заполните **только локально**:
@@ -49,17 +49,18 @@ jazz-scribe.cmd simulate --asr mock
 
 ## ASR-профили
 
-Поддерживаются профили `fast`, `balanced`, `quality`.
+Поддерживаются профили `fast`, `balanced`, `quality` (faster-whisper int8):
 
-- `fast` — минимальная нагрузка на CPU и лучший запас по realtime.
-- `balanced` — рекомендуемый профиль по умолчанию для большинства ноутбуков.
-- `quality` — приоритет качества распознавания ценой скорости.
+- `fast` → `small` (~1.5 ГБ RAM) — запас по realtime / слабый CPU.
+- `balanced` / `quality` → `large-v3-turbo` (~5 ГБ RAM) — лучшее качество по бенчмарку; при нехватке памяти — автооткат или `--asr-low-memory`.
+- Slim zip без весов; `--fetch-models --profile balanced` добавляет ≈1.7 ГБ на диск.
 
 Примеры:
 
 ```bat
 jazz-scribe.cmd simulate --asr mock --asr-profile balanced
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
+jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
 
 ## Настройка LLM
@@ -111,9 +112,10 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Проект использует **официальный SaluteJazz Web SDK**; UI scraping и обход ToS не входят в поддерживаемые сценарии.
 - В типах SDK есть bot-related сущности, но `createSdkToken` не предоставляет отдельный bot flag, поэтому участники видят display name, а не специальный системный статус бота.
 
-## Ограничения релиза v0.1.0
+## Ограничения релиза v0.1.1
 
-- Тег `v0.1.0` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
+- Тег `v0.1.1` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
+- `balanced`/`quality` требуют около **5 ГБ** свободной RAM под `large-v3-turbo`; иначе используйте `--asr-low-memory` или профиль `fast`.
 - Секреты допускаются только через локальный `.env`, переменные окружения или Cursor Secrets.
 - История встреч и локальные логи остаются на диске пользователя, пока он не очистит их вручную или через `meetings purge`.
 

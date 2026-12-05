@@ -31,6 +31,21 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return data
 
 
+def profile_size_hint(manifest: dict[str, Any], profile: str) -> str:
+    """Human-readable disk/RAM hint for a profile (from manifest estimates)."""
+    disk = (manifest.get("disk_estimates_mb") or {}).get(profile)
+    ram = (manifest.get("ram_estimates_mb") or {}).get(profile)
+    model = (manifest.get("whisper_models") or {}).get(profile)
+    parts: list[str] = []
+    if model:
+        parts.append(f"model={model}")
+    if disk is not None:
+        parts.append(f"disk≈{disk} MB")
+    if ram is not None:
+        parts.append(f"RAM≈{ram} MB")
+    return ", ".join(parts)
+
+
 def fetch_models(
     *,
     profile: str,
@@ -48,11 +63,21 @@ def fetch_models(
         # Empty profile = metadata-only (weights via optional pack / external cache).
         models_dir.mkdir(parents=True, exist_ok=True)
         dest_manifest = models_dir / "manifest.json"
-        if not dest_manifest.is_file():
-            dest_manifest.write_text(
-                json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+        dest_manifest.write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        hint = profile_size_hint(manifest, profile)
+        marker = models_dir / f".profile-{profile}.txt"
+        marker.write_text(
+            (
+                f"profile={profile}\n"
+                f"{hint}\n"
+                "Weights are fetched by the ASR engine download_root on first use, "
+                "or place an offline pack under models/.\n"
+            ),
+            encoding="utf-8",
+        )
         return []
 
     models_dir.mkdir(parents=True, exist_ok=True)

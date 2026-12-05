@@ -67,7 +67,9 @@ class SileroVad:
             return self._energy.is_speech(pcm16_le, sample_rate)
 
 
-def build_vad(name: str = "energy") -> EnergyVad | SileroVad:
+def build_vad(name: str = "energy", *, min_speech_ms: int = 200) -> EnergyVad | SileroVad:
     if name == "silero":
-        return SileroVad()
-    return EnergyVad()
+        vad = SileroVad()
+        vad._energy = EnergyVad(min_speech_ms=min_speech_ms)
+        return vad
+    return EnergyVad(min_speech_ms=min_speech_ms)

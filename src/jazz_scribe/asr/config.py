@@ -2,7 +2,32 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import sys
+from dataclasses import dataclass, field
+
+from jazz_scribe.asr.memory import MODEL_RAM_MB, recommend_fallback_model
+
+# Re-export for callers/tests.
+__all__ = [
+    "AsrConfig",
+    "AsrDecodeOptions",
+    "MODEL_RAM_MB",
+    "PROFILE_MODELS",
+    "estimate_profile_disk_mb",
+    "resolve_decode_options",
+    "resolve_model",
+    "select_whisper_model",
+    "warn_high_memory_model",
+]
+
+
+# Approximate on-disk CT2 int8 pack sizes (MB) for docs / --fetch-models messaging.
+PROFILE_DISK_MB: dict[str, int] = {
+    "fast": 500,  # faster-whisper small
+    "balanced": 1700,  # large-v3-turbo
+    "quality": 1700,  # large-v3-turbo
+    "smoke": 0,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,6 +39,10 @@ class AsrDecodeOptions:
     compression_ratio_threshold: float
     condition_on_previous_text: bool
     initial_prompt: str
+    model: str
+    min_chunk_s: float
+    min_speech_ms: int
+    vad_parameters: dict[str, float | int] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -27,6 +56,7 @@ class AsrConfig:
     language: str = "ru"
     glossary: list[str] | None = None
     initial_prompt: str | None = None
+    low_memory: bool = False
 
 
 PROFILE_MODELS: dict[str, dict[str, str]] = {
@@ -36,11 +66,16 @@ PROFILE_MODELS: dict[str, dict[str, str]] = {
         "quality": "e2e_rnnt",
     },
     "faster_whisper": {
+        # Keep fast on small: ~1.5 GB RSS and better N-speaker headroom; turbo needs ~5 GB.
         "fast": "small",
-        "balanced": "medium",
-        "quality": "medium",
+        "balanced": "large-v3-turbo",
+        "quality": "large-v3-turbo",
     },
 }
+
+
+def estimate_profile_disk_mb(profile: str) -> int:
+    return PROFILE_DISK_MB.get(profile, 0)
 
 
 def resolve_model(config: AsrConfig) -> str:
@@ -48,6 +83,44 @@ def resolve_model(config: AsrConfig) -> str:
         return config.model
     by_engine = PROFILE_MODELS.get(config.engine, {})
     return by_engine.get(config.profile, "small")
+
+
+def select_whisper_model(
+    config: AsrConfig,
+    *,
+    available_ram_mb: int | None = None,
+) -> tuple[str, str]:
+    """Resolve Whisper model with optional RAM / low-memory fallback.
+
+    Returns (model_name, reason) where reason is ``explicit``, ``profile``,
+    ``low_memory``, or a ``ram_fallback:*`` token.
+    """
+    if config.model:
+        return config.model, "explicit"
+
+    requested = resolve_model(config)
+    if config.low_memory and requested == "large-v3-turbo":
+        return "medium", "low_memory"
+
+    from jazz_scribe.asr import memory as _memory
+
+    probed = available_ram_mb if available_ram_mb is not None else _memory.available_ram_mb()
+    chosen = recommend_fallback_model(requested, available_ram_mb=probed)
+    if chosen != requested:
+        return chosen, f"ram_fallback:{requested}->{chosen}"
+    return requested, "profile"
+
+
+def warn_high_memory_model(model: str) -> None:
+    need = MODEL_RAM_MB.get(model)
+    if need is None or need < 5000:
+        return
+    print(
+        f"jazz-scribe: ASR model {model!r} typically needs ~{need / 1024:.1f} GB RAM "
+        f"(~{need} MB peak). Use --asr-low-memory or --asr-model medium|small on "
+        f"machines with less free memory.",
+        file=sys.stderr,
+    )
 
 
 def _base_prompt(language: str) -> str:
@@ -60,9 +133,32 @@ def _base_prompt(language: str) -> str:
 
 
 def resolve_decode_options(config: AsrConfig) -> AsrDecodeOptions:
+    model = resolve_model(config)
+    is_turbo = model == "large-v3-turbo" or "turbo" in model
     beam_size = 1 if config.profile == "fast" else 3
-    no_speech_threshold = 0.45 if config.profile == "quality" else 0.6
-    compression_ratio_threshold = 2.2 if config.profile == "quality" else 2.0
+
+    if is_turbo:
+        # Stricter silence / compression gates for short-chunk turbo hallucinations.
+        no_speech_threshold = 0.7 if config.profile != "fast" else 0.65
+        compression_ratio_threshold = 1.8
+        min_chunk_s = 0.8
+        min_speech_ms = 400
+        vad_parameters: dict[str, float | int] = {
+            "min_silence_duration_ms": 500,
+            "speech_pad_ms": 120,
+            "min_speech_duration_ms": 300,
+        }
+    else:
+        no_speech_threshold = 0.45 if config.profile == "quality" else 0.6
+        compression_ratio_threshold = 2.2 if config.profile == "quality" else 2.0
+        min_chunk_s = 0.25
+        min_speech_ms = 200
+        vad_parameters = {
+            "min_silence_duration_ms": 400,
+            "speech_pad_ms": 200,
+            "min_speech_duration_ms": 150,
+        }
+
     if config.initial_prompt:
         prompt = config.initial_prompt.strip()
     else:
@@ -79,4 +175,8 @@ def resolve_decode_options(config: AsrConfig) -> AsrDecodeOptions:
         compression_ratio_threshold=compression_ratio_threshold,
         condition_on_previous_text=False,
         initial_prompt=prompt,
+        model=model,
+        min_chunk_s=min_chunk_s,
+        min_speech_ms=min_speech_ms,
+        vad_parameters=vad_parameters,
     )

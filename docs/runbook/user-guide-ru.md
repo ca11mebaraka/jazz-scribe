@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.0-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.1-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -51,13 +51,20 @@ jazz-scribe.cmd --self-check
 
 ## 5. Профили ASR
 
-Поддерживаются три профиля:
+Поддерживаются три профиля (faster-whisper, int8):
 
-| Профиль | Когда использовать |
-|---------|--------------------|
-| `fast` | слабый CPU, важен realtime |
-| `balanced` | обычный режим по умолчанию |
-| `quality` | качество важнее скорости |
+| Профиль | Модель | Когда использовать | Память (ориентир) |
+|---------|--------|--------------------|-------------------|
+| `fast` | `small` | слабый CPU / много спикеров | ~1.5 ГБ RAM, ~0.5 ГБ на диске |
+| `balanced` | `large-v3-turbo` | обычный режим по умолчанию | ~5 ГБ RAM, ~1.7 ГБ на диске |
+| `quality` | `large-v3-turbo` | максимум качества на CPU | ~5 ГБ RAM, ~1.7 ГБ на диске |
+
+На машинах с малым объёмом свободной RAM движок предупредит и автоматически откатится на `medium`/`small`. Явный флаг:
+
+```bat
+jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
+jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-model medium
+```
 
 Примеры:
 
@@ -66,7 +73,7 @@ jazz-scribe.cmd simulate --asr mock --asr-profile balanced
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
 ```
 
-Модели подгружаются так:
+Модели подгружаются так (slim zip **не** содержит веса — это держит портативный архив компактным):
 
 ```bat
 jazz-scribe.cmd --fetch-models --profile balanced
@@ -138,7 +145,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.0` нужно ставить только после merge quality-PR по ASR и LLM и зелёного CI на `main`.
+- Релизный тег `v0.1.1` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
 
 ## 11. Минимальный сценарий проверки
 

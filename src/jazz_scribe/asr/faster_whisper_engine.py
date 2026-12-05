@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from jazz_scribe.asr.config import AsrConfig, resolve_decode_options, resolve_model
+from jazz_scribe.asr.config import (
+    AsrConfig,
+    resolve_decode_options,
+    select_whisper_model,
+    warn_high_memory_model,
+)
 from jazz_scribe.asr.postprocess import clean_asr_text
 from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
@@ -22,9 +27,32 @@ class FasterWhisperEngine:
                 "faster-whisper is not installed. Install with: "
                 'pip install "jazz-scribe[asr-whisper]"'
             ) from exc
-        self.model = resolve_model(config)
+
+        chosen, reason = select_whisper_model(config)
+        self.model = chosen
+        self._selection_reason = reason
         self._profile = config.profile
-        self._decode = resolve_decode_options(config)
+        # Rebuild decode options against the *effective* model (after RAM fallback).
+        effective = AsrConfig(
+            engine="faster_whisper",
+            profile=config.profile,
+            model=chosen,
+            device=config.device,
+            compute_type=config.compute_type,
+            vad=config.vad,
+            language=config.language,
+            glossary=config.glossary,
+            initial_prompt=config.initial_prompt,
+            low_memory=config.low_memory,
+        )
+        self._decode = resolve_decode_options(effective)
+        warn_high_memory_model(chosen)
+        if reason.startswith("ram_fallback") or reason == "low_memory":
+            print(
+                f"jazz-scribe: ASR model fallback → {chosen!r} ({reason})",
+                file=__import__("sys").stderr,
+            )
+
         download_root = os.environ.get("JAZZ_WHISPER_DOWNLOAD_ROOT")
         root = (
             Path(download_root).expanduser()
@@ -48,18 +76,27 @@ class FasterWhisperEngine:
         pcm = np.frombuffer(segment.pcm16_le, dtype=np.int16)
         if pcm.size == 0:
             return ""
+        duration_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        if duration_s < self._decode.min_chunk_s:
+            return ""
         audio = pcm.astype(np.float32) / 32768.0
-        segments, _info = self._whisper.transcribe(
-            audio,
-            language=self._decode.language,
-            vad_filter=self._decode.vad_filter,
-            beam_size=self._decode.beam_size,
-            no_speech_threshold=self._decode.no_speech_threshold,
-            compression_ratio_threshold=self._decode.compression_ratio_threshold,
-            condition_on_previous_text=self._decode.condition_on_previous_text,
-            initial_prompt=self._decode.initial_prompt,
-        )
+        kwargs: dict = {
+            "language": self._decode.language,
+            "vad_filter": self._decode.vad_filter,
+            "beam_size": self._decode.beam_size,
+            "no_speech_threshold": self._decode.no_speech_threshold,
+            "compression_ratio_threshold": self._decode.compression_ratio_threshold,
+            "condition_on_previous_text": self._decode.condition_on_previous_text,
+            "initial_prompt": self._decode.initial_prompt,
+        }
+        if self._decode.vad_filter and self._decode.vad_parameters:
+            kwargs["vad_parameters"] = dict(self._decode.vad_parameters)
+        segments, _info = self._whisper.transcribe(audio, **kwargs)
         parts = [s.text.strip() for s in segments if s.text and s.text.strip()]
         text = " ".join(parts).strip()
-        duration_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
-        return clean_asr_text(text, profile=self._profile, segment_duration_s=duration_s)
+        return clean_asr_text(
+            text,
+            profile=self._profile,
+            segment_duration_s=duration_s,
+            model=self.model,
+        )

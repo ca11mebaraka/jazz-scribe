@@ -1,6 +1,25 @@
 {
-  "version": 1,
-  "notes": "Weights are not shipped in the slim runtime zip. Use jazz-scribe.cmd --fetch-models or drop an offline model pack into models/. Profile 'smoke' is for CI/self-check only.",
+  "version": 2,
+  "notes": "Weights are not shipped in the slim runtime zip (keeps portable artifact small). Use jazz-scribe.cmd --fetch-models or drop an offline model pack into models/. Profile 'smoke' is for CI/self-check only. balanced/quality map to faster-whisper large-v3-turbo int8 (~5 GB RAM); fast maps to small (~1.5 GB RAM).",
+  "whisper_models": {
+    "fast": "small",
+    "balanced": "large-v3-turbo",
+    "quality": "large-v3-turbo",
+    "smoke": null
+  },
+  "disk_estimates_mb": {
+    "fast": 500,
+    "balanced": 1700,
+    "quality": 1700,
+    "smoke": 0
+  },
+  "ram_estimates_mb": {
+    "fast": 1600,
+    "balanced": 5200,
+    "quality": 5200,
+    "smoke": 0
+  },
+  "portable_zip_notes": "Slim win-x64 zip excludes model weights. After --fetch-models balanced expect roughly +1.7 GB under models/faster-whisper (or engine download_root).",
   "profiles": {
     "smoke": [],
     "fast": [],
