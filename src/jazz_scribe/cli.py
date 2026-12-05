@@ -552,6 +552,42 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         help="Dual-join wall timeout seconds (env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)",
     )
 
+    gloss = sub.add_parser(
+        "glossary",
+        help="Local jargon/glossary tools (suggest candidates; no network)",
+    )
+    gloss_sub = gloss.add_subparsers(dest="glossary_cmd", required=True)
+    g_suggest = gloss_sub.add_parser(
+        "suggest",
+        help="Suggest project glossary candidates from local transcripts/protocols",
+    )
+    g_suggest.add_argument(
+        "paths",
+        nargs="+",
+        type=Path,
+        help="Files or directories (txt/md/json/jsonl) to scan locally",
+    )
+    g_suggest.add_argument(
+        "--asr-glossary-file",
+        type=Path,
+        default=None,
+        help="Existing glossary/manifest to exclude known terms",
+    )
+    g_suggest.add_argument("--min-count", type=int, default=2)
+    g_suggest.add_argument("--max-candidates", type=int, default=50)
+    g_suggest.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format (default: text table)",
+    )
+    g_suggest.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Write suggestions to file (default: stdout)",
+    )
+
     live = sub.add_parser(
         "live",
         help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
@@ -1047,6 +1083,34 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
                 )
             return code
         emit_cli_error(evals_unknown_command(args.evals_cmd))
+        return EXIT_USAGE
+
+    if args.cmd == "glossary":
+        if args.glossary_cmd == "suggest":
+            from jazz_scribe.asr.glossary_suggest import (
+                format_suggestions_json,
+                format_suggestions_text,
+                suggest_glossary_candidates,
+            )
+
+            cands = suggest_glossary_candidates(
+                list(args.paths),
+                glossary_path=args.asr_glossary_file,
+                min_count=int(args.min_count),
+                max_candidates=int(args.max_candidates),
+            )
+            body = (
+                format_suggestions_json(cands)
+                if args.format == "json"
+                else format_suggestions_text(cands)
+            )
+            if args.out is not None:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(body, encoding="utf-8")
+                print(f"Wrote {len(cands)} suggestions to {args.out}", flush=True)
+            else:
+                print(body, end="" if body.endswith("\n") else "\n")
+            return EXIT_OK
         return EXIT_USAGE
 
     if args.cmd == "selftest-dual-join":
