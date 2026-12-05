@@ -15,15 +15,16 @@ from typing import Any
 from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
-from jazz_scribe.meeting_store import MeetingStore
-from jazz_scribe.roster import Roster
-from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler
-from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.display_name import (
+    canonical_bot_base_name,
     format_mode_display_name,
     mode_in_name_enabled,
     strip_mode_prefix,
 )
+from jazz_scribe.meeting_store import MeetingStore
+from jazz_scribe.roster import Roster
+from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler
+from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.transport import (
     CONTROL_CHAT_SEND,
     CONTROL_LEAVE_ROOM,
@@ -198,8 +199,8 @@ class MeetingPipeline:
             return
         from jazz_scribe.scribe_commands import normalize_display_name
 
-        left = normalize_display_name(strip_mode_prefix(event.participant_name))
-        right = normalize_display_name(strip_mode_prefix(self.bot_base_name))
+        left = normalize_display_name(canonical_bot_base_name(event.participant_name))
+        right = normalize_display_name(canonical_bot_base_name(self.bot_base_name))
         if left and left == right:
             self.commands.bot_id = event.participant_id
 
@@ -360,7 +361,13 @@ class MeetingPipeline:
     def begin_leave(self) -> None:
         if self.recording_state in {"leaving", "left"}:
             return
-        self._set_recording_state("leaving")
+        # Show ⏹ before leave_room so the roster updates while still connected.
+        self.recording_state = "leaving"
+        self._emit_event(
+            EventType.SCRIBE_STATE.value,
+            detail={"recording_state": "leaving"},
+        )
+        self.sync_display_name("left")
         self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=False))
         self.send_control(encode_control(CONTROL_LEAVE_ROOM, end_conference=False))
 

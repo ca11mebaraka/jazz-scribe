@@ -6,14 +6,23 @@ from jazz_scribe.asr import AsrConfig, build_asr_engine
 from jazz_scribe.display_name import (
     PREFIX_PAUSED,
     PREFIX_RECORDING,
+    canonical_bot_base_name,
     format_mode_display_name,
     mode_in_name_enabled,
     strip_mode_prefix,
 )
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.pipeline import MeetingPipeline
-from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler, is_bot_self_message
-from jazz_scribe.transport import CONTROL_SET_DISPLAY_NAME, decode_control_payload, decode_message
+from jazz_scribe.scribe_commands import (
+    ChatCommandsConfig,
+    ScribeCommandHandler,
+    is_bot_self_message,
+)
+from jazz_scribe.transport import (
+    CONTROL_SET_DISPLAY_NAME,
+    decode_control_payload,
+    decode_message,
+)
 
 
 def test_strip_and_format_mode_prefix() -> None:
@@ -44,12 +53,19 @@ def test_bot_self_ignores_mode_prefix() -> None:
         bot_id=None,
         bot_display_name="Протоколист (запись)",
     )
+    assert is_bot_self_message(
+        participant_id="x",
+        participant_name="⏸ Протоколист (пауза)",
+        bot_id=None,
+        bot_display_name="Протоколист (запись)",
+    )
+    assert canonical_bot_base_name("⏹ Протоколист (выход)") == "Протоколист (запись)"
     h = ScribeCommandHandler(ChatCommandsConfig(allow="any"))
     assert (
         h.handle(
             "/scribe pause",
             participant_id="other",
-            participant_name="⏸ Протоколист (запись)",
+            participant_name="⏸ Протоколист (пауза)",
         )
         is None
     )

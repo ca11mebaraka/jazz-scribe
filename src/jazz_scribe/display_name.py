@@ -46,6 +46,19 @@ def strip_mode_prefix(name: str | None) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def canonical_bot_base_name(name: str | None) -> str:
+    """Strip mode prefix and map (пауза)/(выход) back to (запись) for identity."""
+    base = strip_mode_prefix(name)
+    if not base:
+        return ""
+    return re.sub(
+        r"\((?:пауза|выход)\)\s*$",
+        "(запись)",
+        base,
+        flags=re.IGNORECASE,
+    )
+
+
 def prefix_for_state(state: str) -> str:
     key = (state or "recording").strip().casefold()
     if key in {"paused", "leaving"}:

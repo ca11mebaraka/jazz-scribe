@@ -153,5 +153,9 @@ def test_mock_bridge_style_control_frames(tmp_path: Path) -> None:
         actions.append(payload["action"])
     assert "set_pcm_capture" in actions
     assert "set_display_name" in actions
-    pcm = next(p for p in (decode_message(c)[1] for c in controls) if p["action"] == "set_pcm_capture")
+    pcm = next(
+        p
+        for p in (decode_message(c)[1] for c in controls)
+        if p["action"] == "set_pcm_capture"
+    )
     assert pcm["enabled"] is False
