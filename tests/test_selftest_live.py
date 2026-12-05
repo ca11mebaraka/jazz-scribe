@@ -131,12 +131,19 @@ def test_live_selftest_pass_with_asr(tmp_path: Path) -> None:
     assert report.pass_ is True
     assert report.mode == "live"
     assert report.asr_engine == "gigaam/v2_rnnt"
+    assert "gigaam" in report.asr_engine
+    assert "v2_rnnt" in report.asr_engine
+    assert report.app_version
     assert report.metrics["wer"] == 0.0
     assert report.metrics["remote_max_rms"] == 0.25
     assert "stage_timings_ms" in report.metrics
     assert report.metrics["stage_timings_ms"]["total_wall_ms"] >= 0
+    # Windows user scenario: smoke_ru has five utterances; all must score.
+    assert len(report.utterances) == 5
+    assert all(u.get("aligned") is True for u in report.utterances)
     raw = json.loads((tmp_path / "out" / "selftest-report.json").read_text(encoding="utf-8"))
     assert raw["asr_engine"] == "gigaam/v2_rnnt"
+    assert raw["app_version"]
     assert "stage_timings_ms" in raw["metrics"]
     dumped = json.dumps(raw).lower()
     assert "password_present" in dumped or "password" not in dumped
