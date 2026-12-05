@@ -110,3 +110,43 @@ jazz-scribe live ... --asr-glossary-file config/glossaries/manifest.toml --asr-g
 3. Fuzzy — только с порогами выше; не глобально.  
 4. Свои термины — через `glossary suggest` + ручное ревью.  
 5. Promote builtin → default только после реальных IT WAV + SOVA gate.
+
+## 9. Per-project / user слои (2026-12-06)
+
+Приоритет вариантов: **meeting > project > user > builtin**.
+
+| Источник | Как подключается |
+|----------|------------------|
+| Builtin packs | `--glossary-file` / `--asr-glossary-file` → manifest |
+| User | `~/.config/jazz-scribe/glossary.toml` или `JAZZ_SCRIBE_USER_GLOSSARY` |
+| Project / meeting | `glossary.toml` в каталоге проекта или встречи |
+| Explicit | `--glossary-file` / env `JAZZ_SCRIBE_GLOSSARY_FILE` / `JAZZ_GLOSSARY_FILE` |
+
+Конфликт одного variant→два canon **внутри слоя** → `GlossaryValidationError` с понятным текстом.  
+Между слоями — побеждает более высокий; conflict list в `resolve_layered_glossary().conflicts`.
+
+## 10. Имена участников
+
+`--participants` / `--participants-file` / `participants.json` → динамический pack `category=person`.  
+Только полные ФИО в падежах (без голой фамилии — иначе cascade).  
+Диминутивы (`Ваня`) — только явный alias ≥5 символов.
+
+## 11. Аббревиатуры и числа
+
+Hyphen spoken forms: `эс-эл-эй`→SLA, `ку-эй`→QA, `си-ай-си-ди`→CI/CD.  
+IT numbers: `ноль один двадцать два`→`0.1.22`, RAM sizes, годы.  
+Диагностика: `jazz-scribe glossary explain <текст>`.
+
+## 12. Бенчмарк (offline term recall)
+
+Скрипт: `scripts/measure_glossary_term_recall.py` → `docs/verification/jargon-bench-2026-12-05/`.  
+Трек: [`evals/glossary/`](../../evals/glossary/README.md).
+
+| Mode | Term recall | Hits | Mean token-ER proxy |
+|------|------------:|-----:|--------------------:|
+| `off` | 0% | 0/8 | 0.218 |
+| `default` | 25% | 2/8 | 0.411 |
+| `packs+names` | **100%** | 8/8 | 0.770 |
+
+Neutral SOVA/Pushkin (numbers off) changed by packs: **False** (ожидаемо).  
+Это **не** engine WER: текстовая прокси на синтетике + term recall.

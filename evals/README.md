@@ -50,4 +50,5 @@ Baseline polish 0.1.19: [`baselines/balanced-t0-t2-0.1.19.json`](baselines/balan
 SOVA RuDevices (реальная речь, T5): манифест [`corpora/sova_rudevices/manifest.json`](corpora/sova_rudevices/manifest.json), отчёт [`docs/verification/sova-rudevices-baseline-ru.md`](../docs/verification/sova-rudevices-baseline-ru.md).
 
 Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`; `--jev` при наличии `TYPESAFE_API_KEY`; optional SOVA step не валит job без сети).  
-Jev fixtures: [`evals/jev/`](jev/).
+Jev fixtures: [`evals/jev/`](jev/).  
+Glossary offline track (term recall / FP, без ASR): [`evals/glossary/`](glossary/).

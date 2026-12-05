@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "rows": [
+    {
+      "mode": "off",
+      "term_recall": 0.0,
+      "synth_pairs": 8,
+      "hits": 0,
+      "mean_token_er": 0.2179
+    },
+    {
+      "mode": "default",
+      "term_recall": 0.25,
+      "synth_pairs": 8,
+      "hits": 2,
+      "mean_token_er": 0.4113
+    },
+    {
+      "mode": "packs+names",
+      "term_recall": 1.0,
+      "synth_pairs": 8,
+      "hits": 8,
+      "mean_token_er": 0.7696
+    }
+  ],
+  "neutral_sova_chars": 4576,
+  "neutral_sova_changed_by_packs": false,
+  "note": "Offline text-only; not engine WER. Term recall = expect substring present. Neutral FP uses SOVA/Pushkin slice with numbers off."
+}
