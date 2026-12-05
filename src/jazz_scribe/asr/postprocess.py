@@ -88,6 +88,43 @@ def pcm_rms(pcm16_le: bytes) -> float:
     return math.sqrt(acc / len(samples))
 
 
+# Quiet SOVA clips (RMS≲0.01) often yield empty GigaAM hyps; a soft preamp recovers them.
+_QUIET_RMS_THRESHOLD = 0.01
+_QUIET_RMS_TARGET = 0.04
+_QUIET_MAX_GAIN = 4.0
+
+
+def boost_quiet_pcm16(
+    pcm16_le: bytes,
+    *,
+    rms_threshold: float = _QUIET_RMS_THRESHOLD,
+    target_rms: float = _QUIET_RMS_TARGET,
+    max_gain: float = _QUIET_MAX_GAIN,
+) -> bytes:
+    """Scale quiet int16 PCM up toward ``target_rms`` (capped). Loud audio unchanged."""
+    if len(pcm16_le) < 2:
+        return pcm16_le
+    import array
+
+    rms = pcm_rms(pcm16_le)
+    if rms <= 0.0 or rms >= rms_threshold:
+        return pcm16_le
+    gain = min(float(max_gain), float(target_rms) / rms)
+    if gain <= 1.01:
+        return pcm16_le
+    samples = array.array("h")
+    samples.frombytes(pcm16_le[: len(pcm16_le) - (len(pcm16_le) % 2)])
+    out = array.array("h")
+    for s in samples:
+        v = int(s * gain)
+        if v > 32767:
+            v = 32767
+        elif v < -32768:
+            v = -32768
+        out.append(v)
+    return out.tobytes()
+
+
 def _is_keep_short(text: str) -> bool:
     return _normalize(text).strip(".,!?…") in _KEEP_SHORT
 

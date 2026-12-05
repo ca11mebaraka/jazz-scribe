@@ -1,0 +1,12 @@
+{
+  "name": "sova-gigaam-quiet-clip-gain",
+  "lever": "quiet_clip_gain_before_vad",
+  "wer": 0.055219,
+  "cer": 0.02422,
+  "rtf": 0.0694,
+  "empty_hyp": 2,
+  "unaligned": 2,
+  "n": 160,
+  "wall_s": 44.09,
+  "exit_code": 0
+}

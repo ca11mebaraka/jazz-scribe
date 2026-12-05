@@ -77,7 +77,10 @@ class GigaAMEngine:
             )
 
     def transcribe(self, segment: AudioSegment) -> str:
-        pcm = segment.pcm16_le
+        from jazz_scribe.asr.postprocess import boost_quiet_pcm16
+
+        # Soft preamp for near-silent clips (SOVA empty_hyp); no-op above threshold.
+        pcm = boost_quiet_pcm16(segment.pcm16_le)
         rate = segment.sample_rate
         n_samples = len(pcm) // 2
         if n_samples <= _LONGFORM_SAMPLES:

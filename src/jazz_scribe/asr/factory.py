@@ -45,12 +45,15 @@ class GatedAsrEngine:
         self.cpu_threads = getattr(self._inner, "cpu_threads", self.cpu_threads)
 
     def transcribe(self, segment: AudioSegment) -> str:
+        from jazz_scribe.asr.postprocess import boost_quiet_pcm16
         from jazz_scribe.audio_path import prepare_pcm_for_asr
 
         channels = int(getattr(segment, "channels", 1) or 1)
-        pcm, rate = prepare_pcm_for_asr(
-            segment.pcm16_le, segment.sample_rate, channels=channels
-        )
+        pcm, rate = prepare_pcm_for_asr(segment.pcm16_le, segment.sample_rate, channels=channels)
+        # Soft preamp after prep, before VAD: peak_normalize leaves peak<0.02
+        # alone, so near-silent speech (RMS≲0.01) would still be gated out —
+        # GigaAM recovers it after a gentle gain.
+        pcm = boost_quiet_pcm16(pcm)
         prepared = AudioSegment(
             participant_id=segment.participant_id,
             seq_start=segment.seq_start,

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-05T21:40:21Z",
+  "ended_at": "2026-12-05T21:40:22Z",
+  "mode": "offline",
+  "room_created": false,
+  "participants": [
+    "Спикер (самотест)"
+  ],
+  "corpus": "smoke_ru",
+  "asr_profile": "balanced",
+  "asr_engine": "gigaam",
+  "tts_provider": "fixture",
+  "metrics": {
+    "wer": 0.0,
+    "cer": 0.0,
+    "attribution_accuracy": 1.0,
+    "word_attribution_accuracy": 1.0,
+    "speaker_confusion_count": 0,
+    "latency_to_final_ms": {
+      "p50": 318.61,
+      "p95": 322.16
+    },
+    "audio_loss_ratio": 0.0,
+    "remote_max_rms": 0.909576,
+    "rtf": 0.0662,
+    "audio_seconds": 22.824,
+    "asr_seconds": 1.512,
+    "peak_rss_mb": 1911.0
+  },
+  "utterances": [
+    {
+      "ref_id": "s1",
+      "ref_text": "Добрый день, коллеги. Начинаем встречу.",
+      "hyp_text": "добрый день коллеги начинаем встречу",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "s2",
+      "ref_text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+      "hyp_text": "сегодня обсуждаем сроки релиза и бюджет проекта альфа",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "s3",
+      "ref_text": "Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+      "hyp_text": "пожалуйста зафиксируйте решение по интеграции с СалютДжаз",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "s4",
+      "ref_text": "Ответственный — Иван Петров, срок — пятнадцатое декабря.",
+      "hyp_text": "ответственный иван петров срок 15 декабря",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "s5",
+      "ref_text": "Вопросы по качеству распознавания русской речи?",
+      "hyp_text": "вопросы по качеству распознавания русской речи",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    }
+  ],
+  "failed_checks": [],
+  "baseline_compare": null,
+  "app_version": "0.1.21",
+  "notes": [
+    "offline eval; no SaluteJazz room"
+  ],
+  "pass": true
+}

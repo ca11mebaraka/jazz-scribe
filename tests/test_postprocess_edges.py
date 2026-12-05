@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-from jazz_scribe.asr.postprocess import clean_asr_text, pcm_rms
+from jazz_scribe.asr.postprocess import boost_quiet_pcm16, clean_asr_text, pcm_rms
 
 
 def _pcm(samples: list[int]) -> bytes:
@@ -19,6 +19,17 @@ def test_pcm_rms_empty_and_odd_byte() -> None:
     assert loud > 0.5
 
 
+def test_boost_quiet_pcm16_scales_near_silent_only() -> None:
+    quiet = _pcm([100, -100] * 800)  # RMS ~0.003
+    assert pcm_rms(quiet) < 0.01
+    boosted = boost_quiet_pcm16(quiet)
+    assert pcm_rms(boosted) > pcm_rms(quiet)
+    assert pcm_rms(boosted) <= 0.05  # capped toward target
+    loud = _pcm([8000, -8000] * 800)
+    assert boost_quiet_pcm16(loud) == loud  # unchanged above threshold
+    assert boost_quiet_pcm16(b"") == b""
+
+
 def test_clean_empty_and_whitespace() -> None:
     assert clean_asr_text("", profile="balanced", segment_duration_s=1.0) == ""
     assert clean_asr_text("   ", profile="balanced", segment_duration_s=1.0) == ""
@@ -30,14 +41,8 @@ def test_clean_keeps_short_backchannels() -> None:
 
 
 def test_clean_drops_blocklisted_hallucinations() -> None:
-    assert (
-        clean_asr_text("продолжение следует", profile="balanced", segment_duration_s=2.0)
-        == ""
-    )
-    assert (
-        clean_asr_text("Thanks for watching", profile="balanced", segment_duration_s=2.0)
-        == ""
-    )
+    assert clean_asr_text("продолжение следует", profile="balanced", segment_duration_s=2.0) == ""
+    assert clean_asr_text("Thanks for watching", profile="balanced", segment_duration_s=2.0) == ""
     assert clean_asr_text("[музыка]", profile="balanced", segment_duration_s=1.0) == ""
 
 
@@ -111,8 +116,7 @@ def test_clean_avg_logprob_gate() -> None:
 def test_clean_keeps_normal_speech() -> None:
     text = "Давайте обсудим статус поставки модуля протоколов"
     assert (
-        clean_asr_text(text, profile="balanced", segment_duration_s=3.0, pcm_rms_value=0.05)
-        == text
+        clean_asr_text(text, profile="balanced", segment_duration_s=3.0, pcm_rms_value=0.05) == text
     )
 
 

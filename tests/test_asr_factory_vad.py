@@ -39,6 +39,23 @@ def test_gated_mock_skips_silence_lines() -> None:
     assert engine.transcribe(voiced)
 
 
+def test_gated_boosts_quiet_speech_before_vad() -> None:
+    """Near-silent but non-zero PCM must reach ASR after soft preamp."""
+    quiet = _pcm_tone(seconds=0.5, amp=100)  # RMS ~0.003 < EnergyVad 0.01
+    vad = EnergyVad(rms_threshold=0.01, min_speech_ms=100)
+    assert vad.is_speech(quiet, 16000) is False
+    seen: list[bytes] = []
+
+    class _Capture(MockAsrEngine):
+        def transcribe(self, segment: AudioSegment) -> str:  # type: ignore[override]
+            seen.append(segment.pcm16_le)
+            return "ok"
+
+    engine = GatedAsrEngine(_Capture(), vad)
+    assert engine.transcribe(AudioSegment("alice", 0, 0, 16000, quiet)) == "ok"
+    assert seen and vad.is_speech(seen[0], 16000) is True
+
+
 def test_build_mock_and_auto_fallback() -> None:
     mock = build_asr_engine(AsrConfig(engine="mock"))
     assert mock.name == "mock"

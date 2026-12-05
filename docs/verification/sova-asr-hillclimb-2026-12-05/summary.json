@@ -766,8 +766,47 @@
       "vad": "energy",
       "corpus_id": "sova_rudevices",
       "report": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-declensions/selftest-report.json"
+    },
+    {
+      "name": "sova-gigaam-quiet-clip-gain",
+      "lever": "quiet_clip_gain_before_vad",
+      "corpus_id": "sova_rudevices",
+      "engine": "gigaam",
+      "model": "v2_rnnt",
+      "profile": "balanced",
+      "vad": "energy",
+      "quiet_clip_gain_before_vad": true,
+      "wer": 0.055219,
+      "cer": 0.02422,
+      "rtf": 0.0694,
+      "empty_hyp": 2,
+      "unaligned": 2,
+      "n": 160,
+      "wall_s": 44.09,
+      "exit_code": 0,
+      "error_classes": {
+        "empty_hyp": 2,
+        "other": 36,
+        "numbers": 7,
+        "joins": 1
+      },
+      "golden": {
+        "smoke_ru": 0.0,
+        "meeting_ru": 0.203704
+      },
+      "vs_particle_declensions": {
+        "delta_wer": -0.02345,
+        "improved": 6,
+        "regressed": 0
+      }
     }
   ],
   "updated_at": "2026-12-05T21:34:30Z",
-  "best_sova_wer": 0.078669
+  "best_sova_wer": 0.078669,
+  "best_sova": {
+    "name": "sova-gigaam-quiet-clip-gain",
+    "wer": 0.055219,
+    "cer": 0.02422,
+    "empty_hyp": 2
+  }
 }
