@@ -1,0 +1,9 @@
+[
+  {
+    "id": "p1",
+    "name": "Алиса",
+    "joined_at": "2026-01-01T10:00:01Z",
+    "left_at": null,
+    "rejoin_count": 0
+  }
+]

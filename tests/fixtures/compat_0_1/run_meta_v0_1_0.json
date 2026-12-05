@@ -1,0 +1,6 @@
+{
+  "source": "ingest",
+  "app_version": "0.1.0",
+  "asr": "mock",
+  "asr_profile": "balanced"
+}

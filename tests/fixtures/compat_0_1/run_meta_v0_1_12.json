@@ -1,0 +1,8 @@
+{
+  "source": "simulate",
+  "app_version": "0.1.12",
+  "asr": "mock",
+  "asr_profile": "fast",
+  "asr_model": "mock",
+  "meeting_id": "legacy-room"
+}

@@ -1,0 +1,3 @@
+{"ts": "2026-01-01T10:00:00Z", "type": "meeting_started", "participant_id": null, "participant_name": null, "detail": {"room": "demo"}}
+{"ts": "2026-01-01T10:00:01Z", "type": "participant_joined", "participant_id": "p1", "participant_name": "Алиса", "detail": {}}
+{"ts": "2026-01-01T10:00:12Z", "type": "meeting_ended", "participant_id": null, "participant_name": null, "detail": {}}
