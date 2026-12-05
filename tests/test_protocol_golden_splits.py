@@ -22,7 +22,7 @@ def test_manifest_declares_dev_and_heldout() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] >= 2
     assert len(manifest["splits"]["dev"]) >= 16
-    assert len(manifest["splits"]["heldout"]) >= 4
+    assert len(manifest["splits"]["heldout"]) >= 16
     assert "Do not tune" in manifest["policy"]["heldout"]
 
 
