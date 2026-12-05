@@ -97,6 +97,8 @@
 | 47577429686 | ebb981f | 01:32 | **success** (Package 67 с) | 362 с |
 | 47577501637 | a5a1236 | 01:32 | failure Lint+py3.12 (ruff F401 EXIT_*) | 262 с |
 | 47577915365 | c7c2c76 | 01:37 | **success** (Package 91 с; F401 fixed) | 339 с |
+| 47578676722 | eb4847f | 01:45 | **success** (Package 78 с) | 398 с |
+| 47579863249 | 63a5256 | 01:58 | in_progress (docs ASR) | — |
 
 ### Опрос ~00:30 MSK
 
@@ -148,6 +150,11 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 
 - Краткий красный `a5a1236`: ruff F401 unused `EXIT_ERROR`/`EXIT_USAGE` в `test_cli_negative_paths_ru` (Lint + clean-install на py3.12). Закрыт владельцем QA/CLI: `c7c2c76`. Tip зелёный, Package 91 с.
 - Дежурный не дублировал (уже починено к опросу).
+
+### Опрос ~02:00 MSK
+
+- После F401: зелёные `c7c2c76` → `eb4847f` (Package 78–91 с). Новых красных нет.
+- Tip `63a5256` (docs) in_progress. Wall последних success ~5.5–6.6 мин.
 
 ## Открыто на утро
 
