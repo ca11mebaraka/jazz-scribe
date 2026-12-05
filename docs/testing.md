@@ -43,6 +43,7 @@
 - Wave6: `tests/test_wave6_resilience.py` (150 м long-sim gates, deferred stitch, glossary/participants, SOVA baseline ceiling); live selftest asserts 5 utt + engine/model/version.
 - Wave7: `tests/test_wave7_resilience.py` (48→16 resample + WER/loss curve, secret scrub/artifact scan, concurrent isolation/pool, record-only + wav SIGKILL recover); bridge `pcm_math` resample + process_guards scrub.
 - Wave8: `tests/test_wave8_sample_rate.py` (boundary 8/16/24/44.1/48 кГц + stereo→mono, live warn, live≤offline WER, deferred 48 кГц→16 кГц); bridge ipc/pcm_math rate tags.
+- Wave9: `tests/test_wave9_overload.py` (auto-defer under slow ASR, 4 concurrent async ASR + protocol + recording, resilience-load→deferred→protocol).
 - `--self-check`: кириллица/пробелы, cp1252, Chromium/AV, права записи / не Program Files.
 - Дизайн: [`design/selftest-ru.md`](design/selftest-ru.md), [`design/autonomous-eval-loop-ru.md`](design/autonomous-eval-loop-ru.md).
 

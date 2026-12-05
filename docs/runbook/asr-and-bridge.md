@@ -76,6 +76,7 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - Record-only: `--asr none` пишет `meetings/<id>/deferred_pcm/` и `recordings/<participant>.wav` без live ASR; после SIGKILL — `recover_wav_header(path)`.
 - Concurrent meetings: разные `--meeting-id` / порты; общий пул весов `jazz_scribe.asr.pool` (GigaAM/Whisper); mock/`none` не шарятся.
 - Secrets: пароли/токены не в логах/argv/crash (`scrubSecretText` / `scan_artifacts_for_secrets`); meetings dir `0700` (POSIX).
+- Overload (wave 9): при лаге/overflow — `asr_mode=deferred` (`JAZZ_AUTO_DEFER_ASR=1`); 4+ параллельных встреч с async ASR + `protocol` (`provider=none`) после `finish()`. Регрессии: `tests/test_wave9_overload.py`.
 
 Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
 

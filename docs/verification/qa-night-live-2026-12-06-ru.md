@@ -256,3 +256,24 @@ bridge npm test                → 43 pass / 1 skip
 ```text
 pytest tests/test_wave8_sample_rate.py → 22 passed
 ```
+
+## Волна 9: deferred/overload + 4 ASR + сверка docs
+
+| Область | Сделано |
+|---------|---------|
+| Overload→deferred | Slow mock + async queue/lag → `asr_mode=deferred`, PCM в `deferred_pcm/`, catch-up на `finish()`, запись не рвётся |
+| 4+ ASR workers | 4 concurrent `MeetingSession` с `async_asr` (4 потока), изоляция портов/каталогов, protocol.md на каждую |
+| Resilience + protocol | `resilience-load` → deferred pass → extractive `protocol` (`provider=none`) |
+| Docs sync | Runbook/testing/CHANGELOG + этот отчёт: волны 7–9, Important 48 кГц |
+
+```text
+pytest tests/test_wave9_overload.py → 4 passed
+```
+
+## Итог ночи (live/resilience, волны 1–9)
+
+- Аудио: 48 кГц WebRTC без ресемпла = WER cliff → bridge+Python 16 кГц, warn `sample_rate_mismatch`.
+- Security: scrub секретов, scanner артефактов, meetings `0700`.
+- Concurrent meetings + shared ASR pool; record-only WAV recover.
+- Deferred/overload под нагрузкой; 4 параллельных ASR + protocol.
+- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-9}-*.md`.
