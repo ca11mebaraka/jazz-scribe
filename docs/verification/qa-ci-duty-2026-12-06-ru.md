@@ -80,6 +80,12 @@
 | 47572549729 | eb99fe0 | 00:40 | failure (protocol+CLI) | 172 с |
 | 47572586748 | 50560c3 | 00:41 | failure (protocol+CLI, все py) | 174 с |
 | 47572724063 | fde7892 | 00:42 | failure py3.12 (те же тесты) | — |
+| 475728…–475733… | … | 00:44–00:49 | failure (хвост protocol/CLI / live) | ~190–233 с |
+| 47573523571 | f36b581 | 00:51 | failure | 219 с |
+| 47573539601 | 08aa27e | 00:51 | failure | 218 с |
+| 47573612412 | 9cd57cf | 00:52 | failure | 221 с |
+| 47573817856 | f238a52 | 00:54 | failure — только `peak_rss_mb is None` (Win) | 193 с |
+| 47574294420 | 3b39a10 | 00:59 | in_progress (fix Win64 GetProcessMemoryInfo) | — |
 
 ### Опрос ~00:30 MSK
 
@@ -89,7 +95,13 @@
 ### Опрос ~00:45 MSK
 
 - **Зелёные эталоны с матрицей 3.13:** `3539758` / `178e602` — wall ~4.5–4.8 мин (py3.12 ~182–203 с + Package ~79–84 с). Цель &lt;10 мин подтверждена.
-- Снова красный tip после protocol/live волн: `heldout` split missing в suite report, `g12_slips` action_f1 0.67&lt;0.85, CLI help без ожидаемого enum ASR choices (`test_live_documents_auto_default_and_fuzzy`). Владельцы: **protocol** + **CLI/live** (есть follow-up `c26218a` на help). Дежурный не трогает protocol/ASR.
+- Снова красный tip после protocol/live волн: `heldout` / `g12_slips` / CLI help. Владельцы protocol + CLI.
+
+### Опрос ~01:00 MSK
+
+- Protocol/CLI suite fails на свежем tip **не воспроизводятся** (закрыты владельцами).
+- Текущий единственный красный: `tests/test_run_meta_asr_metrics.py::test_finish_writes_median_rtf_and_cpu_threads` — `peak_rss_mb` остаётся `None` на Windows runners (`f238a52`).
+- На tip уже `3b39a10` (typed Win64 `GetProcessMemoryInfo` + tests) — ждём прогон; дежурный не дублирует (область ASR/runtime_memory, фикс уже в полёте).
 
 ## Действия дежурного
 
@@ -99,10 +111,11 @@
 4. Dry-run Release через API по-прежнему **403** — утром нужен клик в UI Actions → Release → `dry_run=true`.
 5. Дочистка ruff после `a92b02b` — параллельно закрыта воркерами `c793c86` / `3539758`.
 6. Эскалация ASR coverage (закрыто зелёным `3539758`+).
-7. **Эскалация ~00:45:** protocol golden splits/suite + CLI help regression — владельцам protocol / CLI.
+7. Эскалация ~00:45 protocol/CLI — похоже закрыта к ~01:00.
+8. ~01:00: мониторим `3b39a10` (peak_rss Win); не дублируем фикс.
 
 ## Открыто на утро
 
-- Вернуть tip в зелёный после protocol/CLI.
+- Подтвердить зелёный tip после `3b39a10`.
 - UI dry-run Release.
 - Обновлять эту таблицу по итогам ночных опросов.
