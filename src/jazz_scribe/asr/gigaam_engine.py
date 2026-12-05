@@ -23,24 +23,25 @@ class GigaAMEngine:
         self._model = gigaam.load_model(self.model)
 
     def transcribe(self, segment: AudioSegment) -> str:
-        import io
+        import os
+        import tempfile
         import wave
 
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(segment.sample_rate)
-            wf.writeframes(segment.pcm16_le)
-        buf.seek(0)
-        # Prefer file-like / numpy path depending on API.
+        # Current gigaam builds expect a filesystem path (ffmpeg load_audio), not BytesIO.
+        fd, path = tempfile.mkstemp(prefix="jazz-scribe-gigaam-", suffix=".wav")
         try:
-            text = self._model.transcribe(buf)
-        except TypeError:
-            import numpy as np
-
-            pcm = np.frombuffer(segment.pcm16_le, dtype=np.int16).astype(np.float32) / 32768.0
-            text = self._model.transcribe(pcm, sample_rate=segment.sample_rate)
+            os.close(fd)
+            with wave.open(path, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(segment.sample_rate)
+                wf.writeframes(segment.pcm16_le)
+            text = self._model.transcribe(path)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
         if isinstance(text, dict):
             return str(text.get("text") or "").strip()
         return str(text or "").strip()

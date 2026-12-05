@@ -321,6 +321,40 @@ def main(argv: list[str] | None = None) -> int:
         help="Show evals/state.json (target_tier, streak, last_run)",
     )
     ev_status.add_argument("--evals-dir", type=Path, default=None)
+    ev_fetch = ev_sub.add_parser(
+        "fetch-corpus",
+        help=(
+            "Download external eval corpus audio into app-home cache "
+            "(e.g. sova / sova_rudevices); audio is not committed"
+        ),
+    )
+    ev_fetch.add_argument(
+        "name",
+        help="Corpus alias: sova | sova_rudevices",
+    )
+    ev_fetch.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-download / re-materialize even when cache matches manifest",
+    )
+    ev_fetch.add_argument(
+        "--write-repo-artifacts",
+        action="store_true",
+        help="Bootstrap/overwrite evals/corpora/*/manifest.json + fixtures JSON (dev)",
+    )
+    ev_fetch.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Selection seed when bootstrapping a new manifest (default: 20261205)",
+    )
+    ev_fetch.add_argument(
+        "--n",
+        type=int,
+        default=None,
+        help="Subset size when bootstrapping (default: 80)",
+    )
+    ev_fetch.add_argument("--app-home", type=Path, default=None)
     ev_hc = ev_sub.add_parser(
         "hillclimb",
         help="One-lever offline hillclimb; writes PR body draft (no auto-merge)",
@@ -673,6 +707,43 @@ def main(argv: list[str] | None = None) -> int:
                 f"profile={st.asr_profile} last_run={st.last_run_id}",
                 flush=True,
             )
+            return 0
+        if args.evals_cmd == "fetch-corpus":
+            from jazz_scribe.selftest.external_corpora import (
+                fetch_sova_corpus,
+                resolve_sova_alias,
+            )
+
+            try:
+                spec = resolve_sova_alias(args.name)
+            except KeyError as exc:
+                print(f"evals fetch-corpus: {exc}", flush=True)
+                return 2
+            if spec.corpus_id != "sova_rudevices":
+                print(f"evals fetch-corpus: unsupported corpus {spec.corpus_id}", flush=True)
+                return 2
+            try:
+                result = fetch_sova_corpus(
+                    app_home=args.app_home,
+                    seed=args.seed,
+                    n=args.n,
+                    force=bool(args.force),
+                    write_repo_artifacts=bool(args.write_repo_artifacts),
+                )
+            except Exception as exc:  # noqa: BLE001 — surface network/deps clearly
+                print(f"evals fetch-corpus failed: {exc}", flush=True)
+                return 2
+            print(
+                f"evals fetch-corpus {result.corpus_id} status={result.status} "
+                f"n_audio={result.n_audio} cache={result.cache_dir}",
+                flush=True,
+            )
+            if result.note:
+                print(f"  note: {result.note}", flush=True)
+            if result.manifest_path:
+                print(f"  manifest: {result.manifest_path}", flush=True)
+            if result.fixture_path:
+                print(f"  fixture: {result.fixture_path}", flush=True)
             return 0
         if args.evals_cmd == "hillclimb":
             from jazz_scribe.selftest.evals_hillclimb import run_hillclimb

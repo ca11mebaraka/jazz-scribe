@@ -121,6 +121,18 @@ def load_corpus(corpus_id: str, *, fixtures_dir: Path | None = None) -> Corpus:
             candidate = audio_dir / f"{uid}.wav"
             if candidate.is_file():
                 wav_path = candidate
+        if wav_path is None or not wav_path.is_file():
+            # External corpora (SOVA, …): expected path under app-home cache.
+            try:
+                from jazz_scribe.selftest.external_corpora import external_audio_path_for
+
+                ext = external_audio_path_for(str(raw.get("id") or corpus_id), uid)
+            except Exception:  # noqa: BLE001 — keep corpus load resilient
+                ext = None
+            if ext is not None:
+                # Keep path even if missing so offline ASR can fail with fetch hint
+                # instead of silently synthesizing TTS for real-speech refs.
+                wav_path = ext
         utt_tier = _as_optional_int(item.get("tier"))
         utterances.append(
             Utterance(

@@ -19,6 +19,10 @@ on:
         description: "Run Jev protocol judge when TYPESAFE_API_KEY is set"
         type: boolean
         default: true
+      include_sova:
+        description: "Optional SOVA RuDevices real-speech corpus (needs HF network)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,6 +63,29 @@ jobs:
             $cli += "--jev"
           }
           python -m jazz_scribe @cli
+
+      # Optional real-speech corpus: never fails the job on missing network/HF.
+      # Enabled on schedule (best-effort) or workflow_dispatch with include_sova=true.
+      - name: Optional SOVA RuDevices (fetch + offline)
+        if: >-
+          github.event_name == 'schedule' ||
+          github.event.inputs.include_sova == 'true'
+        continue-on-error: true
+        shell: pwsh
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python -m pip install -e ".[dev,evals-corpora,asr-whisper]"
+          python -m jazz_scribe evals fetch-corpus sova
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "SOVA fetch skipped/failed (network or HF); not failing nightly"
+            exit 0
+          }
+          python -m jazz_scribe selftest --mode offline --corpus sova_rudevices `
+            --asr faster_whisper --asr-model medium --asr-profile balanced --asr-low-memory `
+            --out-dir evals/runs/sova-nightly
+          # Always green for this optional step; quality recorded in artifacts.
+          exit 0
 
       - name: Upload eval artifacts
         if: always()

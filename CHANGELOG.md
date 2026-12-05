@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- External eval corpus SOVA RuDevices (tier 5, real RU speech): `evals fetch-corpus sova`, manifest-only in git, audio in app-home cache; baseline + optional nightly step (HF network, non-blocking).
+
 ## [0.1.19] - 2026-12-05
 
 ### Added

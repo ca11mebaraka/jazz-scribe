@@ -29,6 +29,11 @@ max_wer = 0.40
 max_cer = 0.25
 description = "two speakers / overlap / noise tags"
 
+[tier.5]
+max_wer = 0.55
+max_cer = 0.35
+description = "real conversational RU speech (external; SOVA RuDevices subset)"
+
 # Optional TypeSafe Jev protocol judge (docs/design/jev-testing-ru.md).
 # Opt-in via `evals loop --jev`. Key from env only; never commit values.
 [jev]

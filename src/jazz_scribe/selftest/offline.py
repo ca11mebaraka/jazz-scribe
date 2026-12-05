@@ -175,49 +175,72 @@ def run_offline_eval(
     elif hypotheses is None and use_perfect_hyp:
         hypotheses = perfect_hypotheses_from_corpus(corpus)
     elif hypotheses is None and asr is not None:
-        tts = build_tts_provider(
-            tts_provider_name,
-            out_dir=out_dir / "tts",
-            corpus_id=corpus.id,
-            audio_root=(fixtures_dir or corpus.path.parent) / "audio",
-        )
-        hypotheses = []
-        lost = 0
-        total = 0
-        for utt in corpus.utterances:
-            wav = utt.audio_wav
-            if wav is None or not wav.is_file():
-                wav = tts.synthesize(utt.text, utterance_id=utt.id)
-            total += 1
-            rms = wav_max_rms(wav)
-            if tts_provider_name == "silence":
-                # Intentional zero speech energy (pipeline smoke, not WER).
-                remote_max_rms = 0.0 if remote_max_rms is None else max(remote_max_rms, 0.0)
-            else:
-                remote_max_rms = rms if remote_max_rms is None else max(remote_max_rms, rms)
-                if rms <= 1e-6:
-                    lost += 1
-            hyp = transcribe_utterance_wav(asr, utt, wav)
-            polished = polish_asr_text(
-                hyp.text,
-                options=polish if polish is not None else PolishOptions(enabled=True),
+        try:
+            tts = build_tts_provider(
+                tts_provider_name,
+                out_dir=out_dir / "tts",
+                corpus_id=corpus.id,
+                audio_root=(fixtures_dir or corpus.path.parent) / "audio",
             )
-            # Fill expected display name for attribution when ASR path used.
-            # ``text`` is polished; raw ASR kept only in product transcript rows.
-            hyp = HypothesisUtterance(
-                text=polished,
-                participant_id=hyp.participant_id,
-                participant_name=smap.get(utt.speaker, utt.speaker),
-                t_asr_first=hyp.t_asr_first,
-                t_asr_final=hyp.t_asr_final,
+            hypotheses = []
+            lost = 0
+            total = 0
+            for utt in corpus.utterances:
+                wav = utt.audio_wav
+                if wav is not None and not wav.is_file():
+                    # Explicit external/cached path expected — do not TTS-synthesize real refs.
+                    raise FileNotFoundError(
+                        f"missing corpus audio for {corpus.id}/{utt.id}: {wav}. "
+                        f"Run: jazz-scribe evals fetch-corpus {corpus.id}"
+                    )
+                if wav is None or not wav.is_file():
+                    wav = tts.synthesize(utt.text, utterance_id=utt.id)
+                total += 1
+                rms = wav_max_rms(wav)
+                if tts_provider_name == "silence":
+                    # Intentional zero speech energy (pipeline smoke, not WER).
+                    remote_max_rms = 0.0 if remote_max_rms is None else max(remote_max_rms, 0.0)
+                else:
+                    remote_max_rms = rms if remote_max_rms is None else max(remote_max_rms, rms)
+                    if rms <= 1e-6:
+                        lost += 1
+                hyp = transcribe_utterance_wav(asr, utt, wav)
+                polished = polish_asr_text(
+                    hyp.text,
+                    options=polish if polish is not None else PolishOptions(enabled=True),
+                )
+                # Fill expected display name for attribution when ASR path used.
+                # ``text`` is polished; raw ASR kept only in product transcript rows.
+                hyp = HypothesisUtterance(
+                    text=polished,
+                    participant_id=hyp.participant_id,
+                    participant_name=smap.get(utt.speaker, utt.speaker),
+                    t_asr_first=hyp.t_asr_first,
+                    t_asr_final=hyp.t_asr_final,
+                )
+                if hyp.t_asr_first is not None and hyp.t_asr_final is not None:
+                    dt = float(hyp.t_asr_final - hyp.t_asr_first)
+                    latency_samples.append(dt * 1000.0)
+                    asr_seconds += dt
+                audio_seconds += float(wav_duration_seconds(wav) or 0.0)
+                hypotheses.append(hyp)
+            audio_loss_ratio = (lost / total) if total else 0.0
+        except FileNotFoundError as exc:
+            report = new_report(
+                started_at=started,
+                ended_at=_utc_now(),
+                mode="offline",
+                corpus=corpus_id,
+                asr_profile=asr_profile,
+                asr_engine=asr_engine_name,
+                tts_provider=tts_provider_name,
+                pass_=False,
+                failed_checks=[f"infra: {exc}"],
+                app_version=__version__,
             )
-            if hyp.t_asr_first is not None and hyp.t_asr_final is not None:
-                dt = float(hyp.t_asr_final - hyp.t_asr_first)
-                latency_samples.append(dt * 1000.0)
-                asr_seconds += dt
-            audio_seconds += float(wav_duration_seconds(wav) or 0.0)
-            hypotheses.append(hyp)
-        audio_loss_ratio = (lost / total) if total else 0.0
+            write_report_json(report, out_dir / "selftest-report.json")
+            write_report_md(report, out_dir / "selftest-report.md")
+            return report, 2
     elif hypotheses is None:
         hypotheses = perfect_hypotheses_from_corpus(corpus)
 

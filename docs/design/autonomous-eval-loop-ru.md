@@ -20,8 +20,9 @@ Dashboard: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 | **T2** | Термины ИТ/джаза, аббревиатуры, EN-вкрапления | `it`, `jazz`, `abbr`, `code_switch` | новые utterances |
 | **T3** | Быстрая речь, разные голоса/скорости TTS | `fast`, `voice_a/b`, `rate` | локальный TTS |
 | **T4** | Шум, перебивания, 2 спикера | `noise`, `overlap`, `two_spk` | `multi_speaker_ru` + noise |
+| **T5** | Реальная разговорная RU речь (external) | `real`, `sova`, `external` | SOVA RuDevices subset (`evals fetch-corpus sova`) |
 
-Каждая фикстура/utterance: эталонный текст + метаданные `tier`, `tags[]`, `max_wer` / `max_cer` (или наследование от tier×ASR-profile). Аудио: packaged WAV / локальный TTS (по умолчанию); облачный TTS — только явный opt-in. Golden-набор (замороженный subset T0–T1) не меняется без отдельного PR с пометкой.
+Каждая фикстура/utterance: эталонный текст + метаданные `tier`, `tags[]`, `max_wer` / `max_cer` (или наследование от tier×ASR-profile). Аудио: packaged WAV / локальный TTS (по умолчанию); облачный TTS — только явный opt-in. Golden-набор (замороженный subset T0–T1) не меняется без отдельного PR с пометкой. T5: аудио в app-home cache, в git только манифест (`evals/corpora/sova_rudevices/`).
 
 ## 3. Раннер и CI
 

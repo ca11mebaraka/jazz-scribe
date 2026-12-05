@@ -42,6 +42,10 @@ asr-gigaam = [
 asr = [
   "jazz-scribe[asr-whisper]",
 ]
+evals-corpora = [
+  "huggingface_hub>=0.23",
+  "pyarrow>=14",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

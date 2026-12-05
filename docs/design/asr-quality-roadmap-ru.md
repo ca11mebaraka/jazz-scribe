@@ -140,7 +140,7 @@ Live smoke [`smoke_ru-balanced.json`](../verification/selftest-live-smoke-2026-1
 
 1. На текущих packaged WAV **medium** устойчивее **turbo**; turbo жрёт ~5 ГБ и на жаргоне/датах не выигрывает.
 2. Большой кусок meeting WER — **не «глухота» модели**, а расхождение слово↔цифра и написание брендов; это чинится нормализацией и словарём замен почти бесплатно по CPU.
-3. T2/T3 сейчас в основном про **synthetic TTS + EN code-switch**; для продуктовых обещаний нужен маленький набор реальных встреч.
+3. T2/T3 сейчас в основном про **synthetic TTS + EN code-switch**; для продуктовых обещаний нужен маленький набор реальных встреч. Подключён external T5: SOVA RuDevices subset (`evals fetch-corpus sova`) — см. [`sova-rudevices-baseline-ru.md`](../verification/sova-rudevices-baseline-ru.md) (medium WER≈0.33; GigaAM v2_rnnt WER≈0.09).
 4. **GigaAM** — сильный кандидат на скорость (RTF ~0.03 на 4 vCPU), но не спасает IT-жаргон на espeak.
 5. Live-склейка чанков — отдельный класс ошибок; offline loop его не закрывает.
 6. Диаризация не в приоритете; Ollama — только opt-in после детерминированных рычагов A–C.

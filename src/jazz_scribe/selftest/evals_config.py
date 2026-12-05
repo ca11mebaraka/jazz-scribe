@@ -48,6 +48,7 @@ def load_evals_config(path: Path | None = None) -> EvalsConfig:
                 2: TierDefaults(0.45, 0.28, "it/jazz/abbr"),
                 3: TierDefaults(0.45, 0.28, "fast/long"),
                 4: TierDefaults(0.40, 0.25, "two_spk"),
+                5: TierDefaults(0.55, 0.35, "real speech (external)"),
             }
         )
     data: dict[str, Any] = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
