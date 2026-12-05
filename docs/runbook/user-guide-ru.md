@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.14-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.15-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -211,7 +211,8 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.14` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Релизный тег `v0.1.15` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Live selftest: при зависании смотрите `dual-join-stderr.txt` в каталоге прогона и stage-логи; таймаут: `--timeout` или `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`.
 - В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
 - Модель Whisper лежит плоско в `models\faster-whisper\<имя>\` (с `model.bin`). При обрыве загрузки каталог перекачивается. Опционально `HF_TOKEN` / `HF_API_KEY` в `.env`.
 

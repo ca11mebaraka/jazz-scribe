@@ -21,6 +21,41 @@ function envPresent(name) {
   return Boolean(v && v.length > 0);
 }
 
+function stage(msg) {
+  if (process.env.SELFTEST_STAGE_LOG === "0") return;
+  const line = `stage:${msg}`;
+  console.error(line);
+}
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`timeout after ${ms}ms: ${label}`)),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function resolveChromiumExecutable() {
+  const fromEnv =
+    process.env.PLAYWRIGHT_CHROMIUM ||
+    process.env.CHROME_PATH ||
+    process.env.PLAYWRIGHT_CHROME_EXECUTABLE_PATH ||
+    "";
+  if (fromEnv && fromEnv.trim()) {
+    return fromEnv.trim();
+  }
+  try {
+    const resolved = chromium.executablePath();
+    if (resolved) return resolved;
+  } catch {
+    /* fall through */
+  }
+  return "";
+}
+
 function resolveRoom() {
   const fromUrl = process.env.JAZZ_ROOM_URL
     ? parseRoomUrl(process.env.JAZZ_ROOM_URL)
@@ -145,12 +180,15 @@ async function openPage(browser, origin, label) {
     );
   });
   await page.exposeFunction("selftestGetSdkKey", () => process.env.JAZZ_SDK_KEY);
-  await page.goto(origin, { waitUntil: "domcontentloaded" });
+  stage(`page_goto:${label}`);
+  await page.goto(origin, { waitUntil: "domcontentloaded", timeout: 60000 });
+  stage(`page_wait_ready:${label}`);
   await page.waitForFunction(
     () => window.__selftestAudioSpikeReady === true,
     null,
     { timeout: 60000 },
   );
+  stage(`page_ready:${label}`);
   return { context, page };
 }
 
@@ -175,15 +213,27 @@ async function main() {
   const playlist = await loadPlaylist(origin);
 
   const launch = chromiumLaunchOptions({ headless: true });
-  if (!process.env.PLAYWRIGHT_CHROMIUM) {
-    launch.executablePath =
-      process.env.CHROME_PATH || "/usr/local/bin/google-chrome";
+  const exePath = resolveChromiumExecutable();
+  if (exePath) {
+    launch.executablePath = exePath;
+  } else {
+    throw new Error(
+      "Chromium executable not found. Set PLAYWRIGHT_CHROMIUM / CHROME_PATH, " +
+        "or install via playwright-core cli into PLAYWRIGHT_BROWSERS_PATH " +
+        "(portable: runtime\\browser).",
+    );
   }
+  stage(`browser_launch exe=${exePath}`);
   // Optional: speaker-only fake-device fallback (NOT default; not on scribe).
   const speakerFakeDevice =
     process.env.SELFTEST_SPEAKER_FAKE_DEVICE === "1";
 
-  const browser = await chromium.launch(launch);
+  const browser = await withTimeout(
+    chromium.launch(launch),
+    Number(process.env.SELFTEST_BROWSER_LAUNCH_MS || 60000),
+    "chromium.launch",
+  );
+  stage("browser_launched");
   let speakerPage;
   let scribePage;
   let speakerCtx;
@@ -233,71 +283,82 @@ async function main() {
         (playlistMs > 0 ? playlistMs + 15000 : 16000),
     );
 
+    const speakerEvalMs = Number(
+      process.env.SELFTEST_SPEAKER_EVAL_MS ||
+        Math.max(120000, publishMs + captureMs + 60000),
+    );
+    const scribeEvalMs = Number(
+      process.env.SELFTEST_SCRIBE_EVAL_MS || Math.max(90000, captureMs + 45000),
+    );
+
     // Start speaker: createRoom (if needed) + publish tone or corpus playlist.
-    const speakerPromise = speakerPage.evaluate(
-      async ({
-        serverUrl,
-        conferenceId,
-        password,
-        publishMs,
-        playlist,
-        displayName,
-        prePlaySettleMs,
-      }) => {
-        const sdkKey = await window.selftestGetSdkKey();
-        return window.__selftestSpeakerRun({
+    stage("join_speaker_start");
+    const speakerPromise = withTimeout(
+      speakerPage.evaluate(
+        async ({
           serverUrl,
           conferenceId,
           password,
-          sdkKey,
-          displayName: displayName || "Спикер (самотест)",
           publishMs,
-          frequency: 440,
-          gainValue: 0.35,
           playlist,
+          displayName,
           prePlaySettleMs,
-        });
-      },
-      {
-        serverUrl: roomHint.serverUrl,
-        conferenceId: roomHint.conferenceId,
-        password: roomHint.password,
-        publishMs,
-        playlist,
-        displayName: process.env.SELFTEST_SPEAKER_NAME || "Спикер (самотест)",
-        prePlaySettleMs: Number(process.env.SELFTEST_PRE_PLAY_SETTLE_MS || 5000),
-      },
+        }) => {
+          const sdkKey = await window.selftestGetSdkKey();
+          return window.__selftestSpeakerRun({
+            serverUrl,
+            conferenceId,
+            password,
+            sdkKey,
+            displayName: displayName || "Спикер (самотест)",
+            publishMs,
+            frequency: 440,
+            gainValue: 0.35,
+            playlist,
+            prePlaySettleMs,
+          });
+        },
+        {
+          serverUrl: roomHint.serverUrl,
+          conferenceId: roomHint.conferenceId,
+          password: roomHint.password,
+          publishMs,
+          playlist,
+          displayName: process.env.SELFTEST_SPEAKER_NAME || "Спикер (самотест)",
+          prePlaySettleMs: Number(process.env.SELFTEST_PRE_PLAY_SETTLE_MS || 5000),
+        },
+      ),
+      speakerEvalMs,
+      "speaker evaluate (createRoom/join/publish)",
     );
 
     // Poll speaker room credentials once createRoom finishes (before full publish).
     let roomCreds = null;
     const credDeadline = Date.now() + 60000;
+    stage("create_room_wait");
     while (Date.now() < credDeadline) {
-      roomCreds = await speakerPage.evaluate(() => {
-        const phases = window.__selftestLastPhases;
-        // Expose mid-run via temporary global when room object appears.
-        return window.__selftestSpeakerRoomCreds || null;
-      });
-      // Fallback: wait a bit then check if speaker evaluate partially progressed —
-      // host sets out.room only at end of create; patch: read from page after join.
-      // Instead, wait for createRoom_ok by injecting early expose in host.
-      roomCreds = await speakerPage.evaluate(() => window.__selftestRoomBridge || null);
-      if (roomCreds?.conferenceId) break;
+      roomCreds = await speakerPage
+        .evaluate(() => window.__selftestRoomBridge || null)
+        .catch(() => null);
+      if (roomCreds?.conferenceId) {
+        stage(`create_room_ok id_len=${String(roomCreds.conferenceId).length}`);
+        break;
+      }
       await new Promise((r) => setTimeout(r, 250));
     }
 
-    // The host currently returns room only at end — patch mid-run bridge below
-    // by reading after a short delay from speaker's internal assignment.
-    // Prefer: wait until speaker has assigned window bridge (we add in host).
-    // If bridge missing, await full speaker then start scribe late (still ok).
     if (!roomCreds?.conferenceId) {
       // Wait for speaker join phase via exposed bridge (set in host after ensureRoom).
       const joinDeadline = Date.now() + 90000;
+      stage("create_room_wait_extended");
       while (Date.now() < joinDeadline) {
         roomCreds = await speakerPage
           .evaluate(() => window.__selftestRoomBridge || null)
           .catch(() => null);
-        if (roomCreds?.conferenceId) break;
+        if (roomCreds?.conferenceId) {
+          stage(`create_room_ok id_len=${String(roomCreds.conferenceId).length}`);
+          break;
+        }
         const speakerDone = await speakerPage
           .evaluate(() => window.__selftestSpeakerDone || false)
           .catch(() => false);
@@ -311,33 +372,9 @@ async function main() {
 
     if (roomCreds?.conferenceId) {
       // Scribe joins while speaker is still publishing.
-      scribeResult = await scribePage.evaluate(
-        async ({ serverUrl, conferenceId, password, captureMs }) => {
-          const sdkKey = await window.selftestGetSdkKey();
-          return window.__selftestScribeRun({
-            serverUrl,
-            conferenceId,
-            password: password || "",
-            sdkKey,
-            displayName: "Протоколист (запись)",
-            captureMs,
-          });
-        },
-        {
-          serverUrl: roomHint.serverUrl,
-          conferenceId: roomCreds.conferenceId,
-          password: roomCreds.password || "",
-          captureMs,
-        },
-      );
-      speakerResult = await speakerPromise;
-    } else {
-      // Room bridge never appeared — await speaker, then try late scribe.
-      speakerResult = await speakerPromise;
-      const lateId = speakerResult?.room?.conferenceId;
-      const latePw = speakerResult?.room?.password || "";
-      if (lateId) {
-        scribeResult = await scribePage.evaluate(
+      stage("join_scribe_start");
+      scribeResult = await withTimeout(
+        scribePage.evaluate(
           async ({ serverUrl, conferenceId, password, captureMs }) => {
             const sdkKey = await window.selftestGetSdkKey();
             return window.__selftestScribeRun({
@@ -351,11 +388,51 @@ async function main() {
           },
           {
             serverUrl: roomHint.serverUrl,
-            conferenceId: lateId,
-            password: latePw,
+            conferenceId: roomCreds.conferenceId,
+            password: roomCreds.password || "",
             captureMs,
           },
+        ),
+        scribeEvalMs,
+        "scribe evaluate (join/capture)",
+      );
+      stage("join_scribe_done");
+      stage("audio_inject_wait_speaker");
+      speakerResult = await speakerPromise;
+      stage("audio_inject_done");
+    } else {
+      // Room bridge never appeared — await speaker, then try late scribe.
+      stage("create_room_missing_await_speaker");
+      speakerResult = await speakerPromise;
+      stage("audio_inject_done");
+      const lateId = speakerResult?.room?.conferenceId;
+      const latePw = speakerResult?.room?.password || "";
+      if (lateId) {
+        stage("join_scribe_late");
+        scribeResult = await withTimeout(
+          scribePage.evaluate(
+            async ({ serverUrl, conferenceId, password, captureMs }) => {
+              const sdkKey = await window.selftestGetSdkKey();
+              return window.__selftestScribeRun({
+                serverUrl,
+                conferenceId,
+                password: password || "",
+                sdkKey,
+                displayName: "Протоколист (запись)",
+                captureMs,
+              });
+            },
+            {
+              serverUrl: roomHint.serverUrl,
+              conferenceId: lateId,
+              password: latePw,
+              captureMs,
+            },
+          ),
+          scribeEvalMs,
+          "scribe evaluate late (join/capture)",
         );
+        stage("join_scribe_done");
       } else {
         scribeResult = {
           ok: false,

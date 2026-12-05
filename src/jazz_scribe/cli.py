@@ -217,6 +217,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     st.add_argument("--require-audio", action="store_true", default=False)
     st.add_argument("--app-home", type=Path, default=None)
+    st.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help=(
+            "Live dual-join wall timeout seconds "
+            "(or env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)"
+        ),
+    )
     _add_asr_args(st)
 
     dj = sub.add_parser(
@@ -229,6 +238,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         help="Write scrubbed dual-join.json (default meetings/selftest-dual-join-<ts>)",
+    )
+    dj.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Dual-join wall timeout seconds (env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)",
     )
 
     live = sub.add_parser(
@@ -489,6 +504,7 @@ def main(argv: list[str] | None = None) -> int:
                 score_text=True,
                 tts_provider_name=live_tts,
                 asr_engine_name=live_asr,
+                timeout_s=getattr(args, "timeout", None),
             )
             print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
             stages = (report.metrics or {}).get("stage_timings_ms") or {}
@@ -539,9 +555,13 @@ def main(argv: list[str] | None = None) -> int:
 
         from jazz_scribe.selftest.dual_join import run_dual_join
 
-        result = run_dual_join(app_home=args.app_home)
         out_dir = args.out_dir or Path("meetings") / f"selftest-dual-join-{int(time.time())}"
         out_dir.mkdir(parents=True, exist_ok=True)
+        result = run_dual_join(
+            app_home=args.app_home,
+            timeout_s=getattr(args, "timeout", None),
+            artifacts_dir=out_dir,
+        )
         (out_dir / "dual-join.json").write_text(
             json.dumps(result.raw, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",

@@ -3,10 +3,9 @@
  * Builds on spike #72 path C. Secrets via env only.
  *
  * Usage (from bridge/):
- *   npx esbuild scripts/selftest_audio_spike_host.mjs --bundle --format=esm \
- *     --platform=browser --outfile=/tmp/selftest_audio_spike_host.esm.js \
- *     --log-override:direct-eval=silent
  *   node scripts/run_selftest_dual_join.mjs
+ *
+ * Prefer a prebuilt SELFTEST_AUDIO_SPIKE_BUNDLE (portable zip). Do not call npx.
  */
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
@@ -20,47 +19,31 @@ function envPresent(name) {
   return Boolean(v && v.length > 0);
 }
 
+function stage(msg) {
+  if (process.env.SELFTEST_STAGE_LOG === "0") return;
+  console.error(`stage:${msg}`);
+}
+
 function defaultBundlePath() {
   if (process.env.SELFTEST_AUDIO_SPIKE_BUNDLE) {
     return process.env.SELFTEST_AUDIO_SPIKE_BUNDLE;
   }
-  const dir =
-    process.env.SELFTEST_BUNDLE_DIR ||
-    process.env.TEMP ||
-    process.env.TMP ||
-    process.env.TMPDIR ||
-    path.join(__dirname, "..", ".cache");
-  return path.join(dir, "selftest_audio_spike_host.esm.js");
+  const shipped = path.join(__dirname, "selftest_audio_spike_host.esm.js");
+  return shipped;
 }
 
 async function ensureBundle() {
   const out = defaultBundlePath();
   try {
     await access(out);
+    stage(`bundle_ok ${out}`);
     return out;
   } catch {
-    // Build once if missing (dev/checkout). Portable zip should ship a prebuilt
-    // or set SELFTEST_AUDIO_SPIKE_BUNDLE to an existing file.
-    const host = path.join(__dirname, "selftest_audio_spike_host.mjs");
-    await new Promise((resolve, reject) => {
-      const child = spawn(
-        "npx",
-        [
-          "esbuild",
-          host,
-          "--bundle",
-          "--format=esm",
-          "--platform=browser",
-          `--outfile=${out}`,
-          "--log-override:direct-eval=silent",
-        ],
-        { cwd: path.join(__dirname, ".."), stdio: "inherit", shell: true },
-      );
-      child.on("exit", (code) =>
-        code === 0 ? resolve() : reject(new Error(`esbuild exit ${code}`)),
-      );
-    });
-    return out;
+    throw new Error(
+      `Missing selftest host bundle: ${out}. ` +
+        "Portable zip must ship bridge/scripts/selftest_audio_spike_host.esm.js " +
+        "(Python ensure_spike_bundle builds it before launch; do not use npx).",
+    );
   }
 }
 
@@ -91,10 +74,12 @@ async function main() {
 
   const bundle = await ensureBundle();
   process.env.SELFTEST_AUDIO_SPIKE_BUNDLE = bundle;
+  process.env.SELFTEST_STAGE_LOG = process.env.SELFTEST_STAGE_LOG || "1";
   // Short publish is enough to exercise dual-join + roster; full ASR is #76.
   process.env.SELFTEST_PUBLISH_MS = process.env.SELFTEST_PUBLISH_MS || "4000";
   process.env.SELFTEST_CAPTURE_MS = process.env.SELFTEST_CAPTURE_MS || "8000";
 
+  stage("dual_join_child_start");
   const spikeRunner = path.join(__dirname, "run_selftest_audio_spike.mjs");
   const child = spawn(process.execPath, [spikeRunner], {
     cwd: path.join(__dirname, ".."),
@@ -107,9 +92,13 @@ async function main() {
     stdout += d.toString("utf8");
   });
   child.stderr.on("data", (d) => {
-    stderr += d.toString("utf8");
+    const text = d.toString("utf8");
+    stderr += text;
+    // Forward stage / progress lines so Python can echo them live.
+    process.stderr.write(text);
   });
   const code = await new Promise((resolve) => child.on("exit", resolve));
+  stage(`dual_join_child_exit code=${code}`);
 
   let spike = null;
   try {
@@ -162,12 +151,14 @@ async function main() {
     },
     stderrTail: stderr.slice(-400) || undefined,
     childExit: code,
+    fatal: spike?.fatal || undefined,
   };
   console.log(JSON.stringify(out, null, 2));
   process.exit(ok ? 0 : code === 2 ? 2 : 1);
 }
 
 main().catch((e) => {
+  console.error(`stage:fatal ${String(e?.message || e).slice(0, 200)}`);
   console.log(
     JSON.stringify({
       ok: false,

@@ -111,11 +111,14 @@ def test_run_dual_join_file_not_found_caught(tmp_path: Path, monkeypatch) -> Non
     node = home / "runtime" / "node" / "node.exe"
     node.parent.mkdir(parents=True)
     node.write_bytes(b"MZ")
+    chrome = home / "runtime" / "browser" / "chrome-win" / "chrome.exe"
+    chrome.parent.mkdir(parents=True)
+    chrome.write_bytes(b"MZ")
 
-    def _boom(*_a, **_k):  # noqa: ANN001
-        raise FileNotFoundError(2, "No such file", str(node))
-
-    with patch("jazz_scribe.selftest.dual_join.subprocess.run", side_effect=_boom):
+    with patch(
+        "jazz_scribe.selftest.dual_join.subprocess.Popen",
+        side_effect=FileNotFoundError(2, "No such file", str(node)),
+    ):
         result = run_dual_join(app_home=home)
     assert result.exit_code == 2
     assert "failed to launch dual-join" in str(result.raw.get("fatal"))
