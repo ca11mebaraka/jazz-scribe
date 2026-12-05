@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Live selftest corpus path: local/fixture TTS → path C playlist publish → remote PCM capture → Whisper ASR → WER/CER/attribution with stage timings and scaled timeout (`--corpus smoke_ru|meeting_ru|multi_speaker_ru`). Measured smoke_ru warm wall ≈76 s (see `docs/verification/selftest-live-smoke-2026-12-05/`).
+
 ## [0.1.11] - 2026-12-05
 
 ### Added

@@ -107,8 +107,31 @@ def write_report_md(report: SelftestReport, path: Path) -> Path:
         f"| latency_to_final_ms p50/p95 | "
         f"{(m.get('latency_to_final_ms') or {}).get('p50')} / "
         f"{(m.get('latency_to_final_ms') or {}).get('p95')} |",
+        f"| total_wall_ms | {m.get('total_wall_ms')} |",
+        f"| playlist_audio_ms | {m.get('playlist_audio_ms')} |",
         "",
     ]
+    stages = m.get("stage_timings_ms") or {}
+    if stages:
+        lines += [
+            "## Stage timings (ms)",
+            "",
+            "| Stage | ms |",
+            "|-------|----|",
+        ]
+        for key in (
+            "chromium_ms",
+            "tts_ms",
+            "playlist_audio_ms",
+            "room_publish_capture_ms",
+            "asr_ms",
+            "score_ms",
+            "total_wall_ms",
+        ):
+            if key in stages:
+                lines.append(f"| {key} | {stages[key]} |")
+        lines.append("")
+
     failed = d.get("failed_checks") or []
     if failed:
         lines += ["## Failed checks", ""]

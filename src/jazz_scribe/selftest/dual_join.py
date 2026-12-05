@@ -117,11 +117,17 @@ def run_dual_join(
     app_home: Path | None = None,
     env: dict[str, str] | None = None,
     timeout_s: float = 180.0,
+    playlist: list[dict[str, Any]] | None = None,
+    audio_dir: Path | None = None,
+    capture_wav: Path | None = None,
+    playlist_ms: int | None = None,
 ) -> DualJoinResult:
     """
     Run Node dual-join harness.
 
     Exit codes from Node: 0 ok, 1 fail, 2 missing secrets.
+    Optional ``playlist`` + ``audio_dir`` publish corpus WAVs (path C) and write
+    remote capture to ``capture_wav``.
     """
     home = resolve_app_home(app_home)
     load_dotenv(home / ".env")
@@ -173,8 +179,65 @@ def run_dual_join(
     prebuilt = bridge / "scripts" / "selftest_audio_spike_host.esm.js"
     if prebuilt.is_file() and not bundle.is_file():
         shutil.copy2(prebuilt, bundle)
+    # Always rebuild bundle from current host sources for playlist/PCM features.
+    host_src = bridge / "scripts" / "selftest_audio_spike_host.mjs"
+    if host_src.is_file():
+        esbuild = bridge / "node_modules" / "esbuild" / "bin" / "esbuild"
+        if esbuild.is_file():
+            build_cmd = [
+                str(esbuild),
+                str(host_src),
+                "--bundle",
+                "--format=esm",
+                "--platform=browser",
+                f"--outfile={bundle}",
+                "--log-override:direct-eval=silent",
+            ]
+        else:
+            build_cmd = [
+                "npx",
+                "--yes",
+                "esbuild",
+                str(host_src),
+                "--bundle",
+                "--format=esm",
+                "--platform=browser",
+                f"--outfile={bundle}",
+                "--log-override:direct-eval=silent",
+            ]
+        subprocess.run(
+            build_cmd,
+            cwd=str(bridge),
+            env=merged,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     merged["SELFTEST_AUDIO_SPIKE_BUNDLE"] = str(bundle)
     merged["SELFTEST_BUNDLE_DIR"] = str(cache)
+
+    if playlist and audio_dir is not None:
+        manifest = cache / "selftest-playlist.json"
+        # Node serves files by basename from audio_dir.
+        slim = [
+            {
+                "id": p["id"],
+                "speaker": p.get("speaker"),
+                "file": Path(str(p.get("file") or p.get("path") or "")).name,
+                "pause_ms_after": p.get("pause_ms_after", 0),
+            }
+            for p in playlist
+        ]
+        manifest.write_text(json.dumps(slim, ensure_ascii=False), encoding="utf-8")
+        merged["SELFTEST_PLAYLIST_JSON"] = str(manifest)
+        merged["SELFTEST_AUDIO_DIR"] = str(audio_dir.resolve())
+        if playlist_ms is not None:
+            merged["SELFTEST_PLAYLIST_MS"] = str(int(playlist_ms))
+            merged["SELFTEST_CAPTURE_MS"] = str(int(playlist_ms) + 35000)
+            merged["SELFTEST_PRE_PLAY_SETTLE_MS"] = "8000"
+        if capture_wav is not None:
+            capture_wav.parent.mkdir(parents=True, exist_ok=True)
+            merged["SELFTEST_CAPTURE_WAV"] = str(capture_wav.resolve())
 
     node = _node_exe(home)
     proc = subprocess.run(

@@ -114,6 +114,7 @@ share/python-wheels/
 temp/
 !tests/fixtures/**/*.bin
 !tests/fixtures/**/*.wav
+!src/jazz_scribe/selftest/fixtures/audio/**/*.wav
 Thumbs.db
 .tmp/
 tmp/
