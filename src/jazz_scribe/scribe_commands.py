@@ -31,8 +31,13 @@ REPLY_DENIED_HINT = (
     "JAZZ_SCRIBE_OPERATORS=Николай"
 )
 REPLY_UNKNOWN = "Неизвестная команда. Доступно: pause, resume, status, leave."
+REPLY_RATE_LIMITED = (
+    "Слишком много команд /scribe. Подождите немного и повторите "
+    "(защита от спама)."
+)
 
 DEFAULT_DISCLOSURE = "Ведётся локальная транскрибация и сохранение чата для протокола."
+DEFAULT_RATE_LIMIT_PER_MINUTE = 12
 # Appended to first chat disclosure when allow=any / OPERATORS=*
 DISCLOSURE_ANY_WARNING = (
     "⚠ Внимание: команды /scribe (включая leave) доступны любому участнику встречи; "
@@ -94,6 +99,8 @@ class ChatCommandsConfig:
     owner_names: list[str] = field(default_factory=list)
     bot_display_name: str = "Протоколист (запись)"
     disclosure_message: str | None = None
+    # Soft anti-spam: accepted /scribe commands per participant per rolling minute.
+    rate_limit_per_minute: int = DEFAULT_RATE_LIMIT_PER_MINUTE
 
     def operators_configured(self) -> bool:
         """True when at least one allow-list / owner entry is set (or allow=any)."""
@@ -126,6 +133,7 @@ class ChatCommandsConfig:
             owner_names=list(self.owner_names),
             bot_display_name=self.bot_display_name,
             disclosure_message=msg,
+            rate_limit_per_minute=self.rate_limit_per_minute,
         )
 
     def merge_operators(
@@ -156,6 +164,7 @@ class ChatCommandsConfig:
             owner_names=list(self.owner_names),
             bot_display_name=self.bot_display_name,
             disclosure_message=self.disclosure_message,
+            rate_limit_per_minute=self.rate_limit_per_minute,
         )
 
     @classmethod
@@ -434,6 +443,23 @@ class ScribeCommandHandler:
         self.config = config or ChatCommandsConfig()
         self._leave = LeaveConfirmState()
         self.bot_id: str | None = None
+        # Rolling window timestamps per participant_key (anti-spam).
+        self._cmd_times: dict[str, list[float]] = {}
+        self._lock = __import__("threading").Lock()
+
+    def _rate_limited(self, key: str, *, now: float) -> bool:
+        limit = int(self.config.rate_limit_per_minute or 0)
+        if limit <= 0:
+            return False
+        window = 60.0
+        with self._lock:
+            times = [t for t in self._cmd_times.get(key, []) if now - t < window]
+            if len(times) >= limit:
+                self._cmd_times[key] = times
+                return True
+            times.append(now)
+            self._cmd_times[key] = times
+            return False
 
     def handle(
         self,
@@ -479,6 +505,15 @@ class ScribeCommandHandler:
             )
 
         key = participant_key(participant_id, participant_name)
+        tnow = now if now is not None else time.monotonic()
+        if self._rate_limited(key, now=tnow):
+            return CommandDecision(
+                parsed=parsed,
+                accepted=False,
+                reason="rate_limited",
+                reply_text=REPLY_RATE_LIMITED,
+                effect="none",
+            )
         if parsed.command == "pause":
             return CommandDecision(
                 parsed=parsed, accepted=True, reason=None, reply_text=REPLY_PAUSE, effect="pause"

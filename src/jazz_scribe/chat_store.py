@@ -54,11 +54,14 @@ def chat_record_from_event_detail(
     message_id = detail.get("message_id")
     if not isinstance(message_id, str) or not message_id:
         return None
+    from jazz_scribe.chat_sanitize import sanitize_chat_text, sanitize_display_name
+
     text = detail.get("text")
     if text is None:
         text = ""
     else:
-        text = str(text)
+        text = sanitize_chat_text(str(text))
+    participant_name = sanitize_display_name(participant_name) if participant_name else None
 
     if event_type == "chat_message_deleted":
         return ChatRecord(
