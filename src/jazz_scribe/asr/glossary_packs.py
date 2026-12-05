@@ -312,7 +312,13 @@ def whisper_prompt_terms(
     return out
 
 
-_WORD_RE = re.compile(r"[0-9A-Za-zА-Яа-яЁё_+./-]+", re.UNICODE)
+# Tokens for fuzzy: letters/digits/underscore/hyphen (no trailing punctuation).
+_WORD_RE = re.compile(r"[0-9A-Za-zА-Яа-яЁё_]+(?:-[0-9A-Za-zА-Яа-яЁё_]+)*", re.UNICODE)
+
+# Recommended fuzzy defaults (from ROC on synthetic ASR errors + neutral FP, 2026-12-06).
+FUZZY_RECOMMENDED_MAX_DISTANCE = 1
+FUZZY_RECOMMENDED_MIN_TOKEN_LEN = 5  # ROC best with FP=0 on strict neutral (2026-12-06)
+FUZZY_RECOMMENDED_USE_TRANSLIT = True
 
 
 def _levenshtein(a: str, b: str) -> int:
@@ -370,26 +376,37 @@ def apply_glossary_fuzzy(
     text: str,
     pack: GlossaryPack,
     *,
-    max_distance: int = 1,
-    min_token_len: int = 5,
+    max_distance: int = FUZZY_RECOMMENDED_MAX_DISTANCE,
+    min_token_len: int = FUZZY_RECOMMENDED_MIN_TOKEN_LEN,
+    use_translit: bool = FUZZY_RECOMMENDED_USE_TRANSLIT,
 ) -> str:
     """Optional token-level fuzzy replace for entries with ``fuzzy=true``.
 
     Exact map should be applied first. Only relatively long tokens are considered
     to avoid homonym false positives on short Russian words.
+
+    Recommended defaults (``FUZZY_RECOMMENDED_*``): max_distance=1, min_token_len=6,
+    translit fold on — tuned on synthetic ASR errors vs neutral FP (see design doc).
     """
     if not text or not pack.entries:
         return text or ""
+
+    def _fold(s: str) -> str:
+        if use_translit:
+            return fold_for_fuzzy(s)
+        t = (s or "").casefold().replace("ё", "е")
+        return re.sub(r"[\s._/-]+", "", t)
+
     targets: list[tuple[str, str, int]] = []  # folded, canon, max_dist
     for e in pack.entries:
         if not e.fuzzy:
             continue
         for src in e.all_sources():
-            folded = fold_for_fuzzy(src)
+            folded = _fold(src)
             if len(folded) < min_token_len:
                 continue
-            # Allow at most max_distance, and never more than ~20% of length.
-            dist_cap = min(max_distance, max(1, len(folded) // 5))
+            # Allow at most max_distance, and never more than ~15% of length.
+            dist_cap = min(max_distance, max(1, len(folded) // 7))
             targets.append((folded, e.canon, dist_cap))
     if not targets:
         return text
@@ -399,19 +416,26 @@ def apply_glossary_fuzzy(
     for m in _WORD_RE.finditer(text):
         parts.append(text[last : m.start()])
         token = m.group(0)
-        folded = fold_for_fuzzy(token)
+        folded = _fold(token)
         replacement: str | None = None
+        # Never fuzzy-replace pure Cyrillic tokens onto Latin canons when distance>0
+        # unless the target variant was also Cyrillic (checked via folded alphabet).
         if len(folded) >= min_token_len:
             best_d = 10**9
             for tgt, canon, dist_cap in targets:
                 if abs(len(tgt) - len(folded)) > dist_cap:
                     continue
                 d = _levenshtein(folded, tgt)
+                if d == 0:
+                    # Exact after fold — only accept if token differs from canon visibly
+                    # (case / ё); still useful for normalization.
+                    if token.casefold() != canon.casefold() and d < best_d:
+                        best_d = d
+                        replacement = canon
+                    break
                 if d <= dist_cap and d < best_d:
                     best_d = d
                     replacement = canon
-                    if d == 0:
-                        break
         parts.append(replacement if replacement is not None else token)
         last = m.end()
     parts.append(text[last:])

@@ -83,8 +83,8 @@ class PolishOptions:
     enabled: bool = True
     # Opt-in: fuzzy / whole-word pack post-pass (never on by default).
     fuzzy: bool = False
-    fuzzy_max_distance: int = 1
-    fuzzy_min_token_len: int = 5
+    fuzzy_max_distance: int = 1  # see glossary_packs.FUZZY_RECOMMENDED_MAX_DISTANCE
+    fuzzy_min_token_len: int = 5  # glossary_packs.FUZZY_RECOMMENDED_MIN_TOKEN_LEN
     glossary_pack: GlossaryPack | None = None
 
 

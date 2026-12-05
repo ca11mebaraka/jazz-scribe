@@ -8,7 +8,7 @@ notes = "Product/metrics/UX"
 
 [[entries]]
 canon = "churn"
-variants = ["чарн", "churn", "отток"]
+variants = ["чарн"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -16,15 +16,14 @@ fuzzy = true
 
 [[entries]]
 canon = "ARPU"
-variants = ["арпу", "arpu"]
+variants = ["арпу"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "ARPPU"
-variants = ["арппу", "arppu"]
+variants = ["арппу"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -32,35 +31,31 @@ fuzzy = true
 
 [[entries]]
 canon = "LTV"
-variants = ["элтиви", "ltv", "lifetime value"]
+variants = ["элтиви", "lifetime value"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CAC"
-variants = ["customer acquisition cost", "cac"]
+variants = ["customer acquisition cost"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "MAU"
-variants = ["mau", "monthly active"]
+variants = ["monthly active"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "DAU"
-variants = ["dau", "daily active"]
+variants = ["daily active"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "WAU"
@@ -68,39 +63,36 @@ variants = ["wau"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "NPS"
-variants = ["энписи", "nps", "net promoter"]
+variants = ["энписи", "net promoter"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CSAT"
-variants = ["сисат", "csat"]
+variants = ["сисат"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "funnel"
-variants = ["фаннел", "funnel", "воронка"]
+variants = ["фаннел"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "cohort"
-variants = ["когорта", "cohort"]
+variants = ["когорта"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "onboarding"
-variants = ["онбординг", "onboarding"]
+variants = ["онбординг"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -108,7 +100,7 @@ fuzzy = true
 
 [[entries]]
 canon = "offboarding"
-variants = ["офбординг", "offboarding"]
+variants = ["офбординг"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -116,21 +108,21 @@ fuzzy = true
 
 [[entries]]
 canon = "UX"
-variants = ["юикс", "ux", "ю экс"]
+variants = ["юикс", "ю экс"]
 category = "product"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "UI"
-variants = ["ui", "ю ай"]
+variants = ["ю ай"]
 category = "product"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "wireframe"
-variants = ["вайрфрейм", "wireframe"]
+variants = ["вайрфрейм"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -138,7 +130,7 @@ fuzzy = true
 
 [[entries]]
 canon = "mockup"
-variants = ["мокап", "mockup"]
+variants = ["мокап"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -146,7 +138,7 @@ fuzzy = true
 
 [[entries]]
 canon = "usability"
-variants = ["юзабилити", "usability"]
+variants = ["юзабилити"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -154,7 +146,7 @@ fuzzy = true
 
 [[entries]]
 canon = "rollout"
-variants = ["роллаут", "rollout", "раскатка"]
+variants = ["роллаут"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -162,7 +154,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Amplitude"
-variants = ["амплитуда", "amplitude"]
+variants = ["амплитуда"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -170,7 +162,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Mixpanel"
-variants = ["микс панел", "mixpanel"]
+variants = ["микс панел"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -178,13 +170,13 @@ fuzzy = true
 
 [[entries]]
 canon = "Google Analytics"
-variants = ["гугл аналитикс", "google analytics", "ga4"]
+variants = ["гугл аналитикс", "ga4"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "AppMetrica"
-variants = ["аппметрика", "appmetrica", "app metrica"]
+variants = ["аппметрика", "app metrica"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -192,39 +184,35 @@ fuzzy = true
 
 [[entries]]
 canon = "CRM"
-variants = ["сиарэм", "crm", "си ар эм"]
+variants = ["сиарэм", "си ар эм"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CDP"
-variants = ["сидипи", "cdp"]
+variants = ["сидипи"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CMS"
-variants = ["сиэмэс", "cms"]
+variants = ["сиэмэс"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "RICE"
-variants = ["райз", "rice score", "rice"]
+variants = ["райз", "rice score"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "ICE score"
-variants = ["айс скор", "ice score"]
+variants = ["айс скор"]
 category = "product"
 weight = 1.0
 
@@ -238,25 +226,25 @@ fuzzy = true
 
 [[entries]]
 canon = "jobs to be done"
-variants = ["джобс ту би дан", "jobs to be done", "jtbd"]
+variants = ["джобс ту би дан", "jtbd"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "unit economics"
-variants = ["юнит экономика", "unit economics"]
+variants = ["юнит экономика"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "burn rate"
-variants = ["бёрн рейт", "burn rate"]
+variants = ["бёрн рейт"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "runway"
-variants = ["ранвей", "runway"]
+variants = ["ранвей"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -264,15 +252,14 @@ fuzzy = true
 
 [[entries]]
 canon = "pivot"
-variants = ["пивот", "pivot"]
+variants = ["пивот"]
 category = "product"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "upsell"
-variants = ["апселл", "upsell"]
+variants = ["апселл"]
 category = "product"
 weight = 1.0
 whole_word = true
@@ -280,13 +267,13 @@ fuzzy = true
 
 [[entries]]
 canon = "cross-sell"
-variants = ["кросс селл", "cross sell", "cross-sell"]
+variants = ["кросс селл", "cross sell"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "north star metric"
-variants = ["норт стар", "north star metric"]
+variants = ["норт стар"]
 category = "product"
 weight = 1.0
 
@@ -298,60 +285,61 @@ weight = 1.0
 
 [[entries]]
 canon = "customer journey"
-variants = ["кастомер джерни", "customer journey"]
+variants = ["кастомер джерни"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "pain point"
-variants = ["пейн поинт", "pain point"]
+variants = ["пейн поинт"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "value proposition"
-variants = ["вэлью проп", "value proposition"]
+variants = ["вэлью проп"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "feature launch"
-variants = ["фича лаунч", "feature launch", "запуск фичи"]
+variants = ["фича лаунч", "запуск фичи"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "kill switch"
-variants = ["килл свитч", "kill switch"]
+variants = ["килл свитч"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "A/B testing"
-variants = ["эйби тестинг", "a/b testing"]
+variants = ["эйби тестинг"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "conversion"
-variants = ["конверсия", "conversion rate"]
+variants = ["conversion rate"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "retention"
-variants = ["ретеншн", "retention", "удержание"]
+variants = ["ретеншн"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "engagement"
-variants = ["энгейджмент", "engagement"]
+variants = ["энгейджмент"]
 category = "product"
 weight = 1.0
 
 [[entries]]
 canon = "activation"
-variants = ["активация", "activation"]
+variants = ["activation"]
 category = "product"
 weight = 1.0
+

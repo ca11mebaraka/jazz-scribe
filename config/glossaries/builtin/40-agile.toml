@@ -8,7 +8,7 @@ notes = "Agile/Scrum/PM ceremonies and artifacts"
 
 [[entries]]
 canon = "Agile"
-variants = ["аджайл", "agile", "эйджайл"]
+variants = ["аджайл", "эйджайл"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -16,23 +16,21 @@ fuzzy = true
 
 [[entries]]
 canon = "Scrum"
-variants = ["скрам", "scrum"]
+variants = ["скрам"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Kanban"
-variants = ["канбан", "kanban"]
+variants = ["канбан"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Sprint"
-variants = ["спринт", "sprint"]
+variants = ["спринт"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -40,31 +38,31 @@ fuzzy = true
 
 [[entries]]
 canon = "Sprint Planning"
-variants = ["спринт планинг", "sprint planning"]
+variants = ["спринт планинг"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Daily Standup"
-variants = ["дейли", "daily standup", "стендап", "дейли стендап"]
+variants = ["дейли", "стендап", "дейли стендап"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Sprint Review"
-variants = ["спринт ревью", "sprint review"]
+variants = ["спринт ревью"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Retrospective"
-variants = ["ретро", "retrospective", "ретроспектива"]
+variants = ["ретро", "ретроспектива"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Backlog"
-variants = ["бэклог", "backlog", "беклог"]
+variants = ["бэклог", "беклог"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -72,39 +70,38 @@ fuzzy = true
 
 [[entries]]
 canon = "Product Backlog"
-variants = ["продакт бэклог", "product backlog"]
+variants = ["продакт бэклог"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Sprint Backlog"
-variants = ["спринт бэклог", "sprint backlog"]
+variants = ["спринт бэклог"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "User Story"
-variants = ["юзер стори", "user story", "пользовательская история"]
+variants = ["юзер стори"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Epic"
-variants = ["эпик", "epic"]
+variants = ["эпик"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Story Point"
-variants = ["сторипоинт", "story point", "story points"]
+variants = ["сторипоинт", "story points"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Velocity"
-variants = ["велосити", "velocity"]
+variants = ["велосити"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -112,7 +109,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Burndown"
-variants = ["бёрндаун", "burndown", "burn down"]
+variants = ["бёрндаун", "burn down"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -120,7 +117,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Definition of Done"
-variants = ["definition of done", "definition-of-done"]
+variants = ["definition-of-done"]
 category = "agile"
 weight = 1.0
 
@@ -132,41 +129,40 @@ weight = 1.0
 
 [[entries]]
 canon = "Acceptance Criteria"
-variants = ["acceptance criteria", "критерии приёмки"]
+variants = ["acceptance criteria"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "MVP"
-variants = ["эмвипи", "mvp", "эм ви пи"]
+variants = ["эмвипи", "эм ви пи"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "PoC"
-variants = ["poc", "proof of concept", "пи оу си"]
+variants = ["proof of concept", "пи оу си"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Spike"
-variants = ["спайк", "spike"]
+variants = ["спайк"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Refinement"
-variants = ["рефаймент", "refinement", "бэклог рефаймент", "grooming"]
+variants = ["рефаймент", "бэклог рефаймент", "grooming"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Grooming"
-variants = ["груминг", "grooming"]
+variants = ["груминг"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -174,7 +170,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Roadmap"
-variants = ["роадмап", "roadmap", "дорожная карта"]
+variants = ["роадмап"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -182,29 +178,28 @@ fuzzy = true
 
 [[entries]]
 canon = "OKR"
-variants = ["оукейар", "okr", "о кэй ар"]
+variants = ["оукейар", "о кэй ар"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "KPI"
-variants = ["кейпиай", "kpi", "кей пи ай"]
+variants = ["кейпиай", "кей пи ай"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RACI"
-variants = ["рэйси", "raci"]
+variants = ["рэйси"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Stakeholder"
-variants = ["стейкхолдер", "stakeholder", "стейкхолдеры"]
+variants = ["стейкхолдер", "стейкхолдеры"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -212,31 +207,31 @@ fuzzy = true
 
 [[entries]]
 canon = "Product Owner"
-variants = ["продакт оунер", "product owner"]
+variants = ["продакт оунер"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Scrum Master"
-variants = ["скрам мастер", "scrum master"]
+variants = ["скрам мастер"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Delivery Manager"
-variants = ["деливери менеджер", "delivery manager"]
+variants = ["деливери менеджер"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Project Manager"
-variants = ["проджект менеджер", "project manager"]
+variants = ["проджект менеджер"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Tech Lead"
-variants = ["техлид", "tech lead", "тимлид"]
+variants = ["техлид", "тимлид"]
 category = "agile"
 weight = 1.0
 
@@ -246,17 +241,16 @@ variants = ["сэйф", "safe framework", "scaled agile"]
 category = "agile"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "PI Planning"
-variants = ["пи планинг", "pi planning"]
+variants = ["пи планинг"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Timebox"
-variants = ["таймбокс", "timebox", "time box"]
+variants = ["таймбокс", "time box"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -264,14 +258,14 @@ fuzzy = true
 
 [[entries]]
 canon = "WIP"
-variants = ["вип лимит", "wip", "work in progress"]
+variants = ["вип лимит", "work in progress"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Bottleneck"
-variants = ["боттлнек", "bottleneck", "узкое место"]
+variants = ["боттлнек"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -279,7 +273,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Blocker"
-variants = ["блокер", "blocker"]
+variants = ["блокер"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -287,19 +281,19 @@ fuzzy = true
 
 [[entries]]
 canon = "Action item"
-variants = ["экшн айтем", "action item"]
+variants = ["экшн айтем"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Follow-up"
-variants = ["фоллоуап", "follow up", "follow-up"]
+variants = ["фоллоуап", "follow up"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Kickoff"
-variants = ["кикофф", "kickoff", "kick-off"]
+variants = ["кикофф", "kick-off"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -307,20 +301,20 @@ fuzzy = true
 
 [[entries]]
 canon = "UAT"
-variants = ["юэйти", "uat", "user acceptance"]
+variants = ["юэйти", "user acceptance"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Go-live"
-variants = ["гоу лайв", "go live", "go-live"]
+variants = ["гоу лайв", "go live"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "Hypercare"
-variants = ["гиперкеа", "hypercare", "hyper care"]
+variants = ["гиперкеа", "hyper care"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -328,27 +322,27 @@ fuzzy = true
 
 [[entries]]
 canon = "Change Request"
-variants = ["чейндж реквест", "change request"]
+variants = ["чейндж реквест"]
 category = "agile"
 weight = 1.0
 
 [[entries]]
 canon = "RFC"
-variants = ["арэфси", "rfc", "request for comments"]
+variants = ["арэфси", "request for comments"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ADR"
-variants = ["эйдиар", "adr", "architecture decision record"]
+variants = ["эйдиар", "architecture decision record"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Postmortem"
-variants = ["постмортем", "postmortem", "post mortem", "разбор инцидента"]
+variants = ["постмортем", "post mortem"]
 category = "agile"
 weight = 1.0
 whole_word = true
@@ -356,21 +350,22 @@ fuzzy = true
 
 [[entries]]
 canon = "P0"
-variants = ["пи ноль", "p0", "sev0"]
+variants = ["пи ноль", "sev0"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "P1"
-variants = ["пи один", "p1", "sev1"]
+variants = ["пи один", "sev1"]
 category = "agile"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "P2"
-variants = ["пи два", "p2"]
+variants = ["пи два"]
 category = "agile"
 weight = 1.0
 whole_word = true
+

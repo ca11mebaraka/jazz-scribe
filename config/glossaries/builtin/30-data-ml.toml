@@ -8,39 +8,39 @@ notes = "Data/ML/ASR evaluation terms"
 
 [[entries]]
 canon = "machine learning"
-variants = ["машин лёрнинг", "machine learning"]
+variants = ["машин лёрнинг"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "deep learning"
-variants = ["дип лёрнинг", "deep learning"]
+variants = ["дип лёрнинг"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "neural network"
-variants = ["нейронка", "neural network", "нейросеть"]
+variants = ["нейронка"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "LLM"
-variants = ["элэлэм", "llm", "эл эл эм", "большая языковая модель"]
+variants = ["элэлэм", "эл эл эм", "большая языковая модель"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "GPT"
-variants = ["джипити", "gpt", "джи пи ти"]
+variants = ["джипити", "джи пи ти"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "transformer"
-variants = ["трансформер", "transformer"]
+variants = ["трансформер"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -48,7 +48,7 @@ fuzzy = true
 
 [[entries]]
 canon = "embedding"
-variants = ["эмбеддинг", "embedding", "эмбединг"]
+variants = ["эмбеддинг", "эмбединг"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -56,26 +56,26 @@ fuzzy = true
 
 [[entries]]
 canon = "vector DB"
-variants = ["векторная база", "vector db", "vector database"]
+variants = ["векторная база", "vector database"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "RAG"
-variants = ["rag", "retrieval augmented"]
+variants = ["retrieval augmented"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "fine-tuning"
-variants = ["файнтюнинг", "fine tuning", "fine-tuning", "дообучение"]
+variants = ["файнтюнинг", "fine tuning"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "prompt"
-variants = ["промпт", "prompt"]
+variants = ["промпт"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -83,7 +83,7 @@ fuzzy = true
 
 [[entries]]
 canon = "tokenizer"
-variants = ["токенайзер", "tokenizer"]
+variants = ["токенайзер"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -91,7 +91,7 @@ fuzzy = true
 
 [[entries]]
 canon = "inference"
-variants = ["инференс", "inference"]
+variants = ["инференс"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -99,7 +99,7 @@ fuzzy = true
 
 [[entries]]
 canon = "dataset"
-variants = ["датасет", "dataset", "data set"]
+variants = ["датасет", "data set"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -107,7 +107,7 @@ fuzzy = true
 
 [[entries]]
 canon = "overfitting"
-variants = ["оверфиттинг", "overfitting", "переобучение"]
+variants = ["оверфиттинг"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -115,7 +115,7 @@ fuzzy = true
 
 [[entries]]
 canon = "underfitting"
-variants = ["андерфиттинг", "underfitting"]
+variants = ["андерфиттинг"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -123,33 +123,33 @@ fuzzy = true
 
 [[entries]]
 canon = "ETL"
-variants = ["и ти эл", "etl"]
+variants = ["и ти эл"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ELT"
-variants = ["и эл ти", "elt"]
+variants = ["и эл ти"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "data lake"
-variants = ["дата лейк", "data lake"]
+variants = ["дата лейк"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "data warehouse"
-variants = ["дата вейрхаус", "data warehouse", "dwh"]
+variants = ["дата вейрхаус", "dwh"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "Airflow"
-variants = ["эйрфлоу", "airflow", "air flow"]
+variants = ["эйрфлоу", "air flow"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -157,14 +157,14 @@ fuzzy = true
 
 [[entries]]
 canon = "dbt"
-variants = ["диби ти", "dbt"]
+variants = ["диби ти"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Spark"
-variants = ["спарк", "apache spark", "spark"]
+variants = ["спарк", "apache spark"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -172,7 +172,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Hadoop"
-variants = ["хадуп", "hadoop"]
+variants = ["хадуп"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -180,7 +180,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Parquet"
-variants = ["паркет", "parquet"]
+variants = ["паркет"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -188,14 +188,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Avro"
-variants = ["авро", "avro"]
+variants = ["авро"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Pandas"
-variants = ["пандас", "pandas"]
+variants = ["пандас"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -203,7 +203,7 @@ fuzzy = true
 
 [[entries]]
 canon = "NumPy"
-variants = ["нампай", "numpy", "num py"]
+variants = ["нампай", "num py"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -211,7 +211,7 @@ fuzzy = true
 
 [[entries]]
 canon = "PyTorch"
-variants = ["пайторч", "pytorch", "py torch"]
+variants = ["пайторч", "py torch"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -219,7 +219,7 @@ fuzzy = true
 
 [[entries]]
 canon = "TensorFlow"
-variants = ["тензорфлоу", "tensorflow", "tensor flow"]
+variants = ["тензорфлоу", "tensor flow"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -227,77 +227,77 @@ fuzzy = true
 
 [[entries]]
 canon = "ONNX"
-variants = ["онникс", "onnx"]
+variants = ["онникс"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CUDA"
-variants = ["cuda", "ку да а", "си ю да а"]
+variants = ["ку да а", "си ю да а"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "GPU"
-variants = ["джипиу", "gpu", "джи пи ю"]
+variants = ["джипиу", "джи пи ю"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CPU"
-variants = ["сипиу", "cpu", "си пи ю"]
+variants = ["сипиу", "си пи ю"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "WER"
-variants = ["вэр", "wer", "word error rate", "ворд эррор рейт"]
+variants = ["вэр", "word error rate", "ворд эррор рейт"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CER"
-variants = ["сэр", "cer", "character error rate", "си и ар"]
+variants = ["сэр", "character error rate", "си и ар"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RTF"
-variants = ["эртиэф", "rtf", "real time factor", "ар ти эф"]
+variants = ["эртиэф", "real time factor", "ар ти эф"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ASR"
-variants = ["эйэсар", "asr", "эй эс ар", "распознавание речи"]
+variants = ["эйэсар", "эй эс ар"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "TTS"
-variants = ["титиэс", "tts", "ти ти эс", "синтез речи"]
+variants = ["титиэс", "ти ти эс"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "VAD"
-variants = ["vad", "ви эй ди", "voice activity"]
+variants = ["ви эй ди", "voice activity"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "GigaAM"
-variants = ["джига ам", "gigaam", "jigga am", "jigga a.m.", "джигаам", "гигаам", "giga am"]
+variants = ["джига ам", "jigga am", "jigga a.m.", "джигаам", "гигаам", "giga am"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -305,7 +305,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Whisper"
-variants = ["виспер", "whisper", "виспэр"]
+variants = ["виспер", "виспэр"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -319,33 +319,33 @@ weight = 1.0
 
 [[entries]]
 canon = "large-v3-turbo"
-variants = ["large v3 turbo", "лардж ви три турбо", "large-v3-turbo"]
+variants = ["large v3 turbo", "лардж ви три турбо"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "beam search"
-variants = ["бим сёрч", "beam search"]
+variants = ["бим сёрч"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "CTC"
-variants = ["си ти си", "ctc"]
+variants = ["си ти си"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RNNT"
-variants = ["ар эн эн ти", "rnnt", "rnn-t", "v2_rnnt"]
+variants = ["ар эн эн ти", "rnn-t", "v2_rnnt"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "diarization"
-variants = ["диаризация", "diarization", "speaker diarization"]
+variants = ["диаризация", "speaker diarization"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -353,7 +353,7 @@ fuzzy = true
 
 [[entries]]
 canon = "PCM"
-variants = ["писиэм", "pcm", "пи си эм"]
+variants = ["писиэм", "пи си эм"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -367,14 +367,14 @@ whole_word = true
 
 [[entries]]
 canon = "int8"
-variants = ["инт восемь", "int8", "инт8"]
+variants = ["инт восемь", "инт8"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "quantization"
-variants = ["квантизация", "quantization"]
+variants = ["квантизация"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -382,13 +382,13 @@ fuzzy = true
 
 [[entries]]
 canon = "onnx-asr"
-variants = ["онникс эйэсар", "onnx-asr", "onnx asr"]
+variants = ["онникс эйэсар", "onnx asr"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "Ollama"
-variants = ["оллама", "ollama", "олама"]
+variants = ["оллама", "олама"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -396,7 +396,7 @@ fuzzy = true
 
 [[entries]]
 canon = "GigaChat"
-variants = ["гигачат", "gigachat", "гига чат"]
+variants = ["гигачат", "гига чат"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -404,7 +404,7 @@ fuzzy = true
 
 [[entries]]
 canon = "baseline"
-variants = ["бейслайн", "baseline", "базовая линия"]
+variants = ["бейслайн"]
 category = "data-ml"
 weight = 1.0
 whole_word = true
@@ -412,12 +412,13 @@ fuzzy = true
 
 [[entries]]
 canon = "offline eval"
-variants = ["оффлайн эвал", "offline eval", "evals loop"]
+variants = ["оффлайн эвал", "evals loop"]
 category = "data-ml"
 weight = 1.0
 
 [[entries]]
 canon = "golden set"
-variants = ["голден сет", "golden set", "golden corpus"]
+variants = ["голден сет", "golden corpus"]
 category = "data-ml"
 weight = 1.0
+

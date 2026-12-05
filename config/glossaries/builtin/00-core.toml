@@ -8,7 +8,7 @@ notes = "Mirrors product DEFAULT_TERM_GLOSSARY"
 
 [[entries]]
 canon = "СалютДжаз"
-variants = ["salute jazz", "салют джаз", "салютджаз"]
+variants = ["salute jazz", "салют джаз"]
 category = "core"
 weight = 1.0
 
@@ -34,7 +34,7 @@ fuzzy = true
 
 [[entries]]
 canon = "WebRTC"
-variants = ["web rtc", "webrtc"]
+variants = ["web rtc"]
 category = "core"
 weight = 1.0
 
@@ -64,7 +64,7 @@ weight = 1.0
 
 [[entries]]
 canon = "large-v3-turbo"
-variants = ["large v3 turbo", "large-v3-turbo"]
+variants = ["large v3 turbo"]
 category = "core"
 weight = 1.0
 
@@ -85,3 +85,4 @@ canon = "Глоссарий"
 variants = ["гасарьи"]
 category = "core"
 weight = 1.0
+

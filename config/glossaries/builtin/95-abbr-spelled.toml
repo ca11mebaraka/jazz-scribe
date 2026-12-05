@@ -184,7 +184,7 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "PKCE"
-variants = ["пикси", "pkce"]
+variants = ["пикси"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -549,3 +549,4 @@ category = "abbr"
 weight = 1.0
 whole_word = true
 notes = "spelled-out letters → acronym"
+

@@ -8,7 +8,7 @@ notes = "Sber ecosystem + SaluteJazz product terms"
 
 [[entries]]
 canon = "СалютДжаз"
-variants = ["salute jazz", "салют джаз", "салютджаз", "salutejazz", "салют-джаз"]
+variants = ["salute jazz", "салют джаз", "salutejazz", "салют-джаз"]
 category = "sber-jazz"
 weight = 1.0
 
@@ -26,65 +26,65 @@ weight = 1.0
 
 [[entries]]
 canon = "GigaChat"
-variants = ["гигачат", "gigachat", "гига чат"]
+variants = ["гигачат", "гига чат"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "GigaAM"
-variants = ["джига ам", "gigaam", "jigga a.m.", "гигаам"]
+variants = ["джига ам", "jigga a.m.", "гигаам"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SmartMarket"
-variants = ["смартмаркет", "smartmarket", "smart market"]
+variants = ["смартмаркет", "smart market"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Jazz SDK"
-variants = ["джаз сдк", "jazz sdk", "salutejazz sdk"]
+variants = ["джаз сдк", "salutejazz sdk"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "createRoom"
-variants = ["криэйт рум", "create room", "createroom"]
+variants = ["криэйт рум", "create room"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "chatPlugin"
-variants = ["чат плагин", "chat plugin", "chatplugin"]
+variants = ["чат плагин", "chat plugin"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "displayName"
-variants = ["дисплей нейм", "display name", "displayname"]
+variants = ["дисплей нейм", "display name"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "sdkBot"
-variants = ["сдк бот", "sdk bot", "sdkbot"]
+variants = ["сдк бот", "sdk bot"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "Jev"
-variants = ["джев", "jev"]
+variants = ["джев"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "TypeSafe"
-variants = ["тайпсейф", "typesafe", "type safe"]
+variants = ["тайпсейф", "type safe"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
@@ -97,7 +97,7 @@ weight = 1.0
 
 [[entries]]
 canon = "SberPay"
-variants = ["сберпэй", "sberpay", "sber pay"]
+variants = ["сберпэй", "sber pay"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
@@ -111,48 +111,48 @@ whole_word = true
 
 [[entries]]
 canon = "Way4"
-variants = ["вэй фор", "way4", "way 4"]
+variants = ["вэй фор", "way 4"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "OpenShift"
-variants = ["опеншифт", "openshift", "open shift"]
+variants = ["опеншифт", "open shift"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "VDI"
-variants = ["видиай", "vdi"]
+variants = ["видиай"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Active Directory"
-variants = ["актив директории", "active directory"]
+variants = ["актив директории"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "Keycloak"
-variants = ["киклоак", "keycloak", "key cloak"]
+variants = ["киклоак", "key cloak"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SSO"
-variants = ["эсэсоу", "sso", "single sign on"]
+variants = ["эсэсоу", "single sign on"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ЕСИА"
-variants = ["есиа", "госуслуги есиа"]
+variants = ["госуслуги есиа"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
@@ -180,26 +180,26 @@ whole_word = true
 
 [[entries]]
 canon = "SberCloud"
-variants = ["сберклауд", "sbercloud", "sber cloud"]
+variants = ["сберклауд", "sber cloud"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Cloud.ru"
-variants = ["клауд точка ру", "cloud.ru", "cloudru"]
+variants = ["клауд точка ру", "cloudru"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "ML Space"
-variants = ["эмэл спейс", "ml space", "mlspace"]
+variants = ["эмэл спейс", "mlspace"]
 category = "sber-jazz"
 weight = 1.0
 
 [[entries]]
 canon = "GigaCore"
-variants = ["гигакор", "gigacore", "гига кор"]
+variants = ["гигакор", "гига кор"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
@@ -220,14 +220,14 @@ whole_word = true
 
 [[entries]]
 canon = "Okko"
-variants = ["окко", "okko"]
+variants = ["окко"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Купер"
-variants = ["купер", "kuper"]
+variants = ["kuper"]
 category = "sber-jazz"
 weight = 1.0
 whole_word = true
@@ -252,7 +252,7 @@ weight = 1.0
 
 [[entries]]
 canon = "Плати QR"
-variants = ["плати куар", "плати qr"]
+variants = ["плати куар"]
 category = "sber-jazz"
 weight = 1.0
 
@@ -261,3 +261,4 @@ canon = "криптоПро"
 variants = ["крипто про", "cryptopro", "crypto pro"]
 category = "sber-jazz"
 weight = 1.0
+

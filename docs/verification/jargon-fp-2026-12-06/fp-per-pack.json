@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "neutral_strict_chars": 4988,
+  "neutral_sources_strict": [
+    "sova_rudevices_refs_cc_by_4",
+    "fixture_smoke_ru",
+    "fixture_noise_ru",
+    "pushkin_pd_ru"
+  ],
+  "recommended_fuzzy": {
+    "max_distance": 1,
+    "min_token_len": 5,
+    "use_translit": true,
+    "roc_best": {
+      "max_distance": 1,
+      "min_token_len": 5,
+      "use_translit": true,
+      "tp_fixed": 185,
+      "tp_rate": 0.7708,
+      "fp_neutral": 0,
+      "score": 0.7708
+    },
+    "note": "Chosen for FP≈0 on strict neutral while keeping TP on synthetic typos"
+  },
+  "packs": [
+    {
+      "pack": "00-core.toml",
+      "entries": 13,
+      "strict_exact_hits": 1,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "10-it-infra.toml",
+      "entries": 92,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 3
+    },
+    {
+      "pack": "15-loan-inflections.toml",
+      "entries": 15,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 4
+    },
+    {
+      "pack": "20-dev.toml",
+      "entries": 81,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 1
+    },
+    {
+      "pack": "25-tools-services.toml",
+      "entries": 94,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "30-data-ml.toml",
+      "entries": 58,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "40-agile.toml",
+      "entries": 53,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 7
+    },
+    {
+      "pack": "50-product.toml",
+      "entries": 49,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "60-finance.toml",
+      "entries": 51,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "65-legal.toml",
+      "entries": 53,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 1
+    },
+    {
+      "pack": "70-sber-jazz.toml",
+      "entries": 39,
+      "strict_exact_hits": 1,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "80-roles.toml",
+      "entries": 38,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "90-anglicisms.toml",
+      "entries": 25,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 5
+    },
+    {
+      "pack": "95-abbr-spelled.toml",
+      "entries": 68,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    },
+    {
+      "pack": "99-numbers-units.toml",
+      "entries": 24,
+      "strict_exact_hits": 0,
+      "strict_fuzzy_hits": 0,
+      "golden_exact_hits": 0
+    }
+  ],
+  "strict_hits": [
+    {
+      "pack": "00-core.toml",
+      "mode": "exact",
+      "variant": "салют джаз",
+      "canon": "СалютДжаз",
+      "context": "йте решение по интеграции с Салют Джаз. Ответственный — Иван Петро"
+    },
+    {
+      "pack": "70-sber-jazz.toml",
+      "mode": "exact",
+      "variant": "салют джаз",
+      "canon": "СалютДжаз",
+      "context": "йте решение по интеграции с Салют Джаз. Ответственный — Иван Петро"
+    }
+  ],
+  "strict_hit_count": 2,
+  "roc": [
+    {
+      "max_distance": 1,
+      "min_token_len": 5,
+      "use_translit": true,
+      "tp_fixed": 185,
+      "tp_rate": 0.7708,
+      "fp_neutral": 0,
+      "score": 0.7708
+    },
+    {
+      "max_distance": 1,
+      "min_token_len": 5,
+      "use_translit": false,
+      "tp_fixed": 185,
+      "tp_rate": 0.7708,
+      "fp_neutral": 0,
+      "score": 0.7708
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 5,
+      "use_translit": true,
+      "tp_fixed": 185,
+      "tp_rate": 0.7708,
+      "fp_neutral": 0,
+      "score": 0.7708
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 5,
+      "use_translit": false,
+      "tp_fixed": 185,
+      "tp_rate": 0.7708,
+      "fp_neutral": 0,
+      "score": 0.7708
+    },
+    {
+      "max_distance": 1,
+      "min_token_len": 6,
+      "use_translit": true,
+      "tp_fixed": 148,
+      "tp_rate": 0.6167,
+      "fp_neutral": 0,
+      "score": 0.6167
+    },
+    {
+      "max_distance": 1,
+      "min_token_len": 6,
+      "use_translit": false,
+      "tp_fixed": 148,
+      "tp_rate": 0.6167,
+      "fp_neutral": 0,
+      "score": 0.6167
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 6,
+      "use_translit": true,
+      "tp_fixed": 148,
+      "tp_rate": 0.6167,
+      "fp_neutral": 0,
+      "score": 0.6167
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 6,
+      "use_translit": false,
+      "tp_fixed": 148,
+      "tp_rate": 0.6167,
+      "fp_neutral": 0,
+      "score": 0.6167
+    },
+    {
+      "max_distance": 1,
+      "min_token_len": 7,
+      "use_translit": true,
+      "tp_fixed": 101,
+      "tp_rate": 0.4208,
+      "fp_neutral": 0,
+      "score": 0.4208
+    },
+    {
+      "max_distance": 1,
+      "min_token_len": 7,
+      "use_translit": false,
+      "tp_fixed": 101,
+      "tp_rate": 0.4208,
+      "fp_neutral": 0,
+      "score": 0.4208
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 7,
+      "use_translit": true,
+      "tp_fixed": 101,
+      "tp_rate": 0.4208,
+      "fp_neutral": 0,
+      "score": 0.4208
+    },
+    {
+      "max_distance": 2,
+      "min_token_len": 7,
+      "use_translit": false,
+      "tp_fixed": 101,
+      "tp_rate": 0.4208,
+      "fp_neutral": 0,
+      "score": 0.4208
+    }
+  ],
+  "synthetic_pairs": 240
+}

@@ -1,0 +1,112 @@
+# Declined Cyrillic loan forms → brand/canon (not lemma-stripping of RU nouns)
+[pack]
+name = "loan-inflections"
+layer = "builtin"
+category = "loan-inflect"
+notes = "докере/докеры → Docker; avoid релиза→релиз grammar damage"
+
+[[entries]]
+canon = "Docker"
+variants = ["докер", "докера", "докеру", "докером", "докере", "докеры", "докеров"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Kubernetes"
+variants = ["кубернетес", "кубернетеса", "кубернетесу", "кубернетесом", "кубернетесе", "кубернетесы", "кубернетесов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Jenkins"
+variants = ["дженкинс", "дженкинса", "дженкинсу", "дженкинсом", "дженкинсе", "дженкинсы", "дженкинсов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Nginx"
+variants = ["энжинкс", "энжинкса", "энжинксу", "энжинксом", "энжинксе", "энжинксы", "энжинксов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "PostgreSQL"
+variants = ["постгрес", "постгреса", "постгресу", "постгресом", "постгресе", "постгресы", "постгресов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Redis"
+variants = ["редис", "редиса", "редису", "редисом", "редисе", "редисы", "редисов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Kafka"
+variants = ["кафка"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Grafana"
+variants = ["графана"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Prometheus"
+variants = ["прометеус", "прометеуса", "прометеусу", "прометеусом", "прометеусе", "прометеусы", "прометеусов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Terraform"
+variants = ["терраформ", "терраформа", "терраформу", "терраформом", "терраформе", "терраформы", "терраформов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Ansible"
+variants = ["ансибл", "ансибла", "ансиблу", "ансиблом", "ансибле", "ансиблы", "ансиблов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Scrum"
+variants = ["скрам", "скрама", "скраму", "скрамом", "скраме", "скрамы", "скрамов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Backlog"
+variants = ["бэклог", "бэклога", "бэклогу", "бэклогом", "бэклоге", "бэклоги", "бэклогов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Sprint"
+variants = ["спринт", "спринта", "спринту", "спринтом", "спринте", "спринты", "спринтов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+
+[[entries]]
+canon = "Hotfix"
+variants = ["хотфикс", "хотфикса", "хотфиксу", "хотфиксом", "хотфиксе", "хотфиксы", "хотфиксов"]
+category = "loan-inflect"
+weight = 0.9
+whole_word = true
+

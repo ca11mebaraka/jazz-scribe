@@ -43,7 +43,7 @@ context = "meeting-roles"
 
 [[entries]]
 canon = "тестировщик"
-variants = ["quality assurance", "тестировщик"]
+variants = ["quality assurance"]
 category = "roles"
 weight = 1.0
 context = "meeting-roles"
@@ -78,7 +78,7 @@ context = "meeting-roles"
 
 [[entries]]
 canon = "фасилитатор"
-variants = ["facilitator", "фасилитатор"]
+variants = ["facilitator"]
 category = "roles"
 weight = 1.0
 context = "meeting-roles"
@@ -103,3 +103,172 @@ variants = ["анна сидорова"]
 category = "roles"
 weight = 1.0
 context = "meeting-roles"
+
+[[entries]]
+canon = "директор по продуктам"
+variants = ["cpo", "си пи оу", "директор продукта"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "технический директор"
+variants = ["cto", "си ти оу", "техдир"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "финансовый директор"
+variants = ["cfo", "си эф оу"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "операционный директор"
+variants = ["coo", "си оу оу"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "руководитель разработки"
+variants = ["head of engineering", "хое"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "архитектор решений"
+variants = ["solution architect", "са архитектор"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "ведущий разработчик"
+variants = ["senior developer", "сеньор"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "мидл-разработчик"
+variants = ["middle developer", "мидл"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "джуниор-разработчик"
+variants = ["junior developer", "джун"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "инженер по качеству"
+variants = ["qa engineer", "инженер qa"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "инженер по автоматизации"
+variants = ["sdet", "автоматизатор тестов"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "инженер поддержки"
+variants = ["support engineer", "саппорт"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "менеджер по клиентам"
+variants = ["account manager", "аккаунт"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "менеджер по продажам"
+variants = ["sales manager", "сейлз"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "бизнес-партнёр HR"
+variants = ["hrbp", "эйчар би пи"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Scrum Master"
+variants = ["скрам-мастер", "scrum-master"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Product Owner"
+variants = ["продакт-оунер", "product-owner"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Delivery Manager"
+variants = ["деливери-менеджер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Release Manager"
+variants = ["релиз-менеджер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Incident Manager"
+variants = ["инцидент-менеджер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Change Manager"
+variants = ["чейндж-менеджер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Data Protection Officer"
+variants = ["dpo", "ди пи оу", "уполномоченный по пдн"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "информационная безопасность"
+variants = ["иб служба", "infosec"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "комплаенс-офицер"
+variants = ["compliance officer"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
