@@ -169,14 +169,37 @@ def ensure_spike_bundle(
     Returns DualJoinResult on hard failure, else None.
     """
     prebuilt = prebuilt_spike_bundle(bridge)
-    if prebuilt.is_file() and not cache_bundle.is_file():
-        cache_bundle.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(prebuilt, cache_bundle)
-    if cache_bundle.is_file() and cache_bundle.stat().st_size > 0:
+    host_src = bridge / "scripts" / "selftest_audio_spike_host.mjs"
+
+    def _cache_ok() -> bool:
+        return cache_bundle.is_file() and cache_bundle.stat().st_size > 0
+
+    # Refresh from shipped prebuilt when missing or stale (in-place zip upgrades
+    # keep logs/, so an old cache must not block a newer prebuilt).
+    if prebuilt.is_file() and prebuilt.stat().st_size > 0:
+        need_copy = True
+        if _cache_ok():
+            pstat = prebuilt.stat()
+            cstat = cache_bundle.stat()
+            need_copy = (
+                pstat.st_mtime_ns > cstat.st_mtime_ns or pstat.st_size != cstat.st_size
+            )
+        if need_copy:
+            cache_bundle.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(prebuilt, cache_bundle)
+
+    # Dev path: rebuild when source is newer than cache and esbuild is available.
+    src_newer = (
+        host_src.is_file()
+        and _cache_ok()
+        and host_src.stat().st_mtime_ns > cache_bundle.stat().st_mtime_ns
+    )
+    if _cache_ok() and not src_newer:
         return None
 
-    host_src = bridge / "scripts" / "selftest_audio_spike_host.mjs"
     if not host_src.is_file():
+        if _cache_ok():
+            return None
         return _infra_fail(
             f"missing selftest host source and prebuilt bundle ({prebuilt.name})",
             hint="Reinstall portable zip or run bridge npm ci + build selftest host.",
@@ -184,6 +207,8 @@ def ensure_spike_bundle(
 
     node_path = resolve_node_exe(home)
     if node_path is None or not node_path.is_file():
+        if _cache_ok():
+            return None
         return _infra_fail(
             "Node.js not found for selftest bundle build",
             hint=(
@@ -194,6 +219,8 @@ def ensure_spike_bundle(
 
     esbuild = _esbuild_cmd(bridge, node_path)
     if esbuild is None:
+        if _cache_ok():
+            return None
         return _infra_fail(
             "esbuild missing (portable zip prunes devDependencies) and no prebuilt "
             f"{prebuilt.name}",
@@ -224,11 +251,15 @@ def ensure_spike_bundle(
             check=False,
         )
     except FileNotFoundError as exc:
+        if _cache_ok():
+            return None
         return _infra_fail(
             f"failed to launch esbuild ({cmd[0]}): {exc}",
             hint="Use portable Node under runtime\\node; do not rely on npx.cmd.",
         )
     if proc.returncode != 0 or not cache_bundle.is_file():
+        if _cache_ok():
+            return None
         err = (proc.stderr or proc.stdout or "").strip()[:400]
         return _infra_fail(
             f"esbuild selftest host failed (exit {proc.returncode}): {err or 'no output'}",
@@ -236,7 +267,9 @@ def ensure_spike_bundle(
         )
     # Keep a copy next to scripts for next portable packaging / cache miss.
     try:
-        if not prebuilt.is_file():
+        if not prebuilt.is_file() or (
+            cache_bundle.stat().st_mtime_ns > prebuilt.stat().st_mtime_ns
+        ):
             shutil.copy2(cache_bundle, prebuilt)
     except OSError:
         pass

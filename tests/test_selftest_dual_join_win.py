@@ -37,6 +37,33 @@ def test_ensure_spike_bundle_uses_prebuilt_without_esbuild(tmp_path: Path) -> No
     assert cache.read_text(encoding="utf-8").startswith("// prebuilt")
 
 
+def test_ensure_spike_bundle_refreshes_stale_cache_from_prebuilt(
+    tmp_path: Path,
+) -> None:
+    """In-place zip upgrade keeps logs/; newer prebuilt must replace old cache."""
+    import os
+    import time
+
+    bridge = tmp_path / "bridge"
+    scripts = bridge / "scripts"
+    scripts.mkdir(parents=True)
+    cache = tmp_path / "logs" / "selftest-cache" / "selftest_audio_spike_host.esm.js"
+    cache.parent.mkdir(parents=True)
+    cache.write_text("// old-cache\n", encoding="utf-8")
+    old_mtime = time.time() - 3600
+    os.utime(cache, (old_mtime, old_mtime))
+    prebuilt = scripts / "selftest_audio_spike_host.esm.js"
+    prebuilt.write_text("// new-prebuilt\n", encoding="utf-8")
+    err = ensure_spike_bundle(
+        bridge=bridge,
+        home=tmp_path,
+        cache_bundle=cache,
+        env={},
+    )
+    assert err is None
+    assert cache.read_text(encoding="utf-8").startswith("// new-prebuilt")
+
+
 def test_ensure_spike_bundle_fails_clearly_without_esbuild_or_prebuilt(
     tmp_path: Path,
 ) -> None:
