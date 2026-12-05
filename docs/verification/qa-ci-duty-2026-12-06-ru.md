@@ -48,12 +48,12 @@
 
 | Job | Типичное время (зелёный) | Падения / отмены за ночь | Комментарий |
 |-----|--------------------------|---------------------------|-------------|
-| Lint | 30–56 с | cancelled (старый concurrency); **ruff** на `3720c40`/`1be3073` (I001/F401/E501) | частично закрыто `a92b02b` + дочистка дежурного |
-| Test (py3.11) | ~100–117 с / companion ~154 с | doctor flake → ImportError `_CHUNK_SAMPLES` (гонка ASR-тестов) | pytest без cov |
-| Test (py3.12) | ~100–173 с | doctor flake; затем **asr coverage 82.6% &lt; 85%** (`3758813`, `fb227aa`) | только здесь critical floors |
-| Test (py3.13) | ~116–122 с | ImportError на ранних SHA; green на `3758813`/`fb227aa` | companion OK |
-| PowerShell (pwsh) | 8–16 с | почти всегда success | Ubuntu |
-| Package (SkipGigaAM) | 74–90 с | skipped при fail Test | только push |
+| Lint | 28–51 с | cancelled; ruff I001/F401/E501 (`3720c40`/`1be3073`) | закрыто `c793c86`/`3539758` |
+| Test (py3.11) | ~124–154 с | doctor → ImportError → protocol/CLI fails после ~00:37 | companion |
+| Test (py3.12) | ~182–216 с (green ~182–203) | asr cov; затем protocol golden + CLI help | + cov/bridge |
+| Test (py3.13) | ~128–138 с (green) | ImportError; затем те же protocol/CLI fails | companion |
+| PowerShell (pwsh) | 8–15 с | почти всегда success | Ubuntu |
+| Package (SkipGigaAM) | 79–84 с (green) | skipped при fail Test | только push |
 
 ### Прогоны workflow CI (main), фрагмент ночи
 
@@ -72,12 +72,24 @@
 | 47571240796 | fb227aa | 00:27 | failure (asr cov 82.6% py3.12; 3.11/3.13/Lint/pwsh green) | 158 с |
 | 47571399269 | 3720c40 | 00:28 | Lint ruff (in flight / fail) | — |
 | 47571464407 | 1be3073 | 00:29 | Lint ruff | — |
-| 47571500387 | a92b02b | 00:29 | in_progress (частичный ruff-fix) | — |
+| 47571500387 | a92b02b | 00:29 | (частичный ruff) | — |
+| 47571612485 | 3539758 | 00:30 | **success** (3.11/3.12/3.13 + Package) | 272 с |
+| 47571633980 | 178e602 | 00:31 | **success** | 286 с |
+| 475717…–475723… | … | 00:32–00:38 | failure (волна) | — |
+| 47572469530 | 09a62d4 | 00:40 | failure (protocol+CLI) | 219 с |
+| 47572549729 | eb99fe0 | 00:40 | failure (protocol+CLI) | 172 с |
+| 47572586748 | 50560c3 | 00:41 | failure (protocol+CLI, все py) | 174 с |
+| 47572724063 | fde7892 | 00:42 | failure py3.12 (те же тесты) | — |
 
 ### Опрос ~00:30 MSK
 
 - Doctor flake после `cbf8380` не воспроизводится на зелёных companion job.
-- Новые красные: (1) гонка ASR-тестов vs `gigaam_engine` symbols; (2) **critical ASR coverage 82.6% &lt; 85%** — владелец **ASR** (не тривиально снижать floor / трогать ASR без их фикса); (3) остаточный ruff в `test_examples_mock_first_meeting` / `test_asr_coverage_round7` — чинит дежурный.
+- Новые красные: (1) гонка ASR-тестов vs `gigaam_engine` symbols; (2) **critical ASR coverage 82.6% &lt; 85%**; (3) ruff — закрыт воркерами.
+
+### Опрос ~00:45 MSK
+
+- **Зелёные эталоны с матрицей 3.13:** `3539758` / `178e602` — wall ~4.5–4.8 мин (py3.12 ~182–203 с + Package ~79–84 с). Цель &lt;10 мин подтверждена.
+- Снова красный tip после protocol/live волн: `heldout` split missing в suite report, `g12_slips` action_f1 0.67&lt;0.85, CLI help без ожидаемого enum ASR choices (`test_live_documents_auto_default_and_fuzzy`). Владельцы: **protocol** + **CLI/live** (есть follow-up `c26218a` на help). Дежурный не трогает protocol/ASR.
 
 ## Действия дежурного
 
@@ -85,11 +97,12 @@
 2. Матрица 3.11–3.13 + ускорение — сделано в том же коммите.
 3. Опрос `list_workflow_runs` ~каждые 15 мин до утра; при новом красном — triage / минимальный фикс или эскалация владельцу через координатора.
 4. Dry-run Release через API по-прежнему **403** — утром нужен клик в UI Actions → Release → `dry_run=true`.
-5. Дочистка ruff после `a92b02b` — параллельно закрыта воркерами `c793c86` / `3539758` (дежурный не дублировал).
-6. **Эскалация:** ASR coverage floor 82.6% &lt; 85% на py3.12 — владельцу ASR / night ASR worker (не снижаем floor сами).
+5. Дочистка ruff после `a92b02b` — параллельно закрыта воркерами `c793c86` / `3539758`.
+6. Эскалация ASR coverage (закрыто зелёным `3539758`+).
+7. **Эскалация ~00:45:** protocol golden splits/suite + CLI help regression — владельцам protocol / CLI.
 
 ## Открыто на утро
 
-- Зелёный CI на tip после ruff + ASR coverage.
+- Вернуть tip в зелёный после protocol/CLI.
 - UI dry-run Release.
 - Обновлять эту таблицу по итогам ночных опросов.
