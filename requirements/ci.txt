@@ -1,0 +1,4 @@
+# Pinned CI/dev tools for reproducible lint/test (install before -e ".[dev]").
+# Product ASR extras stay in pyproject.toml optional-dependencies.
+pytest==9.2.0
+ruff==0.17.6

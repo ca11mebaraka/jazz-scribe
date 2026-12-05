@@ -137,5 +137,8 @@ wheels/
 yarn-debug.log*
 yarn-error.log*
 
+# Local pip freeze (machine-specific; see requirements/README.md)
+requirements/dev-freeze.local.txt
+
 # Generated SDK browser bundle (npm run build:browser)
 bridge/browser/join_host.bundle.js
