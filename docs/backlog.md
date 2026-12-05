@@ -23,16 +23,22 @@
 | #29 cmd trailing-slash | Merged #30; tag v0.1.2 |
 | #31 live one-command | Merged #32; tag v0.1.3 |
 | #33 portable ASR zip | Merged #34; tag v0.1.4; console UTF-8 #35 → v0.1.5 |
+| Whisper incomplete download | Merged #37; tag v0.1.6 |
+| Ingest Ctrl+C disconnect noise | #38 → tag v0.1.7 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| — | Whisper model.bin incomplete download → v0.1.6 | Windows HF cache / interrupted fetch |
+| — | — | — |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
+| — | Extractive protocol drops later short utterances | Win live v0.1.6: 2nd replica «5, 6, 7, 8, 9, 10» missing from summary; evaluate include-all for short meetings |
+| — | run_meta.json: utterance latency + peak RAM on Windows | Add if cheap after live |
+| — | Windows: two simultaneous speakers | Not verified yet |
+| — | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | — | RU WER / multi-speaker live with 2 remote ids | Optional follow-up after synthetic baseline |
 
 ### Backlog
