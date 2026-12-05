@@ -8,6 +8,7 @@
 |------|------|
 | [`user-guide-ru.md`](user-guide-ru.md) | Установка, профили, live, selftest, `/scribe` |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
+| [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |
 | [`asr-and-bridge.md`](asr-and-bridge.md) | ASR engines + bridge |
 | [`llm-local.md`](llm-local.md) | Локальный LLM |
