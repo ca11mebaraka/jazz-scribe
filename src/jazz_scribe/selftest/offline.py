@@ -26,12 +26,20 @@ from jazz_scribe.selftest.scorer import (
     ScoreResult,
     score_transcript,
 )
-from jazz_scribe.selftest.thresholds import evaluate_thresholds, thresholds_for
+from jazz_scribe.selftest.thresholds import (
+    default_config_path,
+    evaluate_thresholds,
+    thresholds_for,
+)
 from jazz_scribe.selftest.tts import build_tts_provider, wav_duration_seconds, wav_max_rms
 
 
 def _utc_now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _default_thresholds_path() -> Path:
+    return default_config_path()
 
 
 def refs_from_corpus(corpus: Corpus) -> list[ReferenceUtterance]:
@@ -155,7 +163,7 @@ def run_offline_eval(
     refs = refs_from_corpus(corpus)
 
     audio_loss_ratio = 0.0
-    remote_max_rms = 1.0
+    remote_max_rms: float | None = None
     latency_samples: list[float] = []
 
     if hypotheses is None and hyp_jsonl is not None:
@@ -178,12 +186,13 @@ def run_offline_eval(
                 wav = tts.synthesize(utt.text, utterance_id=utt.id)
             total += 1
             rms = wav_max_rms(wav)
-            remote_max_rms = max(remote_max_rms if remote_max_rms != 1.0 else rms, rms)
-            if rms <= 1e-6 and tts_provider_name != "silence":
-                lost += 1
-            # Silence provider is intentional zero speech energy.
             if tts_provider_name == "silence":
-                remote_max_rms = 0.0
+                # Intentional zero speech energy (pipeline smoke, not WER).
+                remote_max_rms = 0.0 if remote_max_rms is None else max(remote_max_rms, 0.0)
+            else:
+                remote_max_rms = rms if remote_max_rms is None else max(remote_max_rms, rms)
+                if rms <= 1e-6:
+                    lost += 1
             hyp = transcribe_utterance_wav(asr, utt, wav)
             # Fill expected display name for attribution when ASR path used.
             hyp = HypothesisUtterance(
@@ -210,17 +219,26 @@ def run_offline_eval(
         "speaker_confusion_count": score.speaker_confusion_count,
         "latency_to_final_ms": latency,
         "audio_loss_ratio": round(audio_loss_ratio, 6),
-        "remote_max_rms": round(float(remote_max_rms), 6),
+        "remote_max_rms": (
+            None if remote_max_rms is None else round(float(remote_max_rms), 6)
+        ),
     }
-    # For pure text scoring (perfect hyp / jsonl) audio gates are N/A.
-    text_only = asr is None and not require_audio
+    # Pure text scoring: audio gates N/A unless caller forces --require-audio with ASR.
+    measured_audio = remote_max_rms is not None
     thr_profile = asr_profile
     if corpus_id.startswith("meeting"):
         thr_profile = "meeting"
-    elif corpus_id.startswith("smoke"):
-        thr_profile = "smoke" if asr_profile == "balanced" else asr_profile
-    thresholds = thresholds_for(thr_profile if thr_profile in {"smoke", "meeting"} else asr_profile)
-    failed = evaluate_thresholds(metrics, thresholds, require_audio=require_audio and not text_only)
+    elif corpus_id.startswith("smoke") and asr_profile == "balanced":
+        thr_profile = "smoke"
+    thresholds = thresholds_for(
+        thr_profile,
+        config_path=_default_thresholds_path(),
+    )
+    failed = evaluate_thresholds(
+        metrics,
+        thresholds,
+        require_audio=require_audio and measured_audio,
+    )
 
     report = new_report(
         started_at=started,

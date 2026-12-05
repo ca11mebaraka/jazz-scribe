@@ -130,8 +130,11 @@ def score_transcript(
     pairs = _align_hypotheses(refs, hyps, yo_to_ye=yo_to_ye)
 
     utterance_scores: list[UtteranceScore] = []
-    all_ref_tokens: list[str] = []
-    all_hyp_tokens: list[str] = []
+    ref_token_total = 0
+    hyp_token_total = 0
+    edit_token_total = 0
+    ref_char_total = 0
+    edit_char_total = 0
     attr_ok = 0
     attr_total = 0
     confusion = 0
@@ -140,8 +143,19 @@ def score_transcript(
         expected_name = speaker_map.get(ref.speaker)
         hyp_text = hyp.text if hyp else ""
         hyp_name = hyp.participant_name if hyp else None
-        u_wer = wer(ref.text, hyp_text, yo_to_ye=yo_to_ye) if aligned else 1.0
-        u_cer = cer(ref.text, hyp_text, yo_to_ye=yo_to_ye) if aligned else 1.0
+        ref_toks = tokenize(ref.text, yo_to_ye=yo_to_ye)
+        hyp_toks = tokenize(hyp_text, yo_to_ye=yo_to_ye) if aligned else []
+        ref_chars = normalize_text(ref.text, yo_to_ye=yo_to_ye).replace(" ", "")
+        hyp_chars = (
+            normalize_text(hyp_text, yo_to_ye=yo_to_ye).replace(" ", "") if aligned else ""
+        )
+        tok_edits = _levenshtein(ref_toks, hyp_toks) if aligned else len(ref_toks)
+        char_edits = _levenshtein(ref_chars, hyp_chars) if aligned else len(ref_chars)
+        u_wer = (tok_edits / len(ref_toks)) if ref_toks else (0.0 if not hyp_toks else 1.0)
+        u_cer = (char_edits / len(ref_chars)) if ref_chars else (0.0 if not hyp_chars else 1.0)
+        if not aligned:
+            u_wer = 1.0 if ref_toks else 0.0
+            u_cer = 1.0 if ref_chars else 0.0
         ok_attr = bool(aligned and _names_match(expected_name, hyp_name))
         if expected_name is not None:
             attr_total += 1
@@ -162,27 +176,15 @@ def score_transcript(
                 hyp_speaker=hyp_name,
             )
         )
-        all_ref_tokens.extend(tokenize(ref.text, yo_to_ye=yo_to_ye))
-        if aligned:
-            all_hyp_tokens.extend(tokenize(hyp_text, yo_to_ye=yo_to_ye))
+        ref_token_total += len(ref_toks)
+        hyp_token_total += len(hyp_toks)
+        edit_token_total += tok_edits if aligned else len(ref_toks)
+        ref_char_total += len(ref_chars)
+        edit_char_total += char_edits if aligned else len(ref_chars)
 
-    micro_wer = (
-        _levenshtein(all_ref_tokens, all_hyp_tokens) / len(all_ref_tokens)
-        if all_ref_tokens
-        else 0.0
-    )
-    # Character micro-CER over concatenated normalized refs/hyps.
-    ref_chars = "".join(normalize_text(r.text, yo_to_ye=yo_to_ye) for r in refs).replace(
-        " ", ""
-    )
-    hyp_chars = "".join(
-        normalize_text(h.text if h else "", yo_to_ye=yo_to_ye)
-        for _, h, aligned in pairs
-        if aligned and h is not None
-    ).replace(" ", "")
-    micro_cer = (
-        _levenshtein(ref_chars, hyp_chars) / len(ref_chars) if ref_chars else 0.0
-    )
+    # True micro-average: sum(edits) / sum(ref lengths), not concat Levenshtein.
+    micro_wer = edit_token_total / ref_token_total if ref_token_total else 0.0
+    micro_cer = edit_char_total / ref_char_total if ref_char_total else 0.0
     attribution = (attr_ok / attr_total) if attr_total else 1.0
 
     return ScoreResult(
@@ -191,6 +193,6 @@ def score_transcript(
         attribution_accuracy=attribution,
         speaker_confusion_count=confusion,
         utterances=utterance_scores,
-        ref_token_count=len(all_ref_tokens),
-        hyp_token_count=len(all_hyp_tokens),
+        ref_token_count=ref_token_total,
+        hyp_token_count=hyp_token_total,
     )

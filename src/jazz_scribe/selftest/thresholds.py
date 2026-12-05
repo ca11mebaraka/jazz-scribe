@@ -58,9 +58,26 @@ DEFAULT_THRESHOLDS: dict[str, Thresholds] = {
 }
 
 
-def thresholds_for(profile: str) -> Thresholds:
+def default_config_path() -> Path:
+    """Repo `config/selftest.toml` when running from a source checkout."""
+    here = Path(__file__).resolve()
+    return here.parents[3] / "config" / "selftest.toml"
+
+
+def thresholds_for(
+    profile: str,
+    *,
+    config_path: Path | None = None,
+) -> Thresholds:
     key = (profile or "balanced").strip().lower()
-    return DEFAULT_THRESHOLDS.get(key, DEFAULT_THRESHOLDS["balanced"])
+    table = dict(DEFAULT_THRESHOLDS)
+    path = config_path if config_path is not None else default_config_path()
+    if path.is_file():
+        try:
+            table.update(load_thresholds_yaml(path))
+        except Exception:  # noqa: BLE001 — fall back to defaults
+            pass
+    return table.get(key, table.get("balanced", DEFAULT_THRESHOLDS["balanced"]))
 
 
 def evaluate_thresholds(
@@ -88,11 +105,15 @@ def evaluate_thresholds(
             f"audio_loss_ratio>{thresholds.max_audio_loss_ratio} (got {loss:.4f})"
         )
     if require_audio:
-        rms = float(metrics.get("remote_max_rms") or 0.0)
-        if rms < thresholds.min_remote_max_rms:
-            failed.append(
-                f"remote_max_rms<{thresholds.min_remote_max_rms} (got {rms:.5f})"
-            )
+        rms_raw = metrics.get("remote_max_rms")
+        if rms_raw is None:
+            failed.append("remote_max_rms missing (audio required)")
+        else:
+            rms = float(rms_raw)
+            if rms < thresholds.min_remote_max_rms:
+                failed.append(
+                    f"remote_max_rms<{thresholds.min_remote_max_rms} (got {rms:.5f})"
+                )
     lat = metrics.get("latency_to_final_ms") or {}
     p95 = lat.get("p95") if isinstance(lat, dict) else None
     if (

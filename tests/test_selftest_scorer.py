@@ -70,6 +70,23 @@ def test_score_handles_asr_skip_and_extra() -> None:
     assert result.wer > 0.0
 
 
+def test_micro_wer_sums_edits_not_concat() -> None:
+    """Aggregate WER must not let cross-utterance alignment cancel errors."""
+    refs = [
+        ReferenceUtterance(id="a", speaker="s", text="один два"),
+        ReferenceUtterance(id="b", speaker="s", text="три четыре"),
+    ]
+    hyps = [
+        HypothesisUtterance(text="один два", participant_name="S"),
+        HypothesisUtterance(text="пять шесть", participant_name="S"),
+    ]
+    result = score_transcript(refs, hyps, speaker_map={"s": "S"})
+    # Second utt is 2/2 wrong → micro = 2 edits / 4 ref tokens = 0.5
+    assert result.wer == 0.5
+    assert result.utterances[0].wer == 0.0
+    assert result.utterances[1].wer == 1.0
+
+
 def test_attribution_penalty_on_wrong_speaker() -> None:
     refs = [ReferenceUtterance(id="s1", speaker="a", text="привет")]
     hyps = [
