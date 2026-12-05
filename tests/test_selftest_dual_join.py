@@ -1,0 +1,42 @@
+"""Dual-join harness helpers (#73) — unit tests without live SDK."""
+
+from __future__ import annotations
+
+import json
+
+from jazz_scribe.selftest.dual_join import (
+    parse_dual_join_stdout,
+    roster_has_disclosure,
+    scrub_secrets,
+)
+from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME, disclosure_names
+
+
+def test_disclosure_names() -> None:
+    speaker, scribe = disclosure_names()
+    assert "Спикер" in speaker
+    assert "Протоколист" in scribe
+
+
+def test_roster_has_disclosure() -> None:
+    assert roster_has_disclosure([SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME])
+    assert not roster_has_disclosure([SPEAKER_DISPLAY_NAME, "Other"])
+
+
+def test_scrub_secrets_strips_password() -> None:
+    raw = {"ok": True, "password": "secret", "roomId": "abc", "nested": {"token": "x"}}
+    clean = scrub_secrets(raw)
+    dumped = json.dumps(clean)
+    assert "secret" not in dumped
+    assert clean["password_present"] is True
+    assert "token_present" in clean["nested"]
+
+
+def test_parse_dual_join_stdout_json() -> None:
+    payload = {"ok": True, "participants": [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME]}
+    assert parse_dual_join_stdout(json.dumps(payload))["ok"] is True
+
+
+def test_parse_dual_join_stdout_picks_last_json_line() -> None:
+    text = "noise\n" + json.dumps({"ok": False}) + "\n" + json.dumps({"ok": True, "n": 1})
+    assert parse_dual_join_stdout(text)["ok"] is True

@@ -218,6 +218,18 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--require-audio", action="store_true", default=False)
     _add_asr_args(st)
 
+    dj = sub.add_parser(
+        "selftest-dual-join",
+        help="Selftest #73: createRoom + speaker/scribe contexts (needs JAZZ_SDK_KEY)",
+    )
+    dj.add_argument("--app-home", type=Path, default=None)
+    dj.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Write scrubbed dual-join.json (default meetings/selftest-dual-join-<ts>)",
+    )
+
     live = sub.add_parser(
         "live",
         help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
@@ -497,6 +509,25 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
         return code
+
+    if args.cmd == "selftest-dual-join":
+        import json
+
+        from jazz_scribe.selftest.dual_join import run_dual_join
+
+        result = run_dual_join(app_home=args.app_home)
+        out_dir = args.out_dir or Path("meetings") / f"selftest-dual-join-{int(time.time())}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "dual-join.json").write_text(
+            json.dumps(result.raw, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"dual-join ok={result.ok} room_created={result.room_created} "
+            f"participants={result.roster_names} report={out_dir / 'dual-join.json'}",
+            flush=True,
+        )
+        return result.exit_code
 
     if args.cmd == "live":
         from jazz_scribe.live import run_live

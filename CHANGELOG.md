@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Selftest dual-join harness: createRoom + two contexts + disclosure names (`jazz-scribe selftest-dual-join`) — #73.
 - Spike #72: selftest speaker audio publish via WebAudio `MediaStreamDestination` → `setUserAudioInput` (go); probe scripts + [`docs/design/selftest-spike-result-ru.md`](docs/design/selftest-spike-result-ru.md).
 - Selftest corpus fixtures (`smoke_ru` / `meeting_ru` / `multi_speaker_ru`) and local-first TTS providers (`silence` / `fixture` / `espeak-ng` / `piper`; cloud opt-in only) — #74.
 - Offline selftest scorer: RU normalize, WER/CER, utterance align, speaker attribution, json/md reports, profile thresholds, baseline compare; CLI `jazz-scribe selftest --mode offline` — #75.

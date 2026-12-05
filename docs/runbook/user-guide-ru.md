@@ -169,6 +169,14 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 runtime\python\python.exe -m jazz_scribe.selftest.tts_cli --corpus smoke_ru --provider espeak-ng
 ```
 
+Живой dual-join (нужен `JAZZ_SDK_KEY`, комната через SDK `createRoom`):
+
+```bat
+jazz-scribe.cmd selftest-dual-join
+```
+
+Имена в roster: `Спикер (самотест)` и `Протоколист (запись)`. Отчёт без секретов: `meetings\selftest-dual-join-*\dual-join.json`.
+
 Без TTS-бинарника провайдер `silence` пишет валидный 16 kHz mono WAV для пайплайн-смоука (не для измерения WER на речи).
 
 Офлайн-оценка (без комнаты, подходит для CI):
