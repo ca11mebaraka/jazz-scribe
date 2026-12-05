@@ -188,7 +188,10 @@ def render_protocol_html(protocol: MeetingProtocol) -> str:
             )
             ts = ""
             if a.source_ts:
-                short = a.source_ts[11:16] if "T" in a.source_ts and len(a.source_ts) >= 16 else a.source_ts
+                if "T" in a.source_ts and len(a.source_ts) >= 16:
+                    short = a.source_ts[11:16]
+                else:
+                    short = a.source_ts
                 ts = f' <span class="ts">[{_html_escape(short)}]</span>'
             parts.append(
                 f"<li><strong>{owner}</strong>: {_html_escape(a.what)} "

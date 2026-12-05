@@ -39,7 +39,8 @@ def test_manifest_v4_has_probe_and_adversarial() -> None:
     policy = (manifest.get("policy") or {}).get("probe") or (manifest.get("roles") or {}).get(
         "probe", ""
     )
-    assert policy and ("tune" in policy.lower() or "blind" in policy.lower() or "anti" in policy.lower() or "one" in policy.lower())
+    lowered = policy.lower()
+    assert policy and any(tok in lowered for tok in ("tune", "blind", "anti", "one"))
 
 
 def test_probe_paraphrase_not_perfect_signal() -> None:
