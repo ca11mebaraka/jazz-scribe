@@ -39,7 +39,8 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #52 | run_meta.json: utterance latency + peak RAM on Windows | Deferred from v0.1.8 |
+| #52 | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
+| #59 | ASR lag RTF~4.8 / fast≠small / missing Anton track | Fixed in v0.1.9 PR |
 | #53 | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | #54 | SDK local participant bot flag still null | Follow-up to #18 |
 | #55 | Real ASR latency measurements on Windows | Field metrics |

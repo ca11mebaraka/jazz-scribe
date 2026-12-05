@@ -1,7 +1,9 @@
-"""Simple fixed-window segmenter for M2 skeleton (VAD later)."""
+"""PCM segmenters: fixed windows (tests) and VAD utterance chunks (live)."""
 
 from __future__ import annotations
 
+import array
+import math
 from dataclasses import dataclass
 
 
@@ -71,4 +73,166 @@ class FixedWindowSegmenter:
                 )
             )
             buf.clear()
+        return emitted
+
+
+@dataclass
+class _VadState:
+    buf: bytearray
+    seq_start: int
+    last_seq: int
+    sample_rate: int
+    silence_samples: int = 0
+    speech_seen: bool = False
+
+
+class VadUtteranceSegmenter:
+    """Emit per-utterance PCM using energy VAD (target ~8–20 s speech chunks).
+
+    Continuous speech is force-split at ``max_utterance_s``. A silence gap ends
+    the utterance (including short backchannels above ``min_utterance_s``).
+    """
+
+    def __init__(
+        self,
+        *,
+        min_utterance_s: float = 0.8,
+        max_utterance_s: float = 20.0,
+        silence_ms: int = 700,
+        frame_ms: int = 30,
+        rms_threshold: float = 0.01,
+    ) -> None:
+        if max_utterance_s <= 0 or min_utterance_s <= 0:
+            raise ValueError("utterance bounds must be positive")
+        if min_utterance_s > max_utterance_s:
+            raise ValueError("min_utterance_s must be <= max_utterance_s")
+        self.min_utterance_s = min_utterance_s
+        self.max_utterance_s = max_utterance_s
+        self.silence_ms = silence_ms
+        self.frame_ms = frame_ms
+        self.rms_threshold = rms_threshold
+        self._states: dict[str, _VadState] = {}
+
+    def _rms(self, pcm: bytes) -> float:
+        if len(pcm) < 2:
+            return 0.0
+        samples = array.array("h")
+        samples.frombytes(pcm[: len(pcm) - (len(pcm) % 2)])
+        if not samples:
+            return 0.0
+        acc = 0.0
+        for s in samples:
+            acc += (s / 32768.0) ** 2
+        return math.sqrt(acc / len(samples))
+
+    def _emit(self, pid: str, st: _VadState) -> AudioSegment | None:
+        if not st.buf or not st.speech_seen:
+            st.buf.clear()
+            st.silence_samples = 0
+            st.speech_seen = False
+            return None
+        duration_s = len(st.buf) / (2 * max(1, st.sample_rate))
+        if duration_s < self.min_utterance_s:
+            st.buf.clear()
+            st.silence_samples = 0
+            st.speech_seen = False
+            return None
+        seg = AudioSegment(
+            participant_id=pid,
+            seq_start=st.seq_start,
+            seq_end=st.last_seq,
+            sample_rate=st.sample_rate,
+            pcm16_le=bytes(st.buf),
+        )
+        st.buf.clear()
+        st.silence_samples = 0
+        st.speech_seen = False
+        st.seq_start = st.last_seq
+        return seg
+
+    def push(
+        self, participant_id: str, seq: int, sample_rate: int, pcm16_le: bytes
+    ) -> list[AudioSegment]:
+        st = self._states.get(participant_id)
+        if st is None:
+            st = _VadState(
+                buf=bytearray(),
+                seq_start=seq,
+                last_seq=seq,
+                sample_rate=sample_rate,
+            )
+            self._states[participant_id] = st
+        st.last_seq = seq
+        st.sample_rate = sample_rate
+
+        frame_bytes = max(2, int(sample_rate * self.frame_ms / 1000) * 2)
+        silence_need = int(sample_rate * self.silence_ms / 1000)
+        max_bytes = int(self.max_utterance_s * sample_rate * 2)
+        emitted: list[AudioSegment] = []
+
+        # Process incoming PCM in analysis frames (keep remainder in buffer).
+        pending = pcm16_le
+        offset = 0
+        while offset + frame_bytes <= len(pending):
+            frame = pending[offset : offset + frame_bytes]
+            offset += frame_bytes
+            is_speech = self._rms(frame) >= self.rms_threshold
+            if is_speech:
+                if not st.speech_seen and not st.buf:
+                    st.seq_start = seq
+                st.speech_seen = True
+                st.silence_samples = 0
+                st.buf.extend(frame)
+            else:
+                if st.speech_seen:
+                    st.buf.extend(frame)
+                    st.silence_samples += frame_bytes // 2
+                    if st.silence_samples >= silence_need:
+                        seg = self._emit(participant_id, st)
+                        if seg is not None:
+                            emitted.append(seg)
+                # else: leading silence — ignore
+            while len(st.buf) >= max_bytes:
+                # Force-split long continuous speech at max_utterance_s.
+                chunk = bytes(st.buf[:max_bytes])
+                del st.buf[:max_bytes]
+                emitted.append(
+                    AudioSegment(
+                        participant_id=participant_id,
+                        seq_start=st.seq_start,
+                        seq_end=seq,
+                        sample_rate=sample_rate,
+                        pcm16_le=chunk,
+                    )
+                )
+                st.seq_start = seq
+                st.silence_samples = 0
+                # Keep speech_seen True if remainder still has audio.
+                st.speech_seen = bool(st.buf)
+
+        # Keep unaligned tail as speech continuation if we are in an utterance.
+        rem = pending[offset:]
+        if rem and st.speech_seen:
+            st.buf.extend(rem)
+            while len(st.buf) >= max_bytes:
+                chunk = bytes(st.buf[:max_bytes])
+                del st.buf[:max_bytes]
+                emitted.append(
+                    AudioSegment(
+                        participant_id=participant_id,
+                        seq_start=st.seq_start,
+                        seq_end=seq,
+                        sample_rate=sample_rate,
+                        pcm16_le=chunk,
+                    )
+                )
+                st.seq_start = seq
+        return emitted
+
+    def flush(self) -> list[AudioSegment]:
+        emitted: list[AudioSegment] = []
+        for pid, st in list(self._states.items()):
+            seg = self._emit(pid, st)
+            if seg is not None:
+                emitted.append(seg)
         return emitted

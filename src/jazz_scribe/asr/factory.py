@@ -17,6 +17,14 @@ class GatedAsrEngine:
         self._vad = vad
         self.name = inner.name
         self.model = inner.model
+        self.cpu_threads = getattr(inner, "cpu_threads", None)
+
+    def set_profile(self, profile: str) -> None:
+        setter = getattr(self._inner, "set_profile", None)
+        if callable(setter):
+            setter(profile)
+        self.model = self._inner.model
+        self.cpu_threads = getattr(self._inner, "cpu_threads", self.cpu_threads)
 
     def transcribe(self, segment: AudioSegment) -> str:
         if not self._vad.is_speech(segment.pcm16_le, segment.sample_rate):

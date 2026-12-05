@@ -244,6 +244,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
 
   const seenParticipants = new Set();
   let localParticipantId = null;
+  const capturers = new Map();
+  const pendingRemoteIds = new Set();
+
   const emitJoined = (p, extra = {}) => {
     if (!p?.id || seenParticipants.has(p.id)) return;
     const isLocal =
@@ -258,12 +261,100 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     });
   };
 
+  const attachAudio = async (pid, stream, { local = false, source = "unknown" } = {}) => {
+    if (!pid || capturers.has(pid)) return;
+    // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
+    if (local) {
+      report("bridge_status", {
+        participant_id: pid,
+        detail: { phase: "audio_track_skipped_local", source },
+      });
+      return;
+    }
+    const okStream =
+      typeof MediaStream !== "undefined" && stream instanceof MediaStream;
+    report("bridge_status", {
+      participant_id: pid,
+      detail: {
+        phase: "track_subscribed",
+        source,
+        hasStream: okStream,
+        trackCount: okStream ? stream.getAudioTracks().length : 0,
+        streamType: stream == null ? "null" : typeof stream,
+      },
+    });
+    report("bridge_status", {
+      participant_id: pid,
+      detail: {
+        phase: "audio_track",
+        source,
+        hasStream: okStream,
+        trackCount: okStream ? stream.getAudioTracks().length : 0,
+        streamType: stream == null ? "null" : typeof stream,
+      },
+    });
+    if (!okStream) {
+      pendingRemoteIds.add(pid);
+      return;
+    }
+    try {
+      const cap = await capturePcm(
+        stream,
+        pid,
+        (participant_id, sample_rate, pcm_b64) => {
+          send({ type: "pcm", participant_id, sample_rate, pcm_b64 });
+        },
+        (stats) => {
+          report("bridge_status", {
+            participant_id: pid,
+            detail: { phase: "pcm_stats", ...stats },
+          });
+        },
+      );
+      capturers.set(pid, cap);
+      pendingRemoteIds.delete(pid);
+    } catch (e) {
+      pendingRemoteIds.add(pid);
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "audio_track_error",
+          source,
+          message: String(e?.message || e).slice(0, 200),
+        },
+      });
+    }
+  };
+
+  const tryAttachExisting = async (pid, { source = "poll" } = {}) => {
+    if (!pid || capturers.has(pid)) return;
+    const isLocal = Boolean(localParticipantId && pid === localParticipantId);
+    if (isLocal) {
+      await attachAudio(pid, null, { local: true, source });
+      return;
+    }
+    const existing = existingAudioStream(room, pid);
+    await attachAudio(pid, existing, { local: false, source });
+  };
+
   const unsubJoin = handleEvent(room.event$, "participantJoined", ({ payload }) => {
-    emitJoined(payload.participant);
+    const p = payload.participant;
+    emitJoined(p);
+    // Late joiners: try attach immediately + keep pending for poll retries.
+    if (p?.id) {
+      const isLocal = Boolean(localParticipantId && p.id === localParticipantId);
+      if (!isLocal) {
+        pendingRemoteIds.add(p.id);
+        void tryAttachExisting(p.id, { source: "participantJoined" });
+      }
+    }
   });
   const unsubLeft = handleEvent(room.event$, "participantLeft", ({ payload }) => {
     const p = payload.participant;
-    if (p?.id) seenParticipants.delete(p.id);
+    if (p?.id) {
+      seenParticipants.delete(p.id);
+      pendingRemoteIds.delete(p.id);
+    }
     const isLocal = Boolean(localParticipantId && p?.id === localParticipantId);
     report("participant_left", {
       participant_id: p.id,
@@ -285,60 +376,40 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     },
   );
 
-  const capturers = new Map();
-
-  const attachAudio = async (pid, stream, { local = false } = {}) => {
-    if (!pid || capturers.has(pid)) return;
-    // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
-    if (local) {
-      report("bridge_status", {
-        participant_id: pid,
-        detail: { phase: "audio_track_skipped_local" },
-      });
-      return;
-    }
-    const okStream =
-      typeof MediaStream !== "undefined" && stream instanceof MediaStream;
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "audio_track",
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream,
-      },
-    });
-    if (!okStream) return;
-    try {
-      const cap = await capturePcm(
-        stream,
-        pid,
-        (participant_id, sample_rate, pcm_b64) => {
-          send({ type: "pcm", participant_id, sample_rate, pcm_b64 });
-        },
-        (stats) => {
-          report("bridge_status", {
-            participant_id: pid,
-            detail: { phase: "pcm_stats", ...stats },
-          });
-        },
-      );
-      capturers.set(pid, cap);
-    } catch (e) {
-      report("bridge_status", {
-        participant_id: pid,
-        detail: {
-          phase: "audio_track_error",
-          message: String(e?.message || e).slice(0, 200),
-        },
-      });
-    }
-  };
-
   const unsubTrack = handleEvent(room.event$, "addTrack", async ({ payload }) => {
     if (!isAudioMediaType(payload.mediaType)) return;
-    await attachAudio(payload.participantId, payload.stream);
+    report("bridge_status", {
+      participant_id: payload.participantId,
+      detail: {
+        phase: "track_subscribed",
+        source: "addTrack",
+        mediaType: payload.mediaType,
+        hasStream:
+          typeof MediaStream !== "undefined" &&
+          payload.stream instanceof MediaStream,
+      },
+    });
+    await attachAudio(payload.participantId, payload.stream, {
+      source: "addTrack",
+    });
   });
+
+  // Some SDK builds emit trackAdded / userMediaAdded instead of / in addition to addTrack.
+  const unsubTrackAlt = handleEvent(
+    room.event$,
+    "trackAdded",
+    async ({ payload }) => {
+      const mediaType = payload?.mediaType || payload?.type;
+      if (mediaType && !isAudioMediaType(mediaType)) return;
+      const pid = payload?.participantId || payload?.participant?.id;
+      const stream = payload?.stream;
+      report("bridge_status", {
+        participant_id: pid,
+        detail: { phase: "track_subscribed", source: "trackAdded", mediaType },
+      });
+      if (pid) await attachAudio(pid, stream, { source: "trackAdded" });
+    },
+  );
 
   try {
     await room.ready("connected");
@@ -379,8 +450,21 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
         continue;
       }
       const existing = existingAudioStream(room, p.id);
-      if (existing) await attachAudio(p.id, existing);
+      if (existing) await attachAudio(p.id, existing, { source: "roster_sync" });
+      else pendingRemoteIds.add(p.id);
     }
+
+    // Retry attach for remotes whose tracks arrive after join (e.g. unmuted later).
+    const attachPoll = setInterval(() => {
+      for (const pid of [...pendingRemoteIds]) {
+        if (capturers.has(pid)) {
+          pendingRemoteIds.delete(pid);
+          continue;
+        }
+        void tryAttachExisting(pid, { source: "poll" });
+      }
+    }, 2000);
+    window.__jazzScribeAttachPoll = attachPoll;
 
     if (local && !roster.some((p) => p?.id === local.id)) {
       emitJoined(
@@ -425,6 +509,12 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   window.__jazzScribeRoom = room;
   window.__jazzScribeCleanup = () => {
     try {
+      if (window.__jazzScribeAttachPoll) {
+        clearInterval(window.__jazzScribeAttachPoll);
+        window.__jazzScribeAttachPoll = null;
+      }
+    } catch (_) {}
+    try {
       unsubJoin();
     } catch (_) {}
     try {
@@ -435,6 +525,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     } catch (_) {}
     try {
       unsubTrack();
+    } catch (_) {}
+    try {
+      unsubTrackAlt();
     } catch (_) {}
     for (const [pid, c] of capturers.entries()) {
       report("bridge_status", {

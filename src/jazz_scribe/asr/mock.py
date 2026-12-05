@@ -17,6 +17,17 @@ class MockAsrEngine:
             "bob": ["Согласен", "Возьму задачу на себя"],
         }
         self._counters: dict[str, int] = {}
+        self._profile = "balanced"
+        self.cpu_threads = 1
+
+    def set_profile(self, profile: str) -> None:
+        self._profile = profile
+        # Mirror real profile→model mapping for honest asr_chunk fields in tests.
+        self.model = {
+            "fast": "small",
+            "balanced": "large-v3-turbo",
+            "quality": "large-v3-turbo",
+        }.get(profile, "fixture-v1")
 
     def transcribe(self, segment: AudioSegment) -> str:
         pid = segment.participant_id

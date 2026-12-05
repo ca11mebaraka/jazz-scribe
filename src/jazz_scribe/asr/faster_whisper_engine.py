@@ -13,6 +13,7 @@ from jazz_scribe.asr.config import (
 )
 from jazz_scribe.asr.postprocess import clean_asr_text, pcm_rms
 from jazz_scribe.asr.whisper_store import apply_hf_token_alias, ensure_whisper_model_dir
+from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
 
@@ -28,23 +29,51 @@ class FasterWhisperEngine:
 
             raise ImportError(portable_install_hint()) from exc
 
+        self._WhisperModel = WhisperModel
+        self._config = config
+        self.cpu_threads = max(1, int(physical_cpu_count()))
         apply_hf_token_alias()
-        chosen, reason = select_whisper_model(config)
+        self._load_for_profile(config.profile, model_override=config.model)
+
+    def _download_root(self) -> Path:
+        download_root = os.environ.get("JAZZ_WHISPER_DOWNLOAD_ROOT")
+        root = (
+            Path(download_root).expanduser()
+            if download_root
+            else faster_whisper_download_root()
+        )
+        root.mkdir(parents=True, exist_ok=True)
+        return root
+
+    def _load_for_profile(self, profile: str, *, model_override: str | None = None) -> None:
+        cfg = AsrConfig(
+            engine="faster_whisper",
+            profile=profile,
+            model=model_override,
+            device=self._config.device,
+            compute_type=self._config.compute_type,
+            vad=self._config.vad,
+            language=self._config.language,
+            glossary=self._config.glossary,
+            initial_prompt=self._config.initial_prompt,
+            low_memory=self._config.low_memory,
+        )
+        chosen, reason = select_whisper_model(cfg)
         self.model = chosen
         self._selection_reason = reason
-        self._profile = config.profile
+        self._profile = profile
         # Rebuild decode options against the *effective* model (after RAM fallback).
         effective = AsrConfig(
             engine="faster_whisper",
-            profile=config.profile,
+            profile=profile,
             model=chosen,
-            device=config.device,
-            compute_type=config.compute_type,
-            vad=config.vad,
-            language=config.language,
-            glossary=config.glossary,
-            initial_prompt=config.initial_prompt,
-            low_memory=config.low_memory,
+            device=cfg.device,
+            compute_type=cfg.compute_type,
+            vad=cfg.vad,
+            language=cfg.language,
+            glossary=cfg.glossary,
+            initial_prompt=cfg.initial_prompt,
+            low_memory=cfg.low_memory,
         )
         self._decode = resolve_decode_options(effective)
         warn_high_memory_model(chosen)
@@ -54,16 +83,11 @@ class FasterWhisperEngine:
                 file=__import__("sys").stderr,
             )
 
-        download_root = os.environ.get("JAZZ_WHISPER_DOWNLOAD_ROOT")
-        root = (
-            Path(download_root).expanduser()
-            if download_root
-            else faster_whisper_download_root()
-        )
-        root.mkdir(parents=True, exist_ok=True)
+        root = self._download_root()
         self.download_root = str(root)
         print(
-            f"jazz-scribe: preparing Whisper model {chosen!r} under {self.download_root}...",
+            f"jazz-scribe: preparing Whisper model {chosen!r} under {self.download_root} "
+            f"(profile={profile}, cpu_threads={self.cpu_threads})...",
             flush=True,
         )
         model_dir = ensure_whisper_model_dir(chosen, root)
@@ -72,12 +96,25 @@ class FasterWhisperEngine:
             f"jazz-scribe: loading WhisperModel from {self.model_path}...",
             flush=True,
         )
-        self._whisper = WhisperModel(
+        self._whisper = self._WhisperModel(
             self.model_path,
-            device=config.device,
-            compute_type=config.compute_type,
+            device=cfg.device,
+            compute_type=cfg.compute_type,
+            cpu_threads=self.cpu_threads,
+            num_workers=1,
         )
-        print(f"jazz-scribe: Whisper model {chosen!r} ready", flush=True)
+        print(
+            f"jazz-scribe: Whisper model {chosen!r} ready "
+            f"(profile={profile}, cpu_threads={self.cpu_threads})",
+            flush=True,
+        )
+
+    def set_profile(self, profile: str) -> None:
+        """Reload weights when the speed profile changes (e.g. balanced→fast → small)."""
+        if profile == self._profile:
+            return
+        # Explicit --asr-model wins until cleared; profile switch implies profile models.
+        self._load_for_profile(profile, model_override=None)
 
     def transcribe(self, segment: AudioSegment) -> str:
         # Duration / empty checks must not require numpy (CI [dev] has no ASR extras).

@@ -1,15 +1,20 @@
-"""Meeting pipeline skeleton: events + PCM → roster + incremental transcript."""
+"""Meeting pipeline: events + PCM → VAD segments → backlog ASR queue → transcript."""
 
 from __future__ import annotations
 
+import queue
+import statistics
+import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from jazz_scribe.asr.base import AsrEngine
+from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.roster import Roster
-from jazz_scribe.segmenter import FixedWindowSegmenter
+from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.transport import decode_message, decode_pcm_payload
 from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
 
@@ -24,21 +29,48 @@ class MeetingPipeline:
         store: MeetingStore,
         asr: AsrEngine,
         *,
-        window_seconds: float = 1.0,
+        window_seconds: float = 20.0,
         names: dict[str, str] | None = None,
         asr_profile: str = "balanced",
         lag_downgrade_seconds: float = 8.0,
+        segment_mode: str = "fixed",
+        async_asr: bool = False,
     ) -> None:
         self.store = store
         self.asr = asr
         self.roster = Roster(store)
-        self.segmenter = FixedWindowSegmenter(window_seconds=window_seconds)
+        self.segment_mode = segment_mode
+        if segment_mode == "fixed":
+            self.segmenter: FixedWindowSegmenter | VadUtteranceSegmenter = FixedWindowSegmenter(
+                window_seconds=window_seconds
+            )
+        else:
+            # window_seconds acts as max utterance length for live VAD mode.
+            self.segmenter = VadUtteranceSegmenter(
+                min_utterance_s=0.8,
+                max_utterance_s=max(8.0, window_seconds),
+                silence_ms=700,
+            )
         self._names = names or {}
         self._ended = False
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
         self._segment_count = 0
         self._last_flush_mono: float | None = None
+        self._rtf_samples: list[float] = []
+        self._max_queue_lag = 0.0
+        self._lost_audio_seconds = 0.0  # backlog mode: no silent drops
+        self._cpu_threads = getattr(asr, "cpu_threads", None) or physical_cpu_count()
+        self._queued_audio_seconds = 0.0
+        self._lock = threading.Lock()
+        self._async = async_asr
+        self._q: queue.Queue[AudioSegment | None] = queue.Queue()
+        self._worker: threading.Thread | None = None
+        if self._async:
+            self._worker = threading.Thread(
+                target=self._worker_loop, name="asr-worker", daemon=True
+            )
+            self._worker.start()
 
     def handle_line(self, line: bytes | str) -> None:
         msg_type, payload = decode_message(line)
@@ -68,7 +100,6 @@ class MeetingPipeline:
         }:
             self.roster.handle_event(event)
         else:
-            # meeting_started/ended, bridge_reconnected, asr_profile_changed, …
             self.store.append_event(event)
         if event.type == EventType.MEETING_ENDED.value:
             self.finish()
@@ -76,19 +107,26 @@ class MeetingPipeline:
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
-            self._transcribe_and_flush(segment)
+            self._enqueue_segment(segment)
 
     def finish(self) -> None:
         if self._ended:
             return
         for segment in self.segmenter.flush():
-            self._transcribe_and_flush(segment)
+            self._enqueue_segment(segment)
+        if self._async:
+            self._q.put(None)
+            if self._worker is not None:
+                self._worker.join(timeout=600)
         self._ended = True
+        self._write_run_metrics()
 
     def note_queue_lag(self, lag_seconds: float) -> None:
-        """Apply ASR speed-profile downgrade when segment queue lag is high (M5)."""
+        """Apply ASR speed-profile downgrade when segment queue lag is high."""
         from jazz_scribe.asr.profiles import suggest_profile_downgrade
 
+        with self._lock:
+            self._max_queue_lag = max(self._max_queue_lag, float(lag_seconds))
         if lag_seconds < self.lag_downgrade_seconds:
             return
         suggested = suggest_profile_downgrade(self.asr_profile, queue_lag_seconds=lag_seconds)
@@ -96,6 +134,7 @@ class MeetingPipeline:
             return
         previous = self.asr_profile
         self.asr_profile = suggested
+        self._apply_asr_profile(suggested)
         self.store.append_event(
             MeetingEvent(
                 ts=_utc_now(),
@@ -104,17 +143,56 @@ class MeetingPipeline:
                     "from": previous,
                     "to": suggested,
                     "queue_lag_seconds": lag_seconds,
+                    "model": getattr(self.asr, "model", None),
                 },
             )
         )
 
-    def _transcribe_and_flush(self, segment: Any) -> None:
-        import time
+    def _apply_asr_profile(self, profile: str) -> None:
+        setter = getattr(self.asr, "set_profile", None)
+        if callable(setter):
+            setter(profile)
+            threads = getattr(self.asr, "cpu_threads", None)
+            if threads:
+                self._cpu_threads = int(threads)
 
+    def _enqueue_segment(self, segment: AudioSegment) -> None:
+        audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        with self._lock:
+            self._queued_audio_seconds += audio_seconds
+            lag = self._queued_audio_seconds
+        # Lag ≈ seconds of audio waiting / being processed (backlog depth).
+        self.note_queue_lag(lag)
+        if self._async:
+            self._q.put(segment)
+        else:
+            self._transcribe_and_flush(segment)
+            with self._lock:
+                self._queued_audio_seconds = max(0.0, self._queued_audio_seconds - audio_seconds)
+
+    def _worker_loop(self) -> None:
+        while True:
+            item = self._q.get()
+            if item is None:
+                self._q.task_done()
+                break
+            audio_seconds = len(item.pcm16_le) / (2 * max(1, item.sample_rate))
+            try:
+                self._transcribe_and_flush(item)
+            finally:
+                with self._lock:
+                    self._queued_audio_seconds = max(
+                        0.0, self._queued_audio_seconds - audio_seconds
+                    )
+                self._q.task_done()
+
+    def _transcribe_and_flush(self, segment: Any) -> None:
         started = time.monotonic()
         cpu0 = time.process_time()
         if self._last_flush_mono is not None:
-            self.note_queue_lag(started - self._last_flush_mono)
+            inter = started - self._last_flush_mono
+            with self._lock:
+                self._max_queue_lag = max(self._max_queue_lag, inter)
         text = self.asr.transcribe(segment).strip()
         ended = time.monotonic()
         cpu1 = time.process_time()
@@ -123,8 +201,12 @@ class MeetingPipeline:
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
         latency_ms = (ended - started) * 1000.0
         rtf = (ended - started) / audio_seconds if audio_seconds > 0 else 0.0
+        if audio_seconds >= 0.5 and rtf > 0:
+            with self._lock:
+                self._rtf_samples.append(rtf)
         cpu_seconds = max(0.0, cpu1 - cpu0)
         name = self._names.get(segment.participant_id, segment.participant_id)
+        model = getattr(self.asr, "model", None)
         self.store.append_event(
             MeetingEvent(
                 ts=_utc_now(),
@@ -133,12 +215,14 @@ class MeetingPipeline:
                 participant_name=name,
                 detail={
                     "engine": self.asr.name,
-                    "model": getattr(self.asr, "model", None),
+                    "model": model,
                     "profile": self.asr_profile,
                     "audio_seconds": round(audio_seconds, 3),
                     "latency_ms": round(latency_ms, 1),
                     "rtf": round(rtf, 3),
                     "cpu_seconds": round(cpu_seconds, 3),
+                    "cpu_threads": self._cpu_threads,
+                    "queue_lag_seconds": round(self._max_queue_lag, 3),
                     "text_chars": len(text),
                     "empty": not bool(text),
                 },
@@ -155,9 +239,40 @@ class MeetingPipeline:
                 participant_name=name,
                 text=text,
                 engine=self.asr.name,
-                model=self.asr.model,
+                model=model,
             )
         )
+
+    def metrics_snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            samples = list(self._rtf_samples)
+            max_lag = self._max_queue_lag
+            lost = self._lost_audio_seconds
+        median_rtf = statistics.median(samples) if samples else None
+        return {
+            "median_rtf": round(median_rtf, 3) if median_rtf is not None else None,
+            "max_queue_lag_seconds": round(max_lag, 3),
+            "lost_audio_seconds": round(lost, 3),
+            "cpu_threads": self._cpu_threads,
+            "asr_chunks": self._segment_count,
+            "segment_mode": self.segment_mode,
+        }
+
+    def _write_run_metrics(self) -> None:
+        meta: dict[str, Any] = {}
+        if self.store.meta_path.is_file():
+            try:
+                import json
+
+                meta = json.loads(self.store.meta_path.read_text(encoding="utf-8"))
+                if not isinstance(meta, dict):
+                    meta = {}
+            except (OSError, ValueError):
+                meta = {}
+        meta.update(self.metrics_snapshot())
+        meta["asr_profile"] = self.asr_profile
+        meta["asr_model"] = getattr(self.asr, "model", None)
+        self.store.write_meta(meta)
 
 
 def run_fixture_lines(
@@ -168,10 +283,18 @@ def run_fixture_lines(
     asr: AsrEngine,
     window_seconds: float = 1.0,
     meta: dict[str, Any] | None = None,
+    segment_mode: str = "fixed",
+    async_asr: bool = False,
 ) -> MeetingStore:
     store = MeetingStore(meetings_root, meeting_id)
     store.write_meta(meta or {"source": "fixture", "app_version": "0.0.0"})
-    pipeline = MeetingPipeline(store, asr, window_seconds=window_seconds)
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=window_seconds,
+        segment_mode=segment_mode,
+        async_asr=async_asr,
+    )
     for line in lines:
         pipeline.handle_line(line)
     pipeline.finish()
