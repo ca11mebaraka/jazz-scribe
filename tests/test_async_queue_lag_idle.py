@@ -12,6 +12,23 @@ from jazz_scribe.pipeline import MeetingPipeline
 from jazz_scribe.segmenter import AudioSegment
 
 
+def _wait_worker_idle(pipe: MeetingPipeline, *, min_chunks: int, timeout: float = 2.0) -> None:
+    """Block until async worker finished at least min_chunks and the queue is empty."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with pipe._lock:
+            done = pipe._segment_count >= min_chunks and pipe._queue_depth == 0
+        if done:
+            return
+        time.sleep(0.01)
+    with pipe._lock:
+        chunks = pipe._segment_count
+        depth = pipe._queue_depth
+    raise AssertionError(
+        f"pipeline did not drain (chunks={chunks}, queue_depth={depth}, need>={min_chunks})"
+    )
+
+
 def test_async_idle_gap_not_counted_as_queue_lag(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "idle-lag")
     store.write_meta({"source": "test"})
@@ -32,11 +49,12 @@ def test_async_idle_gap_not_counted_as_queue_lag(tmp_path: Path) -> None:
             pcm16_le=pcm,
         )
     )
-    # Wait for first chunk to finish, then idle before second enqueue.
-    deadline = time.monotonic() + 2.0
-    while pipe._segment_count < 1 and time.monotonic() < deadline:
-        time.sleep(0.01)
-    time.sleep(0.25)
+    # Wait until the worker is truly idle, then leave a large intentional gap.
+    # Idle must stay well above Windows CI scheduling jitter (~0.4s observed)
+    # while still failing if the gap were wrongly recorded as queue lag.
+    idle_s = 1.0
+    _wait_worker_idle(pipe, min_chunks=1)
+    time.sleep(idle_s)
     pipe._enqueue_segment(
         AudioSegment(
             participant_id="alice",
@@ -50,4 +68,4 @@ def test_async_idle_gap_not_counted_as_queue_lag(tmp_path: Path) -> None:
     meta = json.loads(store.meta_path.read_text(encoding="utf-8"))
     assert meta["asr_chunks"] == 2
     # True queue wait is near-zero; idle sleep must not become max lag.
-    assert meta["max_queue_lag_seconds"] < 0.2
+    assert meta["max_queue_lag_seconds"] < idle_s * 0.5

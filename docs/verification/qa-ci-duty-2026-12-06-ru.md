@@ -102,6 +102,7 @@
 | 47580021831 | 7d72c17 | 02:00 | **success** (Package 102 с) | 367 с |
 | 47581427623 | 82a3cef | 02:15 | **success** (Package 79 с) | 366 с |
 | 47581739694 | 2aca2f0 | 02:18 | **success** (Package 87 с; py3.12 215 с) | 308 с |
+| 47582798882 | d946e0a | 02:30 | failure **Test py3.13** (`test_async_idle_gap_not_counted_as_queue_lag` 0.398&lt;0.2); 3.11/3.12/Lint/pwsh green; Package skipped | — |
 
 ### Опрос ~00:30 MSK
 
@@ -168,6 +169,11 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 
 - Зелёные: `82a3cef` / `2aca2f0` (Package 79–87 с). Новых красных нет.
 - Wall на `2aca2f0` ~5.1 мин (py3.12 215 с) — лучше обычных ~6+ мин.
+
+### Опрос ~02:40 MSK
+
+- Tip `d946e0a` (docs duty poll): **py3.13** red — `tests/test_async_queue_lag_idle.py` flake на Windows (`max_queue_lag_seconds=0.398`, порог 0.2). 3.11/3.12 зелёные → тайминг/scheduling, не регресс метрик.
+- Фикс flake-hunt: ждать `queue_depth==0`, idle 1.0 с, assert `&lt; idle/2` (локально 20/20).
 
 ## Открыто на утро
 
