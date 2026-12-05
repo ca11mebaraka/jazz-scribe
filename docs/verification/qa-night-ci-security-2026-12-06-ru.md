@@ -62,3 +62,9 @@ python scripts\scan-secrets.py --fail
 ```
 
 Затем: `git pull --rebase origin main` → push в `main` (PR нельзя, 403) → дождаться зелёного CI.
+
+## 7. CI follow-up
+
+1. Push `586ba2e` / run [47566532383](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47566532383): Lint/Test green; Package failed — portable `self-check` требовал GigaAM.
+2. `2c59795`: `-SkipGigaAM` → `JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` (warning, не FAIL). Release без флага.
+3. Следующий CI: Test red из-за `test_cli_help_regression` (cp1252 vs `→`/`≤` в help вне `jazz-scribe.cmd`). Фикс: ASCII в help + `_ensure_utf8_stdio()` + UTF-8 env в тестах.

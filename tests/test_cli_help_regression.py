@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 
@@ -30,36 +31,36 @@ _HELP_TARGETS: list[tuple[str, ...]] = [
 ]
 
 
-@pytest.mark.parametrize("argv", _HELP_TARGETS, ids=lambda a: " ".join(a))
-def test_cli_help_exits_zero(argv: tuple[str, ...]) -> None:
-    proc = subprocess.run(
+def _run_cli(*argv: str) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    return subprocess.run(
         [sys.executable, "-m", "jazz_scribe", *argv],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
         check=False,
     )
+
+
+@pytest.mark.parametrize("argv", _HELP_TARGETS, ids=lambda a: " ".join(a))
+def test_cli_help_exits_zero(argv: tuple[str, ...]) -> None:
+    proc = _run_cli(*argv)
     assert proc.returncode == 0, proc.stderr
     assert "usage:" in (proc.stdout + proc.stderr).lower()
 
 
 def test_version_flag() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "--version"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("--version")
     assert proc.returncode == 0
     assert "0.1.21" in proc.stdout
 
 
 def test_asr_common_flags_on_simulate() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "simulate", "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("simulate", "--help")
     text = proc.stdout
     for flag in (
         "--asr",
@@ -79,43 +80,23 @@ def test_asr_common_flags_on_simulate() -> None:
 
 
 def test_live_documents_auto_default_and_fuzzy() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "live", "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("live", "--help")
     assert "--asr-glossary-fuzzy" in proc.stdout
     assert "{mock,gigaam,faster_whisper,auto}" in proc.stdout
 
 
 def test_fetch_models_includes_smoke_profile() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "fetch-models", "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("fetch-models", "--help")
     assert "{smoke,fast,balanced,quality}" in proc.stdout
 
 
 def test_meetings_purge_documents_dry_run() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "meetings", "purge", "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("meetings", "purge", "--help")
     assert "--dry-run" in proc.stdout
     assert "--yes" in proc.stdout
 
 
 def test_load_sim_documents_speakers_rounds() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "load-sim", "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = _run_cli("load-sim", "--help")
     for flag in ("--speakers", "--rounds", "--chunk-seconds"):
         assert flag in proc.stdout

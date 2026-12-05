@@ -30,6 +30,17 @@ from jazz_scribe.simulator import (
 )
 
 
+def _ensure_utf8_stdio() -> None:
+    """Avoid Windows cp1252 crashes on help text (→, ≤, –) outside jazz-scribe.cmd."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except Exception:  # noqa: BLE001 — best-effort on exotic streams
+                pass
+
+
 def _add_asr_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--asr",
@@ -52,7 +63,7 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         "--asr-low-memory",
         action="store_true",
         default=False,
-        help="Prefer smaller Whisper models (turbo→medium, medium→small)",
+        help="Prefer smaller Whisper models (turbo->medium, medium->small)",
     )
     p.add_argument("--vad", choices=["energy", "silero"], default="energy")
     p.add_argument("--asr-language", default="ru", help="ASR language code (default: ru)")
@@ -147,6 +158,7 @@ def _normalize_argv(argv: list[str] | None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     argv = _normalize_argv(argv)
     parser = argparse.ArgumentParser(prog="jazz-scribe", description="jazz-scribe meeting pipeline")
     parser.add_argument("--version", action="version", version=f"jazz-scribe {__version__}")
@@ -243,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         "--duration-minutes",
         type=float,
         default=5.0,
-        help="Synthetic duration proxy (CI uses small values; night QA may use 30–120)",
+        help="Synthetic duration proxy (CI uses small values; night QA may use 30-120)",
     )
     stress.add_argument("--window-seconds", type=float, default=1.0)
     stress.add_argument("--chunk-seconds", type=float, default=0.5)
@@ -313,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = sub.add_parser(
         "evals",
-        help="Autonomous ASR eval loop (offline corpora ≤ tier; see docs/design)",
+        help="Autonomous ASR eval loop (offline corpora <= tier; see docs/design)",
     )
     ev_sub = ev.add_subparsers(dest="evals_cmd", required=True)
     ev_loop = ev_sub.add_parser(
