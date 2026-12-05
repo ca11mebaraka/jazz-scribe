@@ -10,6 +10,7 @@ Expanded jargon packs live under ``config/glossaries/`` and are opt-in
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -63,15 +64,42 @@ _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("девятьсот восемьдесят семь", "987"),
     ("две тысячи двадцать шестого", "2026"),
     ("две тысячи двадцать шесть", "2026"),
+    ("одиннадцать тысяч", "11000"),
+    ("двенадцать тысяч", "12000"),
     ("ноль один девять", "0.1.9"),
     ("двадцать второго", "22"),
     ("двадцать второе", "22"),
+    # Avoid bare «двадцать три»→23: too ambiguous vs short spelled counts on SOVA.
     ("тридцать первого", "31"),
     ("тридцать первое", "31"),
     ("пятнадцатое", "15"),
     ("пятнадцатого", "15"),
+    ("одиннадцать", "11"),
+    ("двенадцать", "12"),
+    ("тринадцать", "13"),
+    ("четырнадцать", "14"),
+    ("шестнадцать", "16"),
+    ("семнадцать", "17"),
+    ("восемнадцать", "18"),
+    ("девятнадцать", "19"),
     ("сорок два", "42"),
     ("сорок две", "42"),
+)
+
+# Spaced RU particles → canonical hyphen form (SOVA/GigaAM often drops hyphens).
+# Longest first; applied case-insensitive with token boundaries.
+_PARTICLE_HYPHENS: tuple[tuple[str, str], ...] = (
+    ("чуть чуть", "чуть-чуть"),
+    ("все таки", "всё-таки"),
+    ("всё таки", "всё-таки"),
+    ("что то", "что-то"),
+    ("как то", "как-то"),
+    ("где то", "где-то"),
+    ("кто то", "кто-то"),
+    ("кем то", "кем-то"),
+    ("кого то", "кого-то"),
+    ("чему то", "чему-то"),
+    ("из за", "из-за"),
 )
 
 
@@ -203,6 +231,23 @@ def normalize_ru_numbers(text: str) -> str:
     return out
 
 
+def normalize_ru_particles(text: str) -> str:
+    """Restore common hyphenated RU particles when ASR emits spaced forms.
+
+    Multi-word keys require whitespace/start/end boundaries on **both** sides so
+    ``как то`` does not rewrite inside ``как только``.
+    """
+    out = text or ""
+    for src, dst in _PARTICLE_HYPHENS:
+        # (?<!\S) / (?!\S) ≈ whitespace-or-edge boundaries (Unicode-safe enough).
+        pattern = re.compile(
+            rf"(?<!\S){re.escape(src)}(?!\S)",
+            flags=re.IGNORECASE,
+        )
+        out = pattern.sub(dst, out)
+    return out
+
+
 def polish_asr_text(
     text: str,
     *,
@@ -210,7 +255,8 @@ def polish_asr_text(
 ) -> str:
     """Apply enabled polish levers. Empty input stays empty.
 
-    Order: exact glossary → whole-word pack entries → optional fuzzy → numbers.
+    Order: exact glossary → whole-word pack entries → optional fuzzy →
+    particle hyphens → numbers.
     Fuzzy/whole-word run only when ``glossary_pack`` is set and ``fuzzy`` is True
     (whole-word also runs when pack is set even if fuzzy is False, for marked entries).
     """
@@ -232,6 +278,8 @@ def polish_asr_text(
                     max_distance=opts.fuzzy_max_distance,
                     min_token_len=opts.fuzzy_min_token_len,
                 )
+    # Particle hyphens are high-precision SOVA fixes; always on with polish.enabled.
+    out = normalize_ru_particles(out)
     if opts.numbers:
         out = normalize_ru_numbers(out)
     return out

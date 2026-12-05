@@ -7,6 +7,7 @@ from jazz_scribe.asr.polish import (
     PolishOptions,
     apply_term_glossary,
     normalize_ru_numbers,
+    normalize_ru_particles,
     polish_asr_text,
 )
 from jazz_scribe.selftest.normalize import normalize_text
@@ -25,6 +26,35 @@ def test_normalize_ru_numbers_dates_and_counts() -> None:
     assert "987" in out
     assert "2026" in out
     assert "0.1.9" in out or "019" in out
+    assert normalize_ru_numbers("около одиннадцать тысяч рублей") == "около 11000 рублей"
+    assert "17" in normalize_ru_numbers("мантикора семнадцать стою")
+
+
+def test_normalize_ru_particles_from_sova_errors() -> None:
+    """Regression: GigaAM often drops hyphens on common RU particles (SOVA T5)."""
+    assert normalize_ru_particles("теперь ты знаешь чуть чуть больше") == (
+        "теперь ты знаешь чуть-чуть больше"
+    )
+    assert normalize_ru_particles("потому что не хочется единицу все таки") == (
+        "потому что не хочется единицу всё-таки"
+    )
+    assert normalize_ru_particles("ну буду что то делать") == "ну буду что-то делать"
+    # Already hyphenated forms stay stable.
+    assert normalize_ru_particles("чуть-чуть и что-то") == "чуть-чуть и что-то"
+    # Must not rewrite longer words (SOVA: «как только»).
+    assert normalize_ru_particles("как только там происходят изменения") == (
+        "как только там происходят изменения"
+    )
+    assert normalize_ru_particles("заряжается как то медленнее") == (
+        "заряжается как-то медленнее"
+    )
+
+
+def test_polish_particles_improve_sova_like_wer() -> None:
+    ref = "теперь ты знаешь чуть-чуть больше"
+    raw = "теперь ты знаешь чуть чуть больше"
+    assert wer(ref, raw) > 0
+    assert wer(ref, polish_asr_text(raw)) == 0.0
 
 
 def test_normalize_ru_numbers_keeps_non_numeric_text() -> None:
