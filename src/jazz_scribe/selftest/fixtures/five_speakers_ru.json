@@ -1,0 +1,75 @@
+{
+  "id": "five_speakers_ru",
+  "language": "ru",
+  "description": "T4: пять спикеров, быстрые перебивания и перекрытие тем для attribution_accuracy",
+  "tier": 4,
+  "golden": false,
+  "tags": ["five_spk", "interrupt", "overlap", "names"],
+  "max_wer": 0.55,
+  "max_cer": 0.35,
+  "speakers": {
+    "speaker_a": {"display_name": "Анна (самотест)", "role": "speaker"},
+    "speaker_b": {"display_name": "Борис (самотест)", "role": "speaker"},
+    "speaker_c": {"display_name": "Кира (самотест)", "role": "speaker"},
+    "speaker_d": {"display_name": "Дима (самотест)", "role": "speaker"},
+    "speaker_e": {"display_name": "Елена (самотест)", "role": "speaker"}
+  },
+  "utterances": [
+    {
+      "id": "f1",
+      "speaker": "speaker_a",
+      "text": "Анна: открываем статус по интеграциям.",
+      "pause_ms_after": 80,
+      "tags": ["five_spk", "names"]
+    },
+    {
+      "id": "f2",
+      "speaker": "speaker_b",
+      "text": "Борис перебивает: блокер снят вчера.",
+      "pause_ms_after": 60,
+      "tags": ["five_spk", "interrupt"]
+    },
+    {
+      "id": "f3",
+      "speaker": "speaker_c",
+      "text": "Кира: тесты зелёные на ветке main.",
+      "pause_ms_after": 70,
+      "tags": ["five_spk", "overlap"]
+    },
+    {
+      "id": "f4",
+      "speaker": "speaker_d",
+      "text": "Дима: документ обновлю до пятницы.",
+      "pause_ms_after": 50,
+      "tags": ["five_spk", "action"]
+    },
+    {
+      "id": "f5",
+      "speaker": "speaker_e",
+      "text": "Елена: фиксируем решение — релиз без блокеров.",
+      "pause_ms_after": 90,
+      "tags": ["five_spk", "decision"]
+    },
+    {
+      "id": "f6",
+      "speaker": "speaker_a",
+      "text": "Анна: согласны все?",
+      "pause_ms_after": 40,
+      "tags": ["five_spk", "short"]
+    },
+    {
+      "id": "f7",
+      "speaker": "speaker_c",
+      "text": "Кира: да.",
+      "pause_ms_after": 40,
+      "tags": ["five_spk", "short", "interrupt"]
+    },
+    {
+      "id": "f8",
+      "speaker": "speaker_b",
+      "text": "Борис: да, принимаем.",
+      "pause_ms_after": 100,
+      "tags": ["five_spk", "short"]
+    }
+  ]
+}

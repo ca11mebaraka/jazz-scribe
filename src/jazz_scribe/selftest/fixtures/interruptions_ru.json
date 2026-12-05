@@ -1,12 +1,16 @@
 {
   "id": "interruptions_ru",
   "language": "ru",
-  "description": "T4: перебивания и короткие реплики с перекрытием пауз",
+  "description": "T4: быстрые перебивания (pause_ms_after ≤120) и короткие реплики",
   "tier": 4,
   "golden": false,
-  "tags": ["interrupt", "overlap", "two_spk"],
-  "max_wer": 0.50,
-  "max_cer": 0.30,
+  "tags": [
+    "interrupt",
+    "overlap",
+    "two_spk"
+  ],
+  "max_wer": 0.5,
+  "max_cer": 0.3,
   "speakers": {
     "speaker_a": {
       "display_name": "Спикер А (перебивания)",
@@ -23,35 +27,69 @@
       "speaker": "speaker_a",
       "text": "Я хотел сказать, что дедлайн нужно перенести на",
       "pause_ms_after": 80,
-      "tags": ["interrupt"]
+      "tags": [
+        "interrupt"
+      ]
     },
     {
       "id": "i2",
       "speaker": "speaker_b",
       "text": "Подождите, сначала про бюджет.",
       "pause_ms_after": 120,
-      "tags": ["interrupt", "overlap"]
+      "tags": [
+        "interrupt",
+        "overlap"
+      ]
     },
     {
       "id": "i3",
       "speaker": "speaker_a",
       "text": "Хорошо, бюджет оставляем без изменений.",
-      "pause_ms_after": 200,
-      "tags": ["interrupt"]
+      "pause_ms_after": 80,
+      "tags": [
+        "interrupt"
+      ]
     },
     {
       "id": "i4",
       "speaker": "speaker_b",
       "text": "Тогда срок — пятнадцатое января, согласны?",
-      "pause_ms_after": 150,
-      "tags": ["interrupt", "dates"]
+      "pause_ms_after": 80,
+      "tags": [
+        "interrupt",
+        "dates"
+      ]
     },
     {
       "id": "i5",
       "speaker": "speaker_a",
       "text": "Согласен.",
       "pause_ms_after": 100,
-      "tags": ["interrupt", "short"]
+      "tags": [
+        "interrupt",
+        "short"
+      ]
+    },
+    {
+      "id": "i6",
+      "speaker": "speaker_b",
+      "text": "Секунду, уточню цифру по бюджету.",
+      "pause_ms_after": 50,
+      "tags": [
+        "interrupt",
+        "overlap",
+        "short"
+      ]
+    },
+    {
+      "id": "i7",
+      "speaker": "speaker_a",
+      "text": "Хорошо, жду.",
+      "pause_ms_after": 40,
+      "tags": [
+        "interrupt",
+        "short"
+      ]
     }
   ]
 }
