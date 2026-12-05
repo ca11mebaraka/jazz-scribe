@@ -1,0 +1,41 @@
+{
+  "id": "multi_speaker_ru",
+  "language": "ru",
+  "description": "Чередование двух спикеров для проверки атрибуции",
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер А (самотест)",
+      "role": "speaker"
+    },
+    "speaker_b": {
+      "display_name": "Спикер Б (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "ms1",
+      "speaker": "speaker_a",
+      "text": "Это говорит первый спикер, Мария Козлова.",
+      "pause_ms_after": 600
+    },
+    {
+      "id": "ms2",
+      "speaker": "speaker_b",
+      "text": "Это говорит второй спикер, Сергей Орлов.",
+      "pause_ms_after": 600
+    },
+    {
+      "id": "ms3",
+      "speaker": "speaker_a",
+      "text": "Предлагаю зафиксировать поручение на тестирование.",
+      "pause_ms_after": 600
+    },
+    {
+      "id": "ms4",
+      "speaker": "speaker_b",
+      "text": "Согласен, срок — десятое января.",
+      "pause_ms_after": 300
+    }
+  ]
+}
