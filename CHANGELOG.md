@@ -7,13 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-05
+
 ### Added
 
-<<<<<<< HEAD
-- Live selftest corpus path: local/fixture TTS → path C playlist publish → remote PCM capture → Whisper ASR → WER/CER/attribution with stage timings and scaled timeout (`--corpus smoke_ru|meeting_ru|multi_speaker_ru`). Measured smoke_ru warm wall ≈76 s (see `docs/verification/selftest-live-smoke-2026-12-05/`).
-=======
 - Roster display name shows recording mode by default (`🔴` / `⏸` / `⏹`) via live SDK rename (`set_display_name`); disable with `JAZZ_SCRIBE_MODE_IN_NAME=0`.
->>>>>>> 2aba029 (feat(chat): show recording mode in bot display name)
+- Live selftest corpus path: local/fixture TTS → path C playlist publish → remote PCM capture → Whisper ASR → WER/CER/attribution with stage timings and scaled timeout (`--corpus smoke_ru|meeting_ru|multi_speaker_ru`). Measured smoke_ru warm wall ≈76 s (see `docs/verification/selftest-live-smoke-2026-12-05/`).
 
 ## [0.1.11] - 2026-12-05
 
