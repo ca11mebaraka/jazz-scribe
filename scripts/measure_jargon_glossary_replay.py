@@ -183,7 +183,8 @@ def main() -> int:
         f"- positive hit rate: {summary['eval_pairs']['positive_hit_rate']}",
         f"- negative unchanged: {summary['eval_pairs']['negative_unchanged_rate']}",
         "",
-        "Promote expanded packs to default only if SOVA WER does not rise and golden hard_terms improves.",
+        "Promote expanded packs to default only if SOVA WER does not rise "
+        "and golden hard_terms improves.",
         "",
     ]
     (out_dir / "README.md").write_text("\n".join(md), encoding="utf-8")

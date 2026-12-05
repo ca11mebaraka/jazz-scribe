@@ -92,7 +92,7 @@ def merge_packs(packs: Sequence[GlossaryPack]) -> GlossaryPack:
     # Rebuild unique entries by canon+category id.
     by_id: dict[str, GlossaryEntry] = {}
     variant_owners: dict[str, str] = {}
-    for key, (_lr, _w, e, src) in best.items():
+    for key, (_lr, _w, e, _src) in best.items():
         eid = e.id or f"{e.category}:{e.canon.casefold()}"
         variant_owners[key] = eid
         existing = by_id.get(eid)
