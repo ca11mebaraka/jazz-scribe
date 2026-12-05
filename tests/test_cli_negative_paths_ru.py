@@ -16,13 +16,7 @@ import pytest
 
 from jazz_scribe.cli import main
 from jazz_scribe.disk_util import DiskStatus, ensure_disk_space
-from jazz_scribe.errors_ru import (
-    EXIT_ERROR,
-    EXIT_USAGE,
-    disk_full,
-    disk_low,
-    path_not_writable,
-)
+from jazz_scribe.errors_ru import disk_full, disk_low, path_not_writable
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.settings import _read_toml, log_level
 
