@@ -57,6 +57,6 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 ## 7. Коммиты
 
 Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: `c70d418`…`735b62f`.  
-Раунд 5: `c30c818`…(docs pin после пуша).
+Раунд 5: `16912ae`…`02a9a5a`.
 
 Примечание: CI на `735b62f` был superseded concurrency'ей merge jargon (`24b8f2b`); база раунда 5 — `origin/main` после jargon + фикс Windows `--help`.
