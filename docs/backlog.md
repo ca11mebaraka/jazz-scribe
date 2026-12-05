@@ -35,21 +35,21 @@
 | [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS + corpus fixtures — merged #84 |
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER scorer — merged #88 |
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness — merged #90 |
+| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md — merged #94 |
+| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss — merged #94 |
+| [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution — merged #94 |
+| [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook — offline in CI; live workflow_dispatch — merged #94 |
+| [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure — merged #94 |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
 | [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн + spike go: [`chat-and-control-ru.md`](design/chat-and-control-ru.md), [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
-| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | [`selftest-ru.md`](design/selftest-ru.md); spike #72 **go**; шаги #73–#80 |
+| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | [`selftest-ru.md`](design/selftest-ru.md); spike #72 **go**; шаги #73–#80 ✓ (#84/#88/#90/#94); релиз/zip — другой воркер |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | **In PR** — live dual-join → report |
-| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | **In PR** — metrics from dual-join |
-| [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | **In PR** — multi_speaker_ru scorer |
-| [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook | Offline in CI; live workflow_dispatch |
-| [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure | **In PR** |
 | [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Unblocked; edit/delete optional |
 | [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | v1: create-only (SDK без edit/delete) |
 | [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | Парсер `/scribe` + ACL + leave confirm | Unit-first |
