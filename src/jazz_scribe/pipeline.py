@@ -85,6 +85,7 @@ class MeetingPipeline:
         control_sender: Callable[[bytes], int] | None = None,
         chat_source: str = "unavailable",
         polish: PolishOptions | None = None,
+        max_queued_audio_seconds: float = 300.0,
     ) -> None:
         self.store = store
         self.asr = asr
@@ -122,20 +123,27 @@ class MeetingPipeline:
         self.mode_in_name = mode_in_name_enabled()
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
+        # Soft cap on backlog audio seconds; <=0 = unbounded. Overflow drops oldest.
+        self.max_queued_audio_seconds = float(max_queued_audio_seconds)
         self._segment_count = 0
+        self._asr_error_count = 0
         self._last_flush_mono: float | None = None
         self._rtf_samples: list[float] = []
         self._max_queue_lag = 0.0
-        self._lost_audio_seconds = 0.0  # backlog mode: no silent drops
+        self._lost_audio_seconds = 0.0  # post-finish PCM + overflow drops
+        self._overflow_drop_count = 0
+        self._last_overflow_console_mono = 0.0
         self._cpu_threads = getattr(asr, "cpu_threads", None) or physical_cpu_count()
         self._queued_audio_seconds = 0.0
+        self._queue_depth = 0
+        self._max_queue_depth = 0
         self._pending_profile: str | None = None
         # Dedupe SDK echo: messageSent + messageReceived share the same message_id.
         self._seen_chat_message_ids: set[str] = set()
         self._lock = threading.Lock()
         self._async = async_asr
-        # Queue items: (segment, enqueued_mono) or None sentinel.
-        self._q: queue.Queue[tuple[AudioSegment, float] | None] = queue.Queue()
+        # Queue items: (segment, enqueued_mono, audio_seconds) or None sentinel.
+        self._q: queue.Queue[tuple[AudioSegment, float, float] | None] = queue.Queue()
         self._worker: threading.Thread | None = None
         if self._async:
             self._worker = threading.Thread(
@@ -426,6 +434,16 @@ class MeetingPipeline:
                 self._write_run_metrics()
             return
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
+        if not pcm:
+            # Empty remote track / zero-length frame — ignore without ASR work.
+            return
+        if sample_rate > 0 and sample_rate not in {8000, 16000, 22050, 24000, 32000, 44100, 48000}:
+            # One-shot console hint; do not drop the frame.
+            if not getattr(self, "_warned_unusual_rate", False):
+                from jazz_scribe.errors_ru import sample_rate_unusual
+
+                self._warned_unusual_rate = True
+                _console(f"[scribe] {sample_rate_unusual(rate=sample_rate).format()}")
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
             self._enqueue_segment(segment)
 
@@ -502,14 +520,82 @@ class MeetingPipeline:
             )
         )
 
+    def _drop_oldest_queued(self, *, need_seconds: float) -> float:
+        """Drop oldest backlog items until there is room (or queue empty). Returns dropped s."""
+        dropped = 0.0
+        while dropped < need_seconds:
+            try:
+                item = self._q.get_nowait()
+            except queue.Empty:
+                break
+            if item is None:
+                # Preserve finish sentinel for the worker.
+                self._q.put(None)
+                break
+            _seg, _enq, audio_s = item
+            dropped += audio_s
+            with self._lock:
+                self._queued_audio_seconds = max(
+                    0.0, self._queued_audio_seconds - audio_s
+                )
+                self._queue_depth = max(0, self._queue_depth - 1)
+                self._lost_audio_seconds += audio_s
+                self._overflow_drop_count += 1
+            self._q.task_done()
+        return dropped
+
     def _enqueue_segment(self, segment: AudioSegment) -> None:
+        # Skip empty PCM (empty track / zero-length frame) — no ASR work, no crash.
+        if not segment.pcm16_le:
+            return
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
         enqueued_at = time.monotonic()
-        with self._lock:
-            self._queued_audio_seconds += audio_seconds
         if self._async:
-            self._q.put((segment, enqueued_at))
+            limit = self.max_queued_audio_seconds
+            dropped = 0.0
+            with self._lock:
+                projected = self._queued_audio_seconds + audio_seconds
+            if limit > 0 and projected > limit:
+                need = projected - limit
+                dropped = self._drop_oldest_queued(need_seconds=need)
+                if dropped > 0:
+                    from jazz_scribe.errors_ru import queue_overflow
+
+                    with self._lock:
+                        queued_now = self._queued_audio_seconds
+                        drops_total = self._overflow_drop_count
+                    err = queue_overflow(
+                        queued_s=queued_now + audio_seconds,
+                        limit_s=limit,
+                        dropped_s=dropped,
+                    )
+                    # Throttle console + events during overflow storms; metrics always update.
+                    now_mono = time.monotonic()
+                    if now_mono - self._last_overflow_console_mono >= 5.0 or drops_total <= 1:
+                        self._last_overflow_console_mono = now_mono
+                        _console(f"[scribe] {err.format()}")
+                        self.store.append_event(
+                            MeetingEvent(
+                                ts=_utc_now(),
+                                type=EventType.ASR_QUEUE_OVERFLOW.value,
+                                detail={
+                                    "code": err.code,
+                                    "message": err.message,
+                                    "hint": err.hint,
+                                    "dropped_audio_seconds": round(dropped, 3),
+                                    "limit_seconds": limit,
+                                    "overflow_drop_count": drops_total,
+                                },
+                            )
+                        )
+            with self._lock:
+                self._queued_audio_seconds += audio_seconds
+                self._queue_depth += 1
+                self._max_queue_depth = max(self._max_queue_depth, self._queue_depth)
+            self._q.put((segment, enqueued_at, audio_seconds))
         else:
+            with self._lock:
+                self._queued_audio_seconds += audio_seconds
             # Wall-clock lag vs previous flush (legacy sync behaviour).
             if self._last_flush_mono is not None:
                 self.note_queue_lag(enqueued_at - self._last_flush_mono)
@@ -524,8 +610,7 @@ class MeetingPipeline:
             if item is None:
                 self._q.task_done()
                 break
-            segment, enqueued_at = item
-            audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+            segment, enqueued_at, audio_seconds = item
             try:
                 wait_s = max(0.0, time.monotonic() - enqueued_at)
                 self.note_queue_lag(wait_s)
@@ -536,7 +621,35 @@ class MeetingPipeline:
                     self._queued_audio_seconds = max(
                         0.0, self._queued_audio_seconds - audio_seconds
                     )
+                    self._queue_depth = max(0, self._queue_depth - 1)
                 self._q.task_done()
+
+    def _record_asr_error(self, segment: Any, exc: BaseException) -> None:
+        from jazz_scribe.errors_ru import asr_worker_crash
+
+        err = asr_worker_crash(exc)
+        with self._lock:
+            self._asr_error_count += 1
+        name = self._names.get(segment.participant_id, segment.participant_id)
+        _console(f"[scribe] {err.format()}")
+        _LOG.exception("ASR worker error on segment pid=%s", segment.participant_id)
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.ASR_ERROR.value,
+                participant_id=segment.participant_id,
+                participant_name=name,
+                detail={
+                    "code": err.code,
+                    "message": err.message,
+                    "hint": err.hint,
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:500],
+                    "seq_start": getattr(segment, "seq_start", None),
+                    "seq_end": getattr(segment, "seq_end", None),
+                },
+            )
+        )
 
     def _transcribe_and_flush(self, segment: Any) -> None:
         started = time.monotonic()
@@ -548,7 +661,12 @@ class MeetingPipeline:
             inter = started - self._last_flush_mono
             with self._lock:
                 self._max_queue_lag = max(self._max_queue_lag, inter)
-        raw_text = self.asr.transcribe(segment).strip()
+        try:
+            raw_text = self.asr.transcribe(segment).strip()
+        except Exception as exc:  # noqa: BLE001 — keep worker alive mid-meeting
+            self._record_asr_error(segment, exc)
+            self._last_flush_mono = time.monotonic()
+            return
         text = polish_asr_text(raw_text, options=self.polish).strip()
         ended = time.monotonic()
         cpu1 = time.process_time()
@@ -607,6 +725,11 @@ class MeetingPipeline:
             samples = list(self._rtf_samples)
             max_lag = self._max_queue_lag
             lost = self._lost_audio_seconds
+            depth = self._queue_depth
+            max_depth = self._max_queue_depth
+            overflow_drops = self._overflow_drop_count
+            asr_errors = self._asr_error_count
+            queued_s = self._queued_audio_seconds
         median_rtf = statistics.median(samples) if samples else None
         return {
             "median_rtf": round(median_rtf, 3) if median_rtf is not None else None,
@@ -614,6 +737,12 @@ class MeetingPipeline:
             "lost_audio_seconds": round(lost, 3),
             "cpu_threads": self._cpu_threads,
             "asr_chunks": self._segment_count,
+            "asr_errors": asr_errors,
+            "queue_depth": depth,
+            "max_queue_depth": max_depth,
+            "queued_audio_seconds": round(queued_s, 3),
+            "overflow_drop_count": overflow_drops,
+            "max_queued_audio_seconds": self.max_queued_audio_seconds,
             "segment_mode": self.segment_mode,
         }
 
