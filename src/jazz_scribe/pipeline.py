@@ -7,6 +7,7 @@ import queue
 import statistics
 import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,11 +17,20 @@ from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.roster import Roster
+from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler
 from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
-from jazz_scribe.transport import decode_message, decode_pcm_payload
+from jazz_scribe.transport import (
+    CONTROL_CHAT_SEND,
+    CONTROL_SET_PCM_CAPTURE,
+    decode_message,
+    decode_pcm_payload,
+    encode_control,
+)
 from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
 
 _LOG = logging.getLogger(__name__)
+
+RecordingState = str  # recording | paused | leaving | left
 
 _CHAT_EVENT_TYPES = frozenset(
     {
@@ -48,6 +58,9 @@ class MeetingPipeline:
         lag_downgrade_seconds: float = 8.0,
         segment_mode: str = "fixed",
         async_asr: bool = False,
+        chat_commands: ChatCommandsConfig | None = None,
+        control_sender: Callable[[bytes], int] | None = None,
+        chat_source: str = "unavailable",
     ) -> None:
         self.store = store
         self.asr = asr
@@ -66,6 +79,11 @@ class MeetingPipeline:
             )
         self._names = names or {}
         self._ended = False
+        self.recording_state: RecordingState = "recording"
+        self._started_mono = time.monotonic()
+        self.chat_source = chat_source
+        self.commands = ScribeCommandHandler(chat_commands or ChatCommandsConfig())
+        self._control_sender = control_sender
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
         self._segment_count = 0
@@ -86,6 +104,18 @@ class MeetingPipeline:
                 target=self._worker_loop, name="asr-worker", daemon=True
             )
             self._worker.start()
+
+    def set_control_sender(self, sender: Callable[[bytes], int] | None) -> None:
+        self._control_sender = sender
+
+    def send_control(self, data: bytes) -> int:
+        if self._control_sender is None:
+            return 0
+        try:
+            return int(self._control_sender(data))
+        except Exception as exc:  # noqa: BLE001
+            _LOG.debug("control send failed: %s", exc)
+            return 0
 
     def handle_line(self, line: bytes | str) -> None:
         msg_type, payload = decode_message(line)
@@ -124,6 +154,8 @@ class MeetingPipeline:
             self.store.append_event(event)
         if event.type in _CHAT_EVENT_TYPES:
             self._handle_chat_event(event)
+        if event.type == EventType.CHAT_MESSAGE.value:
+            self._maybe_handle_scribe_command(event)
         if event.type == EventType.MEETING_ENDED.value:
             self.finish()
 
@@ -139,15 +171,122 @@ class MeetingPipeline:
             return
         self.store.append_chat(record)
 
+    def _emit_event(
+        self,
+        event_type: str,
+        *,
+        detail: dict[str, Any],
+        participant_id: str | None = None,
+        participant_name: str | None = None,
+    ) -> None:
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=event_type,
+                participant_id=participant_id,
+                participant_name=participant_name,
+                detail=detail,
+            )
+        )
+
+    def _set_recording_state(self, state: RecordingState) -> None:
+        self.recording_state = state
+        self._emit_event(
+            EventType.SCRIBE_STATE.value,
+            detail={"recording_state": state},
+        )
+
+    def _reply_to_chat(self, text: str, *, in_reply_to: str | None = None) -> None:
+        self._emit_event(
+            EventType.SCRIBE_REPLY.value,
+            detail={
+                "text": text,
+                "in_reply_to_command": in_reply_to,
+                "message_id": f"scribe-reply-{int(time.time() * 1000)}",
+                "source": "scribe",
+            },
+            participant_name=self.commands.config.bot_display_name,
+        )
+        # Also persist as chat artifact.
+        self._handle_chat_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.SCRIBE_REPLY.value,
+                participant_name=self.commands.config.bot_display_name,
+                detail={
+                    "text": text,
+                    "message_id": f"scribe-reply-{int(time.time() * 1000)}",
+                    "in_reply_to_command": in_reply_to,
+                    "source": "scribe",
+                },
+            )
+        )
+        self.send_control(encode_control(CONTROL_CHAT_SEND, text=text))
+
+    def _maybe_handle_scribe_command(self, event: MeetingEvent) -> None:
+        text = str(event.detail.get("text") or "")
+        decision = self.commands.handle(
+            text,
+            participant_id=event.participant_id,
+            participant_name=event.participant_name,
+            recording_state=self.recording_state,
+            uptime_seconds=time.monotonic() - self._started_mono,
+            participant_count=len(self.roster.participants),
+            chat_source=self.chat_source,
+        )
+        if decision is None:
+            return
+        self._emit_event(
+            EventType.SCRIBE_COMMAND.value,
+            detail={
+                "raw": decision.parsed.raw,
+                "command": decision.parsed.command,
+                "args": list(decision.parsed.args),
+                "accepted": decision.accepted,
+                "reason": decision.reason,
+                "effect": decision.effect,
+            },
+            participant_id=event.participant_id,
+            participant_name=event.participant_name,
+        )
+        if decision.effect == "pause" and decision.accepted:
+            self.pause_recording()
+        elif decision.effect == "resume" and decision.accepted:
+            self.resume_recording()
+        elif decision.effect == "leave" and decision.accepted:
+            self.begin_leave()
+        if decision.reply_text:
+            self._reply_to_chat(decision.reply_text, in_reply_to=decision.parsed.command)
+
+    def pause_recording(self) -> None:
+        if self.recording_state in {"leaving", "left"}:
+            return
+        if self.recording_state == "paused":
+            return
+        self._set_recording_state("paused")
+        self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=False))
+
+    def resume_recording(self) -> None:
+        if self.recording_state != "paused":
+            return
+        self._set_recording_state("recording")
+        self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=True))
+
+    def begin_leave(self) -> None:
+        if self.recording_state in {"leaving", "left"}:
+            return
+        self._set_recording_state("leaving")
+        # leave_room control is sent by live orchestrator / #67; mark state here.
+
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
-        if self._ended:
-            # Late frames after finish/sentinel would otherwise be lost silently.
-            _, _, sample_rate, pcm = decode_pcm_payload(payload)
-            audio_seconds = len(pcm) / (2 * max(1, sample_rate))
-            with self._lock:
-                self._lost_audio_seconds += audio_seconds
-            # Refresh run_meta so disk reflects post-finish drops.
-            self._write_run_metrics()
+        if self._ended or self.recording_state in {"paused", "leaving", "left"}:
+            # Pause/leave: drop PCM from ASR path (chat continues separately).
+            if self._ended:
+                _, _, sample_rate, pcm = decode_pcm_payload(payload)
+                audio_seconds = len(pcm) / (2 * max(1, sample_rate))
+                with self._lock:
+                    self._lost_audio_seconds += audio_seconds
+                self._write_run_metrics()
             return
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
@@ -158,6 +297,12 @@ class MeetingPipeline:
             return
         # Stop accepting new PCM before flushing/sentinel so late frames are counted.
         self._ended = True
+        if self.recording_state != "left":
+            self.recording_state = "left"
+            self._emit_event(
+                EventType.SCRIBE_STATE.value,
+                detail={"recording_state": "left"},
+            )
         for segment in self.segmenter.flush():
             self._enqueue_segment(segment)
         if self._async:
