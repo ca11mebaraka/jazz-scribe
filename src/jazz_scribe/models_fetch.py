@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -46,12 +47,78 @@ def profile_size_hint(manifest: dict[str, Any], profile: str) -> str:
     return ", ".join(parts)
 
 
+def _download_with_retries(
+    url: str,
+    partial: Path,
+    *,
+    timeout_s: float,
+    max_attempts: int = 5,
+    chunk_size: int = 1024 * 256,
+) -> bytes:
+    """Stream download to ``partial`` with retries and HTTP Range resume."""
+    last_err: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            existing = partial.stat().st_size if partial.is_file() else 0
+            headers: dict[str, str] = {"User-Agent": "jazz-scribe-models-fetch"}
+            if existing > 0:
+                headers["Range"] = f"bytes={existing}-"
+            req = urllib.request.Request(url, headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
+                status = getattr(resp, "status", None) or resp.getcode()
+                # Server ignored Range → restart from scratch.
+                if existing > 0 and int(status) == 200:
+                    partial.unlink(missing_ok=True)
+                    existing = 0
+                    mode = "wb"
+                else:
+                    mode = "ab" if existing > 0 else "wb"
+                hasher = hashlib.sha256()
+                if existing > 0 and partial.is_file():
+                    hasher.update(partial.read_bytes())
+                with partial.open(mode) as out:
+                    while True:
+                        chunk = resp.read(chunk_size)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        hasher.update(chunk)
+                return hasher.digest()
+        except urllib.error.HTTPError as exc:
+            # Permanent client errors — do not retry.
+            if int(exc.code) in {400, 401, 403, 404, 410}:
+                raise RuntimeError(
+                    f"download failed for {url}: HTTP {exc.code}. "
+                    "Проверьте URL в manifest и доступ к сети."
+                ) from exc
+            last_err = exc
+            print(
+                f"jazz-scribe: download retry {attempt}/{max_attempts} for {url}: HTTP {exc.code}",
+                flush=True,
+            )
+            time.sleep(min(30.0, float(2**attempt)))
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_err = exc
+            msg = str(getattr(exc, "reason", None) or exc)
+            print(
+                f"jazz-scribe: download retry {attempt}/{max_attempts} for {url}: {msg}",
+                flush=True,
+            )
+            time.sleep(min(30.0, float(2**attempt)))
+    raise RuntimeError(
+        f"download failed for {url} after {max_attempts} attempts: {last_err}. "
+        "Проверьте сеть, прокси и место на диске; можно повторить --fetch-models "
+        "(докачка продолжит .partial)."
+    )
+
+
 def fetch_models(
     *,
     profile: str,
     models_dir: Path,
     manifest_path: Path | None = None,
-    timeout_s: float = 60.0,
+    timeout_s: float = 120.0,
+    max_attempts: int = 5,
 ) -> list[Path]:
     manifest_path = manifest_path or default_manifest_path(models_dir.parent)
     manifest = load_manifest(manifest_path)
@@ -88,18 +155,25 @@ def fetch_models(
         expected = str(entry["sha256"]).lower()
         out = models_dir / rel
         out.parent.mkdir(parents=True, exist_ok=True)
+        if out.is_file():
+            digest = hashlib.sha256(out.read_bytes()).hexdigest()
+            if digest == expected:
+                written.append(out)
+                continue
+            out.unlink(missing_ok=True)
         partial = out.with_suffix(out.suffix + ".partial")
-        try:
-            with urllib.request.urlopen(url, timeout=timeout_s) as resp:  # noqa: S310
-                data = resp.read()
-        except urllib.error.URLError as exc:
-            raise RuntimeError(f"download failed for {url}: {exc}") from exc
-        digest = hashlib.sha256(data).hexdigest()
+        digest_bytes = _download_with_retries(
+            url,
+            partial,
+            timeout_s=timeout_s,
+            max_attempts=max_attempts,
+        )
+        digest = digest_bytes.hex()
         if digest != expected:
+            partial.unlink(missing_ok=True)
             raise ValueError(
                 f"sha256 mismatch for {entry.get('id', rel)}: got {digest}, expected {expected}"
             )
-        partial.write_bytes(data)
         partial.replace(out)
         written.append(out)
 

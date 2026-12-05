@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 from pathlib import Path
 
 # Mirror faster-whisper.utils._MODELS for short names we ship in profiles.
@@ -177,20 +178,36 @@ def ensure_whisper_model_dir(
         flush=True,
     )
     local_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        _snapshot_download(repo_id, local_dir, token=token)
-    except Exception as exc:  # noqa: BLE001 — surface network/auth clearly
+    last_exc: Exception | None = None
+    max_attempts = 5
+    for attempt in range(1, max_attempts + 1):
+        try:
+            _snapshot_download(repo_id, local_dir, token=token)
+            last_exc = None
+            break
+        except Exception as exc:  # noqa: BLE001 — surface network/auth clearly
+            last_exc = exc
+            print(
+                f"jazz-scribe: Whisper download attempt {attempt}/{max_attempts} failed: {exc}",
+                flush=True,
+            )
+            if attempt < max_attempts:
+                # Keep partial HF files — snapshot_download resumes; clear only if corrupt.
+                time.sleep(min(30.0, float(2**attempt)))
+    if last_exc is not None:
         raise RuntimeError(
-            f"Failed to download Whisper model {repo_id} into {local_dir}: {exc}\n"
-            "Check network, disk space, and optional HF_TOKEN / HF_API_KEY in .env. "
-            f"Or delete the folder and retry:\n  rmdir /s /q {local_dir}"
-        ) from exc
+            f"Failed to download Whisper model {repo_id} into {local_dir} "
+            f"after {max_attempts} attempts: {last_exc}\n"
+            "Проверьте сеть, место на диске и опциональный HF_TOKEN / HF_API_KEY в .env. "
+            f"Или удалите папку и повторите:\n  rmdir /s /q {local_dir}"
+        ) from last_exc
 
     missing = missing_model_files(local_dir)
     if missing:
         raise RuntimeError(
             f"Download finished but model pack is still incomplete at {local_dir}: "
-            f"missing {', '.join(missing)}. Delete the folder and retry."
+            f"missing {', '.join(missing)}. "
+            f"Удалите папку и повторите:\n  rmdir /s /q {local_dir}"
         )
     # Report on-disk size for user confidence.
     total = sum(p.stat().st_size for p in local_dir.rglob("*") if p.is_file())

@@ -115,6 +115,65 @@ def test_profile_size_hint_is_cp1252_safe() -> None:
     hint.encode("cp1252")  # Windows cmd default; must not raise
 
 
+def test_fetch_models_retries_then_succeeds(tmp_path: Path) -> None:
+    payload = b"retry-ok-payload-v1"
+    digest = hashlib.sha256(payload).hexdigest()
+    state = {"n": 0}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            state["n"] += 1
+            if state["n"] < 3:
+                self.send_response(503)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, format: str, *args) -> None:  # noqa: A003
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    url = f"http://{host}:{port}/fixture.bin"
+    try:
+        models_dir = tmp_path / "models"
+        manifest_path = tmp_path / "manifest.json"
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "profiles": {
+                        "smoke": [
+                            {
+                                "id": "retry",
+                                "url": url,
+                                "sha256": digest,
+                                "path": "smoke/retry.bin",
+                            }
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        paths = fetch_models(
+            profile="smoke",
+            models_dir=models_dir,
+            manifest_path=manifest_path,
+            timeout_s=5.0,
+            max_attempts=5,
+        )
+        assert paths[0].read_bytes() == payload
+        assert state["n"] >= 3
+    finally:
+        server.shutdown()
+
+
 def test_fetch_models_cli(tmp_path: Path, monkeypatch) -> None:
     payload = b"cli-smoke"
     digest = hashlib.sha256(payload).hexdigest()
