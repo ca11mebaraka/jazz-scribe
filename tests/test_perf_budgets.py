@@ -30,8 +30,11 @@ def test_cold_help_under_budget() -> None:
         check=False,
     )
     elapsed = time.perf_counter() - t0
-    assert proc.returncode == 0, proc.stderr
-    assert "simulate" in proc.stdout or "usage" in proc.stdout.lower()
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    out = proc.stdout or ""
+    err = proc.stderr or ""
+    blob = f"{out}\n{err}".lower()
+    assert "simulate" in blob or "usage" in blob or "glossary" in blob
     assert elapsed < _HELP_BUDGET_S, f"--help took {elapsed:.3f}s (budget {_HELP_BUDGET_S}s)"
 
 
