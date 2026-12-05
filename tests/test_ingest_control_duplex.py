@@ -3,9 +3,12 @@ from __future__ import annotations
 import socket
 import time
 
+import pytest
+
 from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.transport import encode_control, encode_message
 
+pytestmark = pytest.mark.network
 
 def test_ingest_send_line_reaches_client() -> None:
     received: list[bytes] = []

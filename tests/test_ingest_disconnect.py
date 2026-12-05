@@ -16,6 +16,8 @@ class _FakeServer:
         self.on_line = lambda _line: None
 
 
+pytestmark = pytest.mark.network
+
 def test_line_handler_treats_connection_reset_as_clean(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

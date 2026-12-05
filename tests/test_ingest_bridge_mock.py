@@ -4,12 +4,15 @@ import socket
 import time
 from pathlib import Path
 
+import pytest
+
 from jazz_scribe.asr import AsrConfig, build_asr_engine
 from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.pipeline import MeetingPipeline
 from jazz_scribe.transport import encode_message, encode_pcm_frame
 
+pytestmark = pytest.mark.network
 
 def test_tcp_ingest_from_bridge_frames(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "tcp1")
