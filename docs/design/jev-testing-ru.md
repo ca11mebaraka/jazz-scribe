@@ -1,7 +1,7 @@
 # Дизайн: Jev (TypeSafe) в тестировании jazz-scribe
 
 Дата: 2026-12-05 (Europe/Moscow).  
-Статус: **design / ждём ответа по секрету и privacy** — определение Jev подтверждено заказчиком; реализации и merge нет до согласования имени секрета и политики облака.  
+Статус: **design ready** — решения заказчика зафиксированы; реализация — отдельными PR после merge этого дизайна.  
 Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114).  
 Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`selftest-ru.md`](selftest-ru.md), ADR [`0003-llm-provider-layer.md`](../adr/0003-llm-provider-layer.md), эпик eval [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 
@@ -15,56 +15,61 @@ Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114).
 |----------|----------|
 | API | `POST https://api.typesafe.ai/v1/systemone` |
 | Auth | `Authorization: Bearer <API_KEY>` |
-| Env (в доках) | `TYPESAFE_API_KEY` (также `TYPESAFE_BASE_URL`, `TYPESAFE_DEFAULT_MODEL`) |
-| Модель | алиас `jev-latest` → pin версией (напр. `jev-1.14.0`) для стабильных порогов |
-| Типы вопросов | `noul` (да/нет → p∈[0,1]), `choice` (одна опция + confidence), `score` (позиция на шкале), `box` (картинки, нам пока не нужен) |
+| Секрет | **`TYPESAFE_API_KEY`** (Cursor Secrets / Actions Secrets; значение не в git/чат) |
+| Модель | **настраивается в config** (default `jev-latest`; можно сменить на versioned id без кода) |
+| Типы вопросов | `noul`, `choice`, `score`; `box` — вне scope первой волны |
 | Параллелизм | все вопросы в одном запросе независимы; зависимость → второй запрос в коде |
-| Контекст | по умолчанию ~64k / 32k per-question; long-context — отдельный header |
+| Контекст | ~64k / 32k per-question по умолчанию |
 | Latency (заявлено) | ~70–500 ms end-to-end |
 
-В репозитории jazz-scribe раньше упоминаний Jev не было. Это **не** SaluteJazz SDK (`JAZZ_SDK_KEY`) и не отдельный Jazz Events API.
+Это **не** SaluteJazz SDK (`JAZZ_SDK_KEY`) и не Jazz Events API.
 
-Ключ API в репозиторий и чат **не** кладём — только Cursor Secrets / Actions Secrets.
+## 2. Решения заказчика (2026-12-05)
 
-## 2. Зачем Jev в тестировании jazz-scribe
+| Тема | Решение |
+|------|---------|
+| Имя секрета | `TYPESAFE_API_KEY` |
+| Privacy | **Синтетические** фикстуры на `api.typesafe.ai` — можно; **реальные записи/транскрипты встреч** — нельзя |
+| Pin модели | Не фиксируем жёстко; версия/алиас — поле в config (default `jev-latest`) |
+| Первая волна | Заказчик не указал → выбрано командой, см. §3 |
 
-Не заменяет WER/CER и live smoke: **дополняет** там, где строковый align или schema-check недостаточны.
+Пробный вызов API с этой VM (2026-12-05): секрет `TYPESAFE_API_KEY` в окружении **отсутствовал** — smoke не выполнялся. После добавления секрета в Cursor — один smoke `GET /v1/models` или минимальный `systemone` (без печати ключа).
 
-Типичный паттерн: `state` = гипотеза ASR / протокол / пара (эталон, гипотеза); `questions` = атомарные суждения («тезис X покрыт?», «есть ли выдуманный action item?», класс ошибки); код сравнивает ответы с ожидаемыми порогами / ветками.
+## 3. Первая волна (выбор и обоснование)
 
-Сильные стороны для нас: калиброванные вероятности и confidence → пороги escalate/fail; speculative fan-out (много вопросов за один вызов); нет парсинга свободного текста LLM-judge.
+**Выбор: protocol judge на синтетических golden-протоколах (offline, nightly opt-in).**
 
-Ограничения: облако (privacy); не генерирует эталоны; вопросы должны быть атомарными; не для PCM/join/SDK.
+| Кандидат | Польза | Стоимость / риск | Вердикт |
+|----------|--------|------------------|---------|
+| **A. Protocol judge** (golden) | Закрывает дыру ADR 0003 (action/decision/hallucination), где schema+WER бессильны; корпуса уже есть | Короткие JSON state + 2–4 `noul` на кейс; без live/SDK/аудио | **Волна 1** |
+| B. Semantic ASR | Ловит «WER ок, смысл нет» | Длиннее state (ref+hyp); частично дублирует WER/CER; польза выше на T2+ | Волна 2 |
+| C. Live post-hoc | E2E покрытие тезисов после dual-join | Нужны `JAZZ_SDK_KEY`, комната, время; дороже и хрупче | Волна 3 |
 
-## 3. Вопросы заказчику (оставшиеся блокеры)
+Почему A дешевле и полезнее сейчас: один batch `systemone` на 3–5 синтетических кейсов из `testdata/protocol/golden/`; только `noul` (покрытие тезиса / выдуманный action); PR smoke без облака; nightly — opt-in при секрете. Semantic ASR и live — после стабилизации scorer’а и порогов.
 
-Определение закрыто ссылкой на Wikipedia. До кода нужны:
+## 4. Зачем Jev в контуре
 
-1. **Имя секрета** в Cursor / GitHub Actions? Предлагаем `TYPESAFE_API_KEY` (как в доках). Значение ключа **не** присылать в чат.
-2. Разрешена ли отправка **синтетических** транскриптов/протоколов на `api.typesafe.ai`? (см. `privacy.md`; живые записи встреч — нет по умолчанию.)
-3. Pin модели: `jev-latest` или фиксированный id (`jev-1.14.0` / `jev-1.13.0`)?
-4. Бюджет: nightly opt-in достаточно, или ещё local-only? Лимиты RPS/токенов известны?
-5. Приоритет первой волны: semantic ASR, judge протоколов, или оба?
+Не заменяет WER/CER и live smoke: **дополняет** семантическим/структурным judge.
 
-## 4. Встраивание в контур тестирования
+Паттерн: `state` = синтетический протокол ± эталонные тезисы; `questions` = атомарные `noul`/`choice`/`score`; код сверяет с `expect` (пороги + confidence → `pass` / `fail` / `uncertain`).
 
-### 4.1. Роли
+## 5. Встраивание
 
-| Слой | Роль Jev | Без Jev остаётся |
-|------|----------|------------------|
-| Offline ASR (`evals loop`) | Semantic pass: «гипотеза сохраняет смысл эталона?» (`noul`/`score`); `choice` класса ошибки на fail-кейсах | WER/CER/RTF, golden, promote/rollback |
-| Protocol / LLM (ADR 0003) | Judge покрытия action items / decisions / hallucination (`noul`/`choice`/`score`) vs golden protocol | JSON schema + extractive |
-| Live selftest | Post-hoc после dual-join: покрытие эталонных тезисов корпуса | join, latency/loss, live WER |
-| Nightly / hillclimb | Вторичный gate «нет semantic-регрессии»; **не** рычаг hillclimb | primary WER на golden |
+### 5.1. Роли (полная лестница)
 
-### 4.2. Фикстуры и ground truth
+| Слой | Роль Jev | Волна |
+|------|----------|-------|
+| Protocol / LLM | Judge action/decision/hallucination vs golden | **1** |
+| Offline ASR | Semantic pass / класс ошибки | 2 |
+| Live selftest | Post-hoc по отчёту dual-join (только синтетические эталоны тезисов; **не** сырая запись) | 3 |
+| Nightly / hillclimb | Вторичный gate; не рычаг hillclimb | с волны 1 |
 
-- Корпуса: selftest + `testdata/protocol/golden/` (синтетика, без ПДн).
-- Манифесты `evals/jev/<case_id>.json`: `state_builder` (как собрать state из hyp/ref/protocol) + `questions[]` + `expect` (пороги `noul`, ветка `choice`, диапазон `score`, min `confidence`).
-- Ожидания — в git; сырые ответы Jev — в `evals/history/` / Actions artifacts.
-- Jev **не** пишет ground truth текст.
+### 5.2. Фикстуры и ground truth
 
-Пример (иллюстрация, не код продукта):
+- Только синтетика; реальные встречи в Jev **запрещены**.
+- Манифесты `evals/jev/<case_id>.json`: state + questions + `expect`.
+- Ожидания в git; сырые ответы — history/artifacts.
+- Пример:
 
 ```json
 {
@@ -87,51 +92,44 @@ Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114).
 }
 ```
 
-### 4.3. Метрики
+### 5.3. Метрики
 
-- Pass-rate кейсов vs `expect` (с учётом confidence: low-confidence → `uncertain`, не silent fail).
-- Согласованность с WER: «Jev fail ∩ WER pass» / наоборот → кандидаты в новые фикстуры.
-- Latency, `usage.input_tokens`, стоимость nightly (в report, без ключей).
-- Пороги в `config/evals.toml` `[jev]`; skip если секрета нет.
+- Pass-rate vs `expect`; low confidence → `uncertain`.
+- Latency / `input_tokens` / cost в report (без ключей).
+- Config: `config/evals.toml` секция `[jev]` — `enabled`, `api_key_env = "TYPESAFE_API_KEY"`, `model = "jev-latest"`, пороги; skip если секрета нет.
 
-### 4.4. Live selftest
+### 5.4. Live selftest (волна 3)
 
-- Комнаты по-прежнему через `JAZZ_SDK_KEY` + `createRoom`.
-- После live smoke: при секрете Jev — judge по отчёту + эталонным тезисам; иначе `skipped: no_jev_secret`.
+- Join по-прежнему `JAZZ_SDK_KEY`.
+- В Jev уходит только синтетический эталон тезисов + **синтезированный/обезличенный** текст протокола из пайплайна на фикстуре; не запись комнаты заказчика.
 
-### 4.5. Ночной цикл
+### 5.5. Ночной цикл
 
 | Режим | Jev |
 |-------|-----|
-| PR smoke | Выкл (детерминизм, без облака) |
-| Nightly full | Opt-in после offline ASR (+ optional live): batch `systemone` по кейсам ≤ `target_tier` |
-| Local deep | Явный флаг, напр. `evals loop --jev` |
+| PR smoke | Выкл |
+| Nightly | Opt-in: protocol judge (волна 1) |
+| Local | `evals loop --jev` |
 
-Артефакты: `kind: jev` в history jsonl + сводка в report / dashboard [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
+### 5.6. Секреты
 
-### 4.6. Секреты и зависимости
+- Только `TYPESAFE_API_KEY` в Cursor / Actions.
+- Config хранит имя env, не значение.
+- Scrub в логах как у `JAZZ_SDK_KEY`.
 
-- Env / Cursor Secrets / Actions Secrets only.
-- В config — только **имя** переменной (`api_key_env`), значение не в git.
-- Предлагаемое имя: `TYPESAFE_API_KEY`.
-- Облако **не** default; WER/CER/selftest без Jev остаются полными.
-- В запросы — только синтетика; scrub ключей в логах как у `JAZZ_SDK_KEY`.
-- HTTP-клиент тонкий (stdlib/`httpx`) или официальный SDK; pin модели в config.
-
-## 5. План PR после согласования §3
+## 6. План PR реализации (после merge дизайна)
 
 | Шаг | Содержание |
 |-----|------------|
-| 0 | Имя секрета + privacy OK + pin модели |
-| 1 | Этот design → `accepted` |
-| 2 | Клиент System One + unit на mock HTTP; config |
-| 3 | 3–5 кейсов (ASR semantic и/или protocol judge) + scorer |
-| 4 | Hook `evals loop --jev` / nightly opt-in; `testing.md` / user-guide |
-| 5 | Пороги + строка в dashboard #108 |
+| 1 | Merge этого design (#114) |
+| 2 | Клиент System One + unit mock; config `model` / `api_key_env` |
+| 3 | 3–5 protocol golden кейсов + scorer `noul` |
+| 4 | `evals loop --jev` + nightly opt-in; docs |
+| 5 | Пороги + dashboard #108; затем волна 2 (semantic ASR) |
 
-**Сейчас:** только этот дизайн + backlog #114. Реализацию не начинать до §3.
+**Этот PR:** только docs (design + backlog). Код Jev — следующие PR.
 
-## 6. Ссылки
+## 7. Ссылки
 
 - Wikipedia: https://en.wikipedia.org/wiki/Jev_(AI_model)  
 - Docs: https://docs.typesafe.ai/introduction/quickstart · https://docs.typesafe.ai/primitives · https://docs.typesafe.ai/api/system-one · https://docs.typesafe.ai/models  
