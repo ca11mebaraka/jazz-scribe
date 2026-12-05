@@ -65,6 +65,10 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - При переполнении очереди смотрите RU-подсказку и `lost_audio_seconds`; снизьте профиль или нагрузку.
 - Bridge crash / Ctrl+C / SIGTERM: `finish()` + protocol из частичного транскрипта; mid-session ingest reconnect с exponential backoff.
 - Live alerts: `JAZZ_ALERT_LAG_SECONDS` / `JAZZ_ALERT_OVERFLOW_DROPS` / `JAZZ_ALERT_RSS_MB` / `JAZZ_ALERT_RSS_GROWTH_MB`.
+- ASR hang watchdog: `JAZZ_ASR_TIMEOUT_SECONDS` (default 120) → `asr_timeout`, сегмент пропускается, запись жива.
+- CPU overload fallback: alerts → `asr_mode=deferred` (`JAZZ_AUTO_DEFER_ASR=1`); PCM пишется в `meetings/<id>/deferred_pcm/`; расшифровка на `finish()`.
+- Mock bridge races: `node src/index.mjs --mock` + scenarios в `bridge/src/mock_session.mjs` (`leave_before_join` / `double_leave` / `same_name_join`).
+- Bridge CI: `npm run lint` + `npm run test:coverage` (c8).
 
 Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
 

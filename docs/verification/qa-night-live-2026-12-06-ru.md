@@ -9,7 +9,8 @@
 Пайплайн устойчивее к обрывам ASR, переполнению очереди, плохим WAV, диску и Windows-путям.  
 **CI на `946eb07` (наследник wave2 `5aa84d5`) зелёный** ([run 47568188638](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568188638)); CI на самом `5aa84d5` был cancelled следующим push.  
 **Волна 3:** рост RSS ~229 МиБ оказался в основном артефактом `ru_maxrss` (HWM). После caps + `release_asr_caches` + замера **VmRSS**: GigaAM growth ≈26 МиБ, `rss_plateau_delta_mb` ≈0…−13 (plateau). Whisper medium: growth ≈0. Сбои bridge/resume/meta/disk/Ctrl+C + protocol из partial — покрыты тестами.  
-**Волна 4:** mid-session ingest reconnect (`runSessionWithReconnect`), track-ended re-attach, 30+ resilience-load, `/scribe` rate-limit + injection sanitize, SIGTERM→finish/protocol, live alerts (lag/overflow/RSS) с порогами и тестами.
+**Волна 4:** mid-session ingest reconnect (`runSessionWithReconnect`), track-ended re-attach, 30+ resilience-load, `/scribe` rate-limit + injection sanitize, SIGTERM→finish/protocol, live alerts (lag/overflow/RSS) с порогами и тестами.  
+**Волна 5:** mock-SFU races (leave-before-join / double leave / same-name); Node c8 coverage+lint+process guards; ASR/LLM watchdogs; auto deferred ASR (`live→deferred` по `live_alerts`, catch-up на `finish`); `word_attribution_accuracy` на overlap/interruptions.
 
 ## Что проверено и сделано
 
@@ -133,6 +134,28 @@ jazz-scribe resilience-load --speakers 32 --asr mock --sync-asr
 
 **Волна 4:** `tests/test_wave4_resilience.py`, `bridge/test/reconnect.test.mjs` (+ mid-session).
 
+**Волна 5:** `tests/test_wave5_resilience.py`; `bridge/test/mock_session_races.test.mjs` / `ipc_resilience.test.mjs` / `process_guards.test.mjs`; `npm run lint` + `npm run test:coverage` (c8 thresholds).
+
+## Волна 5: mock races / Node / watchdogs / deferred ASR / attribution
+
+| Область | Сделано |
+|---------|---------|
+| Mock SFU cycle | join→PCM→chat→leave; scenarios `leave_before_join`, `double_leave`, `same_name_join` |
+| Node bridge | c8 coverage floors, `scripts/lint.mjs` (`node --check`), bad IPC (empty/broken/huge/unknown), `process_guards` |
+| ASR watchdog | `JAZZ_ASR_TIMEOUT_SECONDS` (default 120); `asr_timeout` event; запись жива |
+| LLM hang | provider timeout → extractive fallback (уже было); тест деградации |
+| Deferred ASR | critical/overload alerts → `asr_mode=deferred`; PCM→`deferred_pcm/*.wav`; catch-up на `finish` |
+| Attribution | `word_attribution_accuracy` (доля верно атрибутированных слов); цели: ≥0.95 balanced, ≥0.90 на interruptions; рычаги: window/VAD/silence_ms/speaker_map |
+
+```bash
+# Env
+JAZZ_ASR_TIMEOUT_SECONDS=120
+JAZZ_AUTO_DEFER_ASR=1          # 0 = только ручной enter_deferred_asr
+JAZZ_ALERT_LAG_SECONDS=8
+```
+
+Рычаги атрибуции при overlap / быстрой смене спикеров: `--window-seconds`, `--vad energy|silero`, `VadUtteranceSegmenter.silence_ms`, corpus `interruptions_ru` / `three_speakers_ru` / `five_speakers_ru`.
+
 ## Ограничения
 
 - Dual-join к реальной комнате SaluteJazz на этой VM не гонялся (секреты комнаты вне scope).
@@ -149,4 +172,14 @@ pytest                         → 635 passed, 2 skipped
 bridge npm test                → 29 pass / 1 skip
 resilience-load 32 speakers    → rejoin_total≥1, asr_errors=0
 alerts thresholds              → lag/overflow/rss fire
+```
+
+## Локальная верификация (волна 5)
+
+```text
+ruff check (wave5 files)       → All checks passed
+pytest tests/test_wave5_resilience.py → 11 passed
+bridge npm test                → 39 pass / 1 skip
+bridge npm run test:coverage   → stmts/lines ≥85% (floor 60)
+bridge npm run lint            → ok
 ```

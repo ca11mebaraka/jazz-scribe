@@ -48,6 +48,7 @@ Live resilience (v0.1.21+ night QA):
 - Async ASR backlog: soft-cap `max_queued_audio_seconds` (default 300); overflow → drop-oldest + `asr_queue_overflow` / `lost_audio_seconds`.
 - ASR exceptions mid-meeting → `asr_error`, воркер жив; транскрипт уже сброшенных сегментов сохраняется.
 - Bridge TCP reconnect: `connectTcpWithRetry` + `bridge_reconnected`; RU-подсказка при отказе.
+- Overload: `live_alerts` → optional `asr_mode=deferred` (PCM в `deferred_pcm/`, catch-up на `finish`); ASR segment watchdog `JAZZ_ASR_TIMEOUT_SECONDS`.
 - Диск: preflight free-space; ротация `logs/bridge-*.log` (~5 МиБ × 3).
 - GigaAM: utterance >25 s → portable chunk stitch (20 s), без pyannote.
 - Эмуляторы без SaluteJazz: `stress-sim`, `long-meeting-sim` (ускоренные 2–3 ч, VmRSS plateau), `contention-sim` (4 трека + CPU busy threads; RU+EN router), `resilience-load` (30+ / silence / noise / flap).

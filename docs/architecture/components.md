@@ -69,4 +69,4 @@ flowchart TB
 | Protocol | none/extractive или openai_compatible/gigachat |
 | Meeting store | participants, events (`asr_error` / `asr_queue_overflow`), chat, protocol, run_meta |
 | Selftest/evals | offline/live/dual-join, loop, hillclimb, Jev; corpora noise/interrupt/3–5 speakers |
-| Resilience | `errors_ru`, disk/log rotation, `stress-sim` / `long-meeting-sim` / `contention-sim` / `resilience-load`, language router, RSS caps, mid-session reconnect, live alerts, Windows `--self-check` |
+| Resilience | `errors_ru`, disk/log rotation, `stress-sim` / `long-meeting-sim` / `contention-sim` / `resilience-load`, language router, RSS caps, mid-session reconnect, live alerts, ASR/LLM watchdogs, deferred ASR catch-up, mock-SFU races, Windows `--self-check` |

@@ -41,6 +41,10 @@
 | `/scribe` спам / отказ | Rate limit | По умолчанию ~12 команд/мин на участника; ответ «Слишком много команд» |
 | Подозрительные имена / chat XSS | Injection в display name | `chat_sanitize` снимает controls/`<script>`/prompt-markers |
 | Live-лог: `[warn] asr_queue_lag` | Порог `JAZZ_ALERT_LAG_SECONDS` (8) | Снизьте профиль / нагрузку; см. `run_meta` |
+| Live-лог: `asr_mode_changed … deferred` | CPU/очередь/RSS overload | Запись идёт без live ASR; WAV в `deferred_pcm/`; catch-up на `finish`. `JAZZ_AUTO_DEFER_ASR=0` отключает авто |
+| `asr_timeout` в events | Сегмент > `JAZZ_ASR_TIMEOUT_SECONDS` | Сегмент пропущен, запись продолжается; снизьте профиль / окно |
+| `word_attribution_accuracy` низкая | Overlap / быстрая смена | Корпус `interruptions_ru`; рычаги window/VAD/`silence_ms`; цель ≥0.90 overlap, ≥0.95 balanced |
+| Bridge unhandledRejection | Сбой промиса в SDK/mock | `process_guards` логирует, сессию не убивает |
 | SIGTERM убивает без протокола | Нет handler | `live.py` ловит SIGTERM/SIGINT → finish + protocol |
 
 См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
