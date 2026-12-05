@@ -31,6 +31,7 @@ jazz-scribe = "jazz_scribe.cli:main"
 dev = [
   "pytest>=8.0",
   "ruff>=0.6",
+  "hypothesis>=6.100",
 ]
 asr-whisper = [
   "faster-whisper>=1.0",
