@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,6 +16,12 @@ from typing import Any
 from jazz_scribe.dotenv_util import load_dotenv
 from jazz_scribe.self_check import resolve_app_home
 from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
+
+# Env override for dual-join wall clock (seconds). Also accepted: SELFTEST_DUAL_JOIN_TIMEOUT_S.
+_TIMEOUT_ENV_KEYS = (
+    "JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S",
+    "SELFTEST_DUAL_JOIN_TIMEOUT_S",
+)
 
 _SECRET_KEYS = (
     "password",
@@ -143,10 +152,17 @@ def _esbuild_cmd(bridge: Path, node: Path) -> list[str] | None:
     return None
 
 
-def _infra_fail(message: str, *, hint: str | None = None) -> DualJoinResult:
+def _infra_fail(
+    message: str,
+    *,
+    hint: str | None = None,
+    extra: dict[str, Any] | None = None,
+) -> DualJoinResult:
     raw: dict[str, Any] = {"ok": False, "fatal": message}
     if hint:
         raw["hint"] = hint
+    if extra:
+        raw.update(extra)
     return DualJoinResult(
         ok=False,
         roster_names=[],
@@ -154,6 +170,205 @@ def _infra_fail(message: str, *, hint: str | None = None) -> DualJoinResult:
         raw=raw,
         exit_code=2,
     )
+
+
+def resolve_dual_join_timeout_s(
+    requested: float | None = None,
+    *,
+    env: dict[str, str] | None = None,
+) -> float:
+    """
+    Resolve dual-join wall timeout.
+
+    Precedence: explicit ``requested`` if > 0, else env override, else 180s.
+    Clamped to [30, 900].
+    """
+    env_map = env if env is not None else os.environ
+    value: float | None = None
+    if requested is not None and float(requested) > 0:
+        value = float(requested)
+    else:
+        for key in _TIMEOUT_ENV_KEYS:
+            raw = (env_map.get(key) or "").strip()
+            if not raw:
+                continue
+            try:
+                value = float(raw)
+                break
+            except ValueError:
+                continue
+    if value is None:
+        value = 180.0
+    return float(min(900.0, max(30.0, value)))
+
+
+def _tail_text(text: str, *, max_chars: int = 1200) -> str:
+    text = text or ""
+    if len(text) <= max_chars:
+        return text
+    return text[-max_chars:]
+
+
+def kill_process_tree(pid: int) -> None:
+    """Best-effort kill of pid and descendants (Chromium children on Windows)."""
+    if pid <= 0:
+        return
+    if sys.platform == "win32":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=15,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+
+
+def _write_artifact(path: Path, body: str) -> str | None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body or "", encoding="utf-8", errors="replace")
+        return str(path)
+    except OSError:
+        return None
+
+
+def _drain_pipe(
+    pipe: Any,
+    chunks: list[str],
+    *,
+    echo: bool,
+    prefix: str,
+) -> None:
+    try:
+        for line in iter(pipe.readline, ""):
+            if not line:
+                break
+            chunks.append(line)
+            if echo:
+                sys.stderr.write(f"{prefix}{line}")
+                sys.stderr.flush()
+    except (ValueError, OSError):
+        pass
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
+def run_node_dual_join_process(
+    *,
+    cmd: list[str],
+    cwd: Path,
+    env: dict[str, str],
+    timeout_s: float,
+    artifacts_dir: Path | None,
+) -> tuple[int, str, str, bool]:
+    """
+    Run Node dual-join with live stderr echo, timeout, and process-tree kill.
+
+    Returns ``(returncode, stdout, stderr, timed_out)``.
+    On timeout returncode is -9 and timed_out is True.
+    """
+    popen_kwargs: dict[str, Any] = {
+        "cwd": str(cwd),
+        "env": env,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "bufsize": 1,
+    }
+    if sys.platform != "win32":
+        # Separate session so SIGKILL of the group reaps Chromium children.
+        popen_kwargs["start_new_session"] = True
+    # On Windows do not CREATE_NEW_PROCESS_GROUP: it isolates the tree from
+    # console Ctrl+C. taskkill /T still reaps children by root PID.
+
+    proc = subprocess.Popen(cmd, **popen_kwargs)
+    out_chunks: list[str] = []
+    err_chunks: list[str] = []
+    t_out = threading.Thread(
+        target=_drain_pipe,
+        args=(proc.stdout, out_chunks),
+        kwargs={"echo": False, "prefix": ""},
+        daemon=True,
+    )
+    t_err = threading.Thread(
+        target=_drain_pipe,
+        args=(proc.stderr, err_chunks),
+        kwargs={"echo": True, "prefix": "[dual-join] "},
+        daemon=True,
+    )
+    t_out.start()
+    t_err.start()
+
+    timed_out = False
+
+    def _reap_after_kill() -> None:
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                pass
+
+    try:
+        try:
+            proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
+        except KeyboardInterrupt:
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
+            raise
+    finally:
+        if proc.poll() is None:
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
+
+    t_out.join(timeout=2)
+    t_err.join(timeout=2)
+    stdout = "".join(out_chunks)
+    stderr = "".join(err_chunks)
+
+    if artifacts_dir is not None:
+        _write_artifact(artifacts_dir / "dual-join-stdout.txt", stdout)
+        _write_artifact(artifacts_dir / "dual-join-stderr.txt", stderr)
+        if timed_out:
+            meta = {
+                "timed_out": True,
+                "timeout_s": timeout_s,
+                "cmd": cmd,
+                "cwd": str(cwd),
+                "pid": proc.pid,
+            }
+            _write_artifact(
+                artifacts_dir / "dual-join-timeout.json",
+                json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+            )
+
+    code = -9 if timed_out else int(proc.returncode if proc.returncode is not None else 1)
+    return code, stdout, stderr, timed_out
 
 
 def ensure_spike_bundle(
@@ -280,16 +495,17 @@ def run_dual_join(
     *,
     app_home: Path | None = None,
     env: dict[str, str] | None = None,
-    timeout_s: float = 180.0,
+    timeout_s: float | None = None,
     playlist: list[dict[str, Any]] | None = None,
     audio_dir: Path | None = None,
     capture_wav: Path | None = None,
     playlist_ms: int | None = None,
+    artifacts_dir: Path | None = None,
 ) -> DualJoinResult:
     """
     Run Node dual-join harness.
 
-    Exit codes from Node: 0 ok, 1 fail, 2 missing secrets / infra.
+    Exit codes from Node: 0 ok, 1 fail, 2 missing secrets / infra / timeout.
     Optional ``playlist`` + ``audio_dir`` publish corpus WAVs (path C) and write
     remote capture to ``capture_wav``.
     """
@@ -308,6 +524,8 @@ def run_dual_join(
     merged = dict(os.environ)
     if env:
         merged.update(env)
+
+    effective_timeout = resolve_dual_join_timeout_s(timeout_s, env=merged)
 
     if not (merged.get("JAZZ_SDK_KEY") or "").strip() and not (
         merged.get("JAZZ_SDK_KEY_FILE") or ""
@@ -339,12 +557,36 @@ def run_dual_join(
     merged["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_dir)
     chromium = _find_chromium(home)
     if chromium is not None:
-        merged.setdefault("PLAYWRIGHT_CHROMIUM", str(chromium))
-        merged.setdefault("CHROME_PATH", str(chromium))
+        # Always pass an absolute Chromium path — Playwright does not read
+        # PLAYWRIGHT_CHROMIUM by itself; the Node harness must set executablePath.
+        merged["PLAYWRIGHT_CHROMIUM"] = str(chromium)
+        merged["CHROME_PATH"] = str(chromium)
+    elif not (
+        (merged.get("PLAYWRIGHT_CHROMIUM") or "").strip()
+        or (merged.get("CHROME_PATH") or "").strip()
+    ):
+        return _infra_fail(
+            f"Chromium not found under {browser_dir}",
+            hint=(
+                "First live/selftest installs Chromium into runtime\\browser. "
+                "Re-run, or: set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
+                "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
+                "install chromium"
+            ),
+        )
+    else:
+        chromium = Path(
+            (merged.get("PLAYWRIGHT_CHROMIUM") or merged.get("CHROME_PATH") or "").strip()
+        )
 
     # Put portable node first so child scripts never need npx.cmd on PATH.
     node_dir = str(node_path.parent)
     merged["PATH"] = node_dir + os.pathsep + merged.get("PATH", "")
+    merged["SELFTEST_STAGE_LOG"] = "1"
+    # Never inherit live-bridge 15m dwell into dual-join Node children.
+    # Selftest uses publish/capture ms only (run_selftest_audio_spike.mjs).
+    merged["JAZZ_BRIDGE_DWELL_MS"] = merged.get("SELFTEST_BRIDGE_DWELL_MS") or "1"
+    merged["JAZZ_SELFTEST_MODE"] = "dual-join"
 
     # Windows-safe bundle path (avoid hard-coded /tmp).
     cache = home / "logs" / "selftest-cache"
@@ -358,6 +600,13 @@ def run_dual_join(
 
     merged["SELFTEST_AUDIO_SPIKE_BUNDLE"] = str(bundle)
     merged["SELFTEST_BUNDLE_DIR"] = str(cache)
+
+    art = artifacts_dir
+    if art is None and capture_wav is not None:
+        art = capture_wav.parent
+    if art is None:
+        art = home / "logs" / "selftest-dual-join"
+    art.mkdir(parents=True, exist_ok=True)
 
     if playlist and audio_dir is not None:
         manifest = cache / "selftest-playlist.json"
@@ -381,15 +630,19 @@ def run_dual_join(
             capture_wav.parent.mkdir(parents=True, exist_ok=True)
             merged["SELFTEST_CAPTURE_WAV"] = str(capture_wav.resolve())
 
+    cmd = [str(node_path), str(script)]
+    print(
+        f"dual-join: SELFTEST mode (not live sdk_session dwell) "
+        f"script={script.name} timeout_s={effective_timeout} chromium={chromium}",
+        flush=True,
+    )
     try:
-        proc = subprocess.run(
-            [str(node_path), str(script)],
-            cwd=str(bridge),
+        code, stdout, stderr, timed_out = run_node_dual_join_process(
+            cmd=cmd,
+            cwd=bridge,
             env=merged,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
+            timeout_s=effective_timeout,
+            artifacts_dir=art,
         )
     except FileNotFoundError as exc:
         return _infra_fail(
@@ -402,12 +655,49 @@ def run_dual_join(
             hint="Check Node binary architecture (win-x64) matches this machine.",
         )
 
-    raw = scrub_secrets(parse_dual_join_stdout(proc.stdout or proc.stderr or ""))
-    if not raw.get("ok") and proc.returncode not in (0, 1, 2):
-        raw.setdefault(
-            "stderr_tail",
-            (proc.stderr or "")[-400:] or (proc.stdout or "")[-400:],
+    stdout_path = art / "dual-join-stdout.txt"
+    stderr_path = art / "dual-join-stderr.txt"
+    stderr_tail = _tail_text(stderr, max_chars=1200)
+    stdout_tail = _tail_text(stdout, max_chars=800)
+
+    if timed_out:
+        print(
+            f"dual-join: TIMEOUT after {effective_timeout}s — killed process tree. "
+            f"stderr tail:\n{stderr_tail or '(empty)'}",
+            flush=True,
         )
+        if stdout_tail:
+            print(f"dual-join: stdout tail:\n{stdout_tail}", flush=True)
+        return _infra_fail(
+            f"dual-join timed out after {effective_timeout}s "
+            f"({node_path.name} {script.name})",
+            hint=(
+                "Check stage logs above / dual-join-stderr.txt. Common causes: "
+                "Chromium missing or blocked, network/proxy to salutejazz.ru, "
+                "createRoom/join hung, or raise timeout via "
+                "JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S / --timeout. "
+                f"Artifacts: {art}"
+            ),
+            extra={
+                "timed_out": True,
+                "timeout_s": effective_timeout,
+                "stderr_tail": stderr_tail or None,
+                "stdout_tail": stdout_tail or None,
+                "artifacts": {
+                    "stdout": str(stdout_path),
+                    "stderr": str(stderr_path),
+                },
+            },
+        )
+
+    raw = scrub_secrets(parse_dual_join_stdout(stdout or stderr or ""))
+    if not raw.get("ok") and code not in (0, 1, 2):
+        raw.setdefault("stderr_tail", stderr_tail or stdout_tail)
+    if stderr_tail and not raw.get("stderr_tail"):
+        raw["stderr_tail"] = stderr_tail
+    raw["artifacts"] = {"stdout": str(stdout_path), "stderr": str(stderr_path)}
+    raw["timeout_s"] = effective_timeout
+
     names = [str(x) for x in (raw.get("participants") or raw.get("roster_names") or [])]
     if not names and isinstance(raw.get("scribe"), dict):
         for p in raw["scribe"].get("participants") or []:
@@ -422,7 +712,7 @@ def run_dual_join(
             or (raw.get("speaker") or {}).get("room", {}).get("created")
         ),
         raw=raw if isinstance(raw, dict) else {"ok": False},
-        exit_code=0 if ok else (2 if proc.returncode == 2 else (proc.returncode or 1)),
+        exit_code=0 if ok else (2 if code == 2 else (code if code > 0 else 1)),
     )
 
 

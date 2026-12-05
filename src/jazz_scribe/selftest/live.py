@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -46,8 +47,27 @@ def estimate_playlist_ms(corpus: Corpus, wav_by_id: dict[str, Path]) -> int:
     return total
 
 
-def live_timeout_s(playlist_ms: int) -> float:
-    """Join/Chromium slack + playlist; clamp to sane bounds."""
+def live_timeout_s(
+    playlist_ms: int,
+    *,
+    override_s: float | None = None,
+) -> float:
+    """Join/Chromium slack + playlist; clamp to sane bounds.
+
+    Explicit ``override_s`` or env ``JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`` wins.
+    """
+    from jazz_scribe.selftest.dual_join import resolve_dual_join_timeout_s
+
+    if override_s is not None and float(override_s) > 0:
+        return resolve_dual_join_timeout_s(override_s)
+    # Env-only path when caller did not pass --timeout.
+    for key in ("JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S", "SELFTEST_DUAL_JOIN_TIMEOUT_S"):
+        raw = (os.environ.get(key) or "").strip()
+        if raw:
+            try:
+                return resolve_dual_join_timeout_s(float(raw))
+            except ValueError:
+                pass
     return float(min(900, max(120, int(playlist_ms / 1000) + 90)))
 
 
@@ -227,6 +247,7 @@ def run_live_selftest(
     score_text: bool = True,
     tts_provider_name: str = "fixture",
     asr_engine_name: str = "faster_whisper",
+    timeout_s: float | None = None,
 ) -> tuple[Any, int]:
     """
     Live room selftest: TTS corpus → path C publish → remote capture → ASR → thresholds.
@@ -237,6 +258,13 @@ def run_live_selftest(
     wall0 = time.perf_counter()
     stage_ms: dict[str, int] = {}
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Load portable .env before timeout resolution so
+    # JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S in .env is honored.
+    from jazz_scribe.dotenv_util import load_dotenv
+    from jazz_scribe.self_check import resolve_app_home
+
+    load_dotenv(resolve_app_home(app_home) / ".env")
 
     # --- chromium ---
     t = time.perf_counter()
@@ -334,7 +362,7 @@ def run_live_selftest(
     stage_ms["playlist_audio_ms"] = playlist_ms
 
     capture_wav = out_dir / "remote_capture.wav"
-    timeout_s = live_timeout_s(playlist_ms)
+    timeout_s = live_timeout_s(playlist_ms, override_s=timeout_s)
 
     # --- dual-join / room ---
     t = time.perf_counter()
@@ -345,6 +373,7 @@ def run_live_selftest(
         audio_dir=audio_dir,
         capture_wav=capture_wav,
         playlist_ms=playlist_ms,
+        artifacts_dir=out_dir,
     )
     stage_ms["room_publish_capture_ms"] = _ms_since(t)
 

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-05
+
+### Fixed
+
+- Live dual-join: catch `TimeoutExpired`, kill the Node/Chromium process tree, write stdout/stderr artifacts and print a tail + hint (exit 2) instead of a traceback.
+- Portable Chromium: always pass `PLAYWRIGHT_CHROMIUM` / `CHROME_PATH` as Playwright `executablePath` (env alone was ignored); fail fast when Chromium is missing; remove `npx` fallback from dual-join wrapper.
+- Bounded `page.evaluate` / page-ready timeouts with forced Chromium close; stage logs (`browser_launch`, `create_room`, `join_speaker`/`join_scribe`, audio inject).
+- Selftest clears inherited `JAZZ_BRIDGE_DWELL_MS` (live default 900000) so dual-join never sits in sdk_session 15m dwell.
+- Dual-join: no unhandled speaker rejection during room poll; Chromium launch timeout closes late browser; Ctrl+C kills process tree; live loads `.env` before timeout resolution.
+
+### Changed
+
+- Dual-join wall timeout is configurable via `--timeout` / `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S` (clamped 30–900s).
+
 ## [0.1.14] - 2026-12-05
 
 ### Fixed
