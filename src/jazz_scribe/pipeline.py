@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import queue
 import statistics
 import threading
@@ -9,6 +10,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+_LOG = logging.getLogger(__name__)
 
 from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.cpuinfo import physical_cpu_count
@@ -84,9 +87,11 @@ class MeetingPipeline:
             self.finish()
         elif msg_type == "control":
             # control is python→bridge; ignore if echoed/misdirected.
+            _LOG.debug("ignoring inbound control on pipeline (python→bridge only)")
             return
         else:
             # Forward-compat: unknown envelope types must not crash ingest.
+            _LOG.info("ignoring unknown IPC message type: %s", msg_type)
             return
 
     def handle_event_payload(self, payload: dict[str, Any]) -> None:

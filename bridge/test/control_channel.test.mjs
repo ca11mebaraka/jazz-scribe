@@ -72,3 +72,23 @@ test("control reader ignores non-control inbound types", async () => {
   serverSock.destroy();
   clientSock.destroy();
 });
+
+test("control reader ignores unknown envelope type safely", async () => {
+  const { serverSock, clientSock } = await pair();
+  const unknown = [];
+  const reader = attachControlReader(serverSock, {
+    onControl: () => {
+      throw new Error("should not run");
+    },
+    onUnknown: (info) => unknown.push(info),
+    log: () => {},
+  });
+  clientSock.write(encodeMessage("future_type", { x: 1 }));
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(unknown.length, 1);
+  assert.equal(unknown[0].kind, "message_type");
+  assert.equal(unknown[0].value, "future_type");
+  reader.close();
+  serverSock.destroy();
+  clientSock.destroy();
+});

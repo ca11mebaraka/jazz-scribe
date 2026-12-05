@@ -87,4 +87,8 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
 
   writeLine(socket, encodeEvent({ type: "meeting_ended" }));
   writeLine(socket, encodeShutdown());
+
+  // Brief dwell so duplex control frames (python→bridge) can be delivered
+  // before index.mjs closes the control reader / socket.
+  await new Promise((r) => setTimeout(r, 150));
 }
