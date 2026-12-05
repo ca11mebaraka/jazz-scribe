@@ -48,6 +48,9 @@
 | `asr_timeout` в events | Сегмент > `JAZZ_ASR_TIMEOUT_SECONDS` | Сегмент пропущен, запись продолжается; снизьте профиль / окно |
 | `word_attribution_accuracy` низкая | Overlap / быстрая смена | Корпус `interruptions_ru`; рычаги window/VAD/`silence_ms`; цель ≥0.90 overlap, ≥0.95 balanced |
 | Bridge unhandledRejection | Сбой промиса в SDK/mock | `process_guards` логирует, сессию не убивает |
+| Имена участников не правятся в ASR | Нет glossary участников | `--participants` / `--participants-file` или дождитесь `participant_joined` (dynamic polish) |
+| Selftest live без GigaAM | Нет `[asr-gigaam]` | Portable zip / `pip install jazz-scribe[asr-gigaam]`; отчёт покажет fallback Whisper |
+| Long-sim overflow / lag | После deferred/watchdog | `tests/test_wave6_resilience.py` gates; снизьте бюджет или `max_queued_audio_seconds` |
 | SIGTERM убивает без протокола | Нет handler | `live.py` ловит SIGTERM/SIGINT → finish + protocol |
 
 См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).

@@ -40,6 +40,7 @@
 - Stress без SaluteJazz: `stress-sim`, `load-sim --async-asr --measure-ram`, `long-meeting-sim` (ускоренные 2–3 ч + GigaAM >25 с stitch + VmRSS plateau / `--resume`), `contention-sim` (4 трека + `--cpu-contention-threads` / `--mixed-language`), `resilience-load` (30+ speakers / churn / silence / noise / flap).
 - Bridge Node: `npm test` / `npm run lint` / `npm run test:coverage` (c8 floors); mock races + bad IPC + process guards.
 - Wave5 resilience: `tests/test_wave5_resilience.py` (watchdogs, deferred ASR, word attribution, mock cycle).
+- Wave6: `tests/test_wave6_resilience.py` (150 м long-sim gates, deferred stitch, glossary/participants, SOVA baseline ceiling); live selftest asserts 5 utt + engine/model/version.
 - `--self-check`: кириллица/пробелы, cp1252, Chromium/AV, права записи / не Program Files.
 - Дизайн: [`design/selftest-ru.md`](design/selftest-ru.md), [`design/autonomous-eval-loop-ru.md`](design/autonomous-eval-loop-ru.md).
 

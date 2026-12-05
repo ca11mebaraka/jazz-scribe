@@ -10,7 +10,8 @@
 **CI на `946eb07` (наследник wave2 `5aa84d5`) зелёный** ([run 47568188638](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568188638)); CI на самом `5aa84d5` был cancelled следующим push.  
 **Волна 3:** рост RSS ~229 МиБ оказался в основном артефактом `ru_maxrss` (HWM). После caps + `release_asr_caches` + замера **VmRSS**: GigaAM growth ≈26 МиБ, `rss_plateau_delta_mb` ≈0…−13 (plateau). Whisper medium: growth ≈0. Сбои bridge/resume/meta/disk/Ctrl+C + protocol из partial — покрыты тестами.  
 **Волна 4:** mid-session ingest reconnect (`runSessionWithReconnect`), track-ended re-attach, 30+ resilience-load, `/scribe` rate-limit + injection sanitize, SIGTERM→finish/protocol, live alerts (lag/overflow/RSS) с порогами и тестами.  
-**Волна 5:** mock-SFU races (leave-before-join / double leave / same-name); Node c8 coverage+lint+process guards; ASR/LLM watchdogs; auto deferred ASR (`live→deferred` по `live_alerts`, catch-up на `finish`); `word_attribution_accuracy` на overlap/interruptions.
+**Волна 5:** mock-SFU races (leave-before-join / double leave / same-name); Node c8 coverage+lint+process guards; ASR/LLM watchdogs; auto deferred ASR (`live→deferred` по `live_alerts`, catch-up на `finish`); `word_attribution_accuracy` на overlap/interruptions.  
+**Волна 6:** long-sim 150 м после GigaAM overlap + watchdog/deferred; E2E deferred stitch без дыр/дублей; live `--glossary-file`/`--participants` + dynamic roster→polish; selftest live auto/GigaAM + 5 utterance mock + engine/model/version в отчёте.
 
 ## Что проверено и сделано
 
@@ -182,4 +183,28 @@ pytest tests/test_wave5_resilience.py → 11 passed
 bridge npm test                → 39 pass / 1 skip
 bridge npm run test:coverage   → stmts/lines ≥85% (floor 60)
 bridge npm run lint            → ok
+```
+
+## Волна 6: long-sim / deferred stitch / glossary / live selftest
+
+| Область | Сделано |
+|---------|---------|
+| Long-sim 150 м | mock: overflow=0, lost=0, lag≪30 с, plateau Δ<64 МиБ, asr_mode=live; метрики `asr_timeouts`/`asr_mode` в run_meta |
+| SOVA WER gate | baseline `gigaam_v2_rnnt_particle_polish` <0.12; particle polish ≤ pre-particle; SOVA-like polish subset |
+| Deferred E2E | live→deferred→finish: catch-up без consecutive dupes, уникальные фразы |
+| Glossary/participants | `live` принимает `--glossary-file`/`--participants`; mid-meeting join обновляет polish без `asr_error` |
+| Selftest live | CLI `auto` (mock→auto); report `asr_engine=gigaam/v2_rnnt`, `app_version`, 5 aligned utterances |
+
+```bash
+jazz-scribe long-meeting-sim --meeting-minutes 150 --audio-budget-minutes 2 \
+  --long-utterance-seconds 30 --asr mock --asr-profile fast
+jazz-scribe live --glossary-file path.json --participants "Иван Петров" --mock
+jazz-scribe selftest --mode live --asr auto   # Windows portable: GigaAM when installed
+```
+
+## Локальная верификация (волна 6)
+
+```text
+pytest tests/test_wave6_resilience.py + selftest live → 18 passed
+long-meeting-sim 150m mock (budget 2m) → overflow=0 lag≈0.4s plateauΔ≈−4
 ```

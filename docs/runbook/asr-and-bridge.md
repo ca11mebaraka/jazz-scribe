@@ -69,6 +69,9 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - CPU overload fallback: alerts → `asr_mode=deferred` (`JAZZ_AUTO_DEFER_ASR=1`); PCM пишется в `meetings/<id>/deferred_pcm/`; расшифровка на `finish()`.
 - Mock bridge races: `node src/index.mjs --mock` + scenarios в `bridge/src/mock_session.mjs` (`leave_before_join` / `double_leave` / `same_name_join`).
 - Bridge CI: `npm run lint` + `npm run test:coverage` (c8).
+- Live glossary: `--glossary-file` / `--asr-glossary-file` + `--participants` / `--participants-file`; roster join mid-meeting расширяет polish без рестарта ASR.
+- Long-sim regression gates: overflow/lost/lag/plateau/`asr_mode=live` (см. `tests/test_wave6_resilience.py`).
+- Selftest live (Windows): default `--asr auto` → GigaAM если установлен; отчёт пишет `asr_engine` (`engine/model`), `app_version`, 5 utterance rows для `smoke_ru`.
 
 Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
 
