@@ -102,9 +102,13 @@ def ensure_chromium(paths: LivePaths) -> None:
         return
     cli = paths.bridge / "node_modules" / "playwright-core" / "cli.js"
     if not cli.is_file() or not paths.node_exe.is_file():
+        from jazz_scribe.errors_ru import chromium_blocked
+
         raise RuntimeError(
-            "Playwright Chromium not found under runtime/browser. "
-            "From the app folder run:\n"
+            chromium_blocked(
+                RuntimeError("Playwright Chromium not found under runtime/browser")
+            ).format()
+            + "\nFrom the app folder run:\n"
             "  set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser\n"
             "  runtime\\node\\node.exe "
             "bridge\\node_modules\\playwright-core\\cli.js install chromium"
@@ -142,6 +146,23 @@ def run_live(
     paths = resolve_live_paths(app_home)
     paths.meetings_root.mkdir(parents=True, exist_ok=True)
     paths.logs_dir.mkdir(parents=True, exist_ok=True)
+
+    from jazz_scribe.disk_util import ensure_disk_space
+    from jazz_scribe.errors_ru import disk_low, path_not_writable
+
+    for probe in (paths.meetings_root, paths.logs_dir):
+        low = ensure_disk_space(probe, min_free_mb=512.0)
+        if low is not None:
+            err = disk_low(free_mb=low.free_mb, path=str(probe))
+            print(err.format(), flush=True)
+        try:
+            marker = probe / ".write_probe"
+            marker.write_text("ok", encoding="utf-8")
+            marker.unlink(missing_ok=True)
+        except OSError as exc:
+            err = path_not_writable(str(probe), exc)
+            print(err.format(), flush=True)
+            return 2
 
     loaded = load_dotenv(paths.env_file)
     from jazz_scribe.asr.whisper_store import apply_hf_token_alias
@@ -322,14 +343,29 @@ def run_live(
 
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
-    log_fh = bridge_log.open("w", encoding="utf-8")
-    bridge = subprocess.Popen(
-        bridge_cmd,
-        cwd=str(paths.bridge),
-        env=env,
-        stdout=log_fh,
-        stderr=subprocess.STDOUT,
-    )
+    from jazz_scribe.disk_util import open_rotating_log
+    from jazz_scribe.errors_ru import chromium_blocked, disk_full, shutdown_incomplete
+
+    try:
+        log_fh = open_rotating_log(bridge_log)
+    except OSError as exc:
+        print(disk_full(exc, path=str(bridge_log)).format(), flush=True)
+        server.shutdown()
+        return 2
+
+    try:
+        bridge = subprocess.Popen(
+            bridge_cmd,
+            cwd=str(paths.bridge),
+            env=env,
+            stdout=log_fh,
+            stderr=subprocess.STDOUT,
+        )
+    except OSError as exc:
+        log_fh.close()
+        server.shutdown()
+        print(chromium_blocked(exc).format(), flush=True)
+        return 2
 
     exit_code = 0
     try:
@@ -337,11 +373,12 @@ def run_live(
             code = bridge.poll()
             if code is not None:
                 print(f"Bridge exited with code {code}", flush=True)
+                # Window close / process exit is a normal stop path (same as Ctrl+C).
                 exit_code = code
                 break
             time.sleep(0.4)
     except KeyboardInterrupt:
-        print("\nCtrl+C - stopping live session...", flush=True)
+        print("\nCtrl+C — корректное завершение live-сессии...", flush=True)
         exit_code = 0
     finally:
         if bridge.poll() is None:
@@ -350,6 +387,10 @@ def run_live(
                 bridge.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 bridge.kill()
+                print(
+                    shutdown_incomplete("bridge не завершился за 8 с, процесс убит").format(),
+                    flush=True,
+                )
         log_fh.close()
         pipeline.finish()
         server.shutdown()

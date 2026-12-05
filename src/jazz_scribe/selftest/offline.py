@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import wave
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,11 +85,12 @@ def perfect_hypotheses_from_corpus(corpus: Corpus) -> list[HypothesisUtterance]:
 
 
 def _read_pcm16(path: Path) -> tuple[bytes, int]:
-    with wave.open(str(path), "rb") as wf:
-        assert wf.getsampwidth() == 2
-        assert wf.getnchannels() == 1
-        rate = wf.getframerate()
-        pcm = wf.readframes(wf.getnframes())
+    from jazz_scribe.audio_io import read_pcm16_wav, warn_unusual_sample_rate
+
+    pcm, rate = read_pcm16_wav(path)
+    warn = warn_unusual_sample_rate(rate, path=str(path))
+    if warn:
+        print(f"selftest offline: {warn}", flush=True)
     return pcm, rate
 
 
@@ -225,7 +225,13 @@ def run_offline_eval(
                 audio_seconds += float(wav_duration_seconds(wav) or 0.0)
                 hypotheses.append(hyp)
             audio_loss_ratio = (lost / total) if total else 0.0
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, Exception) as exc:
+            from jazz_scribe.audio_io import AudioIoError
+
+            if not isinstance(exc, (FileNotFoundError, AudioIoError)):
+                raise
+            detail = exc.format() if isinstance(exc, AudioIoError) else str(exc)
+            notes = [exc.hint] if isinstance(exc, AudioIoError) else []
             report = new_report(
                 started_at=started,
                 ended_at=_utc_now(),
@@ -235,7 +241,8 @@ def run_offline_eval(
                 asr_engine=asr_engine_name,
                 tts_provider=tts_provider_name,
                 pass_=False,
-                failed_checks=[f"infra: {exc}"],
+                failed_checks=[f"infra: {detail}"],
+                notes=notes,
                 app_version=__version__,
             )
             write_report_json(report, out_dir / "selftest-report.json")
