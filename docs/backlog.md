@@ -23,9 +23,12 @@
 | #29 cmd trailing-slash | Merged #30; tag v0.1.2 |
 | #31 live one-command | Merged #32; tag v0.1.3 |
 | #33 portable ASR zip | Merged #34; tag v0.1.4; console UTF-8 #35 → v0.1.5 |
-| Whisper incomplete download | Merged #37; tag v0.1.6 |
-| Ingest Ctrl+C disconnect noise | #38 → tag v0.1.7 |
-| Whisper silence hallucinations + session folders / extractive | #39 + #40 → tag v0.1.8 |
+| Whisper incomplete download | #47 / Merged #37; tag v0.1.6 |
+| Ingest Ctrl+C disconnect noise | #48 / #38 → tag v0.1.7 |
+| Whisper silence hallucinations | #49 / #39 → tag v0.1.8 |
+| Session folders + extractive coverage | #50 / #40 → tag v0.1.8 |
+| Field test Windows v0.1.7 (Николай/Антон) | #51 (captions OK; hallucination + session mix → v0.1.8) |
+| Portable ASR zip / cp1252 / launcher trail | #45 / #46 / #44 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
@@ -36,8 +39,11 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| — | run_meta.json: utterance latency + peak RAM on Windows | Leave in backlog (not cheap enough for third PR with v0.1.8) |
-| — | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
+| #52 | run_meta.json: utterance latency + peak RAM on Windows | Deferred from v0.1.8 |
+| #53 | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
+| #54 | SDK local participant bot flag still null | Follow-up to #18 |
+| #55 | Real ASR latency measurements on Windows | Field metrics |
+| #56 | Replace ScriptProcessor with AudioWorklet | Bridge browser capture |
 | — | RU WER / multi-speaker live with 2 remote ids | Optional follow-up after synthetic baseline |
 
 ### Backlog
@@ -45,6 +51,12 @@
 |----|------|
 | — | Electron UX / Authenticode (needs customer cert) |
 | #1 | Housekeeping: stale placeholder issue `test-permissions` — triage/close separately |
+| #42 #43 | Permission probes (create OK; close/comment 403) — owner please close |
+
+### Tracker process
+- Tracker = **GitHub Issues** + this file.
+- Agent token can **create** issues, but **cannot comment or close** (GitHub App 403). Owner closes `[DONE]` issues.
+- Going forward: open an issue **before** each PR; put the merge summary in the issue body (or owner comments on merge).
 
 ## Customer blockers
 | Item | Status |
