@@ -14,7 +14,19 @@ from pathlib import Path
 from typing import Any
 
 # Layers: later layers override earlier on the same variant key (exact map).
-LAYER_ORDER: tuple[str, ...] = ("builtin", "project", "meeting")
+# Priority: meeting > project > user > builtin.
+LAYER_ORDER: tuple[str, ...] = ("builtin", "user", "project", "meeting")
+
+
+class GlossaryValidationError(ValueError):
+    """User-facing glossary load/validation failure (clear Russian message)."""
+
+
+@dataclass(frozen=True, slots=True)
+class GlossaryIssue:
+    severity: str  # error | warning
+    message: str
+    path: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,34 +207,112 @@ def _entries_from_flat_glossary(
     return out
 
 
-def load_pack_file(path: Path, *, default_layer: str = "builtin") -> GlossaryPack:
+def validate_pack(
+    pack: GlossaryPack,
+    *,
+    strict_within_layer: bool = True,
+) -> list[GlossaryIssue]:
+    """Validate duplicates/conflicts inside a pack.
+
+    - Empty canon / empty variants → error
+    - Same variant → two different canons within the pack → error (strict)
+    - Duplicate identical mappings → warning
+    """
+    issues: list[GlossaryIssue] = []
+    seen: dict[str, str] = {}
+    path = str(pack.source) if pack.source else pack.name
+    for e in pack.entries:
+        if not (e.canon or "").strip():
+            issues.append(
+                GlossaryIssue(
+                    "error",
+                    "запись без canon (канонического написания)",
+                    path,
+                )
+            )
+            continue
+        variants = e.all_sources()
+        if not variants:
+            issues.append(
+                GlossaryIssue(
+                    "error",
+                    f"у «{e.canon}» нет variants",
+                    path,
+                )
+            )
+            continue
+        for src in variants:
+            key = src.casefold()
+            prev = seen.get(key)
+            if prev is None:
+                seen[key] = e.canon
+            elif prev.casefold() == e.canon.casefold():
+                issues.append(
+                    GlossaryIssue(
+                        "warning",
+                        f"дубликат варианта {src!r} → {e.canon!r}",
+                        path,
+                    )
+                )
+            elif strict_within_layer:
+                issues.append(
+                    GlossaryIssue(
+                        "error",
+                        f"конфликт варианта {src!r}: «{prev}» vs «{e.canon}» "
+                        f"(в одном слое/{pack.layer})",
+                        path,
+                    )
+                )
+    return issues
+
+
+def load_pack_file(
+    path: Path,
+    *,
+    default_layer: str = "builtin",
+    soft: bool = True,
+) -> GlossaryPack:
     """Load one TOML/JSON pack (rich ``[[entries]]`` or flat ``[glossary]``).
 
-    Corrupt / truncated files yield an empty pack (name=stem) instead of crashing
-    the CLI; callers can detect emptiness via ``entries``.
+    When ``soft=True`` (default), corrupt / truncated files yield an empty pack
+    instead of crashing. When ``soft=False``, raise ``GlossaryValidationError``.
     """
     try:
         text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+    except (OSError, UnicodeError) as exc:
+        if soft:
+            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+        raise GlossaryValidationError(f"не удалось прочитать глоссарий {path}: {exc}") from exc
     data: dict[str, Any]
     if path.suffix.lower() == ".json":
         import json
 
         try:
             loaded = json.loads(text)
-        except json.JSONDecodeError:
-            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+        except json.JSONDecodeError as exc:
+            if soft:
+                return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+            raise GlossaryValidationError(
+                f"невалидный JSON глоссария {path}: {exc.msg} (строка {exc.lineno})"
+            ) from exc
         data = loaded if isinstance(loaded, dict) else {"entries": loaded}
     else:
         import tomllib
 
         try:
             data = tomllib.loads(text)
-        except tomllib.TOMLDecodeError:
-            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+        except tomllib.TOMLDecodeError as exc:
+            if soft:
+                return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+            raise GlossaryValidationError(
+                f"невалидный TOML глоссария {path}: {exc}"
+            ) from exc
     if not isinstance(data, dict):
-        return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+        if soft:
+            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+        raise GlossaryValidationError(
+            f"глоссарий {path}: ожидался объект/таблица, получен {type(data).__name__}"
+        )
 
     meta = data.get("pack") if isinstance(data.get("pack"), dict) else {}
     name = str(meta.get("name") or path.stem)
