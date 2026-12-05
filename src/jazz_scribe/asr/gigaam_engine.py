@@ -12,7 +12,7 @@ _LONGFORM_SAMPLES = 400_000
 _DEFAULT_CHUNK_S = 20.0
 _DEFAULT_OVERLAP_S = 0.0
 # Samples @ 16 kHz for the default 20 s window (tests / docs still import this).
-_CHUNK_SAMPLES = 320_000
+_CHUNK_SAMPLES = int(_DEFAULT_CHUNK_S * 16_000)
 
 
 def stitch_chunk_texts(parts: list[str], *, max_overlap_words: int = 12) -> str:

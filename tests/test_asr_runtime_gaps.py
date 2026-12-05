@@ -78,11 +78,15 @@ def test_gigaam_import_error_message() -> None:
 
 
 def test_gigaam_transcribe_chunks_long_audio() -> None:
+    from jazz_scribe.asr.gigaam_engine import _DEFAULT_CHUNK_S, _DEFAULT_OVERLAP_S
+
     fake_model = MagicMock()
     fake_model.transcribe.return_value = {"text": "кусок"}
     eng = GigaAMEngine.__new__(GigaAMEngine)
     eng.model = "v2_rnnt"
     eng._model = fake_model
+    eng._chunk_s = float(_DEFAULT_CHUNK_S)
+    eng._overlap_s = float(_DEFAULT_OVERLAP_S)
     # > longform samples
     n = _LONGFORM_SAMPLES + _CHUNK_SAMPLES
     pcm = struct.pack("<h", 1000) * n

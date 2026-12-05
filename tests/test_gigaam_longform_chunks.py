@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 from jazz_scribe.asr.config import AsrConfig
-from jazz_scribe.asr.gigaam_engine import _CHUNK_SAMPLES, _LONGFORM_SAMPLES, GigaAMEngine
+from jazz_scribe.asr.gigaam_engine import (
+    _CHUNK_SAMPLES,
+    _DEFAULT_CHUNK_S,
+    _DEFAULT_OVERLAP_S,
+    _LONGFORM_SAMPLES,
+    GigaAMEngine,
+)
 from jazz_scribe.segmenter import AudioSegment
 
 
@@ -13,8 +19,8 @@ class _FakeGigaAMEngine(GigaAMEngine):
     def __init__(self) -> None:
         self.model = "v2_ctc"
         self._model = object()
-        self._chunk_s = 20.0
-        self._overlap_s = 0.0
+        self._chunk_s = float(_DEFAULT_CHUNK_S)
+        self._overlap_s = float(_DEFAULT_OVERLAP_S)
         self.chunk_sample_counts: list[int] = []
 
     def _transcribe_wav_bytes(self, pcm16_le: bytes, sample_rate: int) -> str:  # noqa: ARG002
