@@ -72,3 +72,31 @@ def test_long_meeting_cli(tmp_path: Path) -> None:
         == 0
     )
     assert (tmp_path / "cli-long" / "run_meta.json").exists()
+
+
+def test_long_meeting_resume_cli(tmp_path: Path) -> None:
+    args = [
+        "long-meeting-sim",
+        "--meetings-root",
+        str(tmp_path),
+        "--meeting-id",
+        "cli-resume",
+        "--speakers",
+        "2",
+        "--meeting-minutes",
+        "60",
+        "--audio-budget-minutes",
+        "0.2",
+        "--long-utterance-seconds",
+        "26",
+        "--asr",
+        "mock",
+        "--sync-asr",
+    ]
+    assert main(args) == 0
+    first = (tmp_path / "cli-resume" / "events.jsonl").read_bytes()
+    assert main([*args, "--resume"]) == 0
+    second = (tmp_path / "cli-resume" / "events.jsonl").read_bytes()
+    assert len(second) >= len(first)
+    meta = json.loads((tmp_path / "cli-resume" / "run_meta.json").read_text(encoding="utf-8"))
+    assert meta.get("resume") is True

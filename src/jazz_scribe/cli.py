@@ -40,6 +40,7 @@ from jazz_scribe.self_check import format_report, resolve_app_home, run_self_che
 from jazz_scribe.simulator import (
     build_demo_meeting_lines,
     iter_fixture_file,
+    run_contention_emulation,
     run_load_simulation,
     run_long_meeting_emulation,
     run_stress_simulation,
@@ -60,9 +61,9 @@ def _ensure_utf8_stdio() -> None:
 def _add_asr_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--asr",
-        choices=["mock", "gigaam", "faster_whisper", "auto"],
+        choices=["mock", "gigaam", "faster_whisper", "auto", "language_router", "mixed"],
         default="mock",
-        help="ASR engine (CI default: mock)",
+        help="ASR engine (CI default: mock; language_router/mixed = RU+EN switch)",
     )
     p.add_argument(
         "--asr-profile",
@@ -349,7 +350,47 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         action="store_true",
         help="Disable async backlog (default is async like live)",
     )
+    longm.add_argument(
+        "--resume",
+        action="store_true",
+        help="Append into existing meeting folder (do not wipe)",
+    )
+    longm.add_argument(
+        "--cpu-contention-threads",
+        type=int,
+        default=0,
+        help="Busy CPU threads during run (simulate Chromium/LLM competition)",
+    )
     _add_asr_args(longm)
+
+    contend = sub.add_parser(
+        "contention-sim",
+        help="4-track ASR under CPU contention (+ optional RU+EN language router)",
+    )
+    contend.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    contend.add_argument("--meeting-id", default="contention-sim")
+    contend.add_argument("--speakers", type=int, default=4)
+    contend.add_argument("--rounds", type=int, default=8)
+    contend.add_argument("--window-seconds", type=float, default=1.0)
+    contend.add_argument("--chunk-seconds", type=float, default=0.5)
+    contend.add_argument("--max-queued-audio-seconds", type=float, default=120.0)
+    contend.add_argument(
+        "--cpu-contention-threads",
+        type=int,
+        default=8,
+        help="Busy threads (default 8 ≈ Chromium + LLM competition)",
+    )
+    contend.add_argument(
+        "--mixed-language",
+        action="store_true",
+        help="RU+EN speakers; use with --asr language_router or --language mixed",
+    )
+    contend.add_argument(
+        "--sync-asr",
+        action="store_true",
+        help="Disable async backlog",
+    )
+    _add_asr_args(contend)
 
     meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
     meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
@@ -764,6 +805,36 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             asr_profile=args.asr_profile,
             max_queued_audio_seconds=args.max_queued_audio_seconds,
             async_asr=not bool(getattr(args, "sync_asr", False)),
+            resume=bool(getattr(args, "resume", False)),
+            cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 0) or 0),
+        )
+        print(metrics)
+        return 0
+
+    if args.cmd == "contention-sim":
+        from jazz_scribe.asr.factory import build_language_router
+
+        cfg = _asr_config_from_args(args)
+        mixed = bool(getattr(args, "mixed_language", False))
+        if mixed or cfg.engine in {"language_router", "mixed"}:
+            # --asr mock + --mixed-language → mock sides (CI). Real engines otherwise.
+            prefer_mock = cfg.engine == "mock"
+            asr = build_language_router(cfg, prefer_mock=prefer_mock)
+        else:
+            asr = build_asr_engine(cfg)
+        metrics = run_contention_emulation(
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            speakers=args.speakers,
+            rounds=args.rounds,
+            window_seconds=args.window_seconds,
+            chunk_seconds=args.chunk_seconds,
+            asr_profile=args.asr_profile,
+            max_queued_audio_seconds=args.max_queued_audio_seconds,
+            async_asr=not bool(getattr(args, "sync_asr", False)),
+            cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 8) or 0),
+            mixed_language=bool(getattr(args, "mixed_language", False)),
         )
         print(metrics)
         return 0

@@ -19,6 +19,19 @@ class GatedAsrEngine:
         self.model = inner.model
         self.cpu_threads = getattr(inner, "cpu_threads", None)
 
+    @property
+    def last_engine_name(self) -> str | None:
+        return getattr(self._inner, "last_engine_name", None)
+
+    @property
+    def last_language(self) -> str | None:
+        return getattr(self._inner, "last_language", None)
+
+    def set_participant_language(self, participant_id: str, language: str) -> None:
+        setter = getattr(self._inner, "set_participant_language", None)
+        if callable(setter):
+            setter(participant_id, language)
+
     def set_profile(self, profile: str) -> None:
         setter = getattr(self._inner, "set_profile", None)
         if callable(setter):
@@ -29,7 +42,13 @@ class GatedAsrEngine:
     def transcribe(self, segment: AudioSegment) -> str:
         if not self._vad.is_speech(segment.pcm16_le, segment.sample_rate):
             return ""
-        return self._inner.transcribe(segment)
+        text = self._inner.transcribe(segment)
+        # Keep model / name in sync when the inner router switches engines.
+        self.model = getattr(self._inner, "model", self.model)
+        routed = getattr(self._inner, "last_engine_name", None)
+        if isinstance(routed, str) and routed:
+            self.name = routed
+        return text
 
 
 def _is_ru_language(language: str | None) -> bool:
@@ -74,6 +93,49 @@ def _try_faster_whisper(cfg: AsrConfig) -> AsrEngine | None:
         return None
 
 
+def _is_mixed_language(language: str | None) -> bool:
+    lang = (language or "").strip().lower()
+    return lang in {"mixed", "ru+en", "en+ru", "auto-mixed", "bilingual"}
+
+
+def build_language_router(
+    config: AsrConfig | None = None,
+    *,
+    language_by_participant: dict[str, str] | None = None,
+    prefer_mock: bool = False,
+) -> AsrEngine:
+    """Build RU+EN router (GigaAM/mock for RU, Whisper/mock for EN)."""
+    import os
+
+    from jazz_scribe.asr.language_router import LanguageRoutingAsrEngine
+
+    cfg = config or AsrConfig()
+    force_mock = prefer_mock or os.environ.get("JAZZ_ASR_ROUTER_MOCK", "").strip() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if force_mock:
+        ru: AsrEngine = MockAsrEngine()
+        en: AsrEngine = MockAsrEngine()
+    else:
+        ru = _try_gigaam(_cfg_copy(cfg, engine="gigaam")) or MockAsrEngine()
+        en_cfg = _cfg_copy(cfg, engine="faster_whisper")
+        # Prefer Whisper for Latin/EN side; fall back to mock when extras missing.
+        en = _try_faster_whisper(en_cfg) or MockAsrEngine()
+    # Tag mock engines so events show which side routed.
+    if getattr(ru, "name", None) == "mock":
+        ru.name = "mock-ru"  # type: ignore[attr-defined]
+    if getattr(en, "name", None) == "mock":
+        en.name = "mock-en"  # type: ignore[attr-defined]
+    return LanguageRoutingAsrEngine(
+        ru_engine=ru,
+        en_engine=en,
+        language_by_participant=language_by_participant,
+        default_language="ru",
+    )
+
+
 def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
     cfg = config or AsrConfig()
     engine = cfg.engine.lower()
@@ -87,6 +149,14 @@ def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
         from jazz_scribe.asr.gigaam_engine import GigaAMEngine
 
         inner = GigaAMEngine(cfg)
+    elif engine in {"language_router", "mixed"} or (
+        engine == "auto" and _is_mixed_language(cfg.language)
+    ):
+        # Mixed RU+EN: route per participant (simulation / bilingual meetings).
+        inner = build_language_router(cfg)
+        decode = resolve_decode_options(_cfg_copy(cfg, engine="faster_whisper"))
+        vad = build_vad(cfg.vad, min_speech_ms=decode.min_speech_ms)
+        return GatedAsrEngine(inner, vad)
     elif engine == "auto":
         # RU (default product language): GigaAM when installed, else Whisper, else mock.
         # EN / mixed / other: Whisper first (code-switch + Latin script), GigaAM fallback.
