@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-05
+
+### Changed
+
+- Portable Windows zip installs **`[asr-gigaam]`** (CPU torch + gigaam) alongside Whisper so RU `asr=auto` actually selects GigaAM.
+- Live **selftest** keeps `asr=auto` (no longer remaps `auto`/`mock` → `faster_whisper`); report records resolved engine/model (e.g. `gigaam/v2_rnnt`) and prints a clear fallback note if GigaAM is missing.
+- Whisper fallback profile **`balanced` → `medium`** (SOVA: better WER than `large-v3-turbo`, less RAM); `quality` still maps to `large-v3-turbo`.
+- `--self-check` reports `asr-gigaam`; release workflow verifies GigaAM import and `live --asr auto` dependency line.
+- Docs/README/packaging: first-run GigaAM download ≈449 MiB, fallback messaging.
+
 ## [0.1.20] - 2026-12-05
 
 ### Added

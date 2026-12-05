@@ -262,11 +262,14 @@ def run_live_selftest(
     app_home: Path | None = None,
     score_text: bool = True,
     tts_provider_name: str = "fixture",
-    asr_engine_name: str = "faster_whisper",
+    asr_engine_name: str = "auto",
     timeout_s: float | None = None,
 ) -> tuple[Any, int]:
     """
     Live room selftest: TTS corpus → path C publish → remote capture → ASR → thresholds.
+
+    Default ASR is ``auto`` (RU → GigaAM when installed, else Whisper). Report records
+    the resolved engine/model, not only the CLI request.
 
     Exit: 0 pass, 1 threshold fail, 2 infra/secrets.
     """
@@ -449,16 +452,37 @@ def run_live_selftest(
     refs = refs_from_corpus(corpus)
     hypotheses: list[HypothesisUtterance] = []
     asr_name = asr_engine_name
+    asr_notes: list[str] = []
     full_asr_text = ""
 
     # --- ASR ---
     t = time.perf_counter()
     if score_text and capture_wav.is_file() and capture_wav.stat().st_size > 44:
         try:
+            if asr_engine_name in {"auto", "gigaam"}:
+                try:
+                    import gigaam  # type: ignore  # noqa: F401
+                except ImportError:
+                    msg = (
+                        "gigaam not installed — auto/live selftest falls back to "
+                        "faster-whisper (install jazz-scribe[asr-gigaam] / use a "
+                        "portable zip that ships it)"
+                    )
+                    print(f"ASR note: {msg}", flush=True)
+                    asr_notes.append(msg)
+                    if asr_engine_name == "gigaam":
+                        raise ImportError(msg) from None
             asr = build_asr_engine(
                 AsrConfig(engine=asr_engine_name, profile=asr_profile, language="ru")
             )
-            asr_name = f"{asr_engine_name}/{asr_profile}"
+            resolved = getattr(asr, "name", asr_engine_name) or asr_engine_name
+            resolved_model = getattr(asr, "model", None) or asr_profile
+            asr_name = f"{resolved}/{resolved_model}"
+            if asr_engine_name == "auto" and resolved != "gigaam":
+                asr_notes.append(
+                    f"auto resolved to {asr_name} (GigaAM unavailable or not selected)"
+                )
+            print(f"ASR resolved: {asr_name} (request={asr_engine_name})", flush=True)
             capture_t0 = None
             remotes = ((dj.raw or {}).get("scribe") or {}).get("remote") or []
             if remotes and isinstance(remotes[0], dict):
@@ -594,9 +618,13 @@ def run_live_selftest(
         failed_checks=failed,
         app_version=__version__,
         notes=[
-            "live: fixture/local TTS → path C playlist → remote PCM → Whisper ASR → WER/CER",
+            (
+                "live: fixture/local TTS → path C playlist → remote PCM → "
+                f"{asr_name} → WER/CER"
+            ),
             f"timeout_s={timeout_s}; playlist_audio_ms={playlist_ms}",
             f"total_wall_ms={stage_ms['total_wall_ms']} (measured this run)",
+            *asr_notes,
         ],
     )
     write_report_json(report, out_dir / "selftest-report.json")

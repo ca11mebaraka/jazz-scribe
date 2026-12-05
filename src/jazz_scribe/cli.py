@@ -51,7 +51,7 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         "--asr-low-memory",
         action="store_true",
         default=False,
-        help="Prefer medium/small instead of large-v3-turbo (~5 GB RAM)",
+        help="Prefer smaller Whisper models (turbo→medium, medium→small)",
     )
     p.add_argument("--vad", choices=["energy", "silero"], default="energy")
     p.add_argument("--asr-language", default="ru", help="ASR language code (default: ru)")
@@ -477,7 +477,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"(copied metadata to {models_dir}). Place offline packs under models/ "
                 "or let faster-whisper download on first use into "
                 f"{models_dir / 'faster-whisper'}. "
-                "balanced/quality ~ large-v3-turbo (~1.7 GB disk, ~5 GB RAM); "
+                "Whisper fallback: balanced~medium, quality~large-v3-turbo; "
+                "RU auto prefers GigaAM v2_rnnt (~449 MiB download) when installed. "
                 "use --asr-low-memory on smaller machines."
             )
         return 0
@@ -640,9 +641,15 @@ def main(argv: list[str] | None = None) -> int:
 
             out_dir = args.out_dir or Path("meetings") / f"selftest-live-{int(time.time())}"
             live_tts = args.tts or "fixture"
-            live_asr = getattr(args, "asr", "faster_whisper") or "faster_whisper"
-            if live_asr in {"mock", "auto"}:
-                live_asr = "faster_whisper"
+            # Product default matches `live`: auto (RU → GigaAM if installed, else Whisper).
+            # Do not remap auto→faster_whisper — that hid GigaAM in 0.1.20 reports.
+            live_asr = getattr(args, "asr", "auto") or "auto"
+            if live_asr == "mock":
+                live_asr = "auto"
+            print(
+                f"Selftest live ASR request={live_asr} profile={args.asr_profile}",
+                flush=True,
+            )
             report, code = run_live_selftest(
                 corpus_id=args.corpus,
                 fixtures_dir=args.fixtures_dir,

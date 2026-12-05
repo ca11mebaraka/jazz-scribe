@@ -21,24 +21,25 @@ meetings/  logs/
 ```bat
 jazz-scribe.cmd --self-check
 jazz-scribe.cmd --fetch-models --profile balanced
-jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+jazz-scribe.cmd live
+jazz-scribe.cmd selftest --mode live
 jazz-scribe.cmd simulate --asr mock --asr-profile fast
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile balanced
 ```
 
-`live` читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
+`live` и live selftest по умолчанию `asr=auto` (RU → GigaAM). Читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
 
 Session PATH только внутри `.cmd` (не machine PATH, не HKLM).
 
 ## Профили скорости ASR
 
-| Profile | Модель (FW) | Назначение | RAM / диск (ориентир) |
-|---------|-------------|------------|------------------------|
-| `fast` | `small` int8 | запас по RTF / слабый CPU | ~1.5 ГБ / ~0.5 ГБ |
-| `balanced` | `large-v3-turbo` int8 | default | ~5 ГБ / ~1.7 ГБ |
-| `quality` | `large-v3-turbo` int8 | лучший WER в CPU-бюджете | ~5 ГБ / ~1.7 ГБ |
+| Profile | GigaAM (RU auto) | Whisper fallback | Назначение | RAM / диск (ориентир) |
+|---------|------------------|------------------|------------|------------------------|
+| `fast` | `v2_ctc` | `small` int8 | запас по RTF / слабый CPU | ~1.5–2 ГБ / ~0.5 ГБ |
+| `balanced` | `v2_rnnt` | `medium` int8 | default | ~2–3 ГБ / ~0.45 ГБ (GigaAM) |
+| `quality` | `v2_rnnt` | `large-v3-turbo` | opt-in Whisper turbo | до ~5 ГБ / ~1.7 ГБ |
 
-Slim `jazz-scribe-*-win-x64.zip` **без весов** (десятки–сотни МБ runtime). После `--fetch-models --profile balanced` каталог `models/` вырастает примерно на 1.7 ГБ. При нехватке RAM: автооткат или `--asr-low-memory`.
+Portable zip **включает** Python-пакеты Whisper + GigaAM (CPU torch), но **без весов**. Первый RU `live`/`selftest --mode live` скачивает GigaAM ≈449 МиБ. Если GigaAM недоступен — консоль пишет fallback на Whisper. При нехватке RAM на Whisper-пути: `--asr-low-memory`.
 
 Подсказка даунгрейда при лаге очереди сегментов: `jazz_scribe.asr.profiles.suggest_profile_downgrade`. Логируйте смену профиля; не молча теряйте качество без записи в `events.jsonl` (follow-up pipeline hook).
 

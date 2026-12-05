@@ -47,7 +47,9 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
 
     from jazz_scribe.asr_deps import (
         faster_whisper_status,
+        gigaam_status,
         looks_like_portable_home,
+        portable_gigaam_hint,
         portable_install_hint,
     )
     from jazz_scribe.selftest.dual_join import (
@@ -68,6 +70,20 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         result.warnings.append(
             "faster-whisper not installed (optional in source checkout; "
             "portable zip must ship it)"
+        )
+
+    ga_ok, ga_info = gigaam_status()
+    if ga_ok:
+        result.checks.append(f"asr-gigaam gigaam={ga_info}")
+    elif looks_like_portable_home(home):
+        result.failures.append(
+            "gigaam missing in portable runtime - RU auto cannot use GigaAM. "
+            + portable_gigaam_hint()
+        )
+    else:
+        result.warnings.append(
+            "gigaam not installed (optional in source checkout; "
+            "portable zip v0.1.21+ must ship it for RU default)"
         )
 
     bridge = home / "bridge"

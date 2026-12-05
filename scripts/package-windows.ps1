@@ -75,7 +75,7 @@ if ($LASTEXITCODE -ne 0) { throw "pip bootstrap (setuptools/wheel) failed" }
 & "$EmbedPy" -m pip install --no-build-isolation "$Root" --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
 
-# Product ASR stack (faster-whisper + ctranslate2/av/tokenizers/hf_hub, …).
+# Product ASR stack: Whisper (multilingual / EN fallback) + GigaAM (RU default via auto).
 # Quote carefully: PowerShell treats $Root[asr-whisper] as an index expression.
 Write-Host "Installing ASR extras: jazz-scribe[asr-whisper]"
 $AsrReq = "{0}[asr-whisper]" -f $Root
@@ -83,6 +83,20 @@ $AsrReq = "{0}[asr-whisper]" -f $Root
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
 & "$EmbedPy" -c "import faster_whisper; print('faster_whisper', faster_whisper.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "import faster_whisper failed after ASR install" }
+
+# CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
+# gigaam pins torch/torchaudio <=2.5.1; install matching CPU wheels, then the extra.
+Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
+& "$EmbedPy" -m pip install --no-warn-script-location `
+  "torch==2.5.1" "torchaudio==2.5.1" `
+  --index-url "https://download.pytorch.org/whl/cpu"
+if ($LASTEXITCODE -ne 0) { throw "pip install CPU torch/torchaudio failed" }
+Write-Host "Installing ASR extras: jazz-scribe[asr-gigaam]"
+$GigaReq = "{0}[asr-gigaam]" -f $Root
+& "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
+& "$EmbedPy" -c "import gigaam, torch; print('gigaam OK torch', torch.__version__)"
+if ($LASTEXITCODE -ne 0) { throw "import gigaam failed after ASR install" }
 
 # --- Portable Node ---
 $NodeZipName = "node-v$NodeVersion-win-x64.zip"
@@ -177,7 +191,7 @@ $env:JAZZ_SCRIBE_HOME = $OutDir
 $env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
 & "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
-& "$EmbedPy" -c "import faster_whisper, ctranslate2; print('ASR stack OK')"
+& "$EmbedPy" -c "import faster_whisper, ctranslate2, gigaam; print('ASR stack OK (whisper+gigaam)')"
 if ($LASTEXITCODE -ne 0) { throw "ASR stack import failed in packaged runtime" }
 
 if (-not $SkipZip) {

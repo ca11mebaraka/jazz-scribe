@@ -7,11 +7,11 @@
 3. сохраняет локальные артефакты встречи;
 4. по итогам строит протокол через локальный или явно разрешённый облачный LLM.
 
-> Текущий патч-релиз: **v0.1.16** (UTF-8 pipe drain + early dual-join result; поверх v0.1.15 timeout). Тег только с зелёного `main`.
+> Текущий патч-релиз: **v0.1.21** (GigaAM в portable Windows + RU auto в selftest; Whisper fallback `medium`). Тег только с зелёного `main`.
 
 ## Быстрый старт: Windows 10/11 без прав администратора
 
-1. Скачайте `jazz-scribe-0.1.16-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.21-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Не используйте `Program Files`, не запускайте установщик и не меняйте machine PATH: дистрибутив портативный.
 3. Скопируйте [`.env.example`](.env.example) в `.env` рядом с `jazz-scribe.cmd`.
 4. Заполните **только локально**:
@@ -24,11 +24,15 @@
 jazz-scribe.cmd --self-check
 ```
 
-6. При необходимости подготовьте модели:
+В отчёте должны быть `asr-whisper` и `asr-gigaam`.
+
+6. При необходимости подготовьте модели (веса не в zip):
 
 ```bat
 jazz-scribe.cmd --fetch-models --profile balanced
 ```
+
+Первый RU `live` / `selftest --mode live` при `asr=auto` скачает **GigaAM v2_rnnt (~449 МиБ)**; если GigaAM недоступен — fallback на Whisper `medium` с понятным сообщением в консоли.
 
 7. Пробный запуск без живой комнаты:
 
@@ -49,19 +53,26 @@ jazz-scribe.cmd simulate --asr mock
 
 ## ASR-профили
 
-Поддерживаются профили `fast`, `balanced`, `quality` (faster-whisper int8):
+Дефолт продукта: **`asr=auto`**. Для `ru` — **GigaAM `v2_rnnt`**, если установлен `[asr-gigaam]` (входит в portable zip v0.1.21+); иначе Whisper. Для non-RU — Whisper первым.
 
-- `fast` → `small` (~1.5 ГБ RAM) — запас по realtime / слабый CPU.
-- `balanced` / `quality` → `large-v3-turbo` (~5 ГБ RAM) — лучшее качество по бенчмарку; при нехватке памяти — автооткат или `--asr-low-memory`.
-- Slim zip без весов; `--fetch-models --profile balanced` добавляет ≈1.7 ГБ на диск.
+Профили (`fast` / `balanced` / `quality`):
+
+| Профиль | GigaAM (RU auto) | Whisper fallback | RAM (ориентир) |
+|---------|------------------|------------------|----------------|
+| `fast` | `v2_ctc` | `small` | ~1.5–2 ГБ |
+| `balanced` | `v2_rnnt` (~449 МиБ download) | `medium` | ~2–3 ГБ |
+| `quality` | `v2_rnnt` | `large-v3-turbo` (~5 ГБ) | до ~5 ГБ |
+
+На SOVA RuDevices Whisper `large-v3-turbo` хуже `medium` по WER — поэтому default Whisper-путь = `medium`. Slim zip **без весов**; первый RU-запуск качает GigaAM ≈449 МиБ.
 
 Примеры:
 
 ```bat
 jazz-scribe.cmd simulate --asr mock --asr-profile balanced
+jazz-scribe.cmd live
+jazz-scribe.cmd selftest --mode live
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
-jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
-jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
 
 ## Настройка LLM
@@ -113,11 +124,11 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Проект использует **официальный SaluteJazz Web SDK**; UI scraping и обход ToS не входят в поддерживаемые сценарии.
 - В типах SDK есть bot-related сущности, но `createSdkToken` не предоставляет отдельный bot flag, поэтому участники видят display name, а не специальный системный статус бота.
 
-## Ограничения релиза v0.1.16
+## Ограничения релиза v0.1.21
 
-- Тег `v0.1.16` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
-- Для живой комнаты: `jazz-scribe.cmd live` — **v0.1.14+** (реальная смена display name). Live selftest: **v0.1.16+** (UTF-8 pipe drain + early result file; v0.1.15 — timeout dual-join).
-- `balanced`/`quality` требуют около **5 ГБ** свободной RAM под `large-v3-turbo`; иначе используйте `--asr-low-memory` или профиль `fast`.
+- Тег нужно ставить только с актуального зелёного `main`; release workflow откажется публиковать релиз, если тег указывает не на HEAD `main`.
+- Portable zip включает Python-зависимости GigaAM (CPU torch) + Whisper; **веса моделей не в zip** — первый RU-запуск скачивает GigaAM ~449 МиБ.
+- Whisper `quality` / явный `--asr-model large-v3-turbo` требуют ~5 ГБ RAM; default Whisper-fallback (`balanced`→`medium`) легче. При нехватке памяти: `--asr-low-memory` или `fast`.
 - Секреты допускаются только через локальный `.env`, переменные окружения или Cursor Secrets.
 - История встреч и локальные логи остаются на диске пользователя, пока он не очистит их вручную или через `meetings purge`.
 

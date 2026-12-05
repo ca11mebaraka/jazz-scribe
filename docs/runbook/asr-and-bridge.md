@@ -5,18 +5,19 @@
 | Engine | Install | When |
 |--------|---------|------|
 | `mock` | (built-in) | CI / offline |
-| `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | Explicit RU engine (`v2_rnnt` / `v2_ctc`) |
-| `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Portable / multilingual / EN |
-| `auto` | (default for `live`) | **RU** → GigaAM if installed, else Whisper; **non-RU** → Whisper first |
+| `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` (in portable zip v0.1.21+) | Explicit RU engine (`v2_rnnt` / `v2_ctc`) |
+| `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Multilingual / EN / GigaAM fallback |
+| `auto` | (default for `live` and live selftest) | **RU** → GigaAM if installed, else Whisper; **non-RU** → Whisper first |
 
 Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 
-Default profile mapping (SOVA real-speech + #22/#27):
+Default profile mapping (SOVA real-speech):
 
-- GigaAM: `fast` → `v2_ctc`; `balanced`/`quality` → `v2_rnnt` (~450 MiB download, ~2 GB RSS)
-- Whisper: `fast` → `small` int8; `balanced`/`quality` → `large-v3-turbo` int8 (~5 GB RAM)
-- RAM shortfall or `--asr-low-memory` → Whisper fallback `medium` then `small`
+- GigaAM: `fast` → `v2_ctc`; `balanced`/`quality` → `v2_rnnt` (~449 MiB download, ~2 GB RSS)
+- Whisper: `fast` → `small`; **`balanced` → `medium`** (better SOVA WER than turbo, less RAM); `quality` → `large-v3-turbo` (~5 GB RAM)
+- RAM shortfall or `--asr-low-memory` → Whisper `turbo→medium` / `medium→small`
 - Explicit override: `--asr-model v2_rnnt|medium|small|large-v3-turbo|…`
+- Live selftest report shows **resolved** engine/model (e.g. `gigaam/v2_rnnt`), not a forced Whisper label
 
 Decode safety defaults (Whisper path):
 
@@ -33,7 +34,7 @@ python -m jazz_scribe serve-ingest --asr auto --asr-profile balanced --asr-langu
 python -m jazz_scribe serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
 
-Models download into cache / `models/` (gitignored). Slim portable zip stays small; `--fetch-models --profile balanced` records ~1.7 GB disk / ~5 GB RAM hints. Never commit weights.
+Models download into cache / `models/` (gitignored). Portable zip ships Python deps (Whisper + GigaAM/CPU torch) but **not** weights; first RU run downloads GigaAM ~449 MiB. Never commit weights.
 
 ## Bridge
 

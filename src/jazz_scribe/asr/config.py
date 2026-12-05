@@ -26,8 +26,8 @@ __all__ = [
 # Whisper = CT2 int8; GigaAM v2_rnnt checkpoint ≈449 MiB when used via auto/RU.
 PROFILE_DISK_MB: dict[str, int] = {
     "fast": 500,  # faster-whisper small (or ~450 if GigaAM v2_ctc)
-    "balanced": 1700,  # large-v3-turbo; GigaAM v2_rnnt ≈450 when installed
-    "quality": 1700,  # large-v3-turbo
+    "balanced": 1500,  # Whisper medium fallback; GigaAM v2_rnnt ≈450 when installed
+    "quality": 1700,  # Whisper large-v3-turbo (opt-in); GigaAM still preferred on auto/RU
     "smoke": 0,
 }
 GIGAAM_DISK_MB: dict[str, int] = {
@@ -79,9 +79,10 @@ PROFILE_MODELS: dict[str, dict[str, str]] = {
         "quality": "v2_rnnt",
     },
     "faster_whisper": {
-        # Keep fast on small: ~1.5 GB RSS and better N-speaker headroom; turbo needs ~5 GB.
+        # RU SOVA: medium beats large-v3-turbo on WER and needs less RAM (~2–3 GB vs ~5 GB).
+        # turbo remains available via profile=quality or --asr-model large-v3-turbo.
         "fast": "small",
-        "balanced": "large-v3-turbo",
+        "balanced": "medium",
         "quality": "large-v3-turbo",
     },
 }
@@ -112,8 +113,11 @@ def select_whisper_model(
         return config.model, "explicit"
 
     requested = resolve_model(config)
-    if config.low_memory and requested == "large-v3-turbo":
-        return "medium", "low_memory"
+    if config.low_memory:
+        if requested == "large-v3-turbo":
+            return "medium", "low_memory"
+        if requested == "medium":
+            return "small", "low_memory"
 
     from jazz_scribe.asr import memory as _memory
 

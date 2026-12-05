@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jazz-scribe"
-version = "0.1.20"
+version = "0.1.21"
 description = "SaluteJazz meeting participant bot: per-speaker ASR on CPU and configurable LLM meeting protocol"
 readme = "README.md"
 license = { text = "MIT" }
@@ -39,8 +39,10 @@ asr-whisper = [
 asr-gigaam = [
   "gigaam>=0.1.0",
 ]
+# Full product ASR (portable Windows installs both; Whisper remains EN/fallback).
 asr = [
   "jazz-scribe[asr-whisper]",
+  "jazz-scribe[asr-gigaam]",
 ]
 evals-corpora = [
   "huggingface_hub>=0.23",

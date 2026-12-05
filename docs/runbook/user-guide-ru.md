@@ -60,19 +60,20 @@ runtime\python\python.exe -m pip install "faster-whisper>=1.0" --no-warn-script-
 
 После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и словарь терминов (СалютДжаз, faster-whisper, WebRTC…). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`. Свой словарь: `--asr-glossary-file …`. Отчёт: `docs/verification/asr-polish-0.1.19-ru.md`.
 
-Поддерживаются три профиля (faster-whisper, int8):
+Дефолт: **`asr=auto`**. Для русского — **GigaAM `v2_rnnt`** (в portable zip v0.1.21+), иначе Whisper. Первый запуск GigaAM скачивает ≈**449 МиБ**.
 
-| Профиль | Модель | Когда использовать | Память (ориентир) |
-|---------|--------|--------------------|-------------------|
-| `fast` | `small` | слабый CPU / много спикеров | ~1.5 ГБ RAM, ~0.5 ГБ на диске |
-| `balanced` | `large-v3-turbo` | обычный режим по умолчанию | ~5 ГБ RAM, ~1.7 ГБ на диске |
-| `quality` | `large-v3-turbo` | максимум качества на CPU | ~5 ГБ RAM, ~1.7 ГБ на диске |
+| Профиль | GigaAM (RU) | Whisper fallback | Когда использовать | Память (ориентир) |
+|---------|-------------|------------------|--------------------|-------------------|
+| `fast` | `v2_ctc` | `small` | слабый CPU / много спикеров | ~1.5–2 ГБ RAM |
+| `balanced` | `v2_rnnt` | `medium` | обычный режим по умолчанию | ~2–3 ГБ RAM |
+| `quality` | `v2_rnnt` | `large-v3-turbo` | явный Whisper turbo (~5 ГБ) | до ~5 ГБ RAM |
 
-На машинах с малым объёмом свободной RAM движок предупредит и автоматически откатится на `medium`/`small`. Явный флаг:
+На SOVA Whisper `large-v3-turbo` хуже `medium` — default Whisper-путь = `medium`. При нехватке RAM: автооткат или `--asr-low-memory`.
 
 ```bat
+jazz-scribe.cmd live
+jazz-scribe.cmd selftest --mode live
 jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
-jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-model medium
 ```
 
 Примеры:
@@ -82,7 +83,7 @@ jazz-scribe.cmd simulate --asr mock --asr-profile balanced
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
 ```
 
-Модели подгружаются так (slim zip **не** содержит веса — это держит портативный архив компактным):
+Веса **не** в zip (архив компактнее). Метаданные / кэш:
 
 ```bat
 jazz-scribe.cmd --fetch-models --profile balanced

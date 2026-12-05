@@ -1,8 +1,8 @@
 # Roadmap: качество ASR (локальный CPU)
 
 Дата: 2026-12-05 (Europe/Moscow).  
-Статус: **measurements + product defaults (v0.1.20)**.  
-Релиз опоры: **v0.1.20** (polish v0.1.19 + GigaAM RU-first auto).  
+Статус: **measurements + product defaults (v0.1.21 portable GigaAM)**.  
+Релиз опоры: **v0.1.21** (0.1.20 RU-first auto + Windows zip ships `[asr-gigaam]`; Whisper balanced→medium).  
 Эпик: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).  
 Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`evals-baseline-0.1.17-ru.md`](../verification/evals-baseline-0.1.17-ru.md), [`asr-polish-0.1.19-ru.md`](../verification/asr-polish-0.1.19-ru.md), [`sova-rudevices-baseline-ru.md`](../verification/sova-rudevices-baseline-ru.md).  
 Измерения: [`asr-quality-candidates-2026-12-05/`](../verification/asr-quality-candidates-2026-12-05/), [`sova-gigaam-candidates-2026-12-05/`](../verification/sova-gigaam-candidates-2026-12-05/).

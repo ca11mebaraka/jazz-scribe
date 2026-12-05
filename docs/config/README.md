@@ -39,9 +39,9 @@
 
 - 16 kHz mono PCM; VAD; segment `N` seconds
 - ASR engine + model under `models/`
-- Profiles: `fast`=`small`, `balanced`/`quality`=`large-v3-turbo` int8 (ADR-0002); `--asr-low-memory` / RAM fallback
+- Profiles (Whisper fallback): `fast`=`small`, `balanced`=`medium`, `quality`=`large-v3-turbo`; RU `auto` prefers GigaAM `v2_rnnt` when installed (portable v0.1.21+); `--asr-low-memory` / RAM fallback
 - Post-ASR polish (default): numbers/dates + term glossary; `--no-asr-polish`, `--asr-glossary-file` (`config/asr_glossary.toml`)
-- Slim portable zip excludes weights; model pack ≈0.5 GB (`fast`) or ≈1.7 GB (`balanced`/`quality`)
+- Portable zip ships Whisper+GigaAM Python deps but excludes weights; first RU run downloads GigaAM ≈449 MiB
 
 ### LLM / protocol (M3)
 

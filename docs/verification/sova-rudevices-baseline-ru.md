@@ -50,7 +50,7 @@ jazz-scribe selftest --mode offline --corpus sova_rudevices \
 Замечания:
 
 1. Polish на реальной речи **не ухудшает** medium и нейтрален для GigaAM → default ON сохранён.
-2. GigaAM — основной RU-движок при `asr=auto` + установленном `[asr-gigaam]` (v0.1.20); Whisper — fallback / portable / non-RU.
+2. GigaAM — основной RU-движок при `asr=auto` + установленном `[asr-gigaam]` (v0.1.20; **portable zip с v0.1.21**); Whisper — fallback / non-RU (`balanced`→`medium`).
 3. Profile ids: **`v2_ctc` / `v2_rnnt`** (legacy `e2e_*` в пакете `gigaam` не существуют).
 4. Nightly: optional `include_sova`, `continue-on-error`.
 

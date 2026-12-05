@@ -8,7 +8,9 @@ from jazz_scribe.asr import AsrConfig
 from jazz_scribe.asr_deps import (
     PORTABLE_PIP_HINT,
     faster_whisper_status,
+    gigaam_status,
     looks_like_portable_home,
+    portable_gigaam_hint,
     portable_install_hint,
 )
 from jazz_scribe.self_check import run_self_check
@@ -18,6 +20,13 @@ def test_portable_hint_mentions_runtime_pip() -> None:
     hint = portable_install_hint()
     assert "faster-whisper" in hint
     assert PORTABLE_PIP_HINT in hint
+
+
+def test_portable_gigaam_hint_mentions_cpu_torch() -> None:
+    hint = portable_gigaam_hint()
+    assert "gigaam" in hint
+    assert "449" in hint
+    assert "pytorch.org/whl/cpu" in hint
 
 
 def test_looks_like_portable_home(tmp_path: Path) -> None:
@@ -40,6 +49,7 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     ok, _ = faster_whisper_status()
+    ga_ok, _ = gigaam_status()
     result = run_self_check(app_home=home)
     if ok:
         # Environment already has faster-whisper (optional local install).
@@ -50,6 +60,12 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
     else:
         assert result.ok is False
         assert any("faster-whisper missing" in f for f in result.failures)
+    if ga_ok:
+        assert any("asr-gigaam" in c for c in result.checks)
+        assert not any("gigaam missing" in f for f in result.failures)
+    else:
+        assert result.ok is False
+        assert any("gigaam missing" in f for f in result.failures)
 
 
 def test_engine_announces_local_model_path(

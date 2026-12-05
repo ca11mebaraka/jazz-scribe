@@ -11,24 +11,36 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
 
 3. Проверка установки:
      jazz-scribe.cmd --self-check
-   В отчёте должно быть: asr-whisper faster_whisper=…
+   В отчёте должно быть:
+     asr-whisper faster_whisper=…
+     asr-gigaam gigaam=…
 
-4. Модели ASR (метаданные + кэш при первом live):
+4. Модели ASR (веса не в zip — первый запуск качает):
      jazz-scribe.cmd --fetch-models --profile balanced
+   RU по умолчанию (live / selftest --mode live): asr=auto → GigaAM v2_rnnt
+   (~449 МиБ скачивание, ~2 ГБ RAM). Если GigaAM недоступен — Whisper medium.
 
-5. Живая запись (одна команда):
-     jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+5. Живая запись (одна команда; RU auto уже по умолчанию):
+     jazz-scribe.cmd live
+   или явно:
+     jazz-scribe.cmd live --asr auto --asr-profile balanced
    Ctrl+C → meetings\<дата-время>_<комната>\protocol.md
    Указатель на последнюю сессию: meetings\LATEST
    Список: jazz-scribe.cmd meetings list
    Лог bridge: logs\bridge-<session-id>.log
-   Первая загрузка модели Whisper идёт с HuggingFace в
-   models\faster-whisper\large-v3-turbo\ (плоский каталог с model.bin, без symlink).
-   (~1.7 ГБ диск / ~5 ГБ RAM). При обрыве: rmdir /s /q models\faster-whisper и снова live.
-   Опционально HF_TOKEN или HF_API_KEY в .env. При нехватке RAM:
+   Первый запуск GigaAM тянет веса (~449 МиБ). Whisper-fallback:
+   models\faster-whisper\medium\ (~1.5 ГБ диск). При обрыве скачивания
+   удалите повреждённый каталог моделей и повторите live.
+   Опционально HF_TOKEN или HF_API_KEY в .env.
+   Явно Whisper / low-memory:
      jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
 
-6. Мок без комнаты:
+6. Селфтест живой комнаты (тот же auto/GigaAM):
+     jazz-scribe.cmd selftest --mode live
+   В selftest-report.md смотрите строку ASR: gigaam/v2_rnnt (не Whisper),
+   если GigaAM установлен.
+
+7. Мок без комнаты:
      jazz-scribe.cmd simulate --asr mock
      jazz-scribe.cmd live --mock --asr mock
 

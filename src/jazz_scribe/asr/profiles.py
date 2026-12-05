@@ -27,8 +27,8 @@ PROFILE_SPECS: dict[str, ProfileSpec] = {
         name="balanced",
         target_rtf=0.6,
         description=(
-            "Default auto: RU → GigaAM v2_rnnt (~0.45 GB weights, ~2 GB RSS) when installed; "
-            "else Whisper large-v3-turbo / medium (--asr-low-memory). Non-RU → Whisper first"
+            "Default auto: RU → GigaAM v2_rnnt (~449 MiB download, ~2 GB RSS) when installed; "
+            "else Whisper medium. Non-RU → Whisper first"
         ),
         preferred_engine="auto",
     ),
@@ -37,7 +37,7 @@ PROFILE_SPECS: dict[str, ProfileSpec] = {
         target_rtf=0.9,
         description=(
             "Same engine order as balanced; Whisper path uses large-v3-turbo int8 "
-            "(~5 GB RSS); may lag under overlap"
+            "(~5 GB RSS; on SOVA RU often worse than medium — prefer GigaAM)"
         ),
         preferred_engine="auto",
     ),

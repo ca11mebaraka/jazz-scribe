@@ -107,11 +107,14 @@ def test_live_selftest_pass_with_asr(tmp_path: Path) -> None:
         ).load_corpus("smoke_ru").utterances
     ]
 
+    asr_mock = MagicMock()
+    asr_mock.name = "gigaam"
+    asr_mock.model = "v2_rnnt"
     with (
         patch("jazz_scribe.live.ensure_chromium"),
         patch("jazz_scribe.live.resolve_live_paths"),
         patch("jazz_scribe.selftest.live.run_dual_join", side_effect=_dj),
-        patch("jazz_scribe.selftest.live.build_asr_engine", return_value=MagicMock()),
+        patch("jazz_scribe.selftest.live.build_asr_engine", return_value=asr_mock),
         patch(
             "jazz_scribe.selftest.live.hypotheses_from_capture",
             return_value=(perfect, " ".join(h.text for h in perfect)),
@@ -121,16 +124,19 @@ def test_live_selftest_pass_with_asr(tmp_path: Path) -> None:
             corpus_id="smoke_ru",
             out_dir=tmp_path / "out",
             asr_profile="balanced",
+            asr_engine_name="auto",
             tts_provider_name="fixture",
         )
     assert code == 0
     assert report.pass_ is True
     assert report.mode == "live"
+    assert report.asr_engine == "gigaam/v2_rnnt"
     assert report.metrics["wer"] == 0.0
     assert report.metrics["remote_max_rms"] == 0.25
     assert "stage_timings_ms" in report.metrics
     assert report.metrics["stage_timings_ms"]["total_wall_ms"] >= 0
     raw = json.loads((tmp_path / "out" / "selftest-report.json").read_text(encoding="utf-8"))
+    assert raw["asr_engine"] == "gigaam/v2_rnnt"
     assert "stage_timings_ms" in raw["metrics"]
     dumped = json.dumps(raw).lower()
     assert "password_present" in dumped or "password" not in dumped
@@ -218,11 +224,14 @@ def test_live_selftest_report_includes_aligned(tmp_path: Path) -> None:
         )
         for u in corpus_mod.load_corpus("smoke_ru").utterances
     ]
+    asr_mock = MagicMock()
+    asr_mock.name = "faster_whisper"
+    asr_mock.model = "medium"
     with (
         patch("jazz_scribe.live.ensure_chromium"),
         patch("jazz_scribe.live.resolve_live_paths"),
         patch("jazz_scribe.selftest.live.run_dual_join", side_effect=_dj),
-        patch("jazz_scribe.selftest.live.build_asr_engine", return_value=MagicMock()),
+        patch("jazz_scribe.selftest.live.build_asr_engine", return_value=asr_mock),
         patch(
             "jazz_scribe.selftest.live.hypotheses_from_capture",
             return_value=(perfect, " ".join(h.text for h in perfect)),
@@ -232,9 +241,11 @@ def test_live_selftest_report_includes_aligned(tmp_path: Path) -> None:
             corpus_id="smoke_ru",
             out_dir=tmp_path / "out",
             asr_profile="balanced",
+            asr_engine_name="faster_whisper",
             tts_provider_name="fixture",
         )
     assert code == 0
+    assert report.asr_engine == "faster_whisper/medium"
     assert report.utterances
     assert all("aligned" in u for u in report.utterances)
     assert all(u["aligned"] is True for u in report.utterances)

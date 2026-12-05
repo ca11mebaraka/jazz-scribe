@@ -20,10 +20,10 @@ def test_decode_quality_profile_has_higher_beam() -> None:
     assert opts.model == "large-v3-turbo"
 
 
-def test_decode_balanced_profile_uses_quality_beam() -> None:
+def test_decode_balanced_profile_uses_medium() -> None:
     opts = resolve_decode_options(AsrConfig(engine="faster_whisper", profile="balanced"))
     assert opts.beam_size >= 3
-    assert opts.model == "large-v3-turbo"
+    assert opts.model == "medium"
 
 
 def test_turbo_decode_tightens_hallucination_thresholds() -> None:

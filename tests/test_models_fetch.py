@@ -98,8 +98,11 @@ def test_load_packaged_manifest() -> None:
     manifest = load_manifest(root / "packaging" / "models.manifest.json")
     assert "smoke" in manifest["profiles"]
     assert "fast" in manifest["profiles"]
-    assert manifest["whisper_models"]["balanced"] == "large-v3-turbo"
-    assert manifest["ram_estimates_mb"]["balanced"] >= 5000
+    assert manifest["whisper_models"]["balanced"] == "medium"
+    assert manifest["whisper_models"]["quality"] == "large-v3-turbo"
+    assert manifest["gigaam_models"]["balanced"] == "v2_rnnt"
+    assert manifest["ram_estimates_mb"]["balanced"] >= 2000
+    assert manifest["ram_estimates_mb"]["quality"] >= 5000
     assert manifest["disk_estimates_mb"]["balanced"] >= manifest["disk_estimates_mb"]["fast"]
 
 

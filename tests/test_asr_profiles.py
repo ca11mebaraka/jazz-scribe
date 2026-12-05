@@ -14,8 +14,8 @@ from jazz_scribe.asr.profiles import PROFILE_SPECS, suggest_profile_downgrade
 
 def test_profile_models_resolve() -> None:
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="fast")) == "small"
+    assert resolve_model(AsrConfig(engine="faster_whisper", profile="balanced")) == "medium"
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="quality")) == "large-v3-turbo"
-    assert resolve_model(AsrConfig(engine="faster_whisper", profile="balanced")) == "large-v3-turbo"
     assert resolve_model(AsrConfig(engine="gigaam", profile="fast")) == "v2_ctc"
     assert resolve_model(AsrConfig(engine="gigaam", profile="balanced")) == "v2_rnnt"
     assert resolve_model(AsrConfig(engine="gigaam", profile="quality")) == "v2_rnnt"
@@ -41,13 +41,20 @@ def test_turbo_ram_estimate_near_5gb() -> None:
     assert estimate_profile_disk_mb("balanced") >= estimate_profile_disk_mb("fast")
 
 
-def test_low_memory_flag_falls_back_from_turbo() -> None:
+def test_low_memory_flag_falls_back_from_medium_and_turbo() -> None:
     chosen, reason = select_whisper_model(
         AsrConfig(engine="faster_whisper", profile="balanced", low_memory=True),
         available_ram_mb=16_000,
     )
-    assert chosen == "medium"
+    assert chosen == "small"
     assert "low_memory" in reason
+
+    chosen_q, reason_q = select_whisper_model(
+        AsrConfig(engine="faster_whisper", profile="quality", low_memory=True),
+        available_ram_mb=16_000,
+    )
+    assert chosen_q == "medium"
+    assert "low_memory" in reason_q
 
 
 def test_insufficient_ram_falls_back_to_medium_then_small() -> None:

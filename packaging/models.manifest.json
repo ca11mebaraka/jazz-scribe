@@ -1,25 +1,32 @@
 {
-  "version": 2,
-  "notes": "Weights are not shipped in the slim runtime zip (keeps portable artifact small). Use jazz-scribe.cmd --fetch-models or drop an offline model pack into models/. Profile 'smoke' is for CI/self-check only. balanced/quality map to faster-whisper large-v3-turbo int8 (~5 GB RAM); fast maps to small (~1.5 GB RAM).",
+  "version": 3,
+  "notes": "Weights are not shipped in the slim runtime zip (keeps portable artifact smaller). Use jazz-scribe.cmd --fetch-models or drop an offline model pack into models/. Profile 'smoke' is for CI/self-check only. RU auto prefers GigaAM v2_rnnt (~449 MiB first download, ~2 GB RSS) when [asr-gigaam] is present (portable zip v0.1.21+). Whisper fallback: balanced→medium, quality→large-v3-turbo (~5 GB RAM); fast→small (~1.5 GB RAM).",
   "whisper_models": {
     "fast": "small",
-    "balanced": "large-v3-turbo",
+    "balanced": "medium",
     "quality": "large-v3-turbo",
     "smoke": null
   },
+  "gigaam_models": {
+    "fast": "v2_ctc",
+    "balanced": "v2_rnnt",
+    "quality": "v2_rnnt"
+  },
   "disk_estimates_mb": {
     "fast": 500,
-    "balanced": 1700,
+    "balanced": 1500,
     "quality": 1700,
-    "smoke": 0
+    "smoke": 0,
+    "gigaam_v2_rnnt": 449
   },
   "ram_estimates_mb": {
     "fast": 1600,
-    "balanced": 5200,
+    "balanced": 3000,
     "quality": 5200,
-    "smoke": 0
+    "smoke": 0,
+    "gigaam_v2_rnnt": 2000
   },
-  "portable_zip_notes": "Slim win-x64 zip excludes model weights. After --fetch-models balanced expect roughly +1.7 GB under models/faster-whisper (or engine download_root).",
+  "portable_zip_notes": "Win-x64 zip includes Whisper + GigaAM Python deps (CPU torch) but excludes model weights. First RU live/selftest downloads GigaAM v2_rnnt (~449 MiB). Whisper fallback weights land under models/faster-whisper on first use.",
   "profiles": {
     "smoke": [],
     "fast": [],
