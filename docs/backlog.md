@@ -46,8 +46,8 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Шаги #63–#68 на main после [#95](https://github.com/ca11mebaraka/jazz-scribe/pull/95); общий релиз v0.1.10 |
-| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | Шаги #73–#80 merged [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94); общий релиз с #61 |
+| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Шаги #63–#68 на main; релиз **v0.1.10** (этот PR) |
+| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | Шаги #73–#80 на main [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94); общий релиз **v0.1.10** |
 
 ### Ready
 | ID | Task | Notes |
