@@ -25,5 +25,10 @@
 | Путь с **кириллицей/пробелами** / нет записи | ACL / антивирус | Домашний каталог пользователя; исключить `runtime\\browser` и `meetings/` |
 | Chromium не стартует | Карантин антивируса | См. сообщение `chromium_blocked`; переустановить Playwright Chromium |
 | Ctrl+C / закрытие окна | Нормальный stop | Должны обновиться `transcript.md` + `run_meta.json`; иначе смотреть `logs/bridge-*.log` |
+| `self-check` WARN cp1252 | Консоль не UTF-8 | `jazz-scribe.cmd` / `PYTHONUTF8=1` / `chcp 65001` |
+| `self-check` WARN Chromium | Нет chrome под `runtime/browser` или stub | Исключения антивируса + reinstall Playwright Chromium |
+| attribution_accuracy низкая | Путаница имён / overlap | Корпуса `three_speakers_ru` / `five_speakers_ru` / `interruptions_ru`; смотреть speaker_map |
+| GigaAM OOM / RSS ~2 ГБ | Норма для v2_* на CPU | `--asr-profile fast` (ctc) или Whisper fallback; не держать параллельно turbo |
+| Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с чанками (без pyannote); см. `long-meeting-sim` |
 
 См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).

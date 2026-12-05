@@ -46,6 +46,20 @@ See [`bridge/README.md`](../../bridge/README.md).
 
 `--status-only` prints env **presence** (and `JAZZ_SDK_KEY` length only).
 
+## Live resilience / QA без комнаты
+
+```bat
+python -m jazz_scribe self-check
+python -m jazz_scribe stress-sim --speakers 3 --duration-minutes 2 --asr mock
+python -m jazz_scribe long-meeting-sim --meeting-minutes 150 --audio-budget-minutes 8 --asr gigaam --asr-profile fast
+```
+
+- `self-check`: кириллица/пробелы в путях, cp1252, Chromium/антивирус, права записи (без admin).
+- `long-meeting-sim`: ускоренные 2–3 ч (sparse PCM) + utterance >25 s для GigaAM stitch; метрики RSS / lag / размер артефактов в `run_meta.json`.
+- При переполнении очереди смотрите RU-подсказку и `lost_audio_seconds`; снизьте профиль или нагрузку.
+
+Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
+
 ## Live room
 
 Секреты комнаты — только Cursor Secrets / локальный `.env` (не чат). Live join verified; чек-лист: [`live-join-verification.md`](live-join-verification.md). Сбои: [`troubleshooting-ru.md`](troubleshooting-ru.md).

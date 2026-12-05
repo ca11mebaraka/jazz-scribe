@@ -29,8 +29,9 @@
 
 - Только синтетика или добровольные образцы без ПДн.
 - Не коммитить длинные сырые записи встреч.
-- Selftest: `smoke_ru` (T0 golden), `meeting_ru` (T1 golden), `hard_terms_ru` (T2), `fast_speech_ru` (T3), `multi_speaker_ru` / `noise_ru` / `interruptions_ru` / `three_speakers_ru` (T4), `sova_rudevices` (T5, audio вне git).
-- Stress без SaluteJazz: `jazz-scribe stress-sim` (пик RSS, lag, overflow) и `load-sim --async-asr --measure-ram`.
+- Selftest: `smoke_ru` (T0 golden), `meeting_ru` (T1 golden), `hard_terms_ru` (T2), `fast_speech_ru` (T3), `multi_speaker_ru` / `noise_ru` / `interruptions_ru` / `three_speakers_ru` / `five_speakers_ru` (T4), `sova_rudevices` (T5, audio вне git).
+- Stress без SaluteJazz: `stress-sim`, `load-sim --async-asr --measure-ram`, `long-meeting-sim` (ускоренные 2–3 ч + GigaAM >25 с stitch).
+- `--self-check`: кириллица/пробелы, cp1252, Chromium/AV, права записи / не Program Files.
 - Дизайн: [`design/selftest-ru.md`](design/selftest-ru.md), [`design/autonomous-eval-loop-ru.md`](design/autonomous-eval-loop-ru.md).
 
 ## Live acceptance checklist

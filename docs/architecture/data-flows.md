@@ -41,11 +41,20 @@ sequenceDiagram
 | `transcript.jsonl` | Сегменты; `text` после polish, `raw_text` при отличии |
 | `chat.jsonl` / `chat.md` | Лента чата (если доступен chatPlugin) |
 | `protocol.json` / `protocol.md` | MeetingProtocol + рендер |
-| `run_meta.json` | Версия, ASR engine/model, RTF proxies, … |
+| `run_meta.json` | Версия, ASR engine/model, RTF / lag / overflow / asr_errors, … |
+
+Live resilience (v0.1.21+ night QA):
+
+- Async ASR backlog: soft-cap `max_queued_audio_seconds` (default 300); overflow → drop-oldest + `asr_queue_overflow` / `lost_audio_seconds`.
+- ASR exceptions mid-meeting → `asr_error`, воркер жив; транскрипт уже сброшенных сегментов сохраняется.
+- Bridge TCP reconnect: `connectTcpWithRetry` + `bridge_reconnected`; RU-подсказка при отказе.
+- Диск: preflight free-space; ротация `logs/bridge-*.log` (~5 МиБ × 3).
+- GigaAM: utterance >25 s → portable chunk stitch (20 s), без pyannote.
+- Эмуляторы без SaluteJazz: `stress-sim`, `long-meeting-sim` (ускоренные 2–3 ч).
 
 CLI: `python -m jazz_scribe protocol --meeting-id <id>` (default extractive `none`); local LLM: `--provider openai_compatible`.
 
-Также: `meetings/LATEST`, `logs/bridge-<session>.log`, selftest reports под `evals/reports/` / out-dir.
+Также: `meetings/LATEST`, `logs/bridge-<session>.log` (ротация), selftest reports под `evals/reports/` / out-dir.
 
 ## Privacy notes
 
