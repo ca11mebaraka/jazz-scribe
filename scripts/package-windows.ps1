@@ -5,6 +5,7 @@ param(
   [string]$PythonVersion = "3.12.8",
   [string]$NodeVersion = "22.12.0",
   [switch]$SkipBrowser,
+  [switch]$SkipGigaAM,
   [switch]$SkipZip
 )
 
@@ -39,7 +40,67 @@ New-Item -ItemType Directory -Force -Path $Cache | Out-Null
 function Get-Url([string]$Url, [string]$Dest) {
   if (Test-Path $Dest) { return }
   Write-Host "Downloading $Url"
-  Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing
+  $attempt = 0
+  $maxAttempts = 5
+  $lastErr = $null
+  while ($attempt -lt $maxAttempts) {
+    $attempt++
+    try {
+      Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing
+      return
+    } catch {
+      $lastErr = $_
+      Write-Warning "Download failed (attempt $attempt/$maxAttempts): $($_.Exception.Message)"
+      Start-Sleep -Seconds ([Math]::Min(30, [Math]::Pow(2, $attempt)))
+    }
+  }
+  throw "Failed to download $Url after $maxAttempts attempts: $($lastErr.Exception.Message)"
+}
+
+function Remove-PortableBloat([string]$RootDir) {
+  # Drop docs/tests/caches that are not needed at runtime (keeps zip smaller).
+  # Keep pip/setuptools so field troubleshooting still works.
+  $site = Join-Path $RootDir "runtime\python\Lib\site-packages"
+  if (Test-Path $site) {
+    Get-ChildItem -Path $site -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+      foreach ($name in @("tests", "test", "testing")) {
+        $p = Join-Path $_.FullName $name
+        if (Test-Path $p) {
+          Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
+        }
+      }
+    }
+    Get-ChildItem -Path $site -Filter "__pycache__" -Recurse -Directory -ErrorAction SilentlyContinue |
+      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  foreach ($rel in @("runtime\node\include", "runtime\node\share")) {
+    $p = Join-Path $RootDir $rel
+    if (Test-Path $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+  $nodeDir = Join-Path $RootDir "runtime\node"
+  if (Test-Path $nodeDir) {
+    Get-ChildItem -Path $nodeDir -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -match '^(CHANGELOG|README)' } |
+      Remove-Item -Force -ErrorAction SilentlyContinue
+  }
+  $nm = Join-Path $RootDir "bridge\node_modules"
+  if (Test-Path $nm) {
+    Get-ChildItem -Path $nm -Recurse -File -ErrorAction SilentlyContinue |
+      Where-Object {
+        $_.Extension -in @(".md", ".map", ".ts") -or
+        $_.Name -match '^(LICENSE|license|CHANGELOG|README|tsconfig\.json)' -or
+        $_.Name.EndsWith(".d.ts")
+      } |
+      Remove-Item -Force -ErrorAction SilentlyContinue
+  }
+  # Torch CPU still ships large unused NVIDIA stubs if a CUDA wheel sneaks in.
+  $torchLib = Join-Path $RootDir "runtime\python\Lib\site-packages\torch\lib"
+  if (Test-Path $torchLib) {
+    foreach ($filter in @("cudnn*", "cublas*", "cusparse*", "cufft*", "nvrtc*", "nvToolsExt*")) {
+      Get-ChildItem -Path $torchLib -Filter $filter -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+  }
 }
 
 # --- Embeddable CPython ---
@@ -84,19 +145,23 @@ if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
 & "$EmbedPy" -c "import faster_whisper; print('faster_whisper', faster_whisper.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "import faster_whisper failed after ASR install" }
 
-# CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
-# gigaam pins torch/torchaudio <=2.5.1; install matching CPU wheels, then the extra.
-Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
-& "$EmbedPy" -m pip install --no-warn-script-location `
-  "torch==2.5.1" "torchaudio==2.5.1" `
-  --index-url "https://download.pytorch.org/whl/cpu"
-if ($LASTEXITCODE -ne 0) { throw "pip install CPU torch/torchaudio failed" }
-Write-Host "Installing ASR extras: jazz-scribe[asr-gigaam]"
-$GigaReq = "{0}[asr-gigaam]" -f $Root
-& "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
-if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
-& "$EmbedPy" -c "import gigaam, torch; print('gigaam OK torch', torch.__version__)"
-if ($LASTEXITCODE -ne 0) { throw "import gigaam failed after ASR install" }
+if ($SkipGigaAM) {
+  Write-Host "Skipping GigaAM/CPU torch (-SkipGigaAM); CI smoke uses Whisper-only zip"
+} else {
+  # CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
+  # gigaam pins torch/torchaudio <=2.5.1; install matching CPU wheels, then the extra.
+  Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
+  & "$EmbedPy" -m pip install --no-warn-script-location `
+    "torch==2.5.1" "torchaudio==2.5.1" `
+    --index-url "https://download.pytorch.org/whl/cpu"
+  if ($LASTEXITCODE -ne 0) { throw "pip install CPU torch/torchaudio failed" }
+  Write-Host "Installing ASR extras: jazz-scribe[asr-gigaam]"
+  $GigaReq = "{0}[asr-gigaam]" -f $Root
+  & "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
+  if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
+  & "$EmbedPy" -c "import gigaam, torch; print('gigaam OK torch', torch.__version__)"
+  if ($LASTEXITCODE -ne 0) { throw "import gigaam failed after ASR install" }
+}
 
 # --- Portable Node ---
 $NodeZipName = "node-v$NodeVersion-win-x64.zip"
@@ -191,13 +256,21 @@ if (Test-Path (Join-Path $Root "prompts")) {
   Copy-Item (Join-Path $Root "prompts") (Join-Path $OutDir "prompts") -Recurse -Force
 }
 
+# Trim non-runtime bloat before self-check / zip (safe: import paths unchanged).
+Write-Host "Trimming portable bloat (tests/docs/caches)"
+Remove-PortableBloat -RootDir $OutDir
+
 # --- Smoke ---
 Write-Host "Running --self-check"
 $env:JAZZ_SCRIBE_HOME = $OutDir
 $env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
 & "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
-& "$EmbedPy" -c "import faster_whisper, ctranslate2, gigaam; print('ASR stack OK (whisper+gigaam)')"
+if ($SkipGigaAM) {
+  & "$EmbedPy" -c "import faster_whisper, ctranslate2; print('ASR stack OK (whisper-only CI smoke)')"
+} else {
+  & "$EmbedPy" -c "import faster_whisper, ctranslate2, gigaam; print('ASR stack OK (whisper+gigaam)')"
+}
 if ($LASTEXITCODE -ne 0) { throw "ASR stack import failed in packaged runtime" }
 
 if (-not $SkipZip) {

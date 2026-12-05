@@ -10,13 +10,17 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release-windows:
     name: Release portable zip
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
 
@@ -32,11 +36,21 @@ jobs:
           fi
 
       - name: Cache portable runtimes
-        uses: actions/cache@v4
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
             .cache/portable
           key: portable-${{ runner.os }}-py3.12.8-node22.12.0
+
+      - name: Cache pip wheels (ASR / packaging)
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~\AppData\Local\pip\Cache
+          key: pip-portable-release-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: |
+            pip-portable-release-${{ runner.os }}-
+            pip-portable-${{ runner.os }}-
 
       - name: Build portable layout + zip
         shell: pwsh
@@ -88,16 +102,35 @@ jobs:
             throw "fetch-models printed a Python traceback"
           }
 
+      - name: Write SHA256 checksum
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          if ($null -eq $zip) { throw "portable zip not found" }
+          $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumPath = Join-Path $zip.DirectoryName ($zip.Name + ".sha256")
+          # GNU coreutils style: "<hash>  <filename>"
+          "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sumPath -Encoding ASCII -NoNewline
+          $sums = Join-Path $zip.DirectoryName "SHA256SUMS"
+          "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sums -Encoding ASCII
+          Write-Host "SHA256 $hash → $($zip.Name)"
+
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: jazz-scribe-win-x64-release
-          path: dist/jazz-scribe-*-win-x64.zip
+          path: |
+            dist/jazz-scribe-*-win-x64.zip
+            dist/jazz-scribe-*-win-x64.zip.sha256
+            dist/SHA256SUMS
           if-no-files-found: error
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
         with:
-          files: dist/jazz-scribe-*-win-x64.zip
+          files: |
+            dist/jazz-scribe-*-win-x64.zip
+            dist/jazz-scribe-*-win-x64.zip.sha256
+            dist/SHA256SUMS
           generate_release_notes: true
           draft: false
