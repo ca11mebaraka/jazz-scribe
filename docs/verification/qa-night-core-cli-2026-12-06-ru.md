@@ -101,3 +101,20 @@ CI policy: после `158bee2` concurrency на main **не** отменяет 
 Раунд 7: см. tip после пуша.
 
 Примечание: CI на `735b62f`/`a399d96` был superseded concurrency'ей до `158bee2`; с `158bee2` отмена чужих main-push прогонов отключена. py3.12 на `3b77e67` упал на asr floor 82.6% — починено в раунде 7.
+
+## 6d. Раунд 9 — регрессия vs v0.1.21
+
+Worktree A/B: main **не хуже** 0.1.21 (SOVA80 WER/CER лучше; protocol F1↑; CLI additive; data compat OK). Отчёт: [`qa-regression-vs-0.1.21-2026-12-06-ru.md`](qa-regression-vs-0.1.21-2026-12-06-ru.md). SHA `093d6d7`.
+
+## 6e. Раунд 10 — candidate gate + morning checklist + duty
+
+| Тема | Результат |
+|------|-----------|
+| Coverage | **85.9%** global (утро ~84.5–85%); critical все ≥85% (cli 96.1 / asr 91.2 / protocol_llm 86.6 / postprocess 93.1 / config 97.4) |
+| Mutmut vad+memory | **173 killed / 97 survived / 2 timeout** на 272 mutants (~64% kill); утро ~73% на меньшем наборе — рост win32/Silero survivors, дыры не регрессия покрытия |
+| Flake hunt | `scripts/run-flake-hunt.sh` → default **20** seeds + `python3`; CI unblock тестов live/VAD/preflight |
+| CI wall | эталон green ~3.5–5.6 мин ≪ 10 мин |
+| Docs | `backlog.md` / `tracker-process-ru.md` + [`morning-checklist-ru.md`](../morning-checklist-ru.md) |
+| Duty | опрос main ~каждые 20 мин; чинить **свои** reds |
+
+Пуши: `f238a52` (Win RSS + tests + checklist), `78fc38e` (soften peak_rss assert). Win64 typed GPM — соседний `3b39a10`.
