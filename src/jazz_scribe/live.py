@@ -344,7 +344,19 @@ def run_live(
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
     from jazz_scribe.disk_util import open_rotating_log
-    from jazz_scribe.errors_ru import chromium_blocked, disk_full, shutdown_incomplete
+    from jazz_scribe.errors_ru import (
+        bridge_crashed_mid_meeting,
+        chromium_blocked,
+        disk_full,
+        meeting_resumed,
+        shutdown_incomplete,
+    )
+
+    # Explicit meeting id that already exists → append-only resume (no wipe).
+    if (paths.meetings_root / session_id).is_dir() and (
+        paths.meetings_root / session_id / "transcript.md"
+    ).is_file():
+        print(meeting_resumed(session_id).format(), flush=True)
 
     try:
         log_fh = open_rotating_log(bridge_log)
@@ -368,12 +380,16 @@ def run_live(
         return 2
 
     exit_code = 0
+    bridge_died = False
     try:
         while True:
             code = bridge.poll()
             if code is not None:
                 print(f"Bridge exited with code {code}", flush=True)
-                # Window close / process exit is a normal stop path (same as Ctrl+C).
+                # Non-zero mid-meeting → crash path (still flush transcript + protocol).
+                if int(code) != 0:
+                    bridge_died = True
+                    print(bridge_crashed_mid_meeting(code=int(code)).format(), flush=True)
                 exit_code = code
                 break
             time.sleep(0.4)
@@ -400,8 +416,13 @@ def run_live(
                 print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
             except Exception as exc:  # noqa: BLE001
                 print(f"Protocol write skipped: {exc}", flush=True)
+        note = (
+            " (bridge crash — частичная расшифровка сохранена)"
+            if bridge_died
+            else ""
+        )
         print(
-            f"Live stopped. Transcript: {store.transcript_md_path}\n"
+            f"Live stopped{note}. Transcript: {store.transcript_md_path}\n"
             f"Bridge log: {bridge_log}",
             flush=True,
         )

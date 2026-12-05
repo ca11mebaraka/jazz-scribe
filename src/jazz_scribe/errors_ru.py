@@ -253,3 +253,32 @@ def cyrillic_path_ok() -> RuError:
         message="Запись по пути с кириллицей и пробелами работает.",
         hint="Держите meetings/logs в профиле пользователя; не используйте Program Files.",
     )
+
+
+def bridge_crashed_mid_meeting(*, code: int | None = None) -> RuError:
+    code_part = f" (код {code})" if code is not None else ""
+    return RuError(
+        code="bridge_crashed",
+        message=f"Bridge оборвался посреди встречи{code_part}.",
+        hint="Частичная расшифровка уже в meetings/<id>/transcript.md. "
+        "Перезапустите live с тем же --meeting-id — папка не перезапишется, "
+        "новые реплики допишутся. Затем: jazz-scribe protocol --meeting-id <id>.",
+    )
+
+
+def run_meta_corrupt(path: str) -> RuError:
+    return RuError(
+        code="run_meta_corrupt",
+        message=f"run_meta.json повреждён или обрезан: {path}.",
+        hint="finish() перезапишет метрики атомарно. Если файл пустой после сбоя — "
+        "достаточно повторного корректного завершения (Ctrl+C / bridge exit).",
+    )
+
+
+def meeting_resumed(meeting_id: str) -> RuError:
+    return RuError(
+        code="meeting_resumed",
+        message=f"Продолжение той же папки встречи: {meeting_id}.",
+        hint="transcript.md / events.jsonl / chat.jsonl дописываются (append). "
+        "Не удаляйте папку вручную между перезапусками bridge.",
+    )
