@@ -1,12 +1,13 @@
 {
-  "schema": 1,
+  "schema": 2,
   "corpus_id": "sova_rudevices",
   "dataset": "bond005/sova_rudevices",
   "license": "CC-BY-4.0",
   "split": "test",
   "parquet_file": "data/test-00000-of-00002-e3baf0fee2116c5f.parquet",
   "seed": 20261205,
-  "n": 80,
+  "n": 160,
+  "core_n": 80,
   "tier": 5,
   "tags": [
     "real",
@@ -20,14 +21,27 @@
   "selection": {
     "min_duration_s": 1.0,
     "max_duration_s": 6.0,
+    "long_max_duration_s": 10.0,
     "min_words": 2,
-    "max_words": 18
+    "max_words": 18,
+    "long_max_words": 40,
+    "core_n": 80,
+    "strata_quotas": {
+      "numbers": 20,
+      "fast": 20,
+      "noisy": 20,
+      "long": 20
+    },
+    "fast_wps_min": 3.2,
+    "noisy_cv_min": 1.82,
+    "note": "core_n clips match the original short-utterance seed sample; remaining slots are stratified (numbers/fast/noisy/long). RuDevices has no speaker ids — diversity is via spread row_index."
   },
-  "total_duration_s": 262.59,
+  "total_duration_s": 581.013,
   "notes": [
     "Audio is cached under JAZZ_SCRIBE_HOME/corpora/sova_rudevices/; not committed.",
     "CC BY 4.0: attribute SOVA.ai; do not attempt to identify speakers.",
-    "Tier 5 = real conversational RU speech (above synthetic T0–T2)."
+    "Tier 5 = real conversational RU speech (above synthetic T0–T2).",
+    "schema 2: n=160 stratified expansion; original 80 tagged core."
   ],
   "entries": [
     {
@@ -42,8 +56,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.6923
+    },
+    {
+      "id": "sova_test_00022",
+      "split": "test",
+      "row_index": 22,
+      "text": "то он не перестаёт жать на газ пока что не доедет до того места куда ему надо это пиздец на хуй с такими ездить",
+      "duration_s": 7.47,
+      "sha256_wav": "dad78f11d91f142bcfa630c3ef8e6b13e2b72fd509e63a07e1cdd5c6fbdedc87",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.1881
+    },
+    {
+      "id": "sova_test_00048",
+      "split": "test",
+      "row_index": 48,
+      "text": "то есть если я играю на гитаре мне писать текстом да и всю игру",
+      "duration_s": 4.226,
+      "sha256_wav": "25d0de31bf626e2fa7f4f8ad282e8d888e152f32887dc48785aee623c79ca13a",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.331
     },
     {
       "id": "sova_test_00049",
@@ -57,8 +110,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 1.9513
     },
     {
       "id": "sova_test_00074",
@@ -72,8 +128,30 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.7198
+    },
+    {
+      "id": "sova_test_00076",
+      "split": "test",
+      "row_index": 76,
+      "text": "они называют это косметическим ремонтом или там каким-то ну локальным",
+      "duration_s": 8.82,
+      "sha256_wav": "e976f53c3429b8311dce26dbf0217296b083ed55bd0568889fdbf48b37ff2d2d",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.9651
     },
     {
       "id": "sova_test_00079",
@@ -87,8 +165,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3548
+    },
+    {
+      "id": "sova_test_00084",
+      "split": "test",
+      "row_index": 84,
+      "text": "девчули я просто я человек такой мне нужно короче чтоб",
+      "duration_s": 3.12,
+      "sha256_wav": "f696c24c1afc42db2d8ff774cd5f6b238f216b7d70929079d20f7e4ed26eb868",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.1914
     },
     {
       "id": "sova_test_00095",
@@ -102,8 +200,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3823
+    },
+    {
+      "id": "sova_test_00107",
+      "split": "test",
+      "row_index": 107,
+      "text": "теперь ты знаешь чуть-чуть больше",
+      "duration_s": 2.55,
+      "sha256_wav": "39c4a478d02a90b8ac130401367f8a4e560f1c36ef75b408515cc809a66233c1",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9575
+    },
+    {
+      "id": "sova_test_00110",
+      "split": "test",
+      "row_index": 110,
+      "text": "блять короче ради такой зажигалки и курить начать не жалко во",
+      "duration_s": 6.627,
+      "sha256_wav": "83308a6f6e57d05f98eded718e008d5c2fa1e804d5028efcfa3c1d64a837ca01",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.3336
     },
     {
       "id": "sova_test_00113",
@@ -117,8 +253,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.17
     },
     {
       "id": "sova_test_00129",
@@ -132,8 +270,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.7389
+    },
+    {
+      "id": "sova_test_00158",
+      "split": "test",
+      "row_index": 158,
+      "text": "ты что мы только начали",
+      "duration_s": 1.47,
+      "sha256_wav": "339268a08287ba916d3287d334f1ed93ecb8bf978c049debc242e44efe346acd",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.6359
     },
     {
       "id": "sova_test_00220",
@@ -147,8 +305,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 2.6526
     },
     {
       "id": "sova_test_00251",
@@ -162,8 +323,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.4454
     },
     {
       "id": "sova_test_00288",
@@ -177,8 +340,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1366
+    },
+    {
+      "id": "sova_test_00323",
+      "split": "test",
+      "row_index": 323,
+      "text": "поедем в центр",
+      "duration_s": 1.38,
+      "sha256_wav": "b7d4abbaad5d5320992aebdeed5121c2df4870db99b126426fadce0b6702cf7e",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.1754
+    },
+    {
+      "id": "sova_test_00333",
+      "split": "test",
+      "row_index": 333,
+      "text": "что ты знаешь о москве",
+      "duration_s": 5.068,
+      "sha256_wav": "fb3b2013c1e4f2fb3341765f9d13989c7509aba0cd873ae95ba8923cc1630e6c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 3.1918
     },
     {
       "id": "sova_test_00349",
@@ -192,8 +393,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5231
+    },
+    {
+      "id": "sova_test_00360",
+      "split": "test",
+      "row_index": 360,
+      "text": "да ты что долбаёб что ли",
+      "duration_s": 2.607,
+      "sha256_wav": "c4755d383bb1a70e45b59cb0c6b5c58613d10c8aac33f9aac820e5240613c727",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8468
     },
     {
       "id": "sova_test_00375",
@@ -207,8 +428,65 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1888
+    },
+    {
+      "id": "sova_test_00386",
+      "split": "test",
+      "row_index": 386,
+      "text": "есть планы а с утра это уже поздно многие уже могут не сда не ждать эту рассылку и все так",
+      "duration_s": 6.0,
+      "sha256_wav": "1a0605c9291fed6666dbfc9545fb30bcf3ef4b308a2d4732fd7e20c621e77120",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.0109
+    },
+    {
+      "id": "sova_test_00424",
+      "split": "test",
+      "row_index": 424,
+      "text": "просто подумаем",
+      "duration_s": 1.35,
+      "sha256_wav": "892e1bf29869b9521e2e7afb058c49c2b00a5e5baaae3d4cea76a344e68433d3",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8851
+    },
+    {
+      "id": "sova_test_00429",
+      "split": "test",
+      "row_index": 429,
+      "text": "шесть шесть семь семь шесть шесть семь семь",
+      "duration_s": 3.63,
+      "sha256_wav": "a9a5348c04764aa3e3ea7b687255dbbd9fcec76efb0099a569293080f5fe830b",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.7644
     },
     {
       "id": "sova_test_00451",
@@ -222,8 +500,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 1.973
     },
     {
       "id": "sova_test_00454",
@@ -237,8 +518,66 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3252
+    },
+    {
+      "id": "sova_test_00455",
+      "split": "test",
+      "row_index": 455,
+      "text": "раз два три два раз",
+      "duration_s": 2.88,
+      "sha256_wav": "944f6a2475ae279cdf1c3fca74db4ab6b048c8be847af876a825314e86706f4b",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.0077
+    },
+    {
+      "id": "sova_test_00459",
+      "split": "test",
+      "row_index": 459,
+      "text": "блять ну можно отлучиться хотя бы там там надо было проехать та",
+      "duration_s": 3.45,
+      "sha256_wav": "89f2cf9060e6b183f55906865c54687bdfe4f4dd82bf5768571dd22fb62954ae",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.3961
+    },
+    {
+      "id": "sova_test_00460",
+      "split": "test",
+      "row_index": 460,
+      "text": "выезд на дом пять с половиной тысяч в пределах города",
+      "duration_s": 3.0,
+      "sha256_wav": "f9937822fd1ee25b8b9b4da7dcc886ff0626bbb1468af9d5b25696ffa83c8498",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.5835
     },
     {
       "id": "sova_test_00476",
@@ -252,8 +591,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2912
+    },
+    {
+      "id": "sova_test_00478",
+      "split": "test",
+      "row_index": 478,
+      "text": "а что есть какие-то предложения у тебя",
+      "duration_s": 1.68,
+      "sha256_wav": "bea664459eaa0bf501eeb33641612864857679cc49b8ff71f744431a1278627d",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.4581
     },
     {
       "id": "sova_test_00480",
@@ -267,8 +626,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5011
     },
     {
       "id": "sova_test_00493",
@@ -282,8 +643,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.4716
+    },
+    {
+      "id": "sova_test_00503",
+      "split": "test",
+      "row_index": 503,
+      "text": "не постер а плакат",
+      "duration_s": 1.08,
+      "sha256_wav": "d32a544b01d5b1ddf9f68130600a33218e59204b5ebe3e33714ee97f6e7ac116",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.4922
     },
     {
       "id": "sova_test_00525",
@@ -297,8 +678,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.7248
+    },
+    {
+      "id": "sova_test_00544",
+      "split": "test",
+      "row_index": 544,
+      "text": "если у меня какие-то сомнения появляются то соответственно это повод задуматься создателем вопроса",
+      "duration_s": 7.23,
+      "sha256_wav": "be163e8b49210eee6e27e4132aa851d3587b9cd213a498766c7b3b700ff49121",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.2656
     },
     {
       "id": "sova_test_00563",
@@ -312,8 +713,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5245
     },
     {
       "id": "sova_test_00668",
@@ -327,8 +730,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.4207
     },
     {
       "id": "sova_test_00671",
@@ -342,8 +747,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.4815
+    },
+    {
+      "id": "sova_test_00689",
+      "split": "test",
+      "row_index": 689,
+      "text": "раз два три",
+      "duration_s": 2.472,
+      "sha256_wav": "8ff3d60693d8e1f37a8521e29c6a3242089292febdd6e39bab414d58613937c3",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.352
+    },
+    {
+      "id": "sova_test_00702",
+      "split": "test",
+      "row_index": 702,
+      "text": "что дают бонусы крылья",
+      "duration_s": 4.31,
+      "sha256_wav": "67498446a82e80467eb0b4c27088b6454281c8f3f2ee94f20f583bcc3c96be8f",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8747
     },
     {
       "id": "sova_test_00705",
@@ -357,8 +801,48 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.3194
+    },
+    {
+      "id": "sova_test_00741",
+      "split": "test",
+      "row_index": 741,
+      "text": "короткова двадцать три",
+      "duration_s": 2.82,
+      "sha256_wav": "0b23a0f9e494470947cd10b12a9d41687531eebfed42a58b65b91d34dd04f2a7",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9246
+    },
+    {
+      "id": "sova_test_00775",
+      "split": "test",
+      "row_index": 775,
+      "text": "я так и сказал",
+      "duration_s": 1.466,
+      "sha256_wav": "3b792d495e8c24774f4581a0225142f4d160825339584f00c3a5710fd61564bc",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.5746
     },
     {
       "id": "sova_test_00783",
@@ -372,8 +856,119 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.728
+    },
+    {
+      "id": "sova_test_00817",
+      "split": "test",
+      "row_index": 817,
+      "text": "аа двести пятьдесят миллилитров",
+      "duration_s": 2.85,
+      "sha256_wav": "94707660984fa0f0d412bdecae2e231c30454ffaa620bbcc28a8c51b84b8acda",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.3755
+    },
+    {
+      "id": "sova_test_00819",
+      "split": "test",
+      "row_index": 819,
+      "text": "видел тамошнее аппараты читал отзывы об этой кальянной могу сказать что там курят на китайском ширпотребе",
+      "duration_s": 7.14,
+      "sha256_wav": "144e38d3d017deb00fcdd47bb0d45f663311358526b2d5739de2f576e0099d6b",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.3171
+    },
+    {
+      "id": "sova_test_00846",
+      "split": "test",
+      "row_index": 846,
+      "text": "у всех тоже самое как у тебя не будет",
+      "duration_s": 2.04,
+      "sha256_wav": "33bae4b7d3f65a99a6c3511b0611b2c0388ceb7cc0b9bf6d21e640d3650806db",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.7756
+    },
+    {
+      "id": "sova_test_00860",
+      "split": "test",
+      "row_index": 860,
+      "text": "а так это вот моё",
+      "duration_s": 1.5,
+      "sha256_wav": "9fcdaf408a7835ad5d361e1cbcf5abd16819caaea20b546e024f9e1bc2189cdd",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8816
+    },
+    {
+      "id": "sova_test_00866",
+      "split": "test",
+      "row_index": 866,
+      "text": "целый трек ангелины давай тебе скину",
+      "duration_s": 1.8,
+      "sha256_wav": "fb42073306f3b1fc31a923dfcf2fdd7726b2e1fd71177633a9c77d6e08b28ad2",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.2777
+    },
+    {
+      "id": "sova_test_00895",
+      "split": "test",
+      "row_index": 895,
+      "text": "вот в остальном минусов не выявлено но мне кажется он заряжается как-то медленнее ну хотя бы заряжается спасибо",
+      "duration_s": 8.367,
+      "sha256_wav": "d4652bfad484d69b1b34d91b0db1f39ca03c4dadaa0c3416ad3b083e31f9b505",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.5836
     },
     {
       "id": "sova_test_00917",
@@ -387,8 +982,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.0911
     },
     {
       "id": "sova_test_00938",
@@ -402,8 +999,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1222
     },
     {
       "id": "sova_test_00945",
@@ -417,8 +1016,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.6992
     },
     {
       "id": "sova_test_00950",
@@ -432,8 +1033,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5762
     },
     {
       "id": "sova_test_00953",
@@ -447,8 +1050,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2738
+    },
+    {
+      "id": "sova_test_00955",
+      "split": "test",
+      "row_index": 955,
+      "text": "в морду ему и контрольные в жопу",
+      "duration_s": 2.1,
+      "sha256_wav": "9d831424e51913175613dd8153f1d7cf00f9299b1338d4551e28881ccb82f326",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.2011
+    },
+    {
+      "id": "sova_test_00956",
+      "split": "test",
+      "row_index": 956,
+      "text": "то мне сегодня нужно было взять уже повторный тест на выздоровление у нас ещё первый и также лежит",
+      "duration_s": 8.52,
+      "sha256_wav": "a683bfd43e08d0d619ef13c58dfbf64e49700f4fb3405ca16a1e17675b0d09f0",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.2063
     },
     {
       "id": "sova_test_00986",
@@ -462,8 +1103,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2942
     },
     {
       "id": "sova_test_01032",
@@ -477,8 +1120,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2834
     },
     {
       "id": "sova_test_01037",
@@ -492,8 +1137,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 0.9502
     },
     {
       "id": "sova_test_01099",
@@ -507,8 +1154,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3353
     },
     {
       "id": "sova_test_01120",
@@ -522,8 +1171,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.4453
     },
     {
       "id": "sova_test_01149",
@@ -537,8 +1188,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.264
+    },
+    {
+      "id": "sova_test_01170",
+      "split": "test",
+      "row_index": 1170,
+      "text": "тонкости то есть не все могут",
+      "duration_s": 1.6,
+      "sha256_wav": "08f2e87fbb6a33efb01e330716a6c39af9d84584eb03f7c1d2bc8744717fe787",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.2609
+    },
+    {
+      "id": "sova_test_01172",
+      "split": "test",
+      "row_index": 1172,
+      "text": "двенадцать тысяч километров",
+      "duration_s": 1.56,
+      "sha256_wav": "849648db037e53dddd1acb857b4e21d6805ec1ddeddce0b0cd398055ca1ce604",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.4851
     },
     {
       "id": "sova_test_01187",
@@ -552,8 +1241,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3555
     },
     {
       "id": "sova_test_01220",
@@ -567,8 +1258,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 2.8366
+    },
+    {
+      "id": "sova_test_01257",
+      "split": "test",
+      "row_index": 1257,
+      "text": "по её мнению кнр регулярно выступало с предупреждениями по поводу недружественных действий сша",
+      "duration_s": 6.54,
+      "sha256_wav": "a7bfe3fc204c562086dd44b2def66539a494f6953049d928344c3e2cbaac78ed",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 0.9266
+    },
+    {
+      "id": "sova_test_01290",
+      "split": "test",
+      "row_index": 1290,
+      "text": "мантикора семнадцать стою",
+      "duration_s": 2.79,
+      "sha256_wav": "d0c655f83138d0066da4a0ecfc497debc878a853c85091e8cb91c19da1333ccd",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.3353
     },
     {
       "id": "sova_test_01303",
@@ -582,8 +1312,64 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5184
+    },
+    {
+      "id": "sova_test_01310",
+      "split": "test",
+      "row_index": 1310,
+      "text": "и то как я проводила судебное заседание вела себя вернее в судебных заседаниях как говорится знаете есть такая",
+      "duration_s": 6.48,
+      "sha256_wav": "2c68fce7b61e25027cbf119cf0008985d5dc4421e316c8617e3a79d924ca5e0c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.3543
+    },
+    {
+      "id": "sova_test_01317",
+      "split": "test",
+      "row_index": 1317,
+      "text": "будет очень сильно меняться рынок будет уходить много игроков освобождаться целый ниши для кого для кого",
+      "duration_s": 6.6,
+      "sha256_wav": "ea9011406e32cd89f42840f429f4bd84a2166a1942bb01acec8b25c9a102bb14",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.2208
+    },
+    {
+      "id": "sova_test_01331",
+      "split": "test",
+      "row_index": 1331,
+      "text": "никому это не рассказал хотя я понимаю что я в тот момент выглядела мега хуёвый ебать согласись",
+      "duration_s": 6.09,
+      "sha256_wav": "9dd5532c27f3fde934e7d32d4c609ee40e0dce25ea21bd862394c3b87089cf4e",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.4043
     },
     {
       "id": "sova_test_01361",
@@ -597,8 +1383,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "numbers"
+      ],
+      "energy_cv": 1.5618
     },
     {
       "id": "sova_test_01395",
@@ -612,8 +1401,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2494
     },
     {
       "id": "sova_test_01402",
@@ -627,8 +1418,154 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2526
+    },
+    {
+      "id": "sova_test_01403",
+      "split": "test",
+      "row_index": 1403,
+      "text": "что по поводу бонусов",
+      "duration_s": 2.28,
+      "sha256_wav": "1166f9f83f8b136af4865b2625457afff5921a81eaf0643b34b486e376db5c29",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9383
+    },
+    {
+      "id": "sova_test_01406",
+      "split": "test",
+      "row_index": 1406,
+      "text": "садик будет стоить около одиннадцать тысяч рублей",
+      "duration_s": 2.91,
+      "sha256_wav": "d18cf30636f2c09ef2eaf9e60a05301d415400b5ac56caad8b7a793f0d6499a5",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.6084
+    },
+    {
+      "id": "sova_test_01423",
+      "split": "test",
+      "row_index": 1423,
+      "text": "ну твои действия там",
+      "duration_s": 1.95,
+      "sha256_wav": "20048f54c8572ff774397f06699a09d822be8eea0a9f44f54039803f893859c6",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8867
+    },
+    {
+      "id": "sova_test_01449",
+      "split": "test",
+      "row_index": 1449,
+      "text": "так я тебе и поверила",
+      "duration_s": 1.56,
+      "sha256_wav": "a63d8cec41cea99e2d9889af75d40e1ad7be2dc936ae9227b37154d1c10144ec",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.3914
+    },
+    {
+      "id": "sova_test_01512",
+      "split": "test",
+      "row_index": 1512,
+      "text": "закон который мне нравится и я ему тоже нравлюсь ну один разок предлагал встречаться",
+      "duration_s": 5.5,
+      "sha256_wav": "9b3fec1f58a8a255ee0942fd22819725866628e4657d03aae1e4eba1a234af51",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.052
+    },
+    {
+      "id": "sova_test_01540",
+      "split": "test",
+      "row_index": 1540,
+      "text": "если вдруг не вольюсь я не буду переживать значит не моё но я понимаю что я вольюсь в эту тему",
+      "duration_s": 8.52,
+      "sha256_wav": "f69bd807b2490ae7e257e03cf7affe88f9a62982659f107707ad7cf8faf32955",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.3221
+    },
+    {
+      "id": "sova_test_01565",
+      "split": "test",
+      "row_index": 1565,
+      "text": "разрываюсь на две части",
+      "duration_s": 2.07,
+      "sha256_wav": "be19f1800a1eaadc8096609dea2f342868a1986f5237ff58903d42abdcc7f713",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.2229
+    },
+    {
+      "id": "sova_test_01579",
+      "split": "test",
+      "row_index": 1579,
+      "text": "что у меня недотрах я вот этого не могу понять если тебе нехер ответить или ты не знаешь как что ответить",
+      "duration_s": 7.26,
+      "sha256_wav": "2e5618d67dbb03c7f3120c79e304187cac9883b3068469622007ccbcd845bd54",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.3073
     },
     {
       "id": "sova_test_01581",
@@ -642,8 +1579,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3184
     },
     {
       "id": "sova_test_01587",
@@ -657,8 +1596,29 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "numbers"
+      ],
+      "energy_cv": 1.3234
+    },
+    {
+      "id": "sova_test_01597",
+      "split": "test",
+      "row_index": 1597,
+      "text": "и делать им рассылку свежего прайса как только там происходят изменения вот",
+      "duration_s": 5.91,
+      "sha256_wav": "daa0910a001a4a9f59b54e0e8e2f1fb43931273e838d3a342c2c48eacc594e52",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.8541
     },
     {
       "id": "sova_test_01619",
@@ -672,8 +1632,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.0345
     },
     {
       "id": "sova_test_01620",
@@ -687,8 +1649,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.4279
     },
     {
       "id": "sova_test_01658",
@@ -702,8 +1667,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 0.9068
     },
     {
       "id": "sova_test_01667",
@@ -717,8 +1684,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1918
+    },
+    {
+      "id": "sova_test_01680",
+      "split": "test",
+      "row_index": 1680,
+      "text": "минут на двадцать там раз пять в день просто вокруг дома бегают",
+      "duration_s": 4.71,
+      "sha256_wav": "cb325dc0baf109af2c7fd5dbbf38370e7b03fb24582201cee0e91c780189ba48",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.4053
+    },
+    {
+      "id": "sova_test_01683",
+      "split": "test",
+      "row_index": 1683,
+      "text": "юра с женей",
+      "duration_s": 2.64,
+      "sha256_wav": "3dd057e8830f872b60144c022963e37edc8560217e1b0f00628199ff1cbe0f96",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.1227
     },
     {
       "id": "sova_test_01693",
@@ -732,8 +1737,46 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2843
+    },
+    {
+      "id": "sova_test_01716",
+      "split": "test",
+      "row_index": 1716,
+      "text": "что там куда подъехать",
+      "duration_s": 1.53,
+      "sha256_wav": "2bb41dcd9b9edc1f86d56a5bf274148138e8f1aac8a59cfea0d394da13867da8",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.982
+    },
+    {
+      "id": "sova_test_01729",
+      "split": "test",
+      "row_index": 1729,
+      "text": "и пароль блядь как я туда должен зайти",
+      "duration_s": 1.83,
+      "sha256_wav": "87bdc548fa9598caa618aa19fc76ee47df48c8fb988c1c32efd64d9a1004224f",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.3761
     },
     {
       "id": "sova_test_01750",
@@ -747,8 +1790,30 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 2.9388
+    },
+    {
+      "id": "sova_test_01754",
+      "split": "test",
+      "row_index": 1754,
+      "text": "шестьдесят восьмой заказ опоздание по факту пять минут",
+      "duration_s": 4.827,
+      "sha256_wav": "fb92eadfbf90f83013c9acf00e7d889c76c5a3bff8da951226038365469c785c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9537
     },
     {
       "id": "sova_test_01837",
@@ -762,8 +1827,66 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.3765
+    },
+    {
+      "id": "sova_test_01842",
+      "split": "test",
+      "row_index": 1842,
+      "text": "то ли в пятьдесят четвёртом в пятьдесят пятом году я не помню",
+      "duration_s": 2.52,
+      "sha256_wav": "b209de16743be3337d71d31c722dbc0b21baf52287fd39e35aee55d47bb2380e",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.2646
+    },
+    {
+      "id": "sova_test_01843",
+      "split": "test",
+      "row_index": 1843,
+      "text": "и говорите что вот мы не хотим по франшизам зарабатывать и нас этот бизнес не устраивает ну",
+      "duration_s": 4.75,
+      "sha256_wav": "a47e53fd18d9fd1e9cf8d16e7db50817873021544a0d55062e4251f9c1b406eb",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.2813
+    },
+    {
+      "id": "sova_test_01848",
+      "split": "test",
+      "row_index": 1848,
+      "text": "именно о том что при равном образование предпочитают мужчину женщине откажут",
+      "duration_s": 6.9,
+      "sha256_wav": "739c9c108602bc1cd681571b126d29b7234d780f8816e876c2d8fb889588a61c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.4195
     },
     {
       "id": "sova_test_01886",
@@ -777,8 +1900,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1576
+    },
+    {
+      "id": "sova_test_01896",
+      "split": "test",
+      "row_index": 1896,
+      "text": "сделай мне одно кино ну такси ладно не надо после работы так на автобусе прокачусь",
+      "duration_s": 5.19,
+      "sha256_wav": "d853c2e1870c908cd0e5cd38522f747818ad363bc8baedebce4c875e0ab5c5e8",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.5939
+    },
+    {
+      "id": "sova_test_01899",
+      "split": "test",
+      "row_index": 1899,
+      "text": "майская тринадцать",
+      "duration_s": 1.62,
+      "sha256_wav": "79dfa3582651b06333c1322831921b7af4b2b1425f4c77bcf333371acfa479b0",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9694
     },
     {
       "id": "sova_test_01929",
@@ -792,8 +1954,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1965
     },
     {
       "id": "sova_test_01941",
@@ -807,8 +1971,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3585
+    },
+    {
+      "id": "sova_test_01980",
+      "split": "test",
+      "row_index": 1980,
+      "text": "поездить в принципе ничего нареканий у меня нет единственное он тяжёлый он шестнадцать килограмм он весит",
+      "duration_s": 5.7,
+      "sha256_wav": "5e3f98a5af2c6bf409f00c21553c4c0142bf38e3cc22c60b8d2a982f759d4180",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.2391
     },
     {
       "id": "sova_test_01987",
@@ -822,8 +2006,29 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 1.8305
+    },
+    {
+      "id": "sova_test_02001",
+      "split": "test",
+      "row_index": 2001,
+      "text": "обрусела здесь что пиздец",
+      "duration_s": 3.03,
+      "sha256_wav": "dc2b212b1b9a8d8112aeae3ddda0684eac94c63ea866b628d3ba49e2820f5880",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9344
     },
     {
       "id": "sova_test_02018",
@@ -837,8 +2042,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.457
     },
     {
       "id": "sova_test_02019",
@@ -852,8 +2059,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3631
+    },
+    {
+      "id": "sova_test_02051",
+      "split": "test",
+      "row_index": 2051,
+      "text": "там вообще красавцы",
+      "duration_s": 2.16,
+      "sha256_wav": "aaae5ab8369d028abc1d25be8d888bbcd37a278ec1bde967179c0f11bc6b37f3",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.0383
     },
     {
       "id": "sova_test_02065",
@@ -867,8 +2094,82 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2171
+    },
+    {
+      "id": "sova_test_02072",
+      "split": "test",
+      "row_index": 2072,
+      "text": "уж не знаю почему но почему-то никто её не советовал брать ну говорит если хочешь можешь",
+      "duration_s": 4.77,
+      "sha256_wav": "cba81920f55cb186673448769e366f1ada093e859a33fefa7e5d0fe45e149b01",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.445
+    },
+    {
+      "id": "sova_test_02084",
+      "split": "test",
+      "row_index": 2084,
+      "text": "почему правительство россии не сказала такой типа да пожалуйста размещайте там свои базы нато но типа нам на это насрать потому что",
+      "duration_s": 7.89,
+      "sha256_wav": "23d0f1784325c0f1feaeab309b81ef3a3252d0c337a4de7f3ee1f6e20af67f66",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.2292
+    },
+    {
+      "id": "sova_test_02094",
+      "split": "test",
+      "row_index": 2094,
+      "text": "также вам понадобятся",
+      "duration_s": 2.52,
+      "sha256_wav": "cd0363d4c1a6dfcb13dc26fdd92c72d06c42f18e7506d9f01ee5cbe5ac1cf529",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.0276
+    },
+    {
+      "id": "sova_test_02117",
+      "split": "test",
+      "row_index": 2117,
+      "text": "парковая девять",
+      "duration_s": 1.11,
+      "sha256_wav": "482737947fa9b98d0ae947d49502a86a15ad84186ba6ac3e31077bed4fc7790c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.5333
     },
     {
       "id": "sova_test_02133",
@@ -882,8 +2183,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "numbers"
+      ],
+      "energy_cv": 1.5163
     },
     {
       "id": "sova_test_02165",
@@ -897,8 +2201,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3879
     },
     {
       "id": "sova_test_02168",
@@ -912,8 +2218,48 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "numbers"
+      ],
+      "energy_cv": 1.3154
+    },
+    {
+      "id": "sova_test_02172",
+      "split": "test",
+      "row_index": 2172,
+      "text": "вот на это я вообще не рассчитывал то есть ну я видел что там пробки",
+      "duration_s": 3.45,
+      "sha256_wav": "3bbd4537b654f9f253644721e340a652a71df68cf9c2252129617a152e6e77d3",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.4416
+    },
+    {
+      "id": "sova_test_02186",
+      "split": "test",
+      "row_index": 2186,
+      "text": "ильфата закирова девять",
+      "duration_s": 1.44,
+      "sha256_wav": "d5e367e1915c4964cec785864b55aa2b3b3e3c026f20f7a4b0fd27ebb6562e6b",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9029
     },
     {
       "id": "sova_test_02195",
@@ -927,8 +2273,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.387
     },
     {
       "id": "sova_test_02220",
@@ -942,8 +2290,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5794
     },
     {
       "id": "sova_test_02251",
@@ -957,8 +2307,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3477
     },
     {
       "id": "sova_test_02301",
@@ -972,8 +2324,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5843
+    },
+    {
+      "id": "sova_test_02309",
+      "split": "test",
+      "row_index": 2309,
+      "text": "ну знаешь при импотенции краник всегда работает лишь в одном направлении",
+      "duration_s": 6.72,
+      "sha256_wav": "23f3e8889137a9da27bd6868e8201c5234d82efd9e983fc6c9ab38434df9b80c",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.2345
     },
     {
       "id": "sova_test_02336",
@@ -987,8 +2359,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "numbers"
+      ],
+      "energy_cv": 1.5686
     },
     {
       "id": "sova_test_02385",
@@ -1002,8 +2377,29 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3766
+    },
+    {
+      "id": "sova_test_02423",
+      "split": "test",
+      "row_index": 2423,
+      "text": "вообще двести тысяч в подписку это прям хорошо зашедшая подписка такая прям отличная",
+      "duration_s": 6.6,
+      "sha256_wav": "fb273e958743b9cda05f23e9066ce27bfa9875e1b3f125945e21aa396363b699",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.4477
     },
     {
       "id": "sova_test_02424",
@@ -1017,8 +2413,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1695
+    },
+    {
+      "id": "sova_test_02437",
+      "split": "test",
+      "row_index": 2437,
+      "text": "один два три",
+      "duration_s": 4.226,
+      "sha256_wav": "d3901518f6ee7df079910132e8666e1c5a17ce4c56d602eb36b9d27bb7c25a07",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.6266
+    },
+    {
+      "id": "sova_test_02442",
+      "split": "test",
+      "row_index": 2442,
+      "text": "я ну как бы я это не знала что он всё-таки заберёт",
+      "duration_s": 3.27,
+      "sha256_wav": "67c83261ef207c59e001a661918b0ba9951b59550bfde11a1128b15a14abc8db",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.3117
     },
     {
       "id": "sova_test_02483",
@@ -1032,8 +2467,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.3022
     },
     {
       "id": "sova_test_02523",
@@ -1047,8 +2484,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2805
     },
     {
       "id": "sova_test_02536",
@@ -1062,8 +2501,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.1629
+    },
+    {
+      "id": "sova_test_02541",
+      "split": "test",
+      "row_index": 2541,
+      "text": "а так на бумаге ну да что хочешь можно написать",
+      "duration_s": 2.85,
+      "sha256_wav": "46c5dca94f834c24ceafca953b895f0e69d4482993030b448b97186d4778af1d",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.1093
     },
     {
       "id": "sova_test_02560",
@@ -1077,8 +2536,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5342
     },
     {
       "id": "sova_test_02594",
@@ -1092,8 +2553,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2152
     },
     {
       "id": "sova_test_02603",
@@ -1107,8 +2570,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.33
     },
     {
       "id": "sova_test_02604",
@@ -1122,8 +2587,28 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.7219
+    },
+    {
+      "id": "sova_test_02619",
+      "split": "test",
+      "row_index": 2619,
+      "text": "победа пятьсот пятьдесят восемь новосибирск контроль доброе утро опознаны",
+      "duration_s": 5.16,
+      "sha256_wav": "352ac94ecb1e5a373f6e31a637c389a517b0910bc01333855f86c621a1047aef",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.5722
     },
     {
       "id": "sova_test_02653",
@@ -1137,8 +2622,67 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.1866
+    },
+    {
+      "id": "sova_test_02704",
+      "split": "test",
+      "row_index": 2704,
+      "text": "за тридцать секунд его забрал",
+      "duration_s": 1.53,
+      "sha256_wav": "3101463bf6ba161ae65b78edd6c8f73e92228d09df64ade475716360ed31a63a",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.1269
+    },
+    {
+      "id": "sova_test_02717",
+      "split": "test",
+      "row_index": 2717,
+      "text": "хуйня по идее я думал что они у меня блять справятся за счёт фехтования но нет они просто охуевают",
+      "duration_s": 4.8,
+      "sha256_wav": "eb0a093f9eb35e5147840d950a17889abee0a8ed035f1d1a0f8e1b730b92bdab",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.1737
+    },
+    {
+      "id": "sova_test_02733",
+      "split": "test",
+      "row_index": 2733,
+      "text": "ты довольно таки смешная",
+      "duration_s": 2.52,
+      "sha256_wav": "5a1102be583f26b8c4fadad9f3ff59c37cd389c5160b993c54080c7b7250d45e",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 1.9733
     },
     {
       "id": "sova_test_02736",
@@ -1152,8 +2696,47 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 1.8452
+    },
+    {
+      "id": "sova_test_02742",
+      "split": "test",
+      "row_index": 2742,
+      "text": "ну ты же понимаешь что это будет в будущем а сейчас можно пойти в дотку",
+      "duration_s": 4.407,
+      "sha256_wav": "c86d73fe287fd8080bb2ffde0407a62567e4f20bf80d2c2e36a7020748eb6e41",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "energy_cv": 1.5352
+    },
+    {
+      "id": "sova_test_02751",
+      "split": "test",
+      "row_index": 2751,
+      "text": "я например у меня не было вообще никогда не младших братьев ни сестёр и вообще никого младше меня мне все всегда были старшие",
+      "duration_s": 8.76,
+      "sha256_wav": "dd584bc765cbfd08b718be1efc5d2bc49925c98b4b1a6f447b734273f7f53cb3",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "energy_cv": 1.1796
     },
     {
       "id": "sova_test_02753",
@@ -1167,8 +2750,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "noisy"
+      ],
+      "energy_cv": 2.2808
     },
     {
       "id": "sova_test_02794",
@@ -1182,8 +2768,11 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core",
+        "fast"
+      ],
+      "energy_cv": 1.5707
     },
     {
       "id": "sova_test_02807",
@@ -1197,8 +2786,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.5566
     },
     {
       "id": "sova_test_02831",
@@ -1212,8 +2803,10 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2654
     },
     {
       "id": "sova_test_02840",
@@ -1227,8 +2820,64 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
-      ]
+        "external",
+        "core"
+      ],
+      "energy_cv": 1.2071
+    },
+    {
+      "id": "sova_test_02878",
+      "split": "test",
+      "row_index": 2878,
+      "text": "ну по сути через две",
+      "duration_s": 2.28,
+      "sha256_wav": "ef9f51628b2681629af25aeb9683badae5101b15e3196300675355b05257cae1",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "energy_cv": 1.5114
+    },
+    {
+      "id": "sova_test_02887",
+      "split": "test",
+      "row_index": 2887,
+      "text": "абсолютно разные",
+      "duration_s": 2.19,
+      "sha256_wav": "a47787aaa17e83138f327305c5303beccf9bcf25da0861a9593b8ea36539cd1f",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.9635
+    },
+    {
+      "id": "sova_test_02898",
+      "split": "test",
+      "row_index": 2898,
+      "text": "позвонил по репточке вот ждём ответа от них",
+      "duration_s": 5.88,
+      "sha256_wav": "acd339105f799a884edf42657d3ec7d35fa2eaa756284e436d394e37bf10f79e",
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "energy_cv": 2.0062
     }
   ]
 }

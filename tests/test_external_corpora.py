@@ -11,7 +11,9 @@ import pytest
 from jazz_scribe.selftest.corpus import load_corpora_up_to_tier, load_corpus
 from jazz_scribe.selftest.evals_config import load_evals_config
 from jazz_scribe.selftest.external_corpora import (
+    SOVA_CORE_N,
     SOVA_CORPUS_ID,
+    SOVA_DEFAULT_N,
     SOVA_DEFAULT_SEED,
     SOVA_TAGS,
     SOVA_TIER,
@@ -20,6 +22,7 @@ from jazz_scribe.selftest.external_corpora import (
     external_audio_path_for,
     light_normalize_ref,
     resolve_sova_alias,
+    text_has_numbers,
     verify_cache_against_manifest,
 )
 
@@ -53,24 +56,45 @@ def test_committed_manifest_and_fixture() -> None:
     assert manifest["corpus_id"] == SOVA_CORPUS_ID
     assert manifest["license"] == "CC-BY-4.0"
     assert manifest["seed"] == SOVA_DEFAULT_SEED
-    assert manifest["n"] == 80
+    assert manifest["n"] == SOVA_DEFAULT_N
+    assert manifest.get("core_n", SOVA_CORE_N) == SOVA_CORE_N
     assert manifest["tier"] == SOVA_TIER
-    assert len(manifest["entries"]) == 80
+    assert len(manifest["entries"]) == SOVA_DEFAULT_N
+    core = [e for e in manifest["entries"] if "core" in (e.get("tags") or [])]
+    expansion = [e for e in manifest["entries"] if "expansion" in (e.get("tags") or [])]
+    assert len(core) == SOVA_CORE_N
+    assert len(expansion) == SOVA_DEFAULT_N - SOVA_CORE_N
+    strata_seen = set()
     for entry in manifest["entries"]:
         assert entry["id"].startswith("sova_test_")
         assert len(entry["sha256_wav"]) == 64
         assert entry["text"] == light_normalize_ref(entry["text"])
         n_words = len(entry["text"].split())
-        assert 2 <= n_words <= 18
+        tags = set(entry.get("tags") or [])
+        strata_seen |= tags
+        if "long" in tags:
+            assert 2 <= n_words <= 40
+            assert float(entry["duration_s"]) <= 10.0
+        else:
+            assert 2 <= n_words <= 18
+            assert float(entry["duration_s"]) <= 6.0
+    # Stratified expansion must cover hard buckets (speaker ids unavailable on RuDevices).
+    assert {"numbers", "fast", "noisy", "long", "expansion"} <= strata_seen
     fixture = json.loads(PACKAGED.read_text(encoding="utf-8"))
     assert fixture["id"] == SOVA_CORPUS_ID
     assert fixture["tier"] == SOVA_TIER
     assert fixture["golden"] is False
     assert set(fixture["tags"]) >= set(SOVA_TAGS)
-    assert len(fixture["utterances"]) == 80
+    assert len(fixture["utterances"]) == SOVA_DEFAULT_N
     # No audio blobs in the committed fixture.
     raw = PACKAGED.read_text(encoding="utf-8")
     assert "RIFF" not in raw
+
+
+def test_text_has_numbers() -> None:
+    assert text_has_numbers("встреча в сорок два")
+    assert text_has_numbers("версия 0.1.9")
+    assert not text_has_numbers("просто разговор")
 
 
 def test_tier5_in_evals_config() -> None:

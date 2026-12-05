@@ -22,11 +22,25 @@ SOVA_HF_REPO = "bond005/sova_rudevices"
 SOVA_CORPUS_ID = "sova_rudevices"
 SOVA_LICENSE = "CC-BY-4.0"
 SOVA_DEFAULT_SEED = 20261205
-SOVA_DEFAULT_N = 80
+# Core 80 matches the original seed sample; +80 stratified hard clips → 160.
+SOVA_CORE_N = 80
+SOVA_DEFAULT_N = 160
 SOVA_MIN_DUR_S = 1.0
 SOVA_MAX_DUR_S = 6.0
+SOVA_LONG_MAX_DUR_S = 10.0
 SOVA_MIN_WORDS = 2
 SOVA_MAX_WORDS = 18
+SOVA_LONG_MAX_WORDS = 40
+# Expansion quotas (sum = SOVA_DEFAULT_N - SOVA_CORE_N).
+SOVA_STRATA_QUOTAS: dict[str, int] = {
+    "numbers": 20,
+    "fast": 20,
+    "noisy": 20,
+    "long": 20,
+}
+# Energy CV above this ≈ upper-decile "busy"/noisy amplitude (measured on test-00000).
+SOVA_NOISY_CV_MIN = 1.82
+SOVA_FAST_WPS_MIN = 3.2
 # First test parquet only (~2.9k rows) — deterministic + smaller download than full test.
 SOVA_TEST_PARQUET = "data/test-00000-of-00002-e3baf0fee2116c5f.parquet"
 SOVA_SPLIT = "test"
@@ -34,6 +48,18 @@ SOVA_TIER = 5
 SOVA_TAGS = ("real", "sova", "rudevices", "conversational", "external")
 
 _SPACE_RE = re.compile(r"\s+")
+_NUMBER_RE = re.compile(
+    r"\d|"
+    r"\b(?:"
+    r"ноль|один|одна|одно|два|две|три|четыре|пять|шесть|семь|восемь|девять|"
+    r"десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|"
+    r"шестнадцать|семнадцать|восемнадцать|девятнадцать|"
+    r"двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|"
+    r"девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|"
+    r"восемьсот|девятьсот|тысяч[аиу]?"
+    r")\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -131,17 +157,77 @@ def _word_count(text: str) -> int:
     return len(light_normalize_ref(text).split())
 
 
-def _candidate_ok(text: str, duration_s: float) -> bool:
-    if duration_s < SOVA_MIN_DUR_S or duration_s > SOVA_MAX_DUR_S:
+def text_has_numbers(text: str) -> bool:
+    """True when ref contains digits or common RU number/date words."""
+    return bool(_NUMBER_RE.search(light_normalize_ref(text).casefold()))
+
+
+def _pcm_energy_cv(wav_bytes: bytes) -> float:
+    """Coefficient of variation of |PCM| amplitude (noise / dynamic speech proxy)."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+            if wf.getsampwidth() != 2 or wf.getnchannels() < 1:
+                return 0.0
+            frames = wf.readframes(wf.getnframes())
+    except Exception:  # noqa: BLE001 — corrupt row
+        return 0.0
+    if len(frames) < 4:
+        return 0.0
+    # Subsample int16 abs values (~200 probes) without numpy.
+    step = max(2, (len(frames) // 2) // 200 * 2)
+    vals: list[int] = []
+    for i in range(0, len(frames) - 1, step):
+        sample = int.from_bytes(frames[i : i + 2], "little", signed=True)
+        vals.append(abs(sample))
+    if not vals:
+        return 0.0
+    mean = sum(vals) / len(vals)
+    if mean < 1.0:
+        return 0.0
+    var = sum((v - mean) ** 2 for v in vals) / len(vals)
+    return (var**0.5) / mean
+
+
+def _candidate_ok(
+    text: str,
+    duration_s: float,
+    *,
+    max_dur_s: float = SOVA_MAX_DUR_S,
+    max_words: int = SOVA_MAX_WORDS,
+) -> bool:
+    if duration_s < SOVA_MIN_DUR_S or duration_s > max_dur_s:
         return False
     words = _word_count(text)
-    if words < SOVA_MIN_WORDS or words > SOVA_MAX_WORDS:
+    if words < SOVA_MIN_WORDS or words > max_words:
         return False
     # Skip near-empty / single filler tokens after normalize.
     norm = light_normalize_ref(text)
     if len(norm) < 4:
         return False
     return True
+
+
+def _entry_strata_tags(
+    *,
+    text: str,
+    duration_s: float,
+    energy_cv: float,
+    core: bool,
+) -> list[str]:
+    tags = list(SOVA_TAGS)
+    if core:
+        tags.append("core")
+    words = _word_count(text)
+    wps = (words / duration_s) if duration_s > 0 else 0.0
+    if text_has_numbers(text):
+        tags.append("numbers")
+    if wps >= SOVA_FAST_WPS_MIN:
+        tags.append("fast")
+    if energy_cv >= SOVA_NOISY_CV_MIN:
+        tags.append("noisy")
+    if duration_s > SOVA_MAX_DUR_S:
+        tags.append("long")
+    return tags
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
@@ -166,12 +252,15 @@ def build_fixture_from_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         }
         for e in entries
     ]
+    n = len(utterances)
+    core_n = int(manifest.get("core_n") or SOVA_CORE_N)
     return {
         "id": SOVA_CORPUS_ID,
         "language": "ru",
         "description": (
-            "SOVA RuDevices — детерминированное подмножество реальной русской речи "
-            f"(HF {SOVA_HF_REPO}, {SOVA_LICENSE}); аудио в app-home cache, не в git"
+            "SOVA RuDevices — детерминированное стратифицированное подмножество "
+            f"реальной русской речи (HF {SOVA_HF_REPO}, {SOVA_LICENSE}; "
+            f"core={core_n}, n={n}); аудио в app-home cache, не в git"
         ),
         "tier": int(manifest.get("tier") or SOVA_TIER),
         "golden": False,
@@ -189,7 +278,9 @@ def build_fixture_from_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
             "license": SOVA_LICENSE,
             "split": manifest.get("split") or SOVA_SPLIT,
             "seed": manifest.get("seed"),
-            "n": len(utterances),
+            "n": n,
+            "core_n": core_n,
+            "schema": manifest.get("schema"),
             "attribution": "SOVA.ai / Zubarev, Moskalets; redistributed subset under CC BY 4.0",
             "identity_restriction": "Do not attempt to identify speakers",
         },
@@ -236,43 +327,198 @@ def _iter_parquet_rows(parquet_path: Path) -> Any:
             row_index += 1
 
 
+def _build_sova_candidate(
+    row_index: int,
+    wav_bytes: bytes,
+    text: str,
+    *,
+    duration_s: float,
+    energy_cv: float,
+    core: bool = False,
+) -> dict[str, Any]:
+    ref = light_normalize_ref(str(text or ""))
+    return {
+        "id": _utterance_id(SOVA_SPLIT, row_index),
+        "split": SOVA_SPLIT,
+        "row_index": row_index,
+        "text": ref,
+        "duration_s": round(duration_s, 3),
+        "sha256_wav": _sha256_bytes(wav_bytes),
+        "wav_bytes": wav_bytes,
+        "energy_cv": round(energy_cv, 4),
+        "tags": _entry_strata_tags(
+            text=ref,
+            duration_s=duration_s,
+            energy_cv=energy_cv,
+            core=core,
+        ),
+    }
+
+
 def select_sova_entries(
     parquet_path: Path,
     *,
     seed: int = SOVA_DEFAULT_SEED,
     n: int = SOVA_DEFAULT_N,
+    core_n: int = SOVA_CORE_N,
+    strata_quotas: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
-    """Deterministic short-utterance selection from one test parquet."""
-    pool: list[dict[str, Any]] = []
+    """Deterministic stratified selection from one test parquet.
+
+    * Core ``core_n`` clips use the original short-utterance filters and the
+      same ``Random(seed).sample`` draw as the v1 80-clip subset (continuity).
+    * Remaining slots are filled from hard strata (numbers / fast / noisy /
+      long) with deterministic per-stratum RNG streams. Audio stays out of git.
+    """
+    quotas = dict(strata_quotas if strata_quotas is not None else SOVA_STRATA_QUOTAS)
+    if n < core_n:
+        raise ValueError(f"n={n} must be >= core_n={core_n}")
+    expansion_n = n - core_n
+    if expansion_n and sum(quotas.values()) != expansion_n:
+        # Scale quotas proportionally when caller overrides n.
+        total_q = sum(quotas.values()) or 1
+        scaled = {k: int(expansion_n * v / total_q) for k, v in quotas.items()}
+        # Fix rounding drift on the largest bucket.
+        drift = expansion_n - sum(scaled.values())
+        if drift and scaled:
+            top = max(scaled, key=scaled.get)
+            scaled[top] += drift
+        quotas = scaled
+
+    core_pool: list[dict[str, Any]] = []
+    long_pool: list[dict[str, Any]] = []
     for row_index, wav_bytes, text in _iter_parquet_rows(parquet_path):
         if not wav_bytes or not isinstance(wav_bytes, (bytes, bytearray)):
             continue
+        raw = bytes(wav_bytes)
         try:
-            duration_s = _wav_duration_s(bytes(wav_bytes))
+            duration_s = _wav_duration_s(raw)
         except Exception:  # noqa: BLE001 — skip corrupt rows
             continue
         ref = light_normalize_ref(str(text or ""))
-        if not _candidate_ok(ref, duration_s):
-            continue
-        pool.append(
-            {
-                "id": _utterance_id(SOVA_SPLIT, row_index),
-                "split": SOVA_SPLIT,
-                "row_index": row_index,
-                "text": ref,
-                "duration_s": round(duration_s, 3),
-                "sha256_wav": _sha256_bytes(bytes(wav_bytes)),
-                "wav_bytes": bytes(wav_bytes),
-                "tags": list(SOVA_TAGS),
-            }
-        )
+        energy_cv = _pcm_energy_cv(raw)
+        if _candidate_ok(ref, duration_s):
+            core_pool.append(
+                _build_sova_candidate(
+                    row_index,
+                    raw,
+                    ref,
+                    duration_s=duration_s,
+                    energy_cv=energy_cv,
+                    core=False,
+                )
+            )
+        elif _candidate_ok(
+            ref,
+            duration_s,
+            max_dur_s=SOVA_LONG_MAX_DUR_S,
+            max_words=SOVA_LONG_MAX_WORDS,
+        ):
+            long_pool.append(
+                _build_sova_candidate(
+                    row_index,
+                    raw,
+                    ref,
+                    duration_s=duration_s,
+                    energy_cv=energy_cv,
+                    core=False,
+                )
+            )
+
     rng = random.Random(int(seed))
-    if len(pool) < n:
+    if len(core_pool) < core_n:
         raise RuntimeError(
-            f"SOVA selection pool too small: {len(pool)} candidates < n={n} "
+            f"SOVA core pool too small: {len(core_pool)} candidates < core_n={core_n} "
             f"(seed={seed}, duration {SOVA_MIN_DUR_S}-{SOVA_MAX_DUR_S}s)"
         )
-    chosen = rng.sample(pool, n)
+    core_chosen = rng.sample(core_pool, core_n)
+    for entry in core_chosen:
+        entry["tags"] = _entry_strata_tags(
+            text=str(entry["text"]),
+            duration_s=float(entry["duration_s"]),
+            energy_cv=float(entry.get("energy_cv") or 0.0),
+            core=True,
+        )
+    chosen_ids = {int(e["row_index"]) for e in core_chosen}
+
+    def _available(pool: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [e for e in pool if int(e["row_index"]) not in chosen_ids]
+
+    strata_pools: dict[str, list[dict[str, Any]]] = {
+        "numbers": [
+            e
+            for e in _available(core_pool)
+            if "numbers" in e["tags"] or text_has_numbers(str(e["text"]))
+        ],
+        "fast": [
+            e
+            for e in _available(core_pool)
+            if (
+                _word_count(str(e["text"])) / max(float(e["duration_s"]), 1e-6)
+                >= SOVA_FAST_WPS_MIN
+            )
+        ],
+        "noisy": [
+            e
+            for e in _available(core_pool)
+            if float(e.get("energy_cv") or 0.0) >= SOVA_NOISY_CV_MIN
+        ],
+        "long": _available(long_pool),
+    }
+
+    expansion: list[dict[str, Any]] = []
+    for stratum, quota in quotas.items():
+        if quota <= 0:
+            continue
+        pool = [
+            e
+            for e in strata_pools.get(stratum, [])
+            if int(e["row_index"]) not in chosen_ids
+        ]
+        # Independent stream per stratum for stable draws when quotas change.
+        s_rng = random.Random(int(seed) + 17 * (1 + sum(ord(c) for c in stratum)))
+        take = min(quota, len(pool))
+        if take:
+            picked = s_rng.sample(pool, take)
+            for entry in picked:
+                tags = list(entry.get("tags") or list(SOVA_TAGS))
+                if "core" in tags:
+                    tags = [t for t in tags if t != "core"]
+                if stratum not in tags:
+                    tags.append(stratum)
+                if "expansion" not in tags:
+                    tags.append("expansion")
+                entry = dict(entry)
+                entry["tags"] = tags
+                expansion.append(entry)
+                chosen_ids.add(int(entry["row_index"]))
+
+    # Backfill remaining slots from unused core-eligible rows (spread row_index).
+    need = expansion_n - len(expansion)
+    if need > 0:
+        leftover = sorted(
+            _available(core_pool) + _available(long_pool),
+            key=lambda e: int(e["row_index"]),
+        )
+        fill_rng = random.Random(int(seed) + 991)
+        take = min(need, len(leftover))
+        if take < need:
+            raise RuntimeError(
+                f"SOVA expansion pool too small: need {need} more, have {take} "
+                f"(seed={seed}, n={n})"
+            )
+        for entry in fill_rng.sample(leftover, take):
+            tags = [t for t in (entry.get("tags") or list(SOVA_TAGS)) if t != "core"]
+            if "expansion" not in tags:
+                tags.append("expansion")
+            entry = dict(entry)
+            entry["tags"] = tags
+            expansion.append(entry)
+            chosen_ids.add(int(entry["row_index"]))
+
+    chosen = list(core_chosen) + expansion
+    if len(chosen) != n:
+        raise RuntimeError(f"SOVA selection size mismatch: got {len(chosen)}, want {n}")
     chosen.sort(key=lambda e: int(e["row_index"]))
     return chosen
 
@@ -351,9 +597,12 @@ def build_manifest_payload(
     *,
     seed: int,
     parquet_file: str = SOVA_TEST_PARQUET,
+    core_n: int = SOVA_CORE_N,
+    strata_quotas: dict[str, int] | None = None,
 ) -> dict[str, Any]:
-    slim = [
-        {
+    slim = []
+    for e in entries:
+        row: dict[str, Any] = {
             "id": e["id"],
             "split": e["split"],
             "row_index": e["row_index"],
@@ -362,11 +611,13 @@ def build_manifest_payload(
             "sha256_wav": e["sha256_wav"],
             "tags": list(e.get("tags") or list(SOVA_TAGS)),
         }
-        for e in entries
-    ]
+        if e.get("energy_cv") is not None:
+            row["energy_cv"] = e["energy_cv"]
+        slim.append(row)
     total_dur = sum(float(e["duration_s"]) for e in slim)
+    quotas = dict(strata_quotas if strata_quotas is not None else SOVA_STRATA_QUOTAS)
     return {
-        "schema": 1,
+        "schema": 2,
         "corpus_id": SOVA_CORPUS_ID,
         "dataset": SOVA_HF_REPO,
         "license": SOVA_LICENSE,
@@ -374,6 +625,7 @@ def build_manifest_payload(
         "parquet_file": parquet_file,
         "seed": int(seed),
         "n": len(slim),
+        "core_n": int(core_n),
         "tier": SOVA_TIER,
         "tags": list(SOVA_TAGS),
         "max_wer": 0.55,
@@ -381,14 +633,26 @@ def build_manifest_payload(
         "selection": {
             "min_duration_s": SOVA_MIN_DUR_S,
             "max_duration_s": SOVA_MAX_DUR_S,
+            "long_max_duration_s": SOVA_LONG_MAX_DUR_S,
             "min_words": SOVA_MIN_WORDS,
             "max_words": SOVA_MAX_WORDS,
+            "long_max_words": SOVA_LONG_MAX_WORDS,
+            "core_n": int(core_n),
+            "strata_quotas": quotas,
+            "fast_wps_min": SOVA_FAST_WPS_MIN,
+            "noisy_cv_min": SOVA_NOISY_CV_MIN,
+            "note": (
+                "core_n clips match the original short-utterance seed sample; "
+                "remaining slots are stratified (numbers/fast/noisy/long). "
+                "RuDevices has no speaker ids — diversity is via spread row_index."
+            ),
         },
         "total_duration_s": round(total_dur, 3),
         "notes": [
             "Audio is cached under JAZZ_SCRIBE_HOME/corpora/sova_rudevices/; not committed.",
             "CC BY 4.0: attribute SOVA.ai; do not attempt to identify speakers.",
             "Tier 5 = real conversational RU speech (above synthetic T0–T2).",
+            "schema 2: n=160 stratified expansion; original 80 tagged core.",
         ],
         "entries": slim,
     }

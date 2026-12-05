@@ -1,7 +1,7 @@
 {
   "id": "sova_rudevices",
   "language": "ru",
-  "description": "SOVA RuDevices — детерминированное подмножество реальной русской речи (HF bond005/sova_rudevices, CC-BY-4.0); аудио в app-home cache, не в git",
+  "description": "SOVA RuDevices — детерминированное стратифицированное подмножество реальной русской речи (HF bond005/sova_rudevices, CC-BY-4.0; core=80, n=160); аудио в app-home cache, не в git",
   "tier": 5,
   "golden": false,
   "tags": [
@@ -24,7 +24,9 @@
     "license": "CC-BY-4.0",
     "split": "test",
     "seed": 20261205,
-    "n": 80,
+    "n": 160,
+    "core_n": 80,
+    "schema": 2,
     "attribution": "SOVA.ai / Zubarev, Moskalets; redistributed subset under CC BY 4.0",
     "identity_restriction": "Do not attempt to identify speakers"
   },
@@ -39,7 +41,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00022",
+      "speaker": "speaker_a",
+      "text": "то он не перестаёт жать на газ пока что не доедет до того места куда ему надо это пиздец на хуй с такими ездить",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00048",
+      "speaker": "speaker_a",
+      "text": "то есть если я играю на гитаре мне писать текстом да и всю игру",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -53,7 +89,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
       ],
       "tier": 5
     },
@@ -67,7 +105,26 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00076",
+      "speaker": "speaker_a",
+      "text": "они называют это косметическим ремонтом или там каким-то ну локальным",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -81,7 +138,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00084",
+      "speaker": "speaker_a",
+      "text": "девчули я просто я человек такой мне нужно короче чтоб",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -95,7 +169,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00107",
+      "speaker": "speaker_a",
+      "text": "теперь ты знаешь чуть-чуть больше",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00110",
+      "speaker": "speaker_a",
+      "text": "блять короче ради такой зажигалки и курить начать не жалко во",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -109,7 +216,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -123,7 +231,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00158",
+      "speaker": "speaker_a",
+      "text": "ты что мы только начали",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -137,7 +262,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
       ],
       "tier": 5
     },
@@ -151,7 +278,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -165,7 +293,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00323",
+      "speaker": "speaker_a",
+      "text": "поедем в центр",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00333",
+      "speaker": "speaker_a",
+      "text": "что ты знаешь о москве",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -179,7 +340,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00360",
+      "speaker": "speaker_a",
+      "text": "да ты что долбаёб что ли",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -193,7 +371,57 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00386",
+      "speaker": "speaker_a",
+      "text": "есть планы а с утра это уже поздно многие уже могут не сда не ждать эту рассылку и все так",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00424",
+      "speaker": "speaker_a",
+      "text": "просто подумаем",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00429",
+      "speaker": "speaker_a",
+      "text": "шесть шесть семь семь шесть шесть семь семь",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -207,7 +435,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
       ],
       "tier": 5
     },
@@ -221,7 +451,58 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00455",
+      "speaker": "speaker_a",
+      "text": "раз два три два раз",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00459",
+      "speaker": "speaker_a",
+      "text": "блять ну можно отлучиться хотя бы там там надо было проехать та",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00460",
+      "speaker": "speaker_a",
+      "text": "выезд на дом пять с половиной тысяч в пределах города",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -235,7 +516,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00478",
+      "speaker": "speaker_a",
+      "text": "а что есть какие-то предложения у тебя",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -249,7 +547,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -263,7 +562,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00503",
+      "speaker": "speaker_a",
+      "text": "не постер а плакат",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -277,7 +593,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00544",
+      "speaker": "speaker_a",
+      "text": "если у меня какие-то сомнения появляются то соответственно это повод задуматься создателем вопроса",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -291,7 +624,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -305,7 +639,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -319,7 +654,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00689",
+      "speaker": "speaker_a",
+      "text": "раз два три",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00702",
+      "speaker": "speaker_a",
+      "text": "что дают бонусы крылья",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -333,7 +702,42 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00741",
+      "speaker": "speaker_a",
+      "text": "короткова двадцать три",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00775",
+      "speaker": "speaker_a",
+      "text": "я так и сказал",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -347,7 +751,105 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00817",
+      "speaker": "speaker_a",
+      "text": "аа двести пятьдесят миллилитров",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00819",
+      "speaker": "speaker_a",
+      "text": "видел тамошнее аппараты читал отзывы об этой кальянной могу сказать что там курят на китайском ширпотребе",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00846",
+      "speaker": "speaker_a",
+      "text": "у всех тоже самое как у тебя не будет",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00860",
+      "speaker": "speaker_a",
+      "text": "а так это вот моё",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00866",
+      "speaker": "speaker_a",
+      "text": "целый трек ангелины давай тебе скину",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00895",
+      "speaker": "speaker_a",
+      "text": "вот в остальном минусов не выявлено но мне кажется он заряжается как-то медленнее ну хотя бы заряжается спасибо",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -361,7 +863,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -375,7 +878,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -389,7 +893,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -403,7 +908,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -417,7 +923,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00955",
+      "speaker": "speaker_a",
+      "text": "в морду ему и контрольные в жопу",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_00956",
+      "speaker": "speaker_a",
+      "text": "то мне сегодня нужно было взять уже повторный тест на выздоровление у нас ещё первый и также лежит",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -431,7 +970,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -445,7 +985,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -459,7 +1000,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -473,7 +1015,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -487,7 +1030,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -501,7 +1045,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01170",
+      "speaker": "speaker_a",
+      "text": "тонкости то есть не все могут",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01172",
+      "speaker": "speaker_a",
+      "text": "двенадцать тысяч километров",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -515,7 +1092,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -529,7 +1107,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01257",
+      "speaker": "speaker_a",
+      "text": "по её мнению кнр регулярно выступало с предупреждениями по поводу недружественных действий сша",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01290",
+      "speaker": "speaker_a",
+      "text": "мантикора семнадцать стою",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -543,7 +1155,56 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01310",
+      "speaker": "speaker_a",
+      "text": "и то как я проводила судебное заседание вела себя вернее в судебных заседаниях как говорится знаете есть такая",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01317",
+      "speaker": "speaker_a",
+      "text": "будет очень сильно меняться рынок будет уходить много игроков освобождаться целый ниши для кого для кого",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01331",
+      "speaker": "speaker_a",
+      "text": "никому это не рассказал хотя я понимаю что я в тот момент выглядела мега хуёвый ебать согласись",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -557,7 +1218,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "numbers"
       ],
       "tier": 5
     },
@@ -571,7 +1234,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -585,7 +1249,136 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01403",
+      "speaker": "speaker_a",
+      "text": "что по поводу бонусов",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01406",
+      "speaker": "speaker_a",
+      "text": "садик будет стоить около одиннадцать тысяч рублей",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01423",
+      "speaker": "speaker_a",
+      "text": "ну твои действия там",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01449",
+      "speaker": "speaker_a",
+      "text": "так я тебе и поверила",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01512",
+      "speaker": "speaker_a",
+      "text": "закон который мне нравится и я ему тоже нравлюсь ну один разок предлагал встречаться",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01540",
+      "speaker": "speaker_a",
+      "text": "если вдруг не вольюсь я не буду переживать значит не моё но я понимаю что я вольюсь в эту тему",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01565",
+      "speaker": "speaker_a",
+      "text": "разрываюсь на две части",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01579",
+      "speaker": "speaker_a",
+      "text": "что у меня недотрах я вот этого не могу понять если тебе нехер ответить или ты не знаешь как что ответить",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -599,7 +1392,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -613,7 +1407,25 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "numbers"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01597",
+      "speaker": "speaker_a",
+      "text": "и делать им рассылку свежего прайса как только там происходят изменения вот",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -627,7 +1439,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -641,7 +1454,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
       ],
       "tier": 5
     },
@@ -655,7 +1470,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -669,7 +1485,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01680",
+      "speaker": "speaker_a",
+      "text": "минут на двадцать там раз пять в день просто вокруг дома бегают",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01683",
+      "speaker": "speaker_a",
+      "text": "юра с женей",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -683,7 +1532,40 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01716",
+      "speaker": "speaker_a",
+      "text": "что там куда подъехать",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01729",
+      "speaker": "speaker_a",
+      "text": "и пароль блядь как я туда должен зайти",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -697,7 +1579,26 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01754",
+      "speaker": "speaker_a",
+      "text": "шестьдесят восьмой заказ опоздание по факту пять минут",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -711,7 +1612,58 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01842",
+      "speaker": "speaker_a",
+      "text": "то ли в пятьдесят четвёртом в пятьдесят пятом году я не помню",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01843",
+      "speaker": "speaker_a",
+      "text": "и говорите что вот мы не хотим по франшизам зарабатывать и нас этот бизнес не устраивает ну",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01848",
+      "speaker": "speaker_a",
+      "text": "именно о том что при равном образование предпочитают мужчину женщине откажут",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -725,7 +1677,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01896",
+      "speaker": "speaker_a",
+      "text": "сделай мне одно кино ну такси ладно не надо после работы так на автобусе прокачусь",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01899",
+      "speaker": "speaker_a",
+      "text": "майская тринадцать",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -739,7 +1725,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -753,7 +1740,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_01980",
+      "speaker": "speaker_a",
+      "text": "поездить в принципе ничего нареканий у меня нет единственное он тяжёлый он шестнадцать килограмм он весит",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -767,7 +1771,25 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02001",
+      "speaker": "speaker_a",
+      "text": "обрусела здесь что пиздец",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -781,7 +1803,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -795,7 +1818,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02051",
+      "speaker": "speaker_a",
+      "text": "там вообще красавцы",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -809,7 +1849,72 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02072",
+      "speaker": "speaker_a",
+      "text": "уж не знаю почему но почему-то никто её не советовал брать ну говорит если хочешь можешь",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02084",
+      "speaker": "speaker_a",
+      "text": "почему правительство россии не сказала такой типа да пожалуйста размещайте там свои базы нато но типа нам на это насрать потому что",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02094",
+      "speaker": "speaker_a",
+      "text": "также вам понадобятся",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02117",
+      "speaker": "speaker_a",
+      "text": "парковая девять",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -823,7 +1928,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "numbers"
       ],
       "tier": 5
     },
@@ -837,7 +1944,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -851,7 +1959,42 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "numbers"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02172",
+      "speaker": "speaker_a",
+      "text": "вот на это я вообще не рассчитывал то есть ну я видел что там пробки",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02186",
+      "speaker": "speaker_a",
+      "text": "ильфата закирова девять",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -865,7 +2008,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -879,7 +2023,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -893,7 +2038,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -907,7 +2053,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02309",
+      "speaker": "speaker_a",
+      "text": "ну знаешь при импотенции краник всегда работает лишь в одном направлении",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -921,7 +2084,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "numbers"
       ],
       "tier": 5
     },
@@ -935,7 +2100,25 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02423",
+      "speaker": "speaker_a",
+      "text": "вообще двести тысяч в подписку это прям хорошо зашедшая подписка такая прям отличная",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -949,7 +2132,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02437",
+      "speaker": "speaker_a",
+      "text": "один два три",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02442",
+      "speaker": "speaker_a",
+      "text": "я ну как бы я это не знала что он всё-таки заберёт",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -963,7 +2180,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -977,7 +2195,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -991,7 +2210,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02541",
+      "speaker": "speaker_a",
+      "text": "а так на бумаге ну да что хочешь можно написать",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
       ],
       "tier": 5
     },
@@ -1005,7 +2241,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -1019,7 +2256,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -1033,7 +2271,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -1047,7 +2286,24 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02619",
+      "speaker": "speaker_a",
+      "text": "победа пятьсот пятьдесят восемь новосибирск контроль доброе утро опознаны",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
       ],
       "tier": 5
     },
@@ -1061,7 +2317,59 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02704",
+      "speaker": "speaker_a",
+      "text": "за тридцать секунд его забрал",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02717",
+      "speaker": "speaker_a",
+      "text": "хуйня по идее я думал что они у меня блять справятся за счёт фехтования но нет они просто охуевают",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "long",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02733",
+      "speaker": "speaker_a",
+      "text": "ты довольно таки смешная",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     },
@@ -1075,7 +2383,41 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02742",
+      "speaker": "speaker_a",
+      "text": "ну ты же понимаешь что это будет в будущем а сейчас можно пойти в дотку",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "fast",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02751",
+      "speaker": "speaker_a",
+      "text": "я например у меня не было вообще никогда не младших братьев ни сестёр и вообще никого младше меня мне все всегда были старшие",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "long",
+        "expansion"
       ],
       "tier": 5
     },
@@ -1089,7 +2431,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "noisy"
       ],
       "tier": 5
     },
@@ -1103,7 +2447,9 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core",
+        "fast"
       ],
       "tier": 5
     },
@@ -1117,7 +2463,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -1131,7 +2478,8 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
       ],
       "tier": 5
     },
@@ -1145,7 +2493,56 @@
         "sova",
         "rudevices",
         "conversational",
-        "external"
+        "external",
+        "core"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02878",
+      "speaker": "speaker_a",
+      "text": "ну по сути через две",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "numbers",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02887",
+      "speaker": "speaker_a",
+      "text": "абсолютно разные",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
+      ],
+      "tier": 5
+    },
+    {
+      "id": "sova_test_02898",
+      "speaker": "speaker_a",
+      "text": "позвонил по репточке вот ждём ответа от них",
+      "pause_ms_after": 200,
+      "tags": [
+        "real",
+        "sova",
+        "rudevices",
+        "conversational",
+        "external",
+        "noisy",
+        "expansion"
       ],
       "tier": 5
     }
