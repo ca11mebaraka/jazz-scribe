@@ -1,0 +1,3 @@
+# Operator defaults as used around 0.1.19 (logging only; no secrets).
+[logging]
+level = "WARNING"

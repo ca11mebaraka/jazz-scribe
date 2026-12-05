@@ -1,0 +1,6 @@
+# Operator defaults around 0.1.21 (logging + alerts).
+[logging]
+level = "INFO"
+
+[alerts]
+auto_defer_asr = true

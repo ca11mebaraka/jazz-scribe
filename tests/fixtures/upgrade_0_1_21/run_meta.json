@@ -1,0 +1,14 @@
+{
+  "source": "simulator",
+  "app_version": "0.1.21",
+  "asr": "mock",
+  "asr_profile": "balanced",
+  "asr_model": "fixture-v1",
+  "meeting_id": "legacy-021",
+  "median_rtf": 0.001,
+  "max_queue_lag_seconds": 0.001,
+  "lost_audio_seconds": 0.0,
+  "cpu_threads": 1,
+  "asr_chunks": 5,
+  "segment_mode": "fixed"
+}

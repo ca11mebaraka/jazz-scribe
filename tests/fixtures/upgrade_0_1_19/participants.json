@@ -1,0 +1,16 @@
+[
+  {
+    "id": "p1",
+    "name": "Алиса",
+    "joined_at": "2026-12-05T10:00:00Z",
+    "left_at": null,
+    "rejoin_count": 0
+  },
+  {
+    "id": "p2",
+    "name": "Боб",
+    "joined_at": "2026-12-05T10:00:01Z",
+    "left_at": null,
+    "rejoin_count": 0
+  }
+]

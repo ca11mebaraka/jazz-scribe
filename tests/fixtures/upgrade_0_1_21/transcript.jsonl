@@ -1,0 +1,3 @@
+{"ts_start": "2026-12-05T12:00:00Z", "ts_end": "2026-12-05T12:00:03Z", "participant_id": "p1", "participant_name": "Алиса", "text": "Привет, коллеги", "engine": "mock", "model": "n/a", "is_partial": false}
+{"ts_start": "2026-12-05T12:00:04Z", "ts_end": "2026-12-05T12:00:08Z", "participant_id": "p2", "participant_name": "Боб", "text": "Добрый день", "engine": "mock", "model": "n/a", "is_partial": false}
+{"ts_start": "2026-12-05T12:00:09Z", "ts_end": "2026-12-05T12:00:12Z", "participant_id": "p1", "participant_name": "Алиса", "text": "Релиз ноль один двадцать один", "engine": "mock", "model": "n/a", "is_partial": false}

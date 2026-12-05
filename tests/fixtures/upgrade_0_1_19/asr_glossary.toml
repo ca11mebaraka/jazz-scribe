@@ -1,0 +1,8 @@
+# Snapshot of v0.1.19 config/asr_glossary.toml (upgrade path fixture).
+[glossary]
+"salute jazz" = "СалютДжаз"
+"салют джаз" = "СалютДжаз"
+"jazz scribe" = "jazz-scribe"
+"jigga a.m." = "GigaAM"
+"jigga am" = "GigaAM"
+"faster whisper" = "faster-whisper"
