@@ -114,8 +114,17 @@
 7. Эскалация ~00:45 protocol/CLI — похоже закрыта к ~01:00.
 8. ~01:00: мониторим `3b39a10` (peak_rss Win); не дублируем фикс.
 
+### Инцидент Package (~01:10 MSK) — блокер релиза 0.1.22
+
+| Симптом | Причина | Фикс |
+|---------|---------|------|
+| `--self-check` FAIL: gigaam missing in portable runtime | CI zip собирается с `-SkipGigaAM`; `package-windows.ps1` ставит `JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` только в своём шаге, а verify step в `ci.yml` — без env | В verify: `$env:JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` (полный GigaAM остаётся в `release.yml`) |
+| live smoke: нет `"Missing required secrets"`, есть RU `FAIL [env_sdk] JAZZ_SDK_KEY` | После preflight (волны 10–12) `live` падает на preflight до English secrets banner | В verify (CI + Release): `$env:JAZZ_SKIP_PREFLIGHT=1`, чтобы сохранить проверку ASR→secrets |
+
+SHA фикса: см. tip после `fix(ci): portable SkipGigaAM self-check + skip live preflight in zip smoke`.
+
 ## Открыто на утро
 
-- Подтвердить зелёный tip после `3b39a10`.
-- UI dry-run Release.
+- Подтвердить **зелёный Package** после фикса smoke env.
+- UI dry-run Release (`dry_run=true`).
 - Обновлять эту таблицу по итогам ночных опросов.

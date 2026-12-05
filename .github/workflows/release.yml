@@ -169,6 +169,9 @@ jobs:
           cmd.exe /c "`"$launcher`" selftest --mode offline --perfect-hyp --asr mock --corpus smoke_ru --out-dir meetings\selftest-release-smoke"
           if ($LASTEXITCODE -ne 0) { throw "offline mock selftest failed" }
 
+          # Skip preflight so smoke reaches English "Missing required secrets" after ASR OK
+          # (otherwise RU FAIL [env_sdk] exits first).
+          $env:JAZZ_SKIP_PREFLIGHT = "1"
           $liveLog = Join-Path $env:RUNNER_TEMP "jazz-scribe-live-smoke.txt"
           cmd.exe /c "`"$launcher`" live --asr auto --asr-profile balanced" | Tee-Object -FilePath $liveLog
           if ($LASTEXITCODE -ne 2) {
@@ -177,6 +180,9 @@ jobs:
           $liveOut = Get-Content -Raw $liveLog
           if ($liveOut -notmatch "ASR dependency OK: gigaam") {
             throw "live did not confirm gigaam (RU auto) before secrets check"
+          }
+          if ($liveOut -notmatch "Missing required secrets") {
+            throw "live did not report missing secrets after ASR OK"
           }
           $fmLog = Join-Path $env:RUNNER_TEMP "fetch-models.txt"
           cmd.exe /c "`"$launcher`" --fetch-models --profile balanced" > $fmLog 2>&1
