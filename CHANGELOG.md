@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-05
+
+### Added
+
+- `jazz-scribe.cmd live` — одна команда для живой записи: читает `.env`, поднимает ingest + SaluteJazz bridge, Ctrl+C → `protocol.md`; лог bridge в `logs/`.
+- Packaging builds `bridge/browser/join_host.bundle.js` before pruning devDependencies.
+
+### Changed
+
+- User guide: точные команды live из portable zip (вместо «см. runbook»).
+
 ## [0.1.2] - 2026-12-05
 
 ### Fixed

@@ -107,12 +107,19 @@ function Invoke-Npm {
 }
 Push-Location $BridgeDir
 try {
+  # Full install first so esbuild (devDependency) can build the browser host bundle.
   try {
-    Invoke-Npm @("ci", "--omit=dev")
+    Invoke-Npm @("ci")
   } catch {
     Write-Host "npm ci failed; falling back to npm install"
-    Invoke-Npm @("install", "--omit=dev")
+    Invoke-Npm @("install")
   }
+  Write-Host "Building bridge browser bundle (join_host.bundle.js)"
+  Invoke-Npm @("run", "build:browser")
+  if (-not (Test-Path (Join-Path $BridgeDir "browser\join_host.bundle.js"))) {
+    throw "bridge/browser/join_host.bundle.js missing after build:browser"
+  }
+  Invoke-Npm @("prune", "--omit=dev")
   if (-not $SkipBrowser) {
     Write-Host "Installing Playwright Chromium into runtime/browser (best-effort)"
     $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path $OutDir "runtime\browser")

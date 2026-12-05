@@ -145,7 +145,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.2` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Релизный тег `v0.1.3` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
 
 ## 11. Минимальный сценарий проверки
 
@@ -155,12 +155,37 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 jazz-scribe.cmd simulate --asr mock
 ```
 
-### Живая комната
+### Живая комната (одна команда)
 
-1. Заполните `JAZZ_SDK_KEY` и room secrets локально.
-2. Выполните `jazz-scribe.cmd --self-check`.
-3. Запустите ingest/pipeline и bridge по runbook.
-4. После завершения проверьте `meetings\<id>\transcript.md` и `protocol.md`.
+Из каталога распакованного zip (cmd, без admin):
+
+```bat
+copy .env.example .env
+notepad .env
+REM заполните JAZZ_SDK_KEY и JAZZ_ROOM_URL (или ROOM_ID + ROOM_PASSWORD)
+
+jazz-scribe.cmd --self-check
+jazz-scribe.cmd --fetch-models --profile balanced
+jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+```
+
+При нехватке ~5 ГБ RAM:
+
+```bat
+jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
+```
+
+- Остановка: **Ctrl+C** — flush transcript + запись `meetings\live\protocol.md`.
+- Артефакты: `meetings\live\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `protocol.md`).
+- Лог bridge: `logs\bridge-live.log`.
+- Первый live может скачать Chromium в `runtime\browser\` (нужна сеть).
+- Веса turbo подтягиваются при первом ASR (или уже лежат в кэше моделей).
+
+Офлайн-проверка моста без комнаты:
+
+```bat
+jazz-scribe.cmd live --mock --asr mock --meeting-id live-mock
+```
 
 ## 12. Чего не делать
 

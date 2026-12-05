@@ -179,6 +179,31 @@ def main(argv: list[str] | None = None) -> int:
         help="Required for destructive purge (unless --dry-run)",
     )
 
+    live = sub.add_parser(
+        "live",
+        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C → protocol.md)",
+    )
+    live.add_argument("--app-home", type=Path, default=None)
+    live.add_argument("--meeting-id", default="live")
+    live.add_argument("--host", default="127.0.0.1")
+    live.add_argument("--port", type=int, default=8765)
+    live.add_argument("--window-seconds", type=float, default=2.0)
+    live.add_argument(
+        "--mock",
+        action="store_true",
+        help="Use bridge --mock (no room secrets; CI/offline)",
+    )
+    live.add_argument("--headed", action="store_true", help="Show Chromium window")
+    live.add_argument(
+        "--protocol-provider",
+        choices=["none", "openai_compatible", "gigachat"],
+        default="none",
+        help="Protocol builder after stop (default: none/extractive)",
+    )
+    _add_asr_args(live)
+    # Product default for live is real ASR, not CI mock.
+    live.set_defaults(asr="faster_whisper")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "self-check":
@@ -339,6 +364,32 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Protocol write skipped: {exc}", flush=True)
             print("Ingest stopped", flush=True)
         return 0
+
+    if args.cmd == "live":
+        from jazz_scribe.live import run_live
+
+        def _proto(store: MeetingStore, *, provider: str) -> None:
+            _write_protocol(
+                store,
+                provider=provider,
+                allow_cloud=False,
+                base_url="http://127.0.0.1:11434/v1",
+                model="local-model",
+                prompts_dir=None,
+            )
+
+        return run_live(
+            asr_config=_asr_config_from_args(args),
+            meeting_id=args.meeting_id,
+            host=args.host,
+            port=args.port,
+            window_seconds=args.window_seconds,
+            app_home=args.app_home,
+            mock=bool(args.mock),
+            headed=bool(args.headed),
+            protocol_provider=args.protocol_provider,
+            write_protocol_fn=_proto,
+        )
 
     store = MeetingStore(args.meetings_root, args.meeting_id)
     _write_protocol(
