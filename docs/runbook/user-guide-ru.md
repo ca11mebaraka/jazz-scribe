@@ -153,7 +153,7 @@ meetings\<meeting-id>\
 | пауза | `⏸ Протоколист (пауза)` |
 | выход | `⏹ Протоколист (выход)` на время leave/Ctrl+C |
 
-Имя меняется **живьём** через SaluteJazz SDK (`setUserName` / `updateParticipantName`), без переподключения. Базовое имя для ACL/disclosure — без эмодзи (`JAZZ_BOT_NAME`); префиксы не ломают распознавание «своего» бота. Отключить: `JAZZ_SCRIBE_MODE_IN_NAME=0`.
+Имя в roster меняется **живьём** через внутренний API комнаты Jazz (`update-participant-name` / context `setUserName`; у публичного `JazzRoom` отдельных методов rename нет). В тексте ответов бота в чате режим дублируется префиксом `🔴`/`⏸`/`⏹` — на случай, если клиент Jazz показывает отправителя по снимку имени при входе. Базовое имя для ACL/disclosure — без эмодзи (`JAZZ_BOT_NAME`); префиксы не ломают распознавание «своего» бота. Отключить: `JAZZ_SCRIBE_MODE_IN_NAME=0`. Результат смены имени пишется в `events.jsonl` (`display_name` request + `bridge_status` `display_name_set`/`display_name_failed`) и в консоль/`bridge-*.log`.
 
 ### Кто может слать команды (права)
 

@@ -8,8 +8,10 @@ import {
   createSdkToken,
   handleEvent,
   USER_MEDIA_TYPE,
+  withAnonymousJoin,
 } from "@salutejs/jazz-sdk-web";
 import { chatPlugin, getChatService } from "@salutejs/jazz-sdk-web-plugins";
+import { applyDisplayName } from "../src/display_name_rename.mjs";
 import { floatToPcm16, rmsFloat32 } from "../src/pcm_math.mjs";
 
 function b64FromInt16(int16) {
@@ -237,11 +239,15 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   }
 
   report("bridge_status", { detail: { phase: "join" } });
-  const room = client.conferences.join({
-    roomId: cfg.conferenceId,
-    conferenceId: cfg.conferenceId,
-    password: cfg.password || "",
-  });
+  // Pass userName on join (JWT alone is not always enough for roster/chat).
+  const room = client.conferences.join(
+    {
+      roomId: cfg.conferenceId,
+      conferenceId: cfg.conferenceId,
+      password: cfg.password || "",
+    },
+    withAnonymousJoin({ userName: cfg.displayName }),
+  );
 
   const seenParticipants = new Set();
   let localParticipantId = null;
@@ -593,42 +599,33 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     return { ok: true };
   };
   /**
-   * Live rename via SDK ``setUserName`` / ``updateParticipantName`` when
-   * ``canEditOwnName`` allows (typical for meeting member).
+   * Live rename: public JazzRoom has no setUserName/updateParticipantName.
+   * Uses ditox room context + Next ``$room.updateParticipantName``.
    */
   window.__jazzScribeSetDisplayName = async (name) => {
-    const next = String(name || "").trim();
-    if (!next) {
-      return { ok: false, reason: "empty_name" };
-    }
     try {
-      if (typeof room.setUserName === "function") {
-        room.setUserName(next);
-        report("bridge_status", {
-          detail: { phase: "display_name_set", via: "setUserName", name: next.slice(0, 80) },
-        });
-        return { ok: true, via: "setUserName" };
-      }
-      if (typeof room.updateParticipantName === "function") {
-        await room.updateParticipantName(next);
-        report("bridge_status", {
-          detail: {
-            phase: "display_name_set",
-            via: "updateParticipantName",
-            name: next.slice(0, 80),
-          },
-        });
-        return { ok: true, via: "updateParticipantName" };
-      }
-      return { ok: false, reason: "no_rename_api" };
-    } catch (e) {
+      const result = await applyDisplayName(room, name);
+      const phase = result.ok ? "display_name_set" : "display_name_failed";
       report("bridge_status", {
         detail: {
-          phase: "display_name_failed",
-          message: String(e?.message || e).slice(0, 300),
+          phase,
+          ok: result.ok,
+          observed: result.observed,
+          canEditOwnName: result.canEditOwnName,
+          before: result.before,
+          after: result.after,
+          name: result.name,
+          reason: result.reason || null,
+          tried: result.tried,
         },
       });
-      return { ok: false, reason: String(e?.message || e).slice(0, 200) };
+      return result;
+    } catch (e) {
+      const message = String(e?.message || e).slice(0, 300);
+      report("bridge_status", {
+        detail: { phase: "display_name_failed", ok: false, message },
+      });
+      return { ok: false, reason: message, tried: [] };
     }
   };
   window.__jazzScribeLeave = async ({ endConference = false } = {}) => {

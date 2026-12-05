@@ -94,3 +94,21 @@ def format_mode_display_name(
         return base
     label = _label_for_state(base, state)
     return f"{prefix_for_state(state)} {label}"
+
+
+def prefix_chat_text(
+    text: str,
+    state: str = "recording",
+    *,
+    enabled: bool = True,
+) -> str:
+    """Prefix bot chat body with mode marker (fallback when Jazz freezes sender name)."""
+    body = (text or "").strip()
+    if not body or not enabled:
+        return body
+    marker = prefix_for_state(state)
+    if body.startswith(marker):
+        return body
+    # Already prefixed with another mode glyph — replace leading markers.
+    rest = strip_mode_prefix(body)
+    return f"{marker} {rest}" if rest else marker

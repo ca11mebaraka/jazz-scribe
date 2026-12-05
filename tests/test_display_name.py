@@ -9,6 +9,7 @@ from jazz_scribe.display_name import (
     canonical_bot_base_name,
     format_mode_display_name,
     mode_in_name_enabled,
+    prefix_chat_text,
     strip_mode_prefix,
 )
 from jazz_scribe.meeting_store import MeetingStore
@@ -19,6 +20,7 @@ from jazz_scribe.scribe_commands import (
     is_bot_self_message,
 )
 from jazz_scribe.transport import (
+    CONTROL_CHAT_SEND,
     CONTROL_SET_DISPLAY_NAME,
     decode_control_payload,
     decode_message,
@@ -71,6 +73,12 @@ def test_bot_self_ignores_mode_prefix() -> None:
     )
 
 
+def test_prefix_chat_text_mode_marker() -> None:
+    assert prefix_chat_text("статус: пауза", "paused").startswith(PREFIX_PAUSED)
+    assert prefix_chat_text("🔴 уже", "paused").startswith(PREFIX_PAUSED)
+    assert prefix_chat_text("текст", "recording", enabled=False) == "текст"
+
+
 def test_pipeline_syncs_display_name_on_pause(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("JAZZ_SCRIBE_MODE_IN_NAME", "1")
     controls: list[bytes] = []
@@ -98,3 +106,34 @@ def test_pipeline_syncs_display_name_on_pause(tmp_path: Path, monkeypatch) -> No
     assert rename, actions
     assert rename[-1][1]["name"].startswith(PREFIX_PAUSED)
     assert "Протоколист" in rename[-1][1]["name"]
+    events = (tmp_path / "mode-name" / "events.jsonl").read_text(encoding="utf-8")
+    assert '"phase": "request"' in events
+    assert "display_name" in events
+
+
+def test_pipeline_prefixes_chat_on_pause(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JAZZ_SCRIBE_MODE_IN_NAME", "1")
+    controls: list[bytes] = []
+    store = MeetingStore(tmp_path, "mode-chat")
+    pipe = MeetingPipeline(
+        store,
+        build_asr_engine(AsrConfig(engine="mock", vad="energy")),
+        window_seconds=0.5,
+        chat_commands=ChatCommandsConfig(
+            allow="any", bot_display_name="Протоколист (запись)"
+        ),
+        control_sender=lambda data: controls.append(data) or 1,
+        chat_source="mock",
+    )
+    pipe.pause_recording()
+    controls.clear()
+    pipe._deliver_bot_text("запись на паузе", in_reply_to="status")
+    chat_sends = []
+    for raw in controls:
+        msg_type, payload = decode_message(raw)
+        if msg_type == "control":
+            action, rest = decode_control_payload(payload)
+            if action == CONTROL_CHAT_SEND:
+                chat_sends.append(rest.get("text", ""))
+    assert chat_sends, controls
+    assert chat_sends[-1].startswith(PREFIX_PAUSED)

@@ -367,9 +367,23 @@ export async function runSdkSession(socket, options = {}) {
               }
               return await window.__jazzScribeSetDisplayName(n);
             }, name);
-            if (!res?.ok) {
+            const summary = {
+              ok: Boolean(res?.ok),
+              observed: res?.observed ?? null,
+              canEditOwnName: res?.canEditOwnName ?? null,
+              reason: res?.reason || res?.message || null,
+              before: res?.before ?? null,
+              after: res?.after ?? null,
+              name: typeof name === "string" ? name.slice(0, 80) : null,
+              tried: Array.isArray(res?.tried)
+                ? res.tried.map((t) => `${t.via}:${t.ok ? "ok" : t.reason || "fail"}`)
+                : [],
+            };
+            if (res?.ok) {
+              console.log(`[control] set_display_name ok: ${JSON.stringify(summary)}`);
+            } else {
               console.error(
-                `[control] set_display_name failed: ${res?.reason || res?.message || "unknown"}`,
+                `[control] set_display_name failed: ${JSON.stringify(summary)}`,
               );
             }
           } catch (err) {
