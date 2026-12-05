@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from jazz_scribe.asr.config import AsrConfig
 from jazz_scribe.asr.gigaam_engine import (
     GigaAMEngine,
     _merge_overlap_text,
@@ -25,7 +26,6 @@ from jazz_scribe.asr.runtime_memory import (
     rss_mb,
     trim_set,
 )
-from jazz_scribe.asr.config import AsrConfig
 from jazz_scribe.segmenter import AudioSegment
 
 
