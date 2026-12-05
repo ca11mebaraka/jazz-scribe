@@ -56,6 +56,9 @@ jobs:
       - name: Secret pattern scan (working tree)
         run: python scripts/scan-secrets.py --fail
 
+      - name: Pre-release checklist
+        run: python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+
   test:
     name: Test (py${{ matrix.python-version }})
     runs-on: windows-latest

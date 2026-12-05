@@ -1,0 +1,87 @@
+"""Tests for release checklist / portable zip helpers."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_release_checklist_passes_locally() -> None:
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "scripts" / "release_checklist.py"),
+            "--candidate",
+            "0.1.22",
+            "--skip-network",
+            "--json",
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    data = json.loads(proc.stdout)
+    assert data["ok"] is True
+    assert data["package_version"] == "0.1.21"
+
+
+def test_doctor_alias_runs_self_check() -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "jazz_scribe", "doctor"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "self-check" in proc.stdout.lower() or "PASS" in proc.stdout
+
+
+def test_portable_manifest_and_compare(tmp_path: Path) -> None:
+    # Tiny synthetic zip
+    import zipfile
+
+    zpath = tmp_path / "sample.zip"
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.writestr("VERSION", "0.1.21")
+        zf.writestr("jazz-scribe.cmd", "@echo off\n")
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    man = str(REPO / "scripts" / "portable_manifest.py")
+    subprocess.run(
+        [sys.executable, man, str(zpath), "--out", str(a / "manifest.json")],
+        check=True,
+        cwd=REPO,
+    )
+    subprocess.run(
+        [sys.executable, man, str(zpath), "--out", str(b / "manifest.json")],
+        check=True,
+        cwd=REPO,
+    )
+    (a / "pip-freeze.txt").write_text("torch==2.5.1\n", encoding="utf-8")
+    (b / "pip-freeze.txt").write_text("torch==2.5.1\n", encoding="utf-8")
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "scripts" / "compare_portable_builds.py"),
+            str(a),
+            str(b),
+            "--out",
+            str(tmp_path / "drift.json"),
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr

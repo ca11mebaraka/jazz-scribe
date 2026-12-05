@@ -170,6 +170,9 @@ def _normalize_argv(argv: list[str] | None) -> list[str]:
         return args
     if args[0] == "--self-check":
         return ["self-check", *args[1:]]
+    if args[0] in {"--doctor", "doctor"}:
+        # Alias for portable operators / release smoke (same as self-check).
+        return ["self-check", *args[1:]]
     if args[0] == "--fetch-models":
         return ["fetch-models", *args[1:]]
     return args
@@ -215,7 +218,11 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sc = sub.add_parser("self-check", help="Portable install smoke check (M4)")
+    sc = sub.add_parser(
+        "self-check",
+        aliases=["doctor"],
+        help="Portable install smoke check (M4); alias: doctor",
+    )
     sc.add_argument("--app-home", type=Path, default=None)
 
     fm = sub.add_parser("fetch-models", help="Download model profile into models/")
