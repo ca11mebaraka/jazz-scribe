@@ -47,5 +47,6 @@
     "увольнение",
     "бюджет миллион"
   ],
-  "asr_artifacts_ok": true
+  "asr_artifacts_ok": true,
+  "role": "dev"
 }

@@ -1,0 +1,5 @@
+[2026-12-06T11:00:00Z] Dana: Topic — rollout checklist.
+[2026-12-06T11:01:00Z] Dana: We decided to ship the rollout.
+[2026-12-06T11:02:00Z] Dana: I'll own the rollout — EOD Wednesday.
+[2026-12-06T11:03:00Z] Mira: Ask Pavel to draft the note early next week.
+[2026-12-06T11:04:00Z] Dana: Someone on ops should watch metrics sometime next Friday.

@@ -1,6 +1,6 @@
 {
   "id": "pp08_neg_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -12,5 +12,6 @@
   "forbidden_facts": [
     "Aurora",
     "logo"
-  ]
+  ],
+  "role": "validation"
 }

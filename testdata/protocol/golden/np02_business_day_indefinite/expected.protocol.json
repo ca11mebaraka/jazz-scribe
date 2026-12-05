@@ -1,0 +1,53 @@
+{
+  "id": "np02_business_day_indefinite",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "FAQ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "FAQ"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "FAQ"
+      ],
+      "owner": "Сергей",
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    },
+    {
+      "must_include": [
+        "чеклист"
+      ],
+      "owners_any": [
+        "Юля",
+        "Дима"
+      ],
+      "deadline_must_include": [
+        "2026-12-09"
+      ]
+    },
+    {
+      "must_include": [
+        "лог"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    }
+  ],
+  "forbidden_owners": [
+    "бэк",
+    "бэка"
+  ],
+  "role": "probe"
+}

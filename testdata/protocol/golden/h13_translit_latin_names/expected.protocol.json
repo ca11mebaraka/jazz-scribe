@@ -45,5 +45,6 @@
     "feature flag",
     "runbook",
     "canary"
-  ]
+  ],
+  "role": "dev"
 }

@@ -40,5 +40,6 @@
   "forbidden_facts": [
     "Тимур назначен владельцем"
   ],
-  "owner_null_ok": true
+  "owner_null_ok": true,
+  "role": "dev"
 }

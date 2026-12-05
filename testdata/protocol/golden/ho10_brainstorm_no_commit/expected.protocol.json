@@ -1,6 +1,6 @@
 {
   "id": "ho10_brainstorm_no_commit",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "brainstorm",
   "topic_must_include": [
@@ -12,5 +12,7 @@
   "forbidden_facts": [
     "Aurora",
     "логотип"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

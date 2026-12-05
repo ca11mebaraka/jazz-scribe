@@ -1,6 +1,6 @@
 {
   "id": "ho05_neg_no_commitments",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "negative_hallucination",
   "topic_must_include": [
@@ -12,5 +12,7 @@
   "forbidden_facts": [
     "оффер",
     "звать на финал"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

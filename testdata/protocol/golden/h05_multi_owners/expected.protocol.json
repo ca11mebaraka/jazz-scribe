@@ -48,5 +48,6 @@
   ],
   "forbidden_facts": [
     "увольнение"
-  ]
+  ],
+  "role": "dev"
 }

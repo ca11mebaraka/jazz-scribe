@@ -57,5 +57,6 @@
   "long_meeting": true,
   "min_transcript_lines": 60,
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

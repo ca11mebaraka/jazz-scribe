@@ -1,6 +1,6 @@
 {
   "id": "ho12_ru_en_mix",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "ru_en",
   "topic_must_include": [
@@ -46,5 +46,7 @@
     "feature flag",
     "runbook",
     "canary"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

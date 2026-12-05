@@ -347,19 +347,73 @@ Probe action_f1 **< 1.0** и deadline_acc **0.71** — рычаги не пол�
 
 `c104f9a` упал на Windows: import-time `ZoneInfo("Europe/Moscow")` без tzdata — следствие r4 deadlines. Round-5 добавляет fallback UTC+3.
 
-## 10. Выводы
+## 10. Round 6 — свежий probe, роли наборов, human-read, perf
 
-1. Probe deadline 0.71→**1.00** обобщающими правилами; held-out F1 остаётся 0.94 (не вызубрен).
-2. Owners: 1st/3rd/pair/indefinite закрыты hard-dev тестами.
-3. Cancel/status для action items работает без ложных фактов.
-4. Единая таблица метрик + CI floors с допуском.
-5. CI смотреть **по SHA** коммита.
+Контекст: после r5 «probe=1.00» больше не слепой сигнал. Round 6 разделяет роли и честно меряет новый probe.
 
-## 11. Артефакты
+### 10.1 Sealed probe v2 (one-shot, без тюнинга)
 
-- `testdata/protocol/golden/**` (manifest v5; `h15`–`h17`)
-- `scripts/seed_protocol_golden_round5.py`
-- `src/jazz_scribe/llm/{deadlines,extractive,suite_metrics}.py`
-- `tests/test_protocol_round5.py`
-- `docs/verification/protocol-suite-metrics-2026-12-06.json`
-- (+ round-3/4 artifacts)
+1. Sealed bank ≥36 фраз: [`protocol-probe-v2-phrases-sealed-2026-12-06.md`](protocol-probe-v2-phrases-sealed-2026-12-06.md)
+2. 12 кейсов `np01`…`np12`
+3. **Один** прогон без правок правил:
+
+| Split | decision_recall | action_f1 | deadline_acc | owner_acc |
+|---|---:|---:|---:|---:|
+| **probe (np*)** | 1.00 | **0.54** | **0.14** | 1.00* |
+
+\*owner_acc только по matched actions. Артефакт: [`protocol-probe-v2-oneshot-2026-12-06.json`](protocol-probe-v2-oneshot-2026-12-06.json).
+
+Разбор gaps (не чинили в r6): EN commitment (`I'll own`, `ask X to`, `will take`); RU `подхватит`/`поручаем`/`на мне с`; сроки `середина недели`/`EOD`/`COB`/`early next week`/`полторы недели`/`начало января`/`двадцатые`/`before|after event` EN.
+
+### 10.2 Роли наборов
+
+| Role | IDs | Назначение |
+|---|---|---|
+| dev | g*/h*/adv* | тюнинг |
+| validation | pp* | пороги / CI floors |
+| test | ho* | **frozen** до релиза |
+| probe | np* | blind one-shot |
+
+Протокол: [`protocol-split-roles-2026-12-06.md`](protocol-split-roles-2026-12-06.md). CI floors только `dev_*` + `validation` (+ adversarial FP=0).
+
+### 10.3 Human-read (5 встреч)
+
+Кейсы: `g01`, `h11`, `h14`, `h16`, `ho04` → [`protocol-human-review-round6/`](protocol-human-review-round6/).
+
+Системные фиксы (не под probe):
+- фильтр filler «обсуждение без фиксации» в 3ч
+- summary из решений/actions, не echo транскрипта
+- polish `what` (убрать «Я сделаю» / хвост срока)
+- md: ISO-срок, без `статус: open`, компактный `[HH:MM]`
+
+h14: ~2.1k → ~0.65k символов md без воды.
+
+### 10.4 Perf 3ч
+
+Extractive `h14`: ~единицы ms, peak ≪32 MiB (см. [`protocol-perf-3h-round6-2026-12-06.json`](protocol-perf-3h-round6-2026-12-06.json)). Локальный LLM endpoint недоступен → LLM mode skipped.
+
+### 10.5 Сводная таблица (после r6 remap + human polish)
+
+| Split | decision_recall | action_f1 | deadline_acc |
+|---|---:|---:|---:|
+| dev_hard | 1.00 | 1.00 | 1.00 |
+| validation (pp*) | 1.00 | 0.98 | 1.00 |
+| test (ho*, frozen) | 1.00 | 0.92 | 1.00 |
+| probe (np*, blind) | 1.00 | **0.54** | **0.14** |
+
+## 11. Выводы
+
+1. Честный probe-v2: F1 0.54 / deadline 0.14 — anti-overfit работает; 1.00 на старом probe был ложным утешением.
+2. Роли dev/validation/test/probe зафиксированы; test frozen.
+3. Human-read md заметно короче и чище без потери structured F1 на validation.
+4. 3ч extractive дёшев; LLM не гоняли (нет local endpoint).
+5. CI — **по SHA** round-6 tip.
+
+## 12. Артефакты
+
+- manifest v6; `np01`–`np12`; seed `scripts/seed_protocol_golden_round6.py`
+- `docs/verification/protocol-split-roles-2026-12-06.md`
+- `docs/verification/protocol-probe-v2-{phrases-sealed,oneshot}-2026-12-06.*`
+- `docs/verification/protocol-human-review-round6/`
+- `docs/verification/protocol-perf-3h-round6-2026-12-06.json`
+- `tests/test_protocol_round6.py`

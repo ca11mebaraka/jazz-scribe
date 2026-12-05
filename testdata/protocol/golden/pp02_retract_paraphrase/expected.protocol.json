@@ -1,6 +1,6 @@
 {
   "id": "pp02_retract_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -37,5 +37,6 @@
   ],
   "retracted_decisions": [
     "Monday"
-  ]
+  ],
+  "role": "validation"
 }

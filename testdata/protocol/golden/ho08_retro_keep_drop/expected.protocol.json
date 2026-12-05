@@ -1,6 +1,6 @@
 {
   "id": "ho08_retro_keep_drop",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "retro",
   "topic_must_include": [
@@ -34,5 +34,7 @@
   ],
   "forbidden_facts": [
     "штраф"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

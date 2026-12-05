@@ -1,0 +1,46 @@
+{
+  "id": "np03_en_eod_early_week",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "rollout"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "rollout"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "rollout"
+      ],
+      "owner": "Dana",
+      "deadline_must_include": [
+        "2026-12-09"
+      ]
+    },
+    {
+      "must_include": [
+        "note"
+      ],
+      "owner": "Pavel",
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    },
+    {
+      "must_include": [
+        "metric"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    }
+  ],
+  "role": "probe"
+}

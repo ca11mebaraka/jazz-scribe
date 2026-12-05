@@ -191,6 +191,21 @@ _PUST_PAIR_RE = re.compile(
 _MAX_SUMMARY_SNIPPETS = 6
 _MAX_DISCUSSION_POINTS = 24
 
+# Long-meeting filler / session chrome — keep out of discussions & summary.
+_FILLER_DISCUSSION_RE = re.compile(
+    r"(?i)обсуждение\s+без\s+фиксации|открываем\s+\d+ч|закрываем\s+сессию|"
+    r"блок\s+\d+\s*:"
+)
+_ACTION_LEAD_RE = re.compile(
+    r"(?is)^(?:я\s+|мы\s+|i(?:'ll| will)\s+|we(?:'ll| will)\s+)?"
+    r"(?:подготовлю|подготовим|возьму|возьмём|сделаю|сделаем|пришлю|отправлю|"
+    r"own|prepare|take|draft|make)\s+"
+)
+_ACTION_DEADLINE_TAIL_RE = re.compile(
+    r"(?i)\s*(?:до|к|перед|после|by|before|after|within|no later than|"
+    r"через|в течение|не позже|к концу|EOD|COB)\b.*$"
+)
+
 
 def build_extractive_protocol(
     *,
@@ -258,7 +273,8 @@ def build_extractive_protocol(
                 continue
 
         if _is_non_committing(body):
-            theme_buckets.setdefault(current_theme, []).append(body)
+            if not _is_filler_discussion(body):
+                theme_buckets.setdefault(current_theme, []).append(body)
             continue
 
         m = _DECISION_RE.search(body)
@@ -274,14 +290,14 @@ def build_extractive_protocol(
 
         action = _extract_action(line, body, participant_names, anchor=anchor)
         if action is not None:
-            if action.source_ts is None:
-                action = ActionItem(
-                    what=action.what,
-                    owner=action.owner,
-                    deadline=action.deadline,
-                    status=action.status,
-                    source_ts=ts,
-                )
+            polished = _polish_action_what(action.what, deadline=action.deadline)
+            action = ActionItem(
+                what=polished,
+                owner=action.owner,
+                deadline=action.deadline,
+                status=action.status,
+                source_ts=action.source_ts or ts,
+            )
             actions.append(action)
             continue
 
@@ -292,7 +308,8 @@ def build_extractive_protocol(
         if body.rstrip().endswith("?"):
             questions.append(body.strip())
             continue
-        theme_buckets.setdefault(current_theme, []).append(body)
+        if not _is_filler_discussion(body):
+            theme_buckets.setdefault(current_theme, []).append(body)
 
     decisions = _dedupe_decisions(decisions)
     actions = _dedupe_actions(actions)
@@ -301,10 +318,14 @@ def build_extractive_protocol(
 
     discussions = _build_theme_discussions(theme_buckets)
     discussion_points = [p for d in discussions for p in d.points]
-    summary_parts = _even_sample(bodies, _MAX_SUMMARY_SNIPPETS)
-    summary = " ".join(summary_parts) if summary_parts else "Транскрипт пуст."
-
     topic = _guess_topic(texts, decisions=decisions, actions=actions, questions=questions)
+    summary = _compose_summary(
+        topic=topic,
+        decisions=decisions,
+        actions=actions,
+        questions=questions,
+        bodies=bodies,
+    )
     return MeetingProtocol(
         topic=topic,
         participants=people,
@@ -660,6 +681,47 @@ def _clean_tail(text: str) -> str:
     text = (text or "").strip(" :,—-")
     text = re.sub(r"(?i)^(да|ну|ээ+|а)\s+", "", text).strip()
     return text
+
+
+def _is_filler_discussion(body: str) -> bool:
+    return bool(_FILLER_DISCUSSION_RE.search(body or ""))
+
+
+def _polish_action_what(what: str, *, deadline: str | None = None) -> str:
+    """Drop leading commitment chrome and deadline tails already stored separately."""
+    text = _clean_tail(what)
+    text = _ACTION_LEAD_RE.sub("", text, count=1).strip(" :,—-")
+    if deadline:
+        text = _ACTION_DEADLINE_TAIL_RE.sub("", text).strip(" :,—-")
+    # Avoid empty what after polish.
+    return text or _clean_tail(what)
+
+
+def _compose_summary(
+    *,
+    topic: str,
+    decisions: list[Decision],
+    actions: list[ActionItem],
+    questions: list[str],
+    bodies: list[str],
+) -> str:
+    """Compact human-readable summary — prefer structured facts over transcript echo."""
+    parts: list[str] = []
+    if topic:
+        parts.append(f"Тема — {topic.rstrip('.')}.")
+    for d in decisions[:3]:
+        parts.append(f"Решили {d.text.rstrip('.')}.")
+    for a in actions[:4]:
+        who = a.owner or "без исполнителя"
+        parts.append(f"{who}: {a.what.rstrip('.')}.")
+    for q in questions[:2]:
+        parts.append(f"Вопрос — {q.rstrip('?')}?")
+    if parts:
+        return " ".join(parts)
+    sample = _even_sample(
+        [b for b in bodies if not _is_filler_discussion(b)], _MAX_SUMMARY_SNIPPETS
+    )
+    return " ".join(sample) if sample else "Транскрипт пуст."
 
 
 def _dedupe_texts(items: list[str]) -> list[str]:

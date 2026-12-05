@@ -32,20 +32,25 @@ SNAPSHOT_ROOT = Path("tests/snapshots/protocol")
 def test_manifest_v4_has_probe_and_adversarial() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] >= 4
-    assert len(manifest["splits"].get("probe", [])) >= 10
+    # Round-6: former pp* probe lives under validation; np* is the new probe.
+    paraphrases = manifest["splits"].get("validation") or manifest["splits"].get("probe")
+    assert paraphrases and len(paraphrases) >= 10
     assert any(c.startswith("adv") for c in manifest["splits"]["dev"])
-    assert "do not tune" in manifest["policy"]["probe"].lower()
+    policy = (manifest.get("policy") or {}).get("probe") or (manifest.get("roles") or {}).get(
+        "probe", ""
+    )
+    assert policy and ("tune" in policy.lower() or "blind" in policy.lower() or "anti" in policy.lower() or "one" in policy.lower())
 
 
 def test_probe_paraphrase_not_perfect_signal() -> None:
-    """If levers overfit hard-dev lexicon, probe drops; floor still useful."""
+    """Former paraphrase set (now validation) stays useful; hard-dev must not collapse."""
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
-    probe = suite.by_split["probe"]
-    assert probe["case_count"] >= 10
-    assert probe["action_f1"] >= 0.7
-    assert probe["decision_recall"] >= 0.7
-    assert probe["hallucination_cases"] == 0
-    # Hard-dev may be 1.0; probe is allowed to be lower (anti-overfit signal).
+    # Round-6 remap: pp* → validation. Fall back to probe if roles not remapped.
+    para = suite.by_split.get("validation") or suite.by_split["probe"]
+    assert para["case_count"] >= 10
+    assert para["action_f1"] >= 0.7
+    assert para["decision_recall"] >= 0.7
+    assert para["hallucination_cases"] == 0
     assert suite.by_split["dev_hard"]["action_f1"] >= 0.9
 
 

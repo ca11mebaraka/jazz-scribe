@@ -36,5 +36,6 @@
     "миграция сегодня ночью"
   ],
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

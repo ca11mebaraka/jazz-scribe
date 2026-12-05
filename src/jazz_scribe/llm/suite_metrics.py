@@ -9,12 +9,22 @@ from typing import Any
 
 from jazz_scribe.llm.golden_score import SuiteMetrics, run_extractive_suite
 
-# Floors with tolerance (round-5). Probe/heldout intentionally below hard-dev.
+# Round-6 roles:
+#   dev        — tuning
+#   validation — threshold/floor selection (former probe pp*)
+#   test       — frozen; open only before release (former heldout)
+#   probe      — blind one-shot (np*); recorded, NOT used to raise floors this round
 DEFAULT_FLOORS: dict[str, dict[str, float]] = {
     "dev_easy": {"decision_recall": 0.95, "action_f1": 0.95, "deadline_accuracy": 0.90},
     "dev_hard": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.85},
-    "heldout": {"decision_recall": 0.85, "action_f1": 0.85, "deadline_accuracy": 0.80},
-    "probe": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.90},
+    "validation": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.90},
+}
+
+# Frozen test baseline recorded at freeze time; CI does not gate on these until release.
+FROZEN_TEST_BASELINE: dict[str, float] = {
+    "decision_recall": 1.0,
+    "action_f1": 0.92,
+    "deadline_accuracy": 1.0,
 }
 
 
@@ -32,7 +42,6 @@ def adversarial_false_positive_rate(suite: SuiteMetrics) -> dict[str, Any]:
         return {"case_count": 0, "false_structured_rate": 0.0, "hallucination_cases": 0}
     false_struct = 0
     for c in adv:
-        # allow_empty cases should have f1=1 with empty preds; hallucination_hits>0 is bad.
         if c.hallucination_hits > 0:
             false_struct += 1
         elif c.notes and any("expected_empty" in n for n in c.notes):
@@ -47,7 +56,20 @@ def adversarial_false_positive_rate(suite: SuiteMetrics) -> dict[str, Any]:
 def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
     suite = suite or run_extractive_suite()
     rows: dict[str, Any] = {}
-    for key in ("dev_easy", "dev_hard", "heldout", "probe", "dev", "heldout_hard"):
+    for key in (
+        "dev_easy",
+        "dev_hard",
+        "dev",
+        "validation",
+        "validation_hard",
+        "test",
+        "test_hard",
+        "probe",
+        "probe_hard",
+        # legacy aliases if still present
+        "heldout",
+        "heldout_hard",
+    ):
         if key in suite.by_split:
             rows[key] = suite.by_split[key]
     rows["adversarial"] = adversarial_false_positive_rate(suite)
@@ -62,6 +84,12 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
             "hallucination_cases": suite.hallucination_cases,
         },
         "by_split": rows,
+        "roles": {
+            "dev": "tuning",
+            "validation": "threshold selection",
+            "test": "frozen until release",
+            "probe": "blind anti-overfit (one-shot)",
+        },
     }
 
 
@@ -83,12 +111,13 @@ def check_floors(
                 continue
             if float(got) + 1e-9 < float(minimum):
                 failures.append(f"{metric}={got:.3f} < floor={minimum:.3f}")
-        # Hallucination hard gate for reported splits.
         hall = metrics.get("hallucination_cases")
-        if hall is not None and int(hall) > 0 and split != "probe":
-            # probe may temporarily surface hall during experiments; still gate heldout/dev.
-            if split in {"dev_easy", "dev_hard", "heldout"}:
-                failures.append(f"hallucination_cases={hall} > 0")
+        if hall is not None and int(hall) > 0 and split in {
+            "dev_easy",
+            "dev_hard",
+            "validation",
+        }:
+            failures.append(f"hallucination_cases={hall} > 0")
         results.append(
             SplitFloorResult(
                 split=split,
@@ -124,7 +153,12 @@ def check_floors(
 def dump_summary(path: Path) -> dict[str, Any]:
     summary = build_summary_table()
     floors = [asdict(r) for r in check_floors(summary)]
-    payload = {"summary": summary, "floors": floors, "floor_defs": DEFAULT_FLOORS}
+    payload = {
+        "summary": summary,
+        "floors": floors,
+        "floor_defs": DEFAULT_FLOORS,
+        "frozen_test_baseline": FROZEN_TEST_BASELINE,
+    }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return payload

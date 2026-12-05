@@ -1,6 +1,6 @@
 {
   "id": "pp07_asr_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -40,5 +40,6 @@
         "hotfix"
       ]
     }
-  ]
+  ],
+  "role": "validation"
 }

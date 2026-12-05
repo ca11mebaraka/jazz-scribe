@@ -1,6 +1,6 @@
 {
   "id": "pp04_incident_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -36,5 +36,6 @@
         "feature flag"
       ]
     }
-  ]
+  ],
+  "role": "validation"
 }

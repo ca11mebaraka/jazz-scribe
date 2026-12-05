@@ -44,5 +44,6 @@
     "зарплата 500"
   ],
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

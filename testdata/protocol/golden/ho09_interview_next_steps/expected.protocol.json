@@ -1,6 +1,6 @@
 {
   "id": "ho09_interview_next_steps",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "interview",
   "topic_must_include": [
@@ -43,5 +43,7 @@
   "forbidden_facts": [
     "оффер подписан",
     "зарплата"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

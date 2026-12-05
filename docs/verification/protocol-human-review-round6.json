@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "g01_standup",
+      "chars": 646,
+      "actions": 2,
+      "decisions": 1,
+      "issues_remaining": []
+    },
+    {
+      "id": "h11_deadline_moscow_anchor",
+      "chars": 570,
+      "actions": 3,
+      "decisions": 1,
+      "issues_remaining": []
+    },
+    {
+      "id": "h14_three_hour_mid_decisions",
+      "chars": 649,
+      "actions": 2,
+      "decisions": 2,
+      "issues_remaining": []
+    },
+    {
+      "id": "h16_owner_patterns",
+      "chars": 641,
+      "actions": 4,
+      "decisions": 1,
+      "issues_remaining": []
+    },
+    {
+      "id": "ho04_pair_owners_relative",
+      "chars": 590,
+      "actions": 2,
+      "decisions": 1,
+      "issues_remaining": []
+    }
+  ],
+  "fixes": [
+    "filler filter",
+    "structured summary",
+    "omit open status",
+    "ISO deadline prefer",
+    "compact ts"
+  ]
+}

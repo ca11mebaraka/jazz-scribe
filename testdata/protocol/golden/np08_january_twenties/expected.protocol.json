@@ -1,0 +1,48 @@
+{
+  "id": "np08_january_twenties",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "январ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "релиз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "бюджет"
+      ],
+      "owner": "Ника",
+      "deadline_must_include": [
+        "2027-01"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "оценк"
+      ],
+      "owner": "Лёша",
+      "deadline_must_include": [
+        "2026-12-20"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "таблиц"
+      ],
+      "owner": "Ника",
+      "deadline_must_include": [
+        "2026-12-08"
+      ]
+    }
+  ],
+  "role": "probe"
+}

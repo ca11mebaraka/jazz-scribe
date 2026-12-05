@@ -44,5 +44,6 @@
   ],
   "asr_artifacts_ok": true,
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

@@ -1,6 +1,6 @@
 {
   "id": "ho16_numbers_words_mix",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "numbers",
   "topic_must_include": [
@@ -40,5 +40,7 @@
         "0.8"
       ]
     }
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

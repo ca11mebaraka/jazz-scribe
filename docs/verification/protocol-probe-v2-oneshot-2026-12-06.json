@@ -1,0 +1,560 @@
+{
+  "round": 6,
+  "policy": "sealed-phrases-then-one-shot-no-tuning",
+  "aggregate": {
+    "case_count": 12,
+    "action_f1": 0.5388888888888889,
+    "deadline_accuracy": 0.14285714285714285,
+    "owner_accuracy": 1.0
+  },
+  "cases": [
+    {
+      "id": "np01_midweek_owners",
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "ревью к концу рабочего дня.",
+          "owner": "Настя",
+          "deadline": null,
+          "status": "open"
+        },
+        {
+          "what": "черновик не позже вечера четверга.",
+          "owner": "Настя",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "закрыть выгрузку к середине недели."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "выгруз"
+          ],
+          "owner": "Артём",
+          "deadline_must_include": [
+            "2026-12-09"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "ревью"
+          ],
+          "owner": "Настя",
+          "deadline_must_include": [
+            "2026-12-06"
+          ]
+        },
+        {
+          "must_include": [
+            "черновик"
+          ],
+          "owners_any": [
+            "Настя",
+            "Лена"
+          ],
+          "deadline_must_include": [
+            "2026-12-10"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np02_business_day_indefinite",
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "decision_recall": 1.0,
+      "predicted_actions": [],
+      "predicted_decisions": [
+        "обновить FAQ."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "FAQ"
+          ],
+          "owner": "Сергей",
+          "deadline_must_include": [
+            "2026-12-07"
+          ]
+        },
+        {
+          "must_include": [
+            "чеклист"
+          ],
+          "owners_any": [
+            "Юля",
+            "Дима"
+          ],
+          "deadline_must_include": [
+            "2026-12-09"
+          ]
+        },
+        {
+          "must_include": [
+            "лог"
+          ],
+          "owner": null,
+          "deadline_must_include": [
+            "2026-12-07"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np03_en_eod_early_week",
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "decision_recall": 1.0,
+      "predicted_actions": [],
+      "predicted_decisions": [
+        "to ship the rollout."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "rollout"
+          ],
+          "owner": "Dana",
+          "deadline_must_include": [
+            "2026-12-09"
+          ]
+        },
+        {
+          "must_include": [
+            "note"
+          ],
+          "owner": "Pavel",
+          "deadline_must_include": [
+            "2026-12-07"
+          ]
+        },
+        {
+          "must_include": [
+            "metric"
+          ],
+          "owner": null,
+          "deadline_must_include": [
+            "2026-12-11"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np04_event_relative",
+      "action_f1": 0.8,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "с Олегом созвонятся с клиентом перед демо.",
+          "owner": "Катя",
+          "deadline": null,
+          "status": "open"
+        },
+        {
+          "what": "слайды once legal signs off.",
+          "owner": "Катя",
+          "deadline": null,
+          "status": "open"
+        },
+        {
+          "what": "before the kickoff.",
+          "owner": "Олег",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "идти на демо."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "клиент"
+          ],
+          "owners_any": [
+            "Катя",
+            "Олег"
+          ],
+          "deadline_must_include": [
+            "before:демо"
+          ]
+        },
+        {
+          "must_include": [
+            "слайд"
+          ],
+          "owner": "Катя",
+          "deadline_must_include": [
+            "after:legal"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "сводк"
+          ],
+          "owner": "Олег",
+          "deadline_must_include": [
+            "before:kickoff"
+          ],
+          "optional": true
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np05_calendar_range_clock",
+      "action_f1": 0.5,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "выгрузку between the 8th and the 12th.",
+          "owner": "Рита",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "зафиксировать даты."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "отчёт"
+          ],
+          "owner": "Борис",
+          "deadline_must_include": [
+            "2026-12-20"
+          ]
+        },
+        {
+          "must_include": [
+            "выгрузк"
+          ],
+          "owner": "Рита",
+          "deadline_must_include": [
+            "2026-12-12"
+          ]
+        },
+        {
+          "must_include": [
+            "статус"
+          ],
+          "owner": "Борис",
+          "deadline_must_include": [
+            "2026-12-07"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np06_next_week_half",
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "decision_recall": 1.0,
+      "predicted_actions": [],
+      "predicted_decisions": [
+        "продолжить исследование."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "черновик"
+          ],
+          "owner": "Соня",
+          "deadline_must_include": [
+            "2026-12-08"
+          ]
+        },
+        {
+          "must_include": [
+            "данн"
+          ],
+          "owner": "Глеб",
+          "deadline_must_include": [
+            "2026-12-16"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "сводк"
+          ],
+          "owner": "Соня",
+          "deadline_must_include": [
+            "2026-12-31"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np07_holidays_duty",
+      "action_f1": 1.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "decision_recall": 1.0,
+      "predicted_actions": [],
+      "predicted_decisions": [
+        "сохранить дежурство."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "runbook"
+          ],
+          "owner": "Коля",
+          "deadline_must_include": [
+            "after:праздник"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "сутк"
+          ],
+          "owner": null,
+          "optional": true
+        },
+        {
+          "must_include": [
+            "макет"
+          ],
+          "owner": null,
+          "deadline_must_include": [
+            "2026-12-06"
+          ],
+          "optional": true
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np08_january_twenties",
+      "action_f1": 0.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "оценку в двадцатых числах.",
+          "owner": "Лёша",
+          "deadline": null,
+          "status": "open"
+        },
+        {
+          "what": "бюджет — дедлайн начало января.",
+          "owner": "Ника",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "сдвинуть релиз."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "бюджет"
+          ],
+          "owner": "Ника",
+          "deadline_must_include": [
+            "2027-01"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "оценк"
+          ],
+          "owner": "Лёша",
+          "deadline_must_include": [
+            "2026-12-20"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "таблиц"
+          ],
+          "owner": "Ника",
+          "deadline_must_include": [
+            "2026-12-08"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np09_week_of_15",
+      "action_f1": 0.6666666666666666,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "проверку by COB.",
+          "owner": "Таня",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "сделать поставку на неделе 15-го."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "пакет"
+          ],
+          "owner": "Фёдор",
+          "deadline_must_include": [
+            "2026-12-11"
+          ]
+        },
+        {
+          "must_include": [
+            "проверк"
+          ],
+          "owner": "Таня",
+          "deadline_must_include": [
+            "2026-12-06"
+          ]
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np10_mixed_ru_en_owners",
+      "action_f1": 0.5,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "agenda к среде.",
+          "owner": "Марина",
+          "deadline": "к среде → 2026-12-09",
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "to keep weekly sync."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "agenda"
+          ],
+          "owner": "Марина",
+          "deadline_must_include": [
+            "2026-12-09"
+          ]
+        },
+        {
+          "must_include": [
+            "minutes"
+          ],
+          "owner": "Jon",
+          "deadline_must_include": [
+            "2026-12-20"
+          ]
+        },
+        {
+          "must_include": [
+            "ссылк"
+          ],
+          "owner": null
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np11_soft_hedge_control",
+      "action_f1": 1.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "decision_recall": 1.0,
+      "predicted_actions": [],
+      "predicted_decisions": [
+        "пока ничего не менять."
+      ],
+      "expected_actions": [],
+      "notes": [],
+      "hallucination_hits": 0
+    },
+    {
+      "id": "np12_within_day_pair_en",
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 0.0,
+      "decision_recall": 1.0,
+      "predicted_actions": [
+        {
+          "what": "the patch within a day.",
+          "owner": "Mark",
+          "deadline": null,
+          "status": "open"
+        }
+      ],
+      "predicted_decisions": [
+        "to open a hotfix window."
+      ],
+      "expected_actions": [
+        {
+          "must_include": [
+            "patch"
+          ],
+          "owner": "Mark",
+          "deadline_must_include": [
+            "2026-12-07"
+          ],
+          "optional": true
+        },
+        {
+          "must_include": [
+            "verif"
+          ],
+          "owners_any": [
+            "Helen",
+            "Mark"
+          ],
+          "deadline_must_include": [
+            "after:release"
+          ],
+          "optional": true
+        }
+      ],
+      "notes": [],
+      "hallucination_hits": 0
+    }
+  ]
+}

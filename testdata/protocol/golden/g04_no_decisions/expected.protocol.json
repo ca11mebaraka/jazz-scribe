@@ -13,5 +13,6 @@
   ],
   "allow_empty_structured": true,
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

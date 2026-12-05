@@ -1,0 +1,42 @@
+{
+  "id": "np12_within_day_pair_en",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "hotfix"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "hotfix"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "patch"
+      ],
+      "owner": "Mark",
+      "deadline_must_include": [
+        "2026-12-07"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "verif"
+      ],
+      "owners_any": [
+        "Helen",
+        "Mark"
+      ],
+      "deadline_must_include": [
+        "after:release"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "np10_mixed_ru_en_owners",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "sync"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "sync"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "agenda"
+      ],
+      "owner": "Марина",
+      "deadline_must_include": [
+        "2026-12-09"
+      ]
+    },
+    {
+      "must_include": [
+        "minutes"
+      ],
+      "owner": "Jon",
+      "deadline_must_include": [
+        "2026-12-20"
+      ]
+    },
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owner": null
+    }
+  ],
+  "role": "probe"
+}

@@ -1,6 +1,6 @@
 {
   "id": "ho06_long_two_hour_hard",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "long_2h",
   "topic_must_include": [
@@ -54,5 +54,7 @@
   "min_transcript_lines": 30,
   "forbidden_owners": [
     "Вася"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

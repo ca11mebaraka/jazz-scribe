@@ -1,0 +1,51 @@
+{
+  "id": "np07_holidays_duty",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "поддерж"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "дежур"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "runbook"
+      ],
+      "owner": "Коля",
+      "deadline_must_include": [
+        "after:праздник"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сутк"
+      ],
+      "owner": null,
+      "optional": true
+    },
+    {
+      "must_include": [
+        "макет"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "2026-12-06"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_owners": [
+    "дежурный",
+    "design",
+    "Team"
+  ],
+  "role": "probe"
+}

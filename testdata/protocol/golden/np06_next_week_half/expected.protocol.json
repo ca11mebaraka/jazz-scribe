@@ -1,0 +1,47 @@
+{
+  "id": "np06_next_week_half",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "исследован"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "исследован"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owner": "Соня",
+      "deadline_must_include": [
+        "2026-12-08"
+      ]
+    },
+    {
+      "must_include": [
+        "данн"
+      ],
+      "owner": "Глеб",
+      "deadline_must_include": [
+        "2026-12-16"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owner": "Соня",
+      "deadline_must_include": [
+        "2026-12-31"
+      ]
+    }
+  ],
+  "role": "probe"
+}

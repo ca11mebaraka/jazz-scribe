@@ -1,6 +1,6 @@
 {
   "id": "ho11_incident_sev1",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "incident",
   "topic_must_include": [
@@ -46,5 +46,7 @@
         "feature flag"
       ]
     }
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

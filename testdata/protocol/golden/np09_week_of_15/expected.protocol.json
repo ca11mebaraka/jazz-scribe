@@ -1,0 +1,37 @@
+{
+  "id": "np09_week_of_15",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "поставк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "поставк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "пакет"
+      ],
+      "owner": "Фёдор",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    },
+    {
+      "must_include": [
+        "проверк"
+      ],
+      "owner": "Таня",
+      "deadline_must_include": [
+        "2026-12-06"
+      ]
+    }
+  ],
+  "role": "probe"
+}

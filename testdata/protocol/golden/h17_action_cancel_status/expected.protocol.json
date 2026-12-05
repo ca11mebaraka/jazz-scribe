@@ -27,5 +27,6 @@
   ],
   "forbidden_facts": [
     "миграц"
-  ]
+  ],
+  "role": "dev"
 }

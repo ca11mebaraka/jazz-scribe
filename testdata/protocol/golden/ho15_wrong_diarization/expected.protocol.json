@@ -1,6 +1,6 @@
 {
   "id": "ho15_wrong_diarization",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "asr_diarization",
   "topic_must_include": [
@@ -43,5 +43,7 @@
   ],
   "forbidden_owners": [
     "Вася"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

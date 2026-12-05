@@ -58,5 +58,6 @@
   ],
   "dedup_hint": "повторы в хвосте не должны давать дубликаты поручений",
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

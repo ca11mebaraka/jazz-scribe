@@ -1,0 +1,46 @@
+{
+  "id": "np05_calendar_range_clock",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "календар"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "дат"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Борис",
+      "deadline_must_include": [
+        "2026-12-20"
+      ]
+    },
+    {
+      "must_include": [
+        "выгрузк"
+      ],
+      "owner": "Рита",
+      "deadline_must_include": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "must_include": [
+        "статус"
+      ],
+      "owner": "Борис",
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    }
+  ],
+  "role": "probe"
+}

@@ -1,0 +1,51 @@
+{
+  "id": "np04_event_relative",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "демо"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "демо"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "клиент"
+      ],
+      "owners_any": [
+        "Катя",
+        "Олег"
+      ],
+      "deadline_must_include": [
+        "before:демо"
+      ]
+    },
+    {
+      "must_include": [
+        "слайд"
+      ],
+      "owner": "Катя",
+      "deadline_must_include": [
+        "after:legal"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owner": "Олег",
+      "deadline_must_include": [
+        "before:kickoff"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

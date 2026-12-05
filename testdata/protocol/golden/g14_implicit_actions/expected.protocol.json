@@ -50,5 +50,6 @@
     "Вера уволилась"
   ],
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

@@ -1,6 +1,6 @@
 {
   "id": "ho01_asr_whisperish",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "asr_noise",
   "topic_must_include": [
@@ -44,5 +44,7 @@
   ],
   "forbidden_facts": [
     "увольнение"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

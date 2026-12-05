@@ -1,6 +1,6 @@
 {
   "id": "pp09_pair_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -34,5 +34,6 @@
         "screenshot"
       ]
     }
-  ]
+  ],
+  "role": "validation"
 }

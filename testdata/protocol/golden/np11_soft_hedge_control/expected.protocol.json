@@ -1,0 +1,23 @@
+{
+  "id": "np11_soft_hedge_control",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "иде"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "не менять"
+      ],
+      "optional": true
+    }
+  ],
+  "action_items": [],
+  "forbidden_facts": [
+    "остров",
+    "переписать модуль"
+  ],
+  "role": "probe"
+}

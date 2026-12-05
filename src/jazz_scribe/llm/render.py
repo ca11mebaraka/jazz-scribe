@@ -8,7 +8,19 @@ from jazz_scribe.llm.types import ActionItem, Decision, MeetingProtocol
 def _ts_suffix(ts: str | None) -> str:
     if not ts:
         return ""
+    # Prefer compact clock when full ISO is present.
+    if "T" in ts and len(ts) >= 16:
+        return f" — [{ts[11:16]}]"
     return f" — [{ts}]"
+
+
+def _deadline_display(deadline: str | None) -> str:
+    if not deadline:
+        return "—"
+    # Prefer resolved ISO / after:… when phrase → resolved form is present.
+    if "→" in deadline:
+        return deadline.split("→", 1)[1].strip() or deadline
+    return deadline
 
 
 def sort_action_items(items: list[ActionItem]) -> list[ActionItem]:
@@ -74,9 +86,10 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
     if actions:
         for a in actions:
             owner = a.owner or "—"
-            deadline = a.deadline or "—"
+            deadline = _deadline_display(a.deadline)
+            status_bit = f"; статус: {a.status}" if (a.status and a.status != "open") else ""
             lines.append(
-                f"- **{owner}**: {a.what} (срок: {deadline}; статус: {a.status})"
+                f"- **{owner}**: {a.what} (срок: {deadline}{status_bit})"
                 f"{_ts_suffix(a.source_ts)}"
             )
     else:
@@ -167,15 +180,19 @@ def render_protocol_html(protocol: MeetingProtocol) -> str:
     if actions:
         for a in actions:
             owner = _html_escape(a.owner or "—")
-            deadline = _html_escape(a.deadline or "—")
-            ts = (
-                f' <span class="ts">[{_html_escape(a.source_ts)}]</span>'
-                if a.source_ts
+            deadline = _html_escape(_deadline_display(a.deadline))
+            status_bit = (
+                f"; статус: {_html_escape(a.status)}"
+                if (a.status and a.status != "open")
                 else ""
             )
+            ts = ""
+            if a.source_ts:
+                short = a.source_ts[11:16] if "T" in a.source_ts and len(a.source_ts) >= 16 else a.source_ts
+                ts = f' <span class="ts">[{_html_escape(short)}]</span>'
             parts.append(
                 f"<li><strong>{owner}</strong>: {_html_escape(a.what)} "
-                f"(срок: {deadline}; статус: {_html_escape(a.status)}){ts}</li>"
+                f"(срок: {deadline}{status_bit}){ts}</li>"
             )
     else:
         parts.append("<li>_(нет)_</li>")

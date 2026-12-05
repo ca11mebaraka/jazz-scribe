@@ -1,6 +1,6 @@
 {
   "id": "ho04_pair_owners_relative",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "multi_owner",
   "topic_must_include": [
@@ -45,5 +45,7 @@
         "юрист"
       ]
     }
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

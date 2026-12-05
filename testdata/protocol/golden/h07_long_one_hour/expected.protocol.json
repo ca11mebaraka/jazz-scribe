@@ -45,5 +45,6 @@
   "min_transcript_lines": 15,
   "forbidden_owners": [
     "Вася"
-  ]
+  ],
+  "role": "dev"
 }

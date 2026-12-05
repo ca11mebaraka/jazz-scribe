@@ -1,6 +1,6 @@
 {
   "id": "ho17_implicit_pair",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "implicit",
   "topic_must_include": [
@@ -34,5 +34,7 @@
         "скриншот"
       ]
     }
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

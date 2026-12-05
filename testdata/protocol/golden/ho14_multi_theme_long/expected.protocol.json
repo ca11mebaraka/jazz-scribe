@@ -1,6 +1,6 @@
 {
   "id": "ho14_multi_theme_long",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "long_2h_themes",
   "topic_must_include": [
@@ -47,5 +47,7 @@
   "retracted_decisions": [
     "замороз"
   ],
-  "long_meeting": true
+  "long_meeting": true,
+  "role": "test",
+  "frozen": true
 }

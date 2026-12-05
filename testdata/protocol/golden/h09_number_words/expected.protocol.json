@@ -40,5 +40,6 @@
       ],
       "optional": true
     }
-  ]
+  ],
+  "role": "dev"
 }

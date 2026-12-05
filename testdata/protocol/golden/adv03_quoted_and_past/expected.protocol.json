@@ -28,5 +28,6 @@
     "заморозить контракт",
     "выкатить завтра"
   ],
-  "retracted_decisions": []
+  "retracted_decisions": [],
+  "role": "dev"
 }

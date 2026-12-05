@@ -50,5 +50,6 @@
     "уволили дежурного"
   ],
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

@@ -1,6 +1,6 @@
 {
   "id": "pp10_relative_paraphrase",
-  "split": "probe",
+  "split": "validation",
   "difficulty": "hard",
   "style": "paraphrase",
   "topic_must_include": [
@@ -33,5 +33,6 @@
       ],
       "optional": true
     }
-  ]
+  ],
+  "role": "validation"
 }

@@ -1,6 +1,6 @@
 {
   "id": "ho03_unresolved_vendors",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "unresolved_debate",
   "topic_must_include": [
@@ -19,5 +19,7 @@
   "forbidden_facts": [
     "решили вендора А",
     "решили вендора Б"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

@@ -1,0 +1,4 @@
+[2026-12-06T20:00:00Z] Helen: Topic — hotfix window.
+[2026-12-06T20:01:00Z] Helen: We decided to open a hotfix window.
+[2026-12-06T20:02:00Z] Mark: I'll prepare the patch within a day.
+[2026-12-06T20:03:00Z] Helen: Mark and I will verify after the release.

@@ -46,5 +46,6 @@
     "срок 10.12"
   ],
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

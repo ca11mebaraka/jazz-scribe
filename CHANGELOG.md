@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Протокол
 
-- Golden suite rounds 2–5: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata.
+- Golden suite rounds 2–6: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata; round 6 role remap (dev/validation/test/probe), sealed probe-v2 one-shot, human-readable md polish.
 
 ### CLI
 
@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added (detail)
 
 - Live resilience / night QA (waves 1–5): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor`, mock-SFU races, deferred ASR. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
-- Protocol golden suite + rounds 2–5 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
+- Protocol golden suite + rounds 2–6 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
 - Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/); `glossary suggest`; [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater `scripts/update-jazz-scribe.cmd` / `.ps1`; docs hub; ADRs 0007–0011.
 - Example project [`examples/mock-first-meeting/`](examples/mock-first-meeting/) (mock → protocol + test).

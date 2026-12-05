@@ -41,5 +41,6 @@
   ],
   "owner_null_ok": true,
   "split": "dev",
-  "difficulty": "easy"
+  "difficulty": "easy",
+  "role": "dev"
 }

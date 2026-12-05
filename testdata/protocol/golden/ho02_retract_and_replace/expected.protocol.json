@@ -1,6 +1,6 @@
 {
   "id": "ho02_retract_and_replace",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "retract",
   "topic_must_include": [
@@ -38,5 +38,7 @@
   ],
   "forbidden_facts": [
     "бюджет сто тысяч"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

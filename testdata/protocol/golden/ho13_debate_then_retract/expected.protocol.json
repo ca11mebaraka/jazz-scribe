@@ -1,6 +1,6 @@
 {
   "id": "ho13_debate_then_retract",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "retract",
   "topic_must_include": [
@@ -37,5 +37,7 @@
   ],
   "retracted_decisions": [
     "понедельник"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

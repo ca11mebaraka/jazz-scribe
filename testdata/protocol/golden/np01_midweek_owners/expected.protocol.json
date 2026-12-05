@@ -1,0 +1,50 @@
+{
+  "id": "np01_midweek_owners",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v2",
+  "topic_must_include": [
+    "выгруз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "выгруз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выгруз"
+      ],
+      "owner": "Артём",
+      "deadline_must_include": [
+        "2026-12-09"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "ревью"
+      ],
+      "owner": "Настя",
+      "deadline_must_include": [
+        "2026-12-06"
+      ]
+    },
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owners_any": [
+        "Настя",
+        "Лена"
+      ],
+      "deadline_must_include": [
+        "2026-12-10"
+      ]
+    }
+  ],
+  "role": "probe"
+}

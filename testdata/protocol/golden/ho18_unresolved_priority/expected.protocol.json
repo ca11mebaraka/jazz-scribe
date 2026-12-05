@@ -1,6 +1,6 @@
 {
   "id": "ho18_unresolved_priority",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "unresolved_debate",
   "topic_must_include": [
@@ -19,5 +19,7 @@
   "forbidden_facts": [
     "решили скорость",
     "решили безопасность"
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }

@@ -1,10 +1,10 @@
 {
   "summary": {
-    "case_count": 64,
+    "case_count": 76,
     "overall": {
       "decision_recall": 1.0,
-      "action_f1": 0.98125,
-      "deadline_accuracy": 1.0,
+      "action_f1": 0.900125313283208,
+      "deadline_accuracy": 0.896551724137931,
       "owner_accuracy": 1.0,
       "format_ok_rate": 1.0,
       "hallucination_cases": 0
@@ -13,7 +13,7 @@
       "dev_easy": {
         "case_count": 16,
         "decision_recall": 1.0,
-        "action_f1": 1.0,
+        "action_f1": 0.9732142857142857,
         "owner_accuracy": 1.0,
         "deadline_accuracy": 1.0,
         "format_ok_rate": 1.0,
@@ -28,16 +28,16 @@
         "format_ok_rate": 1.0,
         "hallucination_cases": 0
       },
-      "heldout": {
-        "case_count": 18,
+      "dev": {
+        "case_count": 36,
         "decision_recall": 1.0,
-        "action_f1": 0.9444444444444444,
+        "action_f1": 0.988095238095238,
         "owner_accuracy": 1.0,
         "deadline_accuracy": 1.0,
         "format_ok_rate": 1.0,
         "hallucination_cases": 0
       },
-      "probe": {
+      "validation": {
         "case_count": 10,
         "decision_recall": 1.0,
         "action_f1": 0.9800000000000001,
@@ -46,21 +46,48 @@
         "format_ok_rate": 1.0,
         "hallucination_cases": 0
       },
-      "dev": {
-        "case_count": 36,
+      "validation_hard": {
+        "case_count": 10,
         "decision_recall": 1.0,
-        "action_f1": 1.0,
+        "action_f1": 0.9800000000000001,
         "owner_accuracy": 1.0,
         "deadline_accuracy": 1.0,
         "format_ok_rate": 1.0,
         "hallucination_cases": 0
       },
-      "heldout_hard": {
+      "test": {
         "case_count": 18,
         "decision_recall": 1.0,
-        "action_f1": 0.9444444444444444,
+        "action_f1": 0.9206349206349207,
         "owner_accuracy": 1.0,
         "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "test_hard": {
+        "case_count": 18,
+        "decision_recall": 1.0,
+        "action_f1": 0.9206349206349207,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "probe": {
+        "case_count": 12,
+        "decision_recall": 1.0,
+        "action_f1": 0.5388888888888889,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 0.14285714285714285,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "probe_hard": {
+        "case_count": 12,
+        "decision_recall": 1.0,
+        "action_f1": 0.5388888888888889,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 0.14285714285714285,
         "format_ok_rate": 1.0,
         "hallucination_cases": 0
       },
@@ -69,6 +96,12 @@
         "false_structured_rate": 0.0,
         "hallucination_cases": 0
       }
+    },
+    "roles": {
+      "dev": "tuning",
+      "validation": "threshold selection",
+      "test": "frozen until release",
+      "probe": "blind anti-overfit (one-shot)"
     }
   },
   "floors": [
@@ -78,7 +111,7 @@
       "metrics": {
         "case_count": 16,
         "decision_recall": 1.0,
-        "action_f1": 1.0,
+        "action_f1": 0.9732142857142857,
         "owner_accuracy": 1.0,
         "deadline_accuracy": 1.0,
         "format_ok_rate": 1.0,
@@ -101,21 +134,7 @@
       "failures": []
     },
     {
-      "split": "heldout",
-      "ok": true,
-      "metrics": {
-        "case_count": 18,
-        "decision_recall": 1.0,
-        "action_f1": 0.9444444444444444,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "failures": []
-    },
-    {
-      "split": "probe",
+      "split": "validation",
       "ok": true,
       "metrics": {
         "case_count": 10,
@@ -150,15 +169,15 @@
       "action_f1": 0.9,
       "deadline_accuracy": 0.85
     },
-    "heldout": {
-      "decision_recall": 0.85,
-      "action_f1": 0.85,
-      "deadline_accuracy": 0.8
-    },
-    "probe": {
+    "validation": {
       "decision_recall": 0.9,
       "action_f1": 0.9,
       "deadline_accuracy": 0.9
     }
+  },
+  "frozen_test_baseline": {
+    "decision_recall": 1.0,
+    "action_f1": 0.92,
+    "deadline_accuracy": 1.0
   }
 }

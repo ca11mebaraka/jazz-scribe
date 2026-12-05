@@ -1,6 +1,6 @@
 {
   "id": "ho07_standup_late_actions",
-  "split": "heldout",
+  "split": "test",
   "difficulty": "hard",
   "style": "standup",
   "topic_must_include": [
@@ -39,5 +39,7 @@
         "freeze"
       ]
     }
-  ]
+  ],
+  "role": "test",
+  "frozen": true
 }
