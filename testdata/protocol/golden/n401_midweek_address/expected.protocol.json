@@ -1,0 +1,38 @@
+{
+  "id": "n401_midweek_address",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "выгрузк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "выгрузк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выгрузк"
+      ],
+      "owner": "Лина",
+      "deadline_must_include": [
+        "2026-12-09"
+      ]
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owners_any": [
+        "Аня",
+        "Коля"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

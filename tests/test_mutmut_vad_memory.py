@@ -66,7 +66,8 @@ def test_energy_vad_min_speech_ms_boundary() -> None:
 
 def test_energy_vad_defaults() -> None:
     vad = EnergyVad()
-    assert vad.rms_threshold == pytest.approx(0.01)
+    # Soft default keeps quiet remote WebRTC after peak-normalize (see vad.py).
+    assert vad.rms_threshold == pytest.approx(0.008)
     assert vad.min_speech_ms == 200
 
 

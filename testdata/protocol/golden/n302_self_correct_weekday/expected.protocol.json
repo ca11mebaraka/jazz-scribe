@@ -1,6 +1,6 @@
 {
   "id": "n302_self_correct_weekday",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v3",
   "topic_must_include": [
@@ -34,5 +34,6 @@
       "optional": true
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v3"
 }

@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Протокол
 
-- Golden suite rounds 2–7: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata; role remap (dev/validation/test/probe); sealed probe-v2/v3; oral normalize + optional pymorphy3 + confidence threshold; MockLLM contract; published vs honest metrics.
+- Golden suite rounds 2–8: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata; role remap (dev/validation/test/probe); sealed probe-v2/v3/v4; oral normalize + optional pymorphy3 + confidence threshold; Ollama `/api/chat` + OpenAI-compat providers with retries; hybrid rules→LLM verify; `eval_protocol_llm.py`; published vs honest metrics (`dev_hard_ci` floors).
 
 ### CLI
 

@@ -445,17 +445,92 @@ Sealed: [`protocol-probe-v3-phrases-sealed-2026-12-06.md`](protocol-probe-v3-phr
 
 Floors **не ослабляли**.
 
-## 12. Выводы
+## 12. Round 8 — LLM providers, hybrid, probe-v4
 
-1. Живая/oral речь — главный разрыв; v3 honest 0.64/0.57 после обобщения (было 0.54/0.14 на v2).
-2. Published метрики зелёные; honest отдельно в отчёте.
-3. Confidence precision-first; morph optional.
-4. Mock LLM контракт готов; реальный endpoint не требуется.
-5. CI — **по SHA** round-7 tip.
+После r7: probe-v3 **0.64/0.57** — прогресс слабый для «решено». Round 8: burn v3, sealed v4, реальный LLM-путь + hybrid.
 
-## 13. Артефакты
+### 12.1 Ошибки probe-v3 → burn
 
-- manifest v7; `n301`–`n312`; burned `np*`→dev; `scripts/seed_protocol_golden_round7.py`
-- `src/jazz_scribe/llm/{oral_normalize,morphology,confidence,providers/mock}.py`
-- `docs/verification/protocol-probe-v3-*`, `protocol-probe-v2-error-taxonomy-*`
-- `tests/test_protocol_round7.py`
+Таксономия: [`protocol-probe-v3-error-taxonomy-2026-12-06.json`](protocol-probe-v3-error-taxonomy-2026-12-06.json).  
+`n3*` → **hard-dev** (`burned_probe=v3`). Честный замер — только **probe-v4**.
+
+### 12.2 LLM providers (local-first)
+
+| Provider | Endpoint | Default |
+|---|---|---|
+| `ollama` | `POST {base}/api/chat` | `http://127.0.0.1:11434` |
+| `openai_compatible` | `POST {base}/v1/chat/completions` | `…/v1` (Ollama/llama.cpp) |
+| `hybrid` | rules → LLM verify | local base_url |
+| `none` | extractive only | **продуктовый дефолт** |
+
+- Таймауты + ретраи (408/429/5xx); JSON schema validation; fallback → extractive.
+- Логи: provider/model/status/bytes/elapsed — **без текста встречи**.
+- Чанки: theme markers (`Тема`/`Topic`/`Блок`) + char budget.
+- Cloud: только `allow_cloud=true` + non-loopback `base_url` + env `JAZZ_LLM_API_KEY`.
+- Контракт: mock HTTP server в `tests/test_protocol_round8.py` (реальный endpoint не нужен).
+
+### 12.3 Hybrid
+
+Rules = пре-фильтр кандидатов; LLM = верификатор/нормализатор (`prompts/ru/verify_*.txt`).  
+`provider=none` → поведение как раньше (паритет-тест).
+
+### 12.4 Probe-v4 one-shot (honest)
+
+Sealed *до* кода: [`protocol-probe-v4-phrases-sealed-2026-12-06.md`](protocol-probe-v4-phrases-sealed-2026-12-06.md) → `n401`…`n412`.
+
+| | action_f1 | deadline_acc | owner_acc |
+|---|---:|---:|---:|
+| probe-v3 (burned) | 0.64 | 0.57 | 0.86 |
+| **probe-v4 honest (extractive)** | **0.56** | **0.17** | **0.83** |
+
+Артефакт: [`protocol-probe-v4-oneshot-2026-12-06.json`](protocol-probe-v4-oneshot-2026-12-06.json).  
+На rule-based честный probe снова жёсткий — это ожидаемо; ставка на LLM/hybrid утром.
+
+### 12.5 Published vs honest + дефолт
+
+| | Split | action_f1 | deadline_acc | CI floor? |
+|---|---|---:|---:|---|
+| **published** | validation | ≥0.90 | ≥0.90 | да |
+| **published** | `dev_hard_ci` (без burned) | ≥0.90 | ≥0.85 | да (те же числа) |
+| **published** | test frozen | baseline | baseline | нет |
+| **honest** | probe-v4 | **0.56** | **0.17** | **нет** |
+| **honest** | `dev_hard_burned` | отчёт only | | нет |
+
+**Рекомендация дефолта:** `provider=none` (extractive) в продукте/CI.  
+LLM/hybrid — opt-in local (`ollama`/`hybrid`), облако только с явным ключом.
+
+### 12.6 Утренняя проверка на реальном Ollama
+
+```bash
+# 1) поднять модель
+ollama pull qwen2.5:1.5b-instruct-q4_K_M
+# 2) extractive baseline (published/honest)
+python scripts/eval_protocol_llm.py --provider none --split all
+# 3) Ollama native
+python scripts/eval_protocol_llm.py --provider ollama \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+# 4) OpenAI-совместимый путь Ollama
+python scripts/eval_protocol_llm.py --provider openai_compatible \
+  --base-url http://127.0.0.1:11434/v1 --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+# 5) hybrid
+python scripts/eval_protocol_llm.py --provider hybrid \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+```
+
+Скрипт печатает те же `published` / `honest` / `floors`. Подробнее: [`docs/runbook/llm-local.md`](../runbook/llm-local.md).
+
+## 13. Выводы
+
+1. Oral generalize (r7) помог слабо; **честный probe-v4 0.56/0.17** снова показывает потолок regex.
+2. Published зелёные; burned probes вне CI gate (`dev_hard_ci`); floors **не ослабляли**.
+3. Реальные Ollama/OpenAI-compat провайдеры + hybrid + mock HTTP готовы; дефолт — extractive.
+4. Утром — `eval_protocol_llm.py` на живой Ollama для честного LLM/hybrid сравнения.
+5. CI — **по SHA** round-8 tip.
+
+## 14. Артефакты
+
+- manifest v8; `n401`–`n412`; burned `n3*`+`np*`→dev; `scripts/seed_protocol_golden_round8.py`
+- `src/jazz_scribe/llm/{hybrid,providers/ollama,providers/http_util}.py`
+- `scripts/eval_protocol_llm.py`; `prompts/ru/verify_*.txt`
+- `docs/verification/protocol-probe-v4-*`, `protocol-probe-v3-error-taxonomy-*`
+- `tests/test_protocol_round8.py`

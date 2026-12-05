@@ -1,312 +1,204 @@
 {
-  "summary": {
-    "case_count": 88,
-    "overall": {
+  "case_count": 100,
+  "overall": {
+    "decision_recall": 0.99,
+    "action_f1": 0.88,
+    "deadline_accuracy": 0.8441558441558441,
+    "owner_accuracy": 0.9551282051282052,
+    "format_ok_rate": 1.0,
+    "hallucination_cases": 0
+  },
+  "by_split": {
+    "dev_easy": {
+      "case_count": 16,
       "decision_recall": 1.0,
-      "action_f1": 0.8948593073593074,
-      "deadline_accuracy": 0.9154589371980676,
-      "owner_accuracy": 0.9857142857142858,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
       "format_ok_rate": 1.0,
       "hallucination_cases": 0
     },
-    "by_split": {
-      "dev_easy": {
-        "case_count": 16,
-        "decision_recall": 1.0,
-        "action_f1": 0.9523809523809523,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "dev_hard": {
-        "case_count": 32,
-        "decision_recall": 1.0,
-        "action_f1": 0.9209821428571429,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 0.8910256410256411,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "dev": {
-        "case_count": 48,
-        "decision_recall": 1.0,
-        "action_f1": 0.9314484126984127,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 0.9291666666666666,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "validation": {
-        "case_count": 10,
-        "decision_recall": 1.0,
-        "action_f1": 0.9800000000000001,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "validation_hard": {
-        "case_count": 10,
-        "decision_recall": 1.0,
-        "action_f1": 0.9800000000000001,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "test": {
-        "case_count": 18,
-        "decision_recall": 1.0,
-        "action_f1": 0.9206349206349207,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "test_hard": {
-        "case_count": 18,
-        "decision_recall": 1.0,
-        "action_f1": 0.9206349206349207,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "probe": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "probe_hard": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "adversarial": {
-        "case_count": 3,
-        "false_structured_rate": 0.0,
-        "hallucination_cases": 0
-      }
-    },
-    "published": {
-      "dev_easy": {
-        "case_count": 16,
-        "decision_recall": 1.0,
-        "action_f1": 0.9523809523809523,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "dev_hard": {
-        "case_count": 32,
-        "decision_recall": 1.0,
-        "action_f1": 0.9209821428571429,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 0.8910256410256411,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "validation": {
-        "case_count": 10,
-        "decision_recall": 1.0,
-        "action_f1": 0.9800000000000001,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "test": {
-        "case_count": 18,
-        "decision_recall": 1.0,
-        "action_f1": 0.9206349206349207,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "adversarial": {
-        "case_count": 3,
-        "false_structured_rate": 0.0,
-        "hallucination_cases": 0
-      }
-    },
-    "honest": {
-      "probe": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "probe_hard": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      }
-    },
-    "roles": {
-      "dev": "tuning (incl. burned probe-v2)",
-      "validation": "threshold selection / CI floors",
-      "test": "frozen until release",
-      "probe": "blind anti-overfit (honest)"
-    }
-  },
-  "floors": [
-    {
-      "split": "dev_easy",
-      "ok": true,
-      "metrics": {
-        "case_count": 16,
-        "decision_recall": 1.0,
-        "action_f1": 0.9523809523809523,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "failures": []
-    },
-    {
-      "split": "dev_hard",
-      "ok": true,
-      "metrics": {
-        "case_count": 32,
-        "decision_recall": 1.0,
-        "action_f1": 0.9209821428571429,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 0.8910256410256411,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "failures": []
-    },
-    {
-      "split": "validation",
-      "ok": true,
-      "metrics": {
-        "case_count": 10,
-        "decision_recall": 1.0,
-        "action_f1": 0.9800000000000001,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "failures": []
-    },
-    {
-      "split": "adversarial",
-      "ok": true,
-      "metrics": {
-        "case_count": 3,
-        "false_structured_rate": 0.0,
-        "hallucination_cases": 0
-      },
-      "failures": []
-    }
-  ],
-  "floor_defs": {
-    "dev_easy": {
-      "decision_recall": 0.95,
-      "action_f1": 0.95,
-      "deadline_accuracy": 0.9
-    },
     "dev_hard": {
-      "decision_recall": 0.9,
-      "action_f1": 0.9,
-      "deadline_accuracy": 0.85
+      "case_count": 44,
+      "decision_recall": 1.0,
+      "action_f1": 0.8757575757575757,
+      "owner_accuracy": 0.9285714285714286,
+      "deadline_accuracy": 0.8,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_hard_ci": {
+      "case_count": 20,
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_hard_burned": {
+      "case_count": 24,
+      "decision_recall": 1.0,
+      "action_f1": 0.7722222222222223,
+      "owner_accuracy": 0.868421052631579,
+      "deadline_accuracy": 0.631578947368421,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev": {
+      "case_count": 60,
+      "decision_recall": 1.0,
+      "action_f1": 0.9088888888888889,
+      "owner_accuracy": 0.95,
+      "deadline_accuracy": 0.8571428571428571,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
     },
     "validation": {
-      "decision_recall": 0.9,
-      "action_f1": 0.9,
-      "deadline_accuracy": 0.9
+      "case_count": 10,
+      "decision_recall": 1.0,
+      "action_f1": 0.9800000000000001,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "validation_hard": {
+      "case_count": 10,
+      "decision_recall": 1.0,
+      "action_f1": 0.9800000000000001,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "test": {
+      "case_count": 18,
+      "decision_recall": 1.0,
+      "action_f1": 0.9444444444444444,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "test_hard": {
+      "case_count": 18,
+      "decision_recall": 1.0,
+      "action_f1": 0.9444444444444444,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "probe": {
+      "case_count": 12,
+      "decision_recall": 0.9166666666666666,
+      "action_f1": 0.5555555555555556,
+      "owner_accuracy": 0.8333333333333334,
+      "deadline_accuracy": 0.16666666666666666,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "probe_hard": {
+      "case_count": 12,
+      "decision_recall": 0.9166666666666666,
+      "action_f1": 0.5555555555555556,
+      "owner_accuracy": 0.8333333333333334,
+      "deadline_accuracy": 0.16666666666666666,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "adversarial": {
+      "case_count": 3,
+      "false_structured_rate": 0.0,
+      "hallucination_cases": 0
     }
   },
-  "frozen_test_baseline": {
-    "decision_recall": 1.0,
-    "action_f1": 0.92,
-    "deadline_accuracy": 1.0
+  "published": {
+    "dev_easy": {
+      "case_count": 16,
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_hard_ci": {
+      "case_count": 20,
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_hard": {
+      "case_count": 44,
+      "decision_recall": 1.0,
+      "action_f1": 0.8757575757575757,
+      "owner_accuracy": 0.9285714285714286,
+      "deadline_accuracy": 0.8,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "validation": {
+      "case_count": 10,
+      "decision_recall": 1.0,
+      "action_f1": 0.9800000000000001,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "test": {
+      "case_count": 18,
+      "decision_recall": 1.0,
+      "action_f1": 0.9444444444444444,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "adversarial": {
+      "case_count": 3,
+      "false_structured_rate": 0.0,
+      "hallucination_cases": 0
+    }
   },
-  "published_vs_honest": {
-    "published": {
-      "dev_easy": {
-        "case_count": 16,
-        "decision_recall": 1.0,
-        "action_f1": 0.9523809523809523,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "dev_hard": {
-        "case_count": 32,
-        "decision_recall": 1.0,
-        "action_f1": 0.9209821428571429,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 0.8910256410256411,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "validation": {
-        "case_count": 10,
-        "decision_recall": 1.0,
-        "action_f1": 0.9800000000000001,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "test": {
-        "case_count": 18,
-        "decision_recall": 1.0,
-        "action_f1": 0.9206349206349207,
-        "owner_accuracy": 1.0,
-        "deadline_accuracy": 1.0,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "adversarial": {
-        "case_count": 3,
-        "false_structured_rate": 0.0,
-        "hallucination_cases": 0
-      }
+  "honest": {
+    "probe": {
+      "case_count": 12,
+      "decision_recall": 0.9166666666666666,
+      "action_f1": 0.5555555555555556,
+      "owner_accuracy": 0.8333333333333334,
+      "deadline_accuracy": 0.16666666666666666,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
     },
-    "honest": {
-      "probe": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      },
-      "probe_hard": {
-        "case_count": 12,
-        "decision_recall": 1.0,
-        "action_f1": 0.638888888888889,
-        "owner_accuracy": 0.8571428571428571,
-        "deadline_accuracy": 0.5714285714285714,
-        "format_ok_rate": 1.0,
-        "hallucination_cases": 0
-      }
+    "probe_hard": {
+      "case_count": 12,
+      "decision_recall": 0.9166666666666666,
+      "action_f1": 0.5555555555555556,
+      "owner_accuracy": 0.8333333333333334,
+      "deadline_accuracy": 0.16666666666666666,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
     },
-    "note": "published = CI/release narrative (dev/validation/test); honest = blind probe (must not set floors)"
+    "dev_hard_burned": {
+      "case_count": 24,
+      "decision_recall": 1.0,
+      "action_f1": 0.7722222222222223,
+      "owner_accuracy": 0.868421052631579,
+      "deadline_accuracy": 0.631578947368421,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    }
+  },
+  "roles": {
+    "dev": "tuning (incl. burned probe-v2/v3)",
+    "validation": "threshold selection / CI floors",
+    "test": "frozen until release",
+    "probe": "blind anti-overfit (honest)"
   }
 }

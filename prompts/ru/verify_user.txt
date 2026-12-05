@@ -1,0 +1,10 @@
+Участники встречи (JSON):
+{{participants_json}}
+
+Кандидаты rule-based (JSON):
+{{candidates_json}}
+
+Фрагмент транскрипта:
+{{transcript_chunk}}
+
+Проверь кандидатов по транскрипту и верни полный JSON протокола.

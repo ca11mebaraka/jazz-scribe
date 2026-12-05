@@ -1,11 +1,14 @@
 """Normalize oral-speech chrome before extractive matching.
 
 General patterns: fillers, self-corrections, trailing unfinished hedges.
+Preserves speaker meta-prefix and first-person commitment stems.
 """
 
 from __future__ import annotations
 
 import re
+
+_SPEAKER_PREFIX_RE = re.compile(r"^(\[[^\]]+\]\s*[^:\n]+:\s*)(.*)$", re.DOTALL)
 
 _FILLER_RE = re.compile(
     r"(?i)\b("
@@ -14,13 +17,22 @@ _FILLER_RE = re.compile(
     r"uh+|um+|like|you know|kinda|sort of|basically"
     r")\b[,.\s]*"
 )
-# «в понедельник… нет, во вторник» / «на мне… точнее на нас с Ирой»
+# «в понедельник… нет, во вторник» / «договор, ой, точнее приложение»
 _SELF_CORRECT_RE = re.compile(
     r"(?is)"
     r"(?P<head>.+?)"
     r"(?:\.{2,}|…|,)?\s*"
-    r"(?:нет[, ]+|точнее[, ]+|скорее[, ]+|или лучше[, ]+|wait[, ]+|no[, ]+)"
+    r"(?:ой[, ]+)?"
+    # English "no" needs comma/period — avoid eating "no later than".
+    r"(?:нет[, ]+|точнее[, ]+|скорее[, ]+|или лучше[, ]+|wait,\s+|no,\s+|no\.\s+)"
     r"(?P<tail>.+)"
+)
+_COMMIT_PREFIX_RE = re.compile(
+    r"(?is)^(?P<commit>(?:я|мы|i|we)\s+\w+)\b(?P<rest>.*)$"
+)
+_WEEKDAY_RE = re.compile(
+    r"(?i)\b(понедельник|вторник|сред|четверг|пятниц|суббот|воскресен|"
+    r"monday|tuesday|wednesday|thursday|friday)\b"
 )
 _TRAILING_HEDGE_RE = re.compile(
     r"(?i)[, ]+(?:если успеем|если получится|наверное|возможно|"
@@ -29,29 +41,39 @@ _TRAILING_HEDGE_RE = re.compile(
 _UNFINISHED_RE = re.compile(r"(?i)\bя\s*(?:\.{2,}|…)\s*(?:ну\s*)?(?:\.{2,}|…)?\s*")
 
 
+def _apply_self_correct(body: str) -> str:
+    m = _SELF_CORRECT_RE.search(body)
+    if not m or len(m.group("tail").strip()) < 3:
+        return body
+    head = m.group("head").strip()
+    tail = m.group("tail").strip()
+    commit = _COMMIT_PREFIX_RE.match(head)
+    if commit:
+        # «Я подготовлю договор, точнее приложение…» → keep verb stem.
+        return f"{commit.group('commit')} {tail}".strip()
+    if _WEEKDAY_RE.search(head):
+        prefix = re.split(r"(?i)\b(?:к|до|в|во|by|на)\b", head, maxsplit=1)[0].strip()
+        return f"{prefix} {tail}".strip() if prefix else tail
+    # Short corrected token at end of head (numbers, slips): keep stem, drop token.
+    tokens = head.split()
+    if len(tokens) >= 2 and len(tokens[-1]) <= 12:
+        return f"{' '.join(tokens[:-1])} {tail}".strip()
+    if len(tail) >= max(8, int(len(head) * 0.5)):
+        return tail
+    return f"{head} {tail}".strip()
+
+
 def normalize_oral(text: str) -> str:
     """Return a cleaner line for matching; keep meaning of the final intent."""
     if not text:
         return text
-    out = text
-    m = _SELF_CORRECT_RE.search(out)
-    if m and len(m.group("tail").strip()) >= 3:
-        # Prefer the corrected tail; keep a short subject prefix when present.
-        head = m.group("head").strip()
-        tail = m.group("tail").strip()
-        # If head looks like a commitment prefix, drop it and keep tail alone
-        # when tail is a full clause; else join lightly.
-        if re.search(r"(?i)\b(понедельник|вторник|сред|четверг|пятниц|суббот|воскресен"
-                     r"|monday|tuesday|wednesday|thursday|friday)\b", head):
-            # weekday self-fix — keep only corrected weekday clause context
-            prefix = re.split(
-                r"(?i)\b(?:к|до|в|во|by|на)\b", head, maxsplit=1
-            )[0].strip()
-            out = f"{prefix} {tail}".strip() if prefix else tail
-        else:
-            out = tail if len(tail) >= len(head) * 0.5 else f"{head} {tail}"
-    out = _FILLER_RE.sub(" ", out)
-    out = _UNFINISHED_RE.sub("я ", out)
-    out = _TRAILING_HEDGE_RE.sub("", out)
-    out = re.sub(r"\s{2,}", " ", out).strip(" ,")
-    return out
+    sm = _SPEAKER_PREFIX_RE.match(text)
+    prefix, body = (sm.group(1), sm.group(2)) if sm else ("", text)
+    body = _apply_self_correct(body)
+    body = _FILLER_RE.sub(" ", body)
+    body = _UNFINISHED_RE.sub("я ", body)
+    body = _TRAILING_HEDGE_RE.sub("", body)
+    body = re.sub(r"\s{2,}", " ", body).strip(" ,")
+    if prefix:
+        return f"{prefix}{body}".strip()
+    return body

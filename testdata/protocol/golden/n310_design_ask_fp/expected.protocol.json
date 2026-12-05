@@ -1,6 +1,6 @@
 {
   "id": "n310_design_ask_fp",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v3",
   "topic_must_include": [
@@ -29,5 +29,6 @@
     "Rust",
     "перепишем"
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v3"
 }

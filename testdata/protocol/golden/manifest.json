@@ -1,12 +1,12 @@
 {
-  "version": 7,
-  "count": 88,
+  "version": 8,
+  "count": 100,
   "privacy": "synthetic-only",
   "roles": {
-    "dev": "tuning (includes burned probe-v2 np*)",
+    "dev": "tuning (includes burned probe-v2 np* and probe-v3 n3*)",
     "validation": "threshold & CI floors (pp*)",
     "test": "frozen until release (ho*)",
-    "probe": "blind anti-overfit probe-v3 (n3*); measure once"
+    "probe": "blind anti-overfit probe-v4 (n4*); measure once"
   },
   "splits": {
     "dev": [
@@ -46,6 +46,18 @@
       "h15_deadline_patterns",
       "h16_owner_patterns",
       "h17_action_cancel_status",
+      "n301_oral_midweek",
+      "n302_self_correct_weekday",
+      "n303_en_eod_ask",
+      "n304_event_before_after",
+      "n305_range_delegate",
+      "n306_january_duty",
+      "n307_cob_friday_two_weeks",
+      "n308_legal_end_week",
+      "n309_three_days_duty",
+      "n310_design_ask_fp",
+      "n311_hedge_control",
+      "n312_twenties_firsts",
       "np01_midweek_owners",
       "np02_business_day_indefinite",
       "np03_en_eod_early_week",
@@ -92,18 +104,18 @@
       "ho18_unresolved_priority"
     ],
     "probe": [
-      "n301_oral_midweek",
-      "n302_self_correct_weekday",
-      "n303_en_eod_ask",
-      "n304_event_before_after",
-      "n305_range_delegate",
-      "n306_january_duty",
-      "n307_cob_friday_two_weeks",
-      "n308_legal_end_week",
-      "n309_three_days_duty",
-      "n310_design_ask_fp",
-      "n311_hedge_control",
-      "n312_twenties_firsts"
+      "n401_midweek_address",
+      "n402_thu_morning_self",
+      "n403_en_eod_tuesday",
+      "n404_event_before_after",
+      "n405_range_delegate",
+      "n406_january_finance",
+      "n407_cob_monday_pair",
+      "n408_month_end_legal_vibe",
+      "n409_five_days_duty",
+      "n410_soft_ops_fp",
+      "n411_hedge_control",
+      "n412_week_of_twenties"
     ]
   },
   "cases": [
@@ -505,86 +517,182 @@
     },
     {
       "id": "n301_oral_midweek",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n302_self_correct_weekday",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n303_en_eod_ask",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n304_event_before_after",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n305_range_delegate",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n306_january_duty",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n307_cob_friday_two_weeks",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n308_legal_end_week",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n309_three_days_duty",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n310_design_ask_fp",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n311_hedge_control",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
-      "role": "probe"
+      "burned_probe": "v3",
+      "role": "dev"
     },
     {
       "id": "n312_twenties_firsts",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v3",
+      "burned_probe": "v3",
+      "role": "dev"
+    },
+    {
+      "id": "n401_midweek_address",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n402_thu_morning_self",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n403_en_eod_tuesday",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n404_event_before_after",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n405_range_delegate",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n406_january_finance",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n407_cob_monday_pair",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n408_month_end_legal_vibe",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n409_five_days_duty",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n410_soft_ops_fp",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n411_hedge_control",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
+      "role": "probe"
+    },
+    {
+      "id": "n412_week_of_twenties",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v4",
       "role": "probe"
     },
     {

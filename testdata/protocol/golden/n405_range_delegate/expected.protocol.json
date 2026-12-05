@@ -1,0 +1,38 @@
+{
+  "id": "n405_range_delegate",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "CSV"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "CSV"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "CSV"
+      ],
+      "owner": "Тимур",
+      "deadline_must_include": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "must_include": [
+        "CSV"
+      ],
+      "owner": "Марк",
+      "deadline_must_include": [
+        "2026-12-09"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

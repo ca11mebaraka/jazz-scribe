@@ -1,0 +1,13 @@
+{
+  "id": "n411_hedge_control",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "wiki"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "allow_empty_structured": true,
+  "role": "probe"
+}

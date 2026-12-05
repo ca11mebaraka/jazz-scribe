@@ -1,0 +1,17 @@
+{
+  "id": "n410_soft_ops_fp",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "ops"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "forbidden_facts": [
+    "monolith",
+    "delete prod",
+    "переписал"
+  ],
+  "role": "probe"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "n402_thu_morning_self",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "черновик"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "черновик"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owner": "Игорь",
+      "deadline_must_include": [
+        "2026-12-10"
+      ]
+    }
+  ],
+  "role": "probe"
+}

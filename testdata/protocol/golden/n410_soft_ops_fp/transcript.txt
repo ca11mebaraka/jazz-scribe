@@ -1,0 +1,5 @@
+[2026-12-06T18:00:00Z] Ned: Topic — wiki and ops jokes.
+[2026-12-06T18:01:00Z] Ned: Can somebody from ops restart the worker?
+[2026-12-06T18:02:00Z] Kim: Ask support to reopen the ticket someday.
+[2026-12-06T18:03:00Z] Ned: If we had time I'd rewrite the monolith by Monday.
+[2026-12-06T18:04:00Z] Kim: Joke: let's delete prod tonight.

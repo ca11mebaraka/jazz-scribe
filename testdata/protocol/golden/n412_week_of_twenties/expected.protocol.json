@@ -1,0 +1,38 @@
+{
+  "id": "n412_week_of_twenties",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "окн"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "план"
+      ],
+      "owner": "Соня",
+      "deadline_must_include": [
+        "2026-12-2"
+      ]
+    },
+    {
+      "must_include": [
+        "roadmap"
+      ],
+      "owner": "Артём",
+      "deadline_must_include": [
+        "2027-02"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

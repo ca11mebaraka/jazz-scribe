@@ -1,0 +1,71 @@
+{
+  "round": 8,
+  "source": "probe-v3 oneshot (n3*)",
+  "policy": "burned_after_analysis → move to hard-dev; honest eval = probe-v4 only",
+  "aggregate": {
+    "action_f1": 0.64,
+    "deadline_accuracy": 0.57,
+    "owner_accuracy_on_matched": 0.86
+  },
+  "categories": [
+    {
+      "id": "miss_oral_commitment",
+      "label": "Пропуск commitment в oral chrome (fillers / самоисправление пары / обращение)",
+      "kind": "false_negative",
+      "examples": [
+        "эээ… ну давай типа к среде… Саша, пожалуйста, закрой тикет",
+        "это на мне… точнее на нас с Ирой — сводка",
+        "делегируем это Вике на окно с 9 по 11"
+      ],
+      "cases": ["n301", "n305"],
+      "vs_dev": "dev после r7 знает часть oral; probe всё ещё роняет addressed imperative + pair self-correct"
+    },
+    {
+      "id": "miss_rare_deadline_lexicon",
+      "label": "Срок не извлечён: календарные/служебные формулировки",
+      "kind": "false_negative_deadline",
+      "examples": [
+        "к середине недели",
+        "через полторы недели",
+        "начало января / в двадцатых",
+        "к концу этой недели (legal)",
+        "через три дня"
+      ],
+      "cases": ["n301", "n302", "n306", "n308", "n309"],
+      "vs_dev": "dev: пятница/EOD/COB частично; probe — midweek, half-week, month ordinals, legal end-week"
+    },
+    {
+      "id": "miss_event_relative",
+      "label": "Срок-событие before/after / once X",
+      "kind": "false_negative_deadline",
+      "examples": ["before the kickoff", "once legal signs off", "после апрува"],
+      "cases": ["n304", "n308"],
+      "vs_dev": "частично есть after:/before:; oral wrappers всё ещё теряются"
+    },
+    {
+      "id": "partial_en_ask",
+      "label": "EN ask/own частично матчится",
+      "kind": "partial",
+      "examples": ["Ask Pavel… / I'll grab… / have Nikita write"],
+      "cases": ["n303"],
+      "vs_dev": "dev EN узкий; probe — ask/have/grab"
+    },
+    {
+      "id": "false_or_owner_drift_on_soft",
+      "label": "Мягкий ask/hedge: owner/deadline drift",
+      "kind": "false_positive_or_partial",
+      "examples": ["can someone from design…", "вроде решили… или нет?"],
+      "cases": ["n310"],
+      "vs_dev": "hedge control (n311) ок; design-ask ещё путает owner"
+    },
+    {
+      "id": "ok_cases",
+      "label": "Уже хорошо на rule-based",
+      "kind": "ok",
+      "examples": ["COB Friday two weeks", "twenties/firsts", "event before/after clean", "hedge control"],
+      "cases": ["n304", "n307", "n311", "n312"],
+      "vs_dev": "совпадает с рычагами r5–r7"
+    }
+  ],
+  "implication": "Главный выигрыш дальше — LLM verify/normalize поверх rule candidates, не ещё одна пачка regex."
+}

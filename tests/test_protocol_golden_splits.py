@@ -1,4 +1,4 @@
-"""Round-2: hard/held-out splits must stay separated in metrics."""
+"""Round-2+ roles: hard/dev vs validation/test/probe must stay separated."""
 
 from __future__ import annotations
 
@@ -18,29 +18,43 @@ from jazz_scribe.llm.golden_score import (
 GOLDEN_ROOT = Path("testdata/protocol/golden")
 
 
-def test_manifest_declares_dev_and_heldout() -> None:
+def test_manifest_declares_role_splits() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] >= 2
-    assert len(manifest["splits"]["dev"]) >= 16
-    assert len(manifest["splits"]["heldout"]) >= 16
-    assert "Do not tune" in manifest["policy"]["heldout"]
+    assert manifest["version"] >= 6
+    splits = manifest["splits"]
+    assert len(splits["dev"]) >= 16
+    assert len(splits["validation"]) >= 8
+    assert len(splits["test"]) >= 8
+    assert len(splits.get("probe") or []) >= 8
+    # heldout retired → test (ho*) / validation (pp*) / probe (n*)
+    assert "heldout" not in splits
+    roles = manifest.get("roles") or {}
+    assert "dev" in roles and "probe" in roles
 
 
-def test_heldout_cases_marked() -> None:
-    heldout = []
+def test_frozen_test_and_probe_cases_marked() -> None:
+    test_ids: list[str] = []
+    probe_ids: list[str] = []
     for case_dir in list_golden_cases(GOLDEN_ROOT):
         expected = load_expected(case_dir)
-        if expected.get("split") == "heldout":
-            heldout.append(case_dir.name)
+        split = expected.get("split")
+        if split == "test":
+            test_ids.append(case_dir.name)
             assert case_dir.name.startswith("ho")
             assert expected.get("difficulty") == "hard"
-    assert len(heldout) >= 4
+        elif split == "probe":
+            probe_ids.append(case_dir.name)
+            assert case_dir.name.startswith("n")
+    assert len(test_ids) >= 4
+    assert len(probe_ids) >= 4
 
 
 def test_suite_reports_by_split() -> None:
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
     assert "dev" in suite.by_split
-    assert "heldout" in suite.by_split
+    assert "validation" in suite.by_split
+    assert "test" in suite.by_split
+    assert "probe" in suite.by_split
     assert "dev_hard" in suite.by_split
     # Easy smoke stays strong.
     assert suite.by_split["dev_easy"]["action_f1"] >= 0.9
@@ -49,10 +63,13 @@ def test_suite_reports_by_split() -> None:
     assert suite.by_split["dev_hard"]["action_f1"] >= 0.75
     assert suite.by_split["dev_hard"]["decision_recall"] >= 0.75
     assert suite.by_split["dev_hard"]["hallucination_cases"] == 0
-    # Held-out is reported separately; floor, not 1.0 target.
-    assert suite.by_split["heldout"]["action_f1"] >= 0.7
-    assert suite.by_split["heldout"]["decision_recall"] >= 0.7
-    assert suite.by_split["heldout"]["hallucination_cases"] == 0
+    # Published validation floor (not a 1.0 target).
+    assert suite.by_split["validation"]["action_f1"] >= 0.7
+    assert suite.by_split["validation"]["decision_recall"] >= 0.7
+    assert suite.by_split["validation"]["hallucination_cases"] == 0
+    # Frozen test baseline stays usable.
+    assert suite.by_split["test"]["action_f1"] >= 0.7
+    assert suite.by_split["test"]["hallucination_cases"] == 0
 
 
 def test_negative_tempting_language_no_structured_items() -> None:

@@ -54,7 +54,39 @@ python -m jazz_scribe protocol \
 - GigaChat и удалённые endpoint'ы включаются только явным opt-in.
 - Секреты только через env/Cursor Secrets (не в repo, не в чат).
 
-## 6) Диагностика
+## 6) Провайдеры (Round 8)
+
+| `--provider` | Куда стучится | Когда |
+|---|---|---|
+| `none` | extractive only | **дефолт продукта/CI** |
+| `ollama` | `POST /api/chat` | локальный Ollama |
+| `openai_compatible` | `POST /v1/chat/completions` | Ollama/llama.cpp OpenAI-compat |
+| `hybrid` | rules → LLM verify | локальный verify/normalize |
+
+Cloud: только `--allow-cloud` + non-loopback URL + env `JAZZ_LLM_API_KEY`.
+
+## 7) Утренний eval на реальной Ollama
+
+Тот же набор метрик, что в night report (`published` / `honest` / floors):
+
+```bash
+ollama serve
+ollama pull qwen2.5:1.5b-instruct-q4_K_M
+
+python scripts/eval_protocol_llm.py --provider none
+python scripts/eval_protocol_llm.py --provider ollama \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+python scripts/eval_protocol_llm.py --provider openai_compatible \
+  --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+python scripts/eval_protocol_llm.py --provider hybrid \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe \
+  --out docs/verification/protocol-llm-morning-eval.json
+```
+
+Логи HTTP: status/bytes/elapsed — без текста встречи.
+
+## 8) Диагностика
 
 - `LLM unreachable`: проверить, что endpoint поднят и доступен по loopback.
 - `llm_failed:ProtocolValidationError`: модель вернула невалидный JSON, сработал fallback на extractive.

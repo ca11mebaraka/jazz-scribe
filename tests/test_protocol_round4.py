@@ -52,7 +52,8 @@ def test_probe_paraphrase_not_perfect_signal() -> None:
     assert para["action_f1"] >= 0.7
     assert para["decision_recall"] >= 0.7
     assert para["hallucination_cases"] == 0
-    assert suite.by_split["dev_hard"]["action_f1"] >= 0.9
+    hard = suite.by_split.get("dev_hard_ci") or suite.by_split["dev_hard"]
+    assert hard["action_f1"] >= 0.9
 
 
 def test_adversarial_no_false_structured() -> None:

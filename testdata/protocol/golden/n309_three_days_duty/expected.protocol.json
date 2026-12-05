@@ -1,6 +1,6 @@
 {
   "id": "n309_three_days_duty",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v3",
   "topic_must_include": [
@@ -34,5 +34,6 @@
   "forbidden_owners": [
     "дежурный"
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v3"
 }

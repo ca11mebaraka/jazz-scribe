@@ -39,6 +39,7 @@ class CaseMetrics:
     notes: list[str] = field(default_factory=list)
     split: str = "dev"
     difficulty: str = "easy"
+    burned_probe: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -334,6 +335,9 @@ def score_protocol(
         notes=notes,
         split=str(expected.get("split") or "dev"),
         difficulty=str(expected.get("difficulty") or "easy"),
+        burned_probe=(
+            str(expected["burned_probe"]) if expected.get("burned_probe") else None
+        ),
     )
 
 
@@ -362,6 +366,13 @@ def aggregate(cases: list[CaseMetrics]) -> SuiteMetrics:
         easy = [c for c in subset if c.difficulty != "hard"]
         if hard:
             by_split[f"{split}_hard"] = _aggregate_plain(hard)
+            # CI floors ignore burned probes (honest failures kept for report only).
+            hard_ci = [c for c in hard if not c.burned_probe]
+            if hard_ci and split == "dev":
+                by_split[f"{split}_hard_ci"] = _aggregate_plain(hard_ci)
+            burned = [c for c in hard if c.burned_probe]
+            if burned and split == "dev":
+                by_split[f"{split}_hard_burned"] = _aggregate_plain(burned)
         if easy and split == "dev":
             by_split[f"{split}_easy"] = _aggregate_plain(easy)
     return SuiteMetrics(

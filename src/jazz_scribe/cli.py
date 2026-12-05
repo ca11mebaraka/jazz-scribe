@@ -455,7 +455,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     )
     proto.add_argument(
         "--provider",
-        choices=["none", "openai_compatible", "gigachat"],
+        choices=["none", "openai_compatible", "ollama", "hybrid", "gigachat"],
         default="none",
     )
     proto.add_argument("--allow-cloud", action="store_true", default=False)
@@ -910,7 +910,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     live.add_argument("--headed", action="store_true", help="Show Chromium window")
     live.add_argument(
         "--protocol-provider",
-        choices=["none", "openai_compatible", "gigachat"],
+        choices=["none", "openai_compatible", "ollama", "hybrid", "gigachat"],
         default="none",
         help="Protocol builder after stop (default: none/extractive)",
     )

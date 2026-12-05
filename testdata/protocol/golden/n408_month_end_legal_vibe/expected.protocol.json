@@ -1,0 +1,28 @@
+{
+  "id": "n408_month_end_legal_vibe",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "договор"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "договор"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "пакет"
+      ],
+      "owner": "Гриша",
+      "deadline_must_include": [
+        "2026-12-31"
+      ]
+    }
+  ],
+  "role": "probe"
+}

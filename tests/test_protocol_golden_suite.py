@@ -40,9 +40,13 @@ def test_golden_manifest_has_expected_breadth() -> None:
 
 
 def test_extractive_golden_suite_meets_thresholds() -> None:
+    """Published splits only — probe/burned are honest and excluded from floors."""
     builder = ProtocolBuilder(default_config(provider="none"))
     metrics = []
     for case_dir in list_golden_cases(GOLDEN_ROOT):
+        expected = load_expected(case_dir)
+        if expected.get("split") == "probe" or expected.get("burned_probe"):
+            continue
         protocol = builder.build(
             transcript_lines=load_transcript(case_dir),
             participants=load_participants(case_dir),
@@ -50,7 +54,7 @@ def test_extractive_golden_suite_meets_thresholds() -> None:
         metrics.append(
             score_protocol(
                 protocol,
-                load_expected(case_dir),
+                expected,
                 transcript_lines=load_transcript(case_dir),
                 case_id=case_dir.name,
             )

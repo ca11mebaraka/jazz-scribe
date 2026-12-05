@@ -30,9 +30,14 @@ GOLDEN_ROOT = Path("testdata/protocol/golden")
 def test_manifest_v7_roles_and_burned_v2() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] >= 7
-    assert any(x.startswith("n3") for x in manifest["splits"]["probe"])
+    # After Round 8, n3* are burned into dev; np* remain burned-dev.
     assert any(x.startswith("np") for x in manifest["splits"]["dev"])
     assert not any(x.startswith("np") for x in manifest["splits"]["probe"])
+    if manifest["version"] >= 8:
+        assert any(x.startswith("n3") for x in manifest["splits"]["dev"])
+        assert any(x.startswith("n4") for x in manifest["splits"]["probe"])
+    else:
+        assert any(x.startswith("n3") for x in manifest["splits"]["probe"])
 
 
 def test_oral_normalize_self_correct_and_fillers() -> None:
@@ -40,6 +45,24 @@ def test_oral_normalize_self_correct_and_fillers() -> None:
     out = normalize_oral(raw)
     assert "вторник" in out.lower()
     assert "ээ" not in out.lower()
+
+    slips = (
+        "[2026-12-05T20:03:00Z] Варя: Я подготовлю договор, ой, точнее "
+        "приложение к договору до 08.12."
+    )
+    slips_out = normalize_oral(slips)
+    assert slips_out.startswith("[2026-12-05T20:03:00Z] Варя:")
+    assert "подготовлю" in slips_out.lower()
+    assert "приложение" in slips_out.lower()
+    assert "ой" not in slips_out.lower()
+
+    budget = (
+        "[2026-12-05T20:00:00Z] Варя: Бюджет на подрядчика — э-э — "
+        "сто, нет, сто пятьдесят тысяч."
+    )
+    budget_out = normalize_oral(budget)
+    assert "сто пятьдесят" in budget_out.lower()
+    assert budget_out.lower().count("сто") == 1 or "сто пятьдесят" in budget_out.lower()
 
 
 def test_deadline_extended_oral_patterns() -> None:
@@ -73,7 +96,7 @@ def test_ci_floors_unchanged_and_published_honest_split() -> None:
     assert not failed, failed
 
 
-def test_probe_v3_honest_not_perfect() -> None:
+def test_probe_honest_not_perfect() -> None:
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
     probe = suite.by_split["probe"]
     assert probe["case_count"] >= 12

@@ -1,6 +1,6 @@
 {
   "id": "n307_cob_friday_two_weeks",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v3",
   "topic_must_include": [
@@ -34,5 +34,6 @@
       "optional": true
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v3"
 }

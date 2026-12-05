@@ -1,0 +1,35 @@
+{
+  "id": "n403_en_eod_tuesday",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "rollback"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "rollback"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "rollback"
+      ],
+      "owner": "Maya",
+      "deadline_must_include": [
+        "2026-12-08"
+      ]
+    },
+    {
+      "must_include": [
+        "legal"
+      ],
+      "owner": "Olga",
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

@@ -1,6 +1,6 @@
 # Протокол наборов: dev / validation / test / probe
 
-Дата: 2026-12-06 (Europe/Moscow). Round 6.
+Дата: 2026-12-06 (Europe/Moscow). Round 6–8.
 
 ## Зачем
 
@@ -11,10 +11,10 @@
 
 | Role | Содержимое | Когда смотреть | Можно ли тюнить правила |
 |---|---|---|---|
-| **dev** | `g*`, `h*`, `adv*`, burned `np*` (v2) | всегда при разработке | да |
+| **dev** | `g*`, `h*`, `adv*`, burned `np*` (v2) + `n3*` (v3) | всегда при разработке | да |
 | **validation** | `pp*` | выбор порогов / CI floors (**published**) | нет подгонки под кейсы; только пороги |
 | **test** | `ho*` | **только перед релизом** | нет; frozen baseline |
-| **probe** | `n3*` (v3) | один замер после sealed-фраз (**honest**) | **нет в том же раунде** |
+| **probe** | `n4*` (v4) | один замер после sealed-фраз (**honest**) | **нет в том же раунде** |
 
 ## Процедура нового probe
 
@@ -25,12 +25,13 @@
 
 ## CI
 
-Gates (`suite_metrics.DEFAULT_FLOORS`): `dev_easy`, `dev_hard`, `validation`, adversarial FP=0.
+Gates (`suite_metrics.DEFAULT_FLOORS`): `dev_easy`, `dev_hard` → фактически `dev_hard_ci` (без burned), `validation`, adversarial FP=0.
+Числовые floors **не ослабляются**.
 `test` — baseline в артефакте, без fail-gate до релиза.
-`probe` — отчёт only.
+`probe` — отчёт only (honest).
 
 ## Артефакты
 
-- Manifest v6: `testdata/protocol/golden/manifest.json` (`roles` + `frozen` на test)
-- Sealed phrases: `protocol-probe-v2-phrases-sealed-2026-12-06.md`
-- One-shot: `protocol-probe-v2-oneshot-2026-12-06.json`
+- Manifest v8: `testdata/protocol/golden/manifest.json`
+- Sealed phrases: `protocol-probe-v4-phrases-sealed-2026-12-06.md`
+- One-shot: `protocol-probe-v4-oneshot-2026-12-06.json`

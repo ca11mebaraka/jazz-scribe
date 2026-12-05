@@ -236,9 +236,18 @@ _ACTION_LEAD_RE = re.compile(
     r"(?:подготовлю|подготовим|возьму|возьмём|сделаю|сделаем|пришлю|отправлю|"
     r"own|prepare|take|draft|make)\s+"
 )
+# Only strip deadline-like tails — bare «к/до» must not eat «к договору».
 _ACTION_DEADLINE_TAIL_RE = re.compile(
-    r"(?i)\s*(?:до|к|перед|после|by|before|after|within|no later than|"
-    r"через|в течение|не позже|к концу|EOD|COB)\b.*$"
+    r"(?i)\s*(?:"
+    r"(?:до|к|перед|после|by|before|after|within|no later than|"
+    r"через|в течение|не позже|к концу)\s+"
+    r"(?:\d{1,2}(?:[./]\d{1,2}(?:[./]\d{2,4})?)?|"
+    r"понедельник\w*|вторник\w*|сред\w*|четверг\w*|пятниц\w*|суббот\w*|воскресен\w*|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    r"завтра|послезавтра|сегодня|tonight|tomorrow|"
+    r"конц\w*|утр\w*|вечер\w*|обед\w*|next\b|the\b|EOD|COB)"
+    r"|EOD\b.*|COB\b.*"
+    r").*$"
 )
 
 
@@ -820,7 +829,11 @@ def _polish_action_what(what: str, *, deadline: str | None = None) -> str:
     text = _clean_tail(what)
     text = _ACTION_LEAD_RE.sub("", text, count=1).strip(" :,—-")
     if deadline:
-        text = _ACTION_DEADLINE_TAIL_RE.sub("", text).strip(" :,—-")
+        dl = deadline.strip()
+        exact = re.sub(
+            rf"(?i)[,;\s]*{re.escape(dl)}\s*[.!?]*$", "", text
+        ).strip(" :,—-")
+        text = exact if exact else _ACTION_DEADLINE_TAIL_RE.sub("", text).strip(" :,—-")
     # Avoid empty what after polish.
     return text or _clean_tail(what)
 

@@ -1,0 +1,38 @@
+{
+  "id": "n404_event_before_after",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "заметк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "заметк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "заметк"
+      ],
+      "owner": "Сергей",
+      "deadline_must_include": [
+        "after:"
+      ]
+    },
+    {
+      "must_include": [
+        "слайд"
+      ],
+      "owner": "Ника",
+      "deadline_must_include": [
+        "before:"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

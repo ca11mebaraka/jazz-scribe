@@ -1,18 +1,24 @@
-"""ProtocolBuilder: hierarchical LLM or extractive path."""
+"""ProtocolBuilder: hierarchical LLM, hybrid, or extractive path."""
 
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.llm.extractive import build_extractive_protocol
+from jazz_scribe.llm.hybrid import build_hybrid_protocol
 from jazz_scribe.llm.prompts import load_template, render_template, resolve_prompts_dir
 from jazz_scribe.llm.providers import build_provider
 from jazz_scribe.llm.providers.base import LLMProvider
 from jazz_scribe.llm.schema import ProtocolValidationError, parse_protocol
 from jazz_scribe.llm.types import ChatMessage, CompletionRequest, MeetingProtocol
+
+_THEME_MARKER_RE = re.compile(
+    r"(?i)^\[[^\]]+\]\s*[^:]+:\s*(?:тема|topic|блок|раздел|agenda)\b"
+)
 
 
 class ProtocolBuilder:
@@ -28,7 +34,8 @@ class ProtocolBuilder:
         participants: list[dict[str, Any]] | None = None,
     ) -> MeetingProtocol:
         started = time.perf_counter()
-        if self.config.provider == "none":
+        mode = self.config.resolved_mode()
+        if self.config.provider == "none" or mode == "extractive":
             protocol = build_extractive_protocol(
                 transcript_lines=transcript_lines, participants=participants
             )
@@ -38,7 +45,16 @@ class ProtocolBuilder:
             }
             return protocol
         try:
-            protocol = self._build_with_llm(transcript_lines, participants or [])
+            if mode == "hybrid" or self.config.provider == "hybrid":
+                protocol = build_hybrid_protocol(
+                    transcript_lines=transcript_lines,
+                    participants=participants,
+                    config=self.config,
+                    provider=self.provider,
+                    prompts_dir=self.prompts_dir,
+                )
+            else:
+                protocol = self._build_with_llm(transcript_lines, participants or [])
             protocol.meta = {
                 **protocol.meta,
                 "elapsed_ms": int((time.perf_counter() - started) * 1000),
@@ -116,7 +132,6 @@ class ProtocolBuilder:
         try:
             data = json.loads(result.content)
         except json.JSONDecodeError:
-            # one repair retry
             repair = self.provider.complete(
                 CompletionRequest(
                     messages=[
@@ -141,8 +156,27 @@ class ProtocolBuilder:
 
 
 def _chunk_lines(lines: list[str], *, limit: int, overlap: int) -> list[str]:
+    """Chunk by theme markers when possible, else by character budget."""
     if not lines:
         return []
+    # Prefer splitting on theme/topic markers for long meetings.
+    theme_idxs = [i for i, line in enumerate(lines) if _THEME_MARKER_RE.search(line)]
+    if len(theme_idxs) >= 2:
+        theme_idxs = [0] + [i for i in theme_idxs if i > 0]
+        sections: list[list[str]] = []
+        for i, start in enumerate(theme_idxs):
+            end = theme_idxs[i + 1] if i + 1 < len(theme_idxs) else len(lines)
+            section = lines[start:end]
+            if section:
+                sections.append(section)
+        chunks: list[str] = []
+        for section in sections:
+            chunks.extend(_chunk_by_size(section, limit=limit, overlap=overlap))
+        return chunks or _chunk_by_size(lines, limit=limit, overlap=overlap)
+    return _chunk_by_size(lines, limit=limit, overlap=overlap)
+
+
+def _chunk_by_size(lines: list[str], *, limit: int, overlap: int) -> list[str]:
     chunks: list[str] = []
     buf: list[str] = []
     size = 0
@@ -150,7 +184,6 @@ def _chunk_lines(lines: list[str], *, limit: int, overlap: int) -> list[str]:
         line_len = len(line) + 1
         if buf and size + line_len > limit:
             chunks.append("\n".join(buf))
-            # overlap: keep tail lines
             keep: list[str] = []
             keep_size = 0
             for prev in reversed(buf):

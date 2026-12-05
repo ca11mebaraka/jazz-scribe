@@ -1,0 +1,4 @@
+[2026-12-06T11:00:00Z] Maya: Topic — rollback plan.
+[2026-12-06T11:01:00Z] Maya: We decided to keep a rollback plan ready.
+[2026-12-06T11:02:00Z] Maya: I'll own the rollback plan by end of day Tuesday.
+[2026-12-06T11:03:00Z] Tim: Have Olga ping legal before that.

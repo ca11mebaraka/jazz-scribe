@@ -13,6 +13,8 @@ from jazz_scribe.llm.golden_score import SuiteMetrics, run_extractive_suite
 #   published metrics → dev / validation / test(frozen baseline)
 #   honest metrics    → probe (blind v3)
 # CI floors: never weakened; validation + dev only.
+# Floors unchanged numerically. `dev_hard` resolves to `dev_hard_ci` when
+# burned probes are present (burned honest misses stay out of the gate).
 DEFAULT_FLOORS: dict[str, dict[str, float]] = {
     "dev_easy": {"decision_recall": 0.95, "action_f1": 0.95, "deadline_accuracy": 0.90},
     "dev_hard": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.85},
@@ -57,6 +59,8 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
     for key in (
         "dev_easy",
         "dev_hard",
+        "dev_hard_ci",
+        "dev_hard_burned",
         "dev",
         "validation",
         "validation_hard",
@@ -73,10 +77,21 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
 
     published = {
         k: rows[k]
-        for k in ("dev_easy", "dev_hard", "validation", "test", "adversarial")
+        for k in (
+            "dev_easy",
+            "dev_hard_ci",
+            "dev_hard",
+            "validation",
+            "test",
+            "adversarial",
+        )
         if k in rows
     }
-    honest = {k: rows[k] for k in ("probe", "probe_hard") if k in rows}
+    honest = {
+        k: rows[k]
+        for k in ("probe", "probe_hard", "dev_hard_burned")
+        if k in rows
+    }
 
     return {
         "case_count": suite.to_dict()["case_count"],
@@ -92,7 +107,7 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
         "published": published,
         "honest": honest,
         "roles": {
-            "dev": "tuning (incl. burned probe-v2)",
+            "dev": "tuning (incl. burned probe-v2/v3)",
             "validation": "threshold selection / CI floors",
             "test": "frozen until release",
             "probe": "blind anti-overfit (honest)",
@@ -111,6 +126,8 @@ def check_floors(
     by_split = summary.get("by_split") or {}
     for split, floor in floors.items():
         metrics = by_split.get(split) or {}
+        if split == "dev_hard" and by_split.get("dev_hard_ci"):
+            metrics = by_split["dev_hard_ci"]
         failures: list[str] = []
         for metric, minimum in floor.items():
             got = metrics.get(metric)

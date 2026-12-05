@@ -1,0 +1,41 @@
+{
+  "id": "n407_cob_monday_pair",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "регресс"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "тест"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "тест"
+      ],
+      "owners_any": [
+        "Юля",
+        "Петя"
+      ],
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    },
+    {
+      "must_include": [
+        "алерт"
+      ],
+      "owner": "Даша",
+      "deadline_must_include": [
+        "2026-12-07"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

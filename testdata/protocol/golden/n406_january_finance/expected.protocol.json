@@ -1,0 +1,39 @@
+{
+  "id": "n406_january_finance",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "бюджет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "бюджет"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "draft"
+      ],
+      "owner": "Боря",
+      "deadline_must_include": [
+        "2027-01"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "цифр"
+      ],
+      "owner": "Боря",
+      "deadline_must_include": [
+        "after:"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

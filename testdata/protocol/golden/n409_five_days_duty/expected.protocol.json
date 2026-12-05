@@ -1,0 +1,28 @@
+{
+  "id": "n409_five_days_duty",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v4",
+  "topic_must_include": [
+    "статус"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "статус"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "статус"
+      ],
+      "owner": "Миша",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    }
+  ],
+  "role": "probe"
+}

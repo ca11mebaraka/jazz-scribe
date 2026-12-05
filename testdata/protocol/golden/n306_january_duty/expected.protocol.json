@@ -1,6 +1,6 @@
 {
   "id": "n306_january_duty",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v3",
   "topic_must_include": [
@@ -37,5 +37,6 @@
     "отдел",
     "продаж"
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v3"
 }
