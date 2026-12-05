@@ -53,10 +53,15 @@ def test_run_dual_join_timeout_writes_artifacts_and_hint(
     tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
+    # Simulate a leftover live-bridge dwell; dual-join must override it.
+    monkeypatch.setenv("JAZZ_BRIDGE_DWELL_MS", "900000")
     home = _portable_home(tmp_path)
     art = home / "meetings" / "selftest-out"
+    seen_env: dict[str, str] = {}
 
     def _fake_run(**kwargs):  # noqa: ANN003
+        nonlocal seen_env
+        seen_env = dict(kwargs["env"])
         art_dir = kwargs["artifacts_dir"]
         assert art_dir is not None
         (art_dir / "dual-join-stderr.txt").write_text(
@@ -80,6 +85,8 @@ def test_run_dual_join_timeout_writes_artifacts_and_hint(
     assert "stderr_tail" in result.raw
     assert "hung here" in str(result.raw.get("stderr_tail"))
     assert (art / "dual-join-stderr.txt").is_file()
+    assert seen_env.get("JAZZ_BRIDGE_DWELL_MS") == "1"
+    assert seen_env.get("JAZZ_SELFTEST_MODE") == "dual-join"
 
 
 def test_run_dual_join_missing_chromium_clear_error(

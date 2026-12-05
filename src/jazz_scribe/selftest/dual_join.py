@@ -572,6 +572,10 @@ def run_dual_join(
     node_dir = str(node_path.parent)
     merged["PATH"] = node_dir + os.pathsep + merged.get("PATH", "")
     merged["SELFTEST_STAGE_LOG"] = "1"
+    # Never inherit live-bridge 15m dwell into dual-join Node children.
+    # Selftest uses publish/capture ms only (run_selftest_audio_spike.mjs).
+    merged["JAZZ_BRIDGE_DWELL_MS"] = merged.get("SELFTEST_BRIDGE_DWELL_MS") or "1"
+    merged["JAZZ_SELFTEST_MODE"] = "dual-join"
 
     # Windows-safe bundle path (avoid hard-coded /tmp).
     cache = home / "logs" / "selftest-cache"
@@ -617,7 +621,8 @@ def run_dual_join(
 
     cmd = [str(node_path), str(script)]
     print(
-        f"dual-join: starting timeout_s={effective_timeout} chromium={chromium}",
+        f"dual-join: SELFTEST mode (not live sdk_session dwell) "
+        f"script={script.name} timeout_s={effective_timeout} chromium={chromium}",
         flush=True,
     )
     try:

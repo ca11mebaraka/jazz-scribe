@@ -27,15 +27,33 @@ function stage(msg) {
   console.error(line);
 }
 
-function withTimeout(promise, ms, label) {
+function withTimeout(promise, ms, label, onTimeout) {
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`timeout after ${ms}ms: ${label}`)),
-      ms,
-    );
+    timer = setTimeout(() => {
+      Promise.resolve()
+        .then(() => (typeof onTimeout === "function" ? onTimeout() : undefined))
+        .catch(() => {});
+      reject(new Error(`timeout after ${ms}ms: ${label}`));
+    }, ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function forceCloseBrowser(browser, contexts = []) {
+  stage("force_close_pages");
+  for (const ctx of contexts) {
+    try {
+      await ctx?.close();
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    await browser?.close();
+  } catch {
+    /* ignore */
+  }
 }
 
 function resolveChromiumExecutable() {
@@ -204,6 +222,14 @@ async function main() {
     process.exit(2);
   }
 
+  // Selftest must never inherit live-bridge 15m dwell (sdk_session.mjs).
+  // This harness uses publishMs/captureMs only — not JAZZ_BRIDGE_DWELL_MS.
+  const inheritedDwell = process.env.JAZZ_BRIDGE_DWELL_MS;
+  process.env.JAZZ_BRIDGE_DWELL_MS = process.env.SELFTEST_BRIDGE_DWELL_MS || "1";
+  stage(
+    `selftest_mode dual-join (not sdk_session); cleared_dwell was=${inheritedDwell || "unset"} now=${process.env.JAZZ_BRIDGE_DWELL_MS}`,
+  );
+
   const roomHint = resolveRoom();
   const bundlePath =
     process.env.SELFTEST_AUDIO_SPIKE_BUNDLE ||
@@ -239,17 +265,20 @@ async function main() {
   let speakerCtx;
   let scribeCtx;
   let result = { ok: false };
+  const onStageTimeout = () => forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
 
   try {
-    ({ context: speakerCtx, page: speakerPage } = await openPage(
-      browser,
-      origin,
-      "speaker",
+    ({ context: speakerCtx, page: speakerPage } = await withTimeout(
+      openPage(browser, origin, "speaker"),
+      Number(process.env.SELFTEST_PAGE_READY_MS || 90000),
+      "openPage speaker",
+      onStageTimeout,
     ));
-    ({ context: scribeCtx, page: scribePage } = await openPage(
-      browser,
-      origin,
-      "scribe",
+    ({ context: scribeCtx, page: scribePage } = await withTimeout(
+      openPage(browser, origin, "scribe"),
+      Number(process.env.SELFTEST_PAGE_READY_MS || 90000),
+      "openPage scribe",
+      onStageTimeout,
     ));
 
     // If testing fake-device path separately, reopen speaker with extra arg —
@@ -330,6 +359,7 @@ async function main() {
       ),
       speakerEvalMs,
       "speaker evaluate (createRoom/join/publish)",
+      onStageTimeout,
     );
 
     // Poll speaker room credentials once createRoom finishes (before full publish).
@@ -395,11 +425,15 @@ async function main() {
         ),
         scribeEvalMs,
         "scribe evaluate (join/capture)",
+        onStageTimeout,
       );
       stage("join_scribe_done");
       stage("audio_inject_wait_speaker");
       speakerResult = await speakerPromise;
       stage("audio_inject_done");
+      stage(
+        `same_room check speaker_ok=${Boolean(speakerResult?.ok)} scribe_ok=${Boolean(scribeResult?.ok)} remote_tracks=${(scribeResult?.remote || []).length}`,
+      );
     } else {
       // Room bridge never appeared — await speaker, then try late scribe.
       stage("create_room_missing_await_speaker");
@@ -431,6 +465,7 @@ async function main() {
           ),
           scribeEvalMs,
           "scribe evaluate late (join/capture)",
+          onStageTimeout,
         );
         stage("join_scribe_done");
       } else {
@@ -515,21 +550,16 @@ async function main() {
       },
     };
   } catch (e) {
+    stage(`fatal ${String(e?.message || e).slice(0, 200)}`);
     result = {
       ok: false,
       verdict: "no",
       fatal: String(e?.message || e).slice(0, 400),
+      mode: "selftest-dual-join",
     };
+    await forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
   } finally {
-    try {
-      await speakerCtx?.close();
-    } catch (_) {}
-    try {
-      await scribeCtx?.close();
-    } catch (_) {}
-    try {
-      await browser.close();
-    } catch (_) {}
+    await forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
     try {
       server.close();
     } catch (_) {}
