@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Protocol golden round 2: hard `h*` + held-out `ho*` splits, negative hallucination cases, `by_split` metrics, Jev stability artifact.
 - Protocol golden round 3: +12 held-out genres, hard-dev `h09`/`h10`, error taxonomy + levers, ASR WER F1 curve, format/timestamps/sort checks, Jev latency stats with p95 tolerance (not flake).
 - Protocol golden round 4: paraphrase `probe` anti-overfit, adversarial FP set, Moscow-anchored relative deadlines, ru/en latin names, 3h mid-decision retention, md/json/html export + snapshots.
+- Protocol golden round 5: generalized deadline/owner rules, action cancel/status, suite metrics floors for CI; ZoneInfo→UTC+3 fallback without tzdata.
 - Additional Jev protocol fixtures (owner/deadline, slips, empty brainstorm, ASR noise, retract, neg-empty).
 - Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/) (manifest + categories; legal/tools/loan-inflections); FP/ROC gates; `jazz-scribe glossary suggest` (local-only); fuzzy helpers in `jazz_scribe.asr.glossary_packs`. **Not** product default — see [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.

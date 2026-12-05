@@ -1,0 +1,31 @@
+{
+  "id": "h17_action_cancel_status",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "cancel_status",
+  "topic_must_include": [
+    "рефактор"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "рефактор"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "документ"
+      ],
+      "owner": "Ник",
+      "deadline_must_include": [
+        "сред"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_facts": [
+    "миграц"
+  ]
+}

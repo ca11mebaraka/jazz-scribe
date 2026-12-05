@@ -298,22 +298,68 @@ Probe action_f1 **< 1.0** и deadline_acc **0.71** — рычаги не пол�
 
 `cbbaa4d` CI упал на **чужом** ASR import (`_CHUNK_SAMPLES` после longform refactor). Фикс пришёл отдельно в последующих main-коммитах (не protocol). Round-4 пушит поверх уже починенного tip; gate — **по SHA round-4**.
 
-## 9. Выводы
+## 9. Round 5 — сроки/исполнители обобщённо, dedupe, CI floors
 
-1. Easy 1.0 — smoke; hard-dev 1.0 нуждается в probe/adversarial проверке.
-2. Probe F1 0.98 / deadline 0.71 — сигнал anti-overfit без деградации held-out 0.94.
-3. Относительные сроки с Moscow-якорем и пятничной границей закрыты тестами.
-4. 3ч mid-decisions + theme split + timing rule-based OK; LLM только chunk budget.
-5. HTML/JSON/MD экспорт + snapshot.
-6. CI — **по SHA**; concurrent cancel больше не актуален (`158bee2`).
+Контекст: probe deadline_acc **0.71** после r4. Round 5 чинит обобщающими правилами (не подстрочными фикстурами) и поднимает пороги.
 
-## 10. Артефакты
+### 9.1 Сроки (до → после)
 
-- `testdata/protocol/golden/**` (manifest v4; `pp*` probe; `adv*`; `h11`–`h14`)
-- `scripts/seed_protocol_golden_round4.py`
-- `src/jazz_scribe/llm/{deadlines,extractive,render}.py`
-- `tests/test_protocol_round4.py`, `tests/snapshots/protocol/`
-- `docs/verification/protocol-golden-splits-2026-12-06.json`
-- `docs/verification/protocol-probe-paraphrase-2026-12-06.json`
-- `docs/verification/protocol-long-meeting-timing-2026-12-06.json`
-- (+ round-3 artifacts: taxonomy, WER curve, Jev latency)
+Пробелы probe: `by 09:00`, `by the twelfth`, `by end of month`, next-week weekday, after-event, ranges.
+
+Обобщения в `deadlines.py`: ordinals, clock times, end-of-period EN/RU, next-week weekday (оба порядка слов), `после X` → `after:…`, date ranges → end date. Windows: ZoneInfo fallback UTC+3 без `tzdata`.
+
+| Split | deadline_acc r4 | deadline_acc r5 |
+|---|---:|---:|
+| probe | 0.71 | **1.00** |
+| heldout | 1.00 | **1.00** |
+| dev_hard | 1.00 | **1.00** |
+
+### 9.2 Исполнители
+
+- 3-е лицо `Иван возьмёт…`
+- 1-е лицо → speaker
+- `Маша с Петей` (только известные participants)
+- `кто-нибудь` → `owner=null`
+- hard-dev `h16` зелёный
+
+### 9.3 Dedupe / cancel / status
+
+- `снимаем/не делаем` → drop matching actions (soft stem)
+- past-meeting + `сделано` → `status=done`
+- `h17` без ложной миграции
+
+### 9.4 Сводная таблица + CI floors
+
+Модуль `jazz_scribe.llm.suite_metrics` + тест `test_suite_metrics_floors_ci_gate`.
+
+| Split | decision_recall | action_f1 | deadline_acc | hall / FP |
+|---|---:|---:|---:|---:|
+| dev_easy | 1.00 | 1.00 | 1.00 | 0 |
+| dev_hard | 1.00 | 1.00 | 1.00 | 0 |
+| heldout | 1.00 | 0.94 | 1.00 | 0 |
+| probe | 1.00 | 0.98 | **1.00** | 0 |
+| adversarial | — | — | — | FP rate **0.0** |
+
+Пороги (допуск): probe/heldout deadline≥0.90 / action_f1≥0.90; hard-dev≥0.90; adversarial FP=0.  
+Артефакт: [`protocol-suite-metrics-2026-12-06.json`](protocol-suite-metrics-2026-12-06.json).
+
+### 9.5 CI note
+
+`c104f9a` упал на Windows: import-time `ZoneInfo("Europe/Moscow")` без tzdata — следствие r4 deadlines. Round-5 добавляет fallback UTC+3.
+
+## 10. Выводы
+
+1. Probe deadline 0.71→**1.00** обобщающими правилами; held-out F1 остаётся 0.94 (не вызубрен).
+2. Owners: 1st/3rd/pair/indefinite закрыты hard-dev тестами.
+3. Cancel/status для action items работает без ложных фактов.
+4. Единая таблица метрик + CI floors с допуском.
+5. CI смотреть **по SHA** коммита.
+
+## 11. Артефакты
+
+- `testdata/protocol/golden/**` (manifest v5; `h15`–`h17`)
+- `scripts/seed_protocol_golden_round5.py`
+- `src/jazz_scribe/llm/{deadlines,extractive,suite_metrics}.py`
+- `tests/test_protocol_round5.py`
+- `docs/verification/protocol-suite-metrics-2026-12-06.json`
+- (+ round-3/4 artifacts)

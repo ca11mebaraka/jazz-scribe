@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "count": 61,
+  "version": 5,
+  "count": 64,
   "privacy": "synthetic-only",
   "splits": {
     "dev": [
@@ -36,7 +36,10 @@
       "h11_deadline_moscow_anchor",
       "h12_deadline_friday_boundary",
       "h13_translit_latin_names",
-      "h14_three_hour_mid_decisions"
+      "h14_three_hour_mid_decisions",
+      "h15_deadline_patterns",
+      "h16_owner_patterns",
+      "h17_action_cancel_status"
     ],
     "heldout": [
       "ho01_asr_whisperish",
@@ -269,6 +272,24 @@
       "split": "dev",
       "difficulty": "hard",
       "style": "long_3h"
+    },
+    {
+      "id": "h15_deadline_patterns",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "relative_deadlines"
+    },
+    {
+      "id": "h16_owner_patterns",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "owners"
+    },
+    {
+      "id": "h17_action_cancel_status",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "cancel_status"
     },
     {
       "id": "ho01_asr_whisperish",

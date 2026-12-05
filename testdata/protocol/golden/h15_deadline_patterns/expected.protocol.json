@@ -1,0 +1,45 @@
+{
+  "id": "h15_deadline_patterns",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "relative_deadlines",
+  "topic_must_include": [
+    "чеклист"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "чеклист"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "риск"
+      ],
+      "owner": "Тимур",
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owner": "Оля",
+      "deadline_must_include": [
+        "after:релиза"
+      ]
+    },
+    {
+      "must_include": [
+        "выгрузк"
+      ],
+      "owner": "Тимур",
+      "deadline_must_include": [
+        "2026-12-15"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "summary": {
+    "case_count": 64,
+    "overall": {
+      "decision_recall": 1.0,
+      "action_f1": 0.98125,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "by_split": {
+      "dev_easy": {
+        "case_count": 16,
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "dev_hard": {
+        "case_count": 20,
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "heldout": {
+        "case_count": 18,
+        "decision_recall": 1.0,
+        "action_f1": 0.9444444444444444,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "probe": {
+        "case_count": 10,
+        "decision_recall": 1.0,
+        "action_f1": 0.9800000000000001,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "dev": {
+        "case_count": 36,
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "heldout_hard": {
+        "case_count": 18,
+        "decision_recall": 1.0,
+        "action_f1": 0.9444444444444444,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "adversarial": {
+        "case_count": 3,
+        "false_structured_rate": 0.0,
+        "hallucination_cases": 0
+      }
+    }
+  },
+  "floors": [
+    {
+      "split": "dev_easy",
+      "ok": true,
+      "metrics": {
+        "case_count": 16,
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "failures": []
+    },
+    {
+      "split": "dev_hard",
+      "ok": true,
+      "metrics": {
+        "case_count": 20,
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "failures": []
+    },
+    {
+      "split": "heldout",
+      "ok": true,
+      "metrics": {
+        "case_count": 18,
+        "decision_recall": 1.0,
+        "action_f1": 0.9444444444444444,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "failures": []
+    },
+    {
+      "split": "probe",
+      "ok": true,
+      "metrics": {
+        "case_count": 10,
+        "decision_recall": 1.0,
+        "action_f1": 0.9800000000000001,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok_rate": 1.0,
+        "hallucination_cases": 0
+      },
+      "failures": []
+    },
+    {
+      "split": "adversarial",
+      "ok": true,
+      "metrics": {
+        "case_count": 3,
+        "false_structured_rate": 0.0,
+        "hallucination_cases": 0
+      },
+      "failures": []
+    }
+  ],
+  "floor_defs": {
+    "dev_easy": {
+      "decision_recall": 0.95,
+      "action_f1": 0.95,
+      "deadline_accuracy": 0.9
+    },
+    "dev_hard": {
+      "decision_recall": 0.9,
+      "action_f1": 0.9,
+      "deadline_accuracy": 0.85
+    },
+    "heldout": {
+      "decision_recall": 0.85,
+      "action_f1": 0.85,
+      "deadline_accuracy": 0.8
+    },
+    "probe": {
+      "decision_recall": 0.9,
+      "action_f1": 0.9,
+      "deadline_accuracy": 0.9
+    }
+  }
+}

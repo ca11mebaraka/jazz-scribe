@@ -1,0 +1,55 @@
+{
+  "id": "h16_owner_patterns",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "owners",
+  "topic_must_include": [
+    "баг"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "чинит"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "воспроизвед"
+      ],
+      "owner": "Иван",
+      "deadline_must_include": [
+        "вечер"
+      ]
+    },
+    {
+      "must_include": [
+        "патч"
+      ],
+      "owner": "Кира",
+      "deadline_must_include": [
+        "сред"
+      ]
+    },
+    {
+      "must_include": [
+        "лог"
+      ],
+      "owner": null,
+      "optional": true
+    },
+    {
+      "must_include": [
+        "регресс"
+      ],
+      "owners_any": [
+        "Маша",
+        "Петя"
+      ],
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ]
+}

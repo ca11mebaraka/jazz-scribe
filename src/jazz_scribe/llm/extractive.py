@@ -6,7 +6,11 @@ import re
 from datetime import date
 from typing import Any
 
-from jazz_scribe.llm.deadlines import enrich_deadline_label, parse_meeting_anchor
+from jazz_scribe.llm.deadlines import (
+    enrich_deadline_label,
+    find_deadline_span,
+    parse_meeting_anchor,
+)
 from jazz_scribe.llm.types import (
     ActionItem,
     Decision,
@@ -28,7 +32,7 @@ _ACTION_VERB_RE = re.compile(
     r"возьму|возьмёт|возьмет|возьмём|возьмем|беру|"
     r"сделаю|сделает|сделаем|"
     r"подготовлю|подготовит|подготовим|подготовь|"
-    r"напишу|напишет|проверю|проверит|отправлю|отправит|"
+    r"напишу|напишет|проверю|проверит|посмотрит|посмотрим|отправлю|отправит|"
     r"исправлю|заведу|внесу|доделаю|закрываю|"
     r"ответственный|задача|"
     r"i'?ll\s+(?:take|prepare|make|do)|i\s+will\s+(?:take|prepare|make|do)"
@@ -51,6 +55,27 @@ _MULTI_OWNER_RE = re.compile(
 _JOINT_OWNER_RE = re.compile(
     r"(?i)\bсовместно\s+со?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+"
     r"(?P<verb>сделаем|возьмём|возьмем|подготовим)\b[:\s,—-]*(?P<body>.+)"
+)
+_WITH_OWNER_RE = re.compile(
+    r"(?i)\b(?P<a>[А-ЯЁA-Z][\w\-]+)\s+с(?:о)?\s+(?P<b>[А-ЯЁA-Z][\w\-]+)\s+"
+    r"(?P<verb>возьм\w+|сдела\w+|подготов\w+|провер\w+)\b[:\s,—-]*(?P<body>.+)"
+)
+_THIRD_PERSON_RE = re.compile(
+    r"(?i)^(?P<name>[А-ЯЁA-Z][\w\-]+)\s+"
+    r"(?P<verb>возьм[её]т|возьмет|сделает|подготовит|проверит|отправит)\b"
+    r"[:\s,—-]*(?P<body>.+)"
+)
+_INDEFINITE_OWNER_RE = re.compile(
+    r"(?i)\b(кто-нибудь|кто\-то|кто\s+нибудь|someone|somebody|anybody)\b"
+)
+_ACTION_CANCEL_RE = re.compile(
+    r"(?i)\b("
+    r"не\s+делаем|снимаем(?:\s+задач\w*)?|отменяем\s+задач|"
+    r"we\s+(?:drop|cancel)|cancel(?:ling)?\s+(?:the\s+)?task"
+    r")\b"
+)
+_STATUS_DONE_RE = re.compile(
+    r"(?i)\b(сделано|закрыто|готово|закрыли|выполнили|done|completed|finished)\b"
 )
 _QUESTION_RE = re.compile(
     r"(?i)\b(вопрос|открытый вопрос|нужно уточнить|остаётся)\b[:\s,—-]*(.+)"
@@ -218,6 +243,19 @@ def build_extractive_protocol(
             if decisions:
                 decisions.pop()
             # Fall through — same line may introduce a replacement decision.
+
+        # Cancel / drop an action item mentioned in this line.
+        if _ACTION_CANCEL_RE.search(body):
+            actions = _drop_matching_actions(actions, body)
+            theme_buckets.setdefault(current_theme, []).append(body)
+            continue
+
+        # Status update for previously mentioned work (incl. past-meeting refs).
+        if _STATUS_DONE_RE.search(body) and actions:
+            actions = _mark_matching_actions_done(actions, body)
+            if _PAST_MEETING_RE.search(body):
+                theme_buckets.setdefault(current_theme, []).append(body)
+                continue
 
         if _is_non_committing(body):
             theme_buckets.setdefault(current_theme, []).append(body)
@@ -391,6 +429,37 @@ def _extract_action(
             source_ts=ts,
         )
 
+    m = _WITH_OWNER_RE.search(body)
+    if m:
+        a = _match_participant(m.group("a"), participant_names) or _match_dative(
+            m.group("a"), participant_names
+        )
+        b = _match_participant(m.group("b"), participant_names) or _match_dative(
+            m.group("b"), participant_names
+        )
+        # Require known participants so «Совместно с X» is not a false pair.
+        if a and b:
+            owners = " и ".join(x for x in [a, b] if x)
+            return ActionItem(
+                what=_clean_tail(m.group("body") or body),
+                owner=owners,
+                deadline=_deadline_for(body, meet_anchor),
+                source_ts=ts,
+            )
+
+    m = _THIRD_PERSON_RE.match(body)
+    if m:
+        name = _match_participant(m.group("name"), participant_names) or _match_dative(
+            m.group("name"), participant_names
+        )
+        if name:
+            return ActionItem(
+                what=_clean_tail(m.group("body") or body),
+                owner=name,
+                deadline=_deadline_for(body, meet_anchor),
+                source_ts=ts,
+            )
+
     m = _IMPLICIT_ACTION_RE.search(body)
     if m and not re.search(r"(?i)\b(нужен|нужна|нужно|надо)\s+ли\b", body):
         if body.rstrip().endswith("?"):
@@ -462,9 +531,16 @@ def _extract_action(
         final_what = what or body
         if len(tokens_approx(final_what)) < 2:
             return None
+        owner = speaker
+        if _INDEFINITE_OWNER_RE.search(body):
+            owner = None
+        # First-person verbs always bind to speaker even if name appears elsewhere.
+        verb = m.group(1).lower()
+        if verb.startswith(("возьму", "сделаю", "подготовлю", "напишу", "проверю", "i")):
+            owner = speaker
         return ActionItem(
             what=final_what,
-            owner=speaker,
+            owner=owner,
             deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
@@ -521,13 +597,50 @@ def _match_dative(name: str, names: list[str]) -> str | None:
 
 
 def _find_deadline(body: str) -> str | None:
-    dm = _DEADLINE_RE.search(body)
-    return dm.group(0) if dm else None
+    return find_deadline_span(body) or (
+        _DEADLINE_RE.search(body).group(0) if _DEADLINE_RE.search(body) else None
+    )
 
 
 def _deadline_for(body: str, anchor: date) -> str | None:
     raw = _find_deadline(body)
     return enrich_deadline_label(raw, anchor=anchor)
+
+
+def _mentions_action(body: str, what: str) -> bool:
+    if _near_dup(what, body):
+        return True
+    hay = normalize_simple(body)
+    for tok in _norm_tokens(what):
+        if len(tok) < 4:
+            continue
+        # Soft stem: RU inflection / EN plural — prefix match ≥4 chars.
+        stem = tok[: max(4, len(tok) - 2)]
+        if stem in hay or tok in hay:
+            return True
+    return False
+
+
+def _drop_matching_actions(items: list[ActionItem], body: str) -> list[ActionItem]:
+    return [item for item in items if not _mentions_action(body, item.what)]
+
+
+def _mark_matching_actions_done(items: list[ActionItem], body: str) -> list[ActionItem]:
+    out: list[ActionItem] = []
+    for item in items:
+        if _mentions_action(body, item.what):
+            out.append(
+                ActionItem(
+                    what=item.what,
+                    owner=item.owner,
+                    deadline=item.deadline,
+                    status="done",
+                    source_ts=item.source_ts,
+                )
+            )
+        else:
+            out.append(item)
+    return out
 
 
 def _match_participant(name: str, names: list[str]) -> str | None:
