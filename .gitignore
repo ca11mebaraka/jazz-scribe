@@ -118,8 +118,6 @@ share/python-wheels/
 *.swp
 temp/
 !tests/fixtures/**/*.bin
-!tests/fixtures/**/*.wav
-!src/jazz_scribe/selftest/fixtures/audio/**/*.wav
 Thumbs.db
 .tmp/
 tmp/
@@ -131,6 +129,9 @@ var/
 venv/
 .vscode/
 *.wav
+# Keep packaged selftest/fixture WAVs (must follow the *.wav rule above).
+!tests/fixtures/**/*.wav
+!src/jazz_scribe/selftest/fixtures/audio/**/*.wav
 wheels/
 .yarn/
 yarn-debug.log*
