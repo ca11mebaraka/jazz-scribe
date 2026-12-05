@@ -60,6 +60,21 @@ Cheap levers (AGC, HP80, pre-emphasis 0.97, VAD 0.006/0.015): **none** cleared s
 
 Long ≥20 min (looped SOVA, 1202 s): long WER 0.107 vs per-clip 0.072 (Δ +3.5 pp); boundary low-hit 2/80; RSS +716 MB on long decode, flat across loops — **no leak**, keep chunk 20/0.
 
+### Long-gap root cause (300 s re-measure)
+
+Full write-up: [`long-gap/README.md`](long-gap/README.md).
+
+| Lever on ~300 s concat | WER | vs default 20/0 |
+|------------------------|----:|----------------:|
+| per-clip hyps joined | 0.067 | −3.7 pp (oracle stitch) |
+| **chunk 20 / ov 0 (default)** | **0.104** | — |
+| chunk 15 / ov 1 | 0.117 | +1.3 pp |
+| chunk 20 / ov 2 | 0.144 | +4.0 pp |
+| chunk 30 / ov 0 (clamped ≤25 s) | 0.119 | +1.5 pp |
+| Energy-VAD spans → ASR | 0.563 | +46 pp |
+
+Edits on default long hyp: sub 36 / ins 17 / del 9; **43.5%** of errors within ±0.75 s of clip pauses (ins enriched near joints). **No ≥0.5 pp promote** vs 20/0. Engine now clamps chunk windows to ≤25 s so `chunk_s=30` no longer crashes GigaAM.
+
 ## Golden T0–T2 (GigaAM v2_rnnt)
 
 | Corpus | WER | Note |

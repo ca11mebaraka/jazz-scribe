@@ -1,0 +1,10 @@
+{
+  "ref_chars": 3471,
+  "hyp_chars": {
+    "chunk15_ov1": 3508,
+    "chunk20_ov0": 3470,
+    "chunk20_ov2": 3601,
+    "chunk30_ov0": 3445
+  },
+  "vad_hyp_chars": 2046
+}

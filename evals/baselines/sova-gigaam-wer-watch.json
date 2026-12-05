@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "corpus_id": "sova_rudevices",
+  "engine": "gigaam",
+  "model": "v2_rnnt",
+  "polish": true,
+  "quiet_clip_gain": true,
+  "n": 160,
+  "pinned_wer": 0.052,
+  "pinned_cer": 0.024,
+  "max_wer": 0.07,
+  "max_delta_wer": 0.015,
+  "source": "docs/verification/sova-asr-hillclimb-2026-12-05 (kto/почему particle polish)",
+  "notes": [
+    "Nightly SOVA watch: fail if WER > max_wer OR (WER - pinned_wer) > max_delta_wer.",
+    "Update pin only after intentional ASR promote with documented SOVA win.",
+    "Optional step may skip when HF/audio unavailable (allow-missing)."
+  ]
+}

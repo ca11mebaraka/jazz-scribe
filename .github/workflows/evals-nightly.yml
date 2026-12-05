@@ -114,7 +114,8 @@ jobs:
 
       # Optional real-speech corpus: never fails the job on missing network/HF.
       # Enabled on schedule (best-effort) or workflow_dispatch with include_sova=true.
-      - name: Optional SOVA RuDevices (fetch + offline)
+      # When GigaAM installs, also run WER watch vs evals/baselines/sova-gigaam-wer-watch.json.
+      - name: Optional SOVA RuDevices (fetch + offline + WER watch)
         if: >-
           github.event_name == 'schedule' ||
           github.event.inputs.include_sova == 'true'
@@ -131,8 +132,24 @@ jobs:
           }
           python -m jazz_scribe selftest --mode offline --corpus sova_rudevices `
             --asr faster_whisper --asr-model medium --asr-profile balanced --asr-low-memory `
-            --out-dir evals/runs/sova-nightly
-          # Always green for this optional step; quality recorded in artifacts.
+            --out-dir evals/runs/sova-nightly-fw
+          # Best-effort GigaAM pin watch (RU default path). Soft if install/run fails.
+          try {
+            python -m pip install -e ".[asr-gigaam]"
+            python -m jazz_scribe selftest --mode offline --corpus sova_rudevices `
+              --asr gigaam --asr-model v2_rnnt --asr-profile balanced `
+              --out-dir evals/runs/sova-nightly-gigaam
+            $rep = "evals/runs/sova-nightly-gigaam/selftest-report.json"
+            if (Test-Path $rep) {
+              python scripts/check_sova_wer_watch.py --report $rep --allow-missing
+              if ($LASTEXITCODE -ne 0) {
+                Write-Host "::error title=SOVA WER watch::GigaAM WER exceeded frozen baseline"
+                # Soft job (continue-on-error) but annotate clearly for morning triage.
+              }
+            }
+          } catch {
+            Write-Host "GigaAM SOVA watch skipped: $($_.Exception.Message)"
+          }
           exit 0
 
       - name: Upload eval artifacts
