@@ -72,6 +72,34 @@ See also: [`docs/runbook/llm-local.md`](../runbook/llm-local.md)
 
 - WebSocket/stdio; portable Chromium/Electron paths
 
+### Chat / `/scribe` commands (#65)
+
+```toml
+[chat]
+enabled = true
+store_private = false
+
+[chat.commands]
+prefix = "/scribe"
+leave_confirm_ttl_seconds = 60
+# allow: owner | whitelist | any  (default whitelist)
+allow = "whitelist"
+whitelist_names = ["Николай"]
+whitelist_ids = []
+# owner mode extras:
+# owner_ids = []
+# owner_names = []
+```
+
+| Режим `allow` | Кто может слать команды |
+|---------------|-------------------------|
+| `whitelist` (default) | `whitelist_ids` / нормализованные `whitelist_names` |
+| `owner` | `role=owner` или `owner_ids` / `owner_names` |
+| `any` | любой участник (только тестовые комнаты) |
+
+Команды: `pause` · `resume` · `status` · `leave` · `leave confirm` (TTL 60 с).  
+Собственные ответы бота не парсятся. См. [`docs/design/chat-and-control-ru.md`](../design/chat-and-control-ru.md) §7.
+
 ## Example (illustrative, no secrets)
 
 ```toml
