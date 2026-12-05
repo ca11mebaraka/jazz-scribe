@@ -78,6 +78,47 @@ def test_env_release_every_parses(monkeypatch: pytest.MonkeyPatch) -> None:
     assert env_release_every() == 5
     monkeypatch.setenv("JAZZ_ASR_RELEASE_EVERY", "nope")
     assert env_release_every() == 2
+
+
+def test_rss_mb_windows_uses_working_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Win64 needs typed GetProcessMemoryInfo; stub DLL returns WorkingSet."""
+    import ctypes
+
+    monkeypatch.setattr(mem.sys, "platform", "win32")
+
+    class _CFunc:
+        """ctypes-like callable that accepts .argtypes/.restype assignment."""
+
+        def __init__(self, fn):  # noqa: ANN001
+            self._fn = fn
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, *args, **kwargs):  # noqa: ANN002, ANN003
+            return self._fn(*args, **kwargs)
+
+    def _k32_get(_handle, ptr, _cb):  # noqa: ANN001
+        # ctypes.byref(obj) exposes the struct as ._obj
+        ptr._obj.WorkingSetSize = 5 * 1024 * 1024
+        return 1
+
+    fake_kernel = SimpleNamespace(
+        GetCurrentProcess=lambda: 42,
+        K32GetProcessMemoryInfo=_CFunc(_k32_get),
+    )
+
+    def fake_windll(name: str, use_last_error: bool = False):  # noqa: ARG001
+        if name == "kernel32":
+            return fake_kernel
+        raise OSError(f"no {name}")
+
+    boom = SimpleNamespace(
+        RUSAGE_SELF=0,
+        getrusage=lambda _x: (_ for _ in ()).throw(OSError("no resource")),
+    )
+    with patch.object(ctypes, "WinDLL", fake_windll, create=True):
+        with patch.dict(sys.modules, {"resource": boom}):
+            assert rss_mb() == pytest.approx(5.0)
     monkeypatch.setenv("JAZZ_ASR_RELEASE_EVERY", "-3")
     assert env_release_every() == 0
 

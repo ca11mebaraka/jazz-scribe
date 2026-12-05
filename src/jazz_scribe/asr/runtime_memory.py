@@ -15,6 +15,66 @@ RTF_SAMPLE_CAP = 512
 CHAT_ID_CAP = 8_192
 
 
+def _rss_mb_windows() -> float | None:
+    """WorkingSetSize via GetProcessMemoryInfo (psapi or K32).
+
+    ctypes needs explicit ``argtypes``/``restype`` on Win64 — otherwise the call
+    returns 0 and ``peak_rss_mb`` stays None (CI Test red after wave 11).
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+    except Exception:  # noqa: BLE001
+        return None
+
+    class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    counters = PROCESS_MEMORY_COUNTERS()
+    counters.cb = ctypes.sizeof(counters)
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel32.GetCurrentProcess()
+    except Exception:  # noqa: BLE001
+        return None
+
+    candidates: list[object] = []
+    try:
+        candidates.append(ctypes.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo)
+    except Exception:  # noqa: BLE001
+        pass
+    # Win7+: same entry point exported from kernel32.
+    k32 = getattr(kernel32, "K32GetProcessMemoryInfo", None)
+    if k32 is not None:
+        candidates.append(k32)
+
+    for get_info in candidates:
+        try:
+            get_info.argtypes = [
+                wintypes.HANDLE,
+                ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+                wintypes.DWORD,
+            ]
+            get_info.restype = wintypes.BOOL
+            ok = bool(get_info(handle, ctypes.byref(counters), counters.cb))
+            if ok and counters.WorkingSetSize:
+                return float(counters.WorkingSetSize) / (1024.0 * 1024.0)
+        except Exception:  # noqa: BLE001 — try next export
+            continue
+    return None
+
+
 def rss_mb() -> float | None:
     """Best-effort *current* process RSS in MiB (not high-water mark).
 
@@ -31,34 +91,9 @@ def rss_mb() -> float | None:
         except OSError:
             pass
     if sys.platform.startswith("win"):
-        try:
-            import ctypes
-            from ctypes import wintypes
-
-            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
-                _fields_ = [
-                    ("cb", wintypes.DWORD),
-                    ("PageFaultCount", wintypes.DWORD),
-                    ("PeakWorkingSetSize", ctypes.c_size_t),
-                    ("WorkingSetSize", ctypes.c_size_t),
-                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
-                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
-                    ("PagefileUsage", ctypes.c_size_t),
-                    ("PeakPagefileUsage", ctypes.c_size_t),
-                ]
-
-            counters = PROCESS_MEMORY_COUNTERS()
-            counters.cb = ctypes.sizeof(counters)
-            handle = ctypes.windll.kernel32.GetCurrentProcess()
-            ok = ctypes.windll.psapi.GetProcessMemoryInfo(
-                handle, ctypes.byref(counters), counters.cb
-            )
-            if ok:
-                return float(counters.WorkingSetSize) / (1024.0 * 1024.0)
-        except Exception:  # noqa: BLE001 — best-effort on odd Windows builds
-            pass
+        win = _rss_mb_windows()
+        if win is not None:
+            return win
     try:
         import resource
 
