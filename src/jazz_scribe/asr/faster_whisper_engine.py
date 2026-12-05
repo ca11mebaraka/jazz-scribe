@@ -149,6 +149,7 @@ class FasterWhisperEngine:
             "language": self._decode.language,
             "vad_filter": self._decode.vad_filter,
             "beam_size": self._decode.beam_size,
+            "temperature": self._decode.temperature,
             "no_speech_threshold": self._decode.no_speech_threshold,
             "compression_ratio_threshold": self._decode.compression_ratio_threshold,
             "condition_on_previous_text": self._decode.condition_on_previous_text,

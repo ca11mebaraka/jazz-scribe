@@ -49,6 +49,7 @@ class AsrDecodeOptions:
     min_chunk_s: float
     min_speech_ms: int
     vad_parameters: dict[str, float | int] = field(default_factory=dict)
+    temperature: float = 0.0
 
 
 @dataclass(slots=True)
@@ -68,6 +69,13 @@ class AsrConfig:
     polish_numbers: bool = True
     polish_glossary: bool = True
     polish_glossary_path: str | None = None
+    # GigaAM portable longform (>25 s): fixed windows. Defaults keep v0.1.21 behaviour
+    # (20 s chunks, no overlap). Hillclimb may promote 25 s + overlap when SOVA/golden win.
+    gigaam_chunk_s: float = 20.0
+    gigaam_chunk_overlap_s: float = 0.0
+    # Optional Whisper decode overrides (None → profile defaults).
+    beam_size: int | None = None
+    temperature: float | None = None
 
 
 PROFILE_MODELS: dict[str, dict[str, str]] = {
@@ -165,7 +173,12 @@ def _base_prompt(language: str) -> str:
 def resolve_decode_options(config: AsrConfig) -> AsrDecodeOptions:
     model = resolve_model(config)
     is_turbo = model == "large-v3-turbo" or "turbo" in model
-    beam_size = 1 if config.profile == "fast" else 3
+    beam_size = (
+        int(config.beam_size)
+        if config.beam_size is not None
+        else (1 if config.profile == "fast" else 3)
+    )
+    temperature = 0.0 if config.temperature is None else float(config.temperature)
 
     if is_turbo:
         # Stricter silence / compression gates for short-chunk turbo hallucinations.
@@ -209,4 +222,5 @@ def resolve_decode_options(config: AsrConfig) -> AsrDecodeOptions:
         min_chunk_s=min_chunk_s,
         min_speech_ms=min_speech_ms,
         vad_parameters=vad_parameters,
+        temperature=temperature,
     )

@@ -24,6 +24,20 @@ def test_decode_balanced_profile_uses_medium() -> None:
     opts = resolve_decode_options(AsrConfig(engine="faster_whisper", profile="balanced"))
     assert opts.beam_size >= 3
     assert opts.model == "medium"
+    assert opts.temperature == 0.0
+
+
+def test_decode_beam_and_temperature_overrides() -> None:
+    opts = resolve_decode_options(
+        AsrConfig(
+            engine="faster_whisper",
+            profile="balanced",
+            beam_size=1,
+            temperature=0.2,
+        )
+    )
+    assert opts.beam_size == 1
+    assert opts.temperature == 0.2
 
 
 def test_turbo_decode_tightens_hallucination_thresholds() -> None:

@@ -72,6 +72,10 @@ def _cfg_copy(cfg: AsrConfig, *, engine: str) -> AsrConfig:
         polish_numbers=cfg.polish_numbers,
         polish_glossary=cfg.polish_glossary,
         polish_glossary_path=cfg.polish_glossary_path,
+        gigaam_chunk_s=cfg.gigaam_chunk_s,
+        gigaam_chunk_overlap_s=cfg.gigaam_chunk_overlap_s,
+        beam_size=cfg.beam_size,
+        temperature=cfg.temperature,
     )
 
 

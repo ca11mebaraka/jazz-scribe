@@ -8,7 +8,34 @@ from jazz_scribe.segmenter import AudioSegment
 # gigaam.model.LONGFORM_THRESHOLD is 400_000 samples @ 16 kHz ≈ 25 s.
 # Stay under it with a small margin; official longform needs pyannote (heavy).
 _LONGFORM_SAMPLES = 400_000
-_CHUNK_SAMPLES = 320_000  # 20 s @ 16 kHz
+# Historical portable default (v0.1.21): 20 s windows, no overlap.
+_DEFAULT_CHUNK_S = 20.0
+_DEFAULT_OVERLAP_S = 0.0
+
+
+def stitch_chunk_texts(parts: list[str], *, max_overlap_words: int = 12) -> str:
+    """Join chunk transcripts; drop duplicated overlap word prefixes/suffixes."""
+    cleaned = [p.strip() for p in parts if p and str(p).strip()]
+    if not cleaned:
+        return ""
+    out = cleaned[0]
+    for nxt in cleaned[1:]:
+        out = _merge_overlap_text(out, nxt, max_overlap_words=max_overlap_words)
+    return out.strip()
+
+
+def _merge_overlap_text(left: str, right: str, *, max_overlap_words: int = 12) -> str:
+    lw = left.split()
+    rw = right.split()
+    if not lw:
+        return right
+    if not rw:
+        return left
+    max_k = min(int(max_overlap_words), len(lw), len(rw))
+    for k in range(max_k, 0, -1):
+        if [w.casefold() for w in lw[-k:]] == [w.casefold() for w in rw[:k]]:
+            return " ".join(lw + rw[k:])
+    return " ".join(lw + rw)
 
 
 class GigaAMEngine:
@@ -26,9 +53,25 @@ class GigaAMEngine:
         self.model = resolve_model(config)
         # Public API varies by gigaam version; keep load best-effort.
         self._model = gigaam.load_model(self.model)
+        self._chunk_s = float(
+            config.gigaam_chunk_s if config.gigaam_chunk_s is not None else _DEFAULT_CHUNK_S
+        )
+        self._overlap_s = float(
+            config.gigaam_chunk_overlap_s
+            if config.gigaam_chunk_overlap_s is not None
+            else _DEFAULT_OVERLAP_S
+        )
+        if self._chunk_s <= 0:
+            raise ValueError(f"gigaam_chunk_s must be > 0, got {self._chunk_s}")
+        if self._overlap_s < 0:
+            raise ValueError(f"gigaam_chunk_overlap_s must be >= 0, got {self._overlap_s}")
+        if self._overlap_s >= self._chunk_s:
+            raise ValueError(
+                f"gigaam_chunk_overlap_s ({self._overlap_s}) must be < "
+                f"gigaam_chunk_s ({self._chunk_s})"
+            )
 
     def transcribe(self, segment: AudioSegment) -> str:
-
         pcm = segment.pcm16_le
         rate = segment.sample_rate
         n_samples = len(pcm) // 2
@@ -36,17 +79,25 @@ class GigaAMEngine:
             return self._transcribe_wav_bytes(pcm, rate)
 
         # Portable long-audio path: fixed chunks (no pyannote dependency).
-        # Stitch with single spaces; empty chunk results are skipped.
+        # Stitch with overlap dedupe; empty chunk results are skipped.
+        chunk_samples = max(1, int(self._chunk_s * rate))
+        overlap_samples = max(0, int(self._overlap_s * rate))
+        step_samples = max(1, chunk_samples - overlap_samples)
         parts: list[str] = []
-        step = _CHUNK_SAMPLES * 2  # bytes
-        for start in range(0, len(pcm), step):
-            chunk = pcm[start : start + step]
+        start = 0
+        while start < n_samples:
+            end = min(n_samples, start + chunk_samples)
+            # bytes: 2 per sample
+            chunk = pcm[start * 2 : end * 2]
             if len(chunk) < rate:  # <0.5 s of int16 mono
-                continue
+                break
             text = self._transcribe_wav_bytes(bytes(chunk), rate)
             if text:
                 parts.append(text)
-        return " ".join(parts).strip()
+            if end >= n_samples:
+                break
+            start += step_samples
+        return stitch_chunk_texts(parts)
 
     def _transcribe_wav_bytes(self, pcm16_le: bytes, sample_rate: int) -> str:
         import os
