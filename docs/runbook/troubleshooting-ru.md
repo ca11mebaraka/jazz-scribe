@@ -41,6 +41,10 @@
 | Секрет в bridge.log / отчёте | Утечка в exception/argv | Проверить `scan_artifacts_for_secrets`; status-only печатает только presence/length |
 | Очередь ASR растёт / `asr_mode=deferred` | CPU overload / медленный decode | Норма под нагрузкой; PCM в `deferred_pcm/`; catch-up на leave/Ctrl+C; или `--asr-profile fast` |
 | 2+ встречи на одной машине | Общий порт / общая папка | Разные `--meeting-id` и `--port`; пул ASR шарит только веса |
+| `preflight` FAIL диск / hours_wav | Мало места под WAV | `meetings purge`; цель `--hours`; 16 кГц mono ≈ 115 МиБ/ч |
+| `preflight` WARN RTF>0.7 | ПК медленный для live ASR | `--asr-profile fast` / `--asr-low-memory` / deferred |
+| `preflight` FAIL TLS/DNS | Сеть/прокси до SaluteJazz | VPN/firewall; `--mock` для локальной проверки |
+| Ноутбук ушёл в сон mid-meeting | Windows StandbyIdle | `preflight` WARN power; `powercfg /change standby-timeout-ac 0` |
 | `run_meta.json` обрезан / JSON error | Crash mid-write | `finish()` восстанавливает метрики; запись атомарная (tmp+replace) |
 | ENOSPC при WAV / ASR | Диск полный | `asr_error` + RU `disk_full`; очередь жива; `meetings purge` |
 | Высокий lag / RTF при 4 треках | CPU занят Chromium/LLM | `contention-sim --cpu-contention-threads 8`; снизьте профиль / `max_queued_audio_seconds` |

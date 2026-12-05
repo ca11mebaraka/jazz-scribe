@@ -21,6 +21,7 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 |---------|------------|
 | `self-check` | Дымовая проверка portable install |
 | `doctor` | Полная диагностика (версия, extras, диск, ffmpeg, секреты; `--json`) |
+| `preflight` | Перед live: Node/bridge, диск→часы WAV, RAM, модели, TLS, env, ASR RTF (`--url`, `--json`) |
 | `completion` | Скрипт автодополнения `bash` / `zsh` |
 | `fetch-models` | Скачать профиль моделей в `models/` |
 | `simulate` | Встроенный room simulator → `meetings/` |
@@ -40,7 +41,7 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 
 ## Общие флаги ASR
 
-Доступны у `simulate`, `replay`, `serve-ingest`, `load-sim`, `selftest`, `evals loop`, `live` (где применимо):
+Доступны у `simulate`, `replay`, `serve-ingest`, `load-sim`, `selftest`, `evals loop`, `live`, `preflight` (где применимо):
 
 | Флаг | Значения / default |
 |------|-------------------|

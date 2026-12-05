@@ -23,6 +23,7 @@ meetings/  logs/
 ```bat
 jazz-scribe.cmd doctor
 jazz-scribe.cmd --self-check
+jazz-scribe.cmd preflight --url https://salutejazz.ru
 jazz-scribe.cmd --fetch-models --profile balanced
 jazz-scribe.cmd simulate --asr mock --meeting-id first-mock
 jazz-scribe.cmd protocol meetings\first-mock
@@ -32,6 +33,7 @@ jazz-scribe.cmd serve-ingest --asr auto --asr-profile balanced
 ```
 
 `doctor` — полная диагностика; `--self-check` / `self-check` — узкий smoke portable-раскладки.  
+`preflight` — перед live: Node/bridge, часы WAV, RAM, модели, TLS к SaluteJazz (без паролей), сон Windows, RTF probe.  
 `simulate --protocol none` (default) пишет extractive `protocol.md`; `skip` — не писать. Пересборка: `protocol <путь>` или `--meeting-id`.  
 `live` и live selftest по умолчанию `asr=auto` (RU → GigaAM). Читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
 

@@ -8,6 +8,7 @@ import difflib
 TOP_LEVEL_COMMANDS: tuple[str, ...] = (
     "self-check",
     "doctor",
+    "preflight",
     "completion",
     "fetch-models",
     "simulate",

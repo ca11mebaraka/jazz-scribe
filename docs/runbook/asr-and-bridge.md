@@ -77,6 +77,7 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - Concurrent meetings: разные `--meeting-id` / порты; общий пул весов `jazz_scribe.asr.pool` (GigaAM/Whisper); mock/`none` не шарятся.
 - Secrets: пароли/токены не в логах/argv/crash (`scrubSecretText` / `scan_artifacts_for_secrets`); meetings dir `0700` (POSIX).
 - Overload (wave 9): при лаге/overflow — `asr_mode=deferred` (`JAZZ_AUTO_DEFER_ASR=1`); 4+ параллельных встреч с async ASR + `protocol` (`provider=none`) после `finish()`. Регрессии: `tests/test_wave9_overload.py`.
+- Preflight (wave 10): `jazz-scribe preflight [--url …]` — Node/bridge, диск→часы WAV, RAM, модели, DNS/TLS без секретов, env password present, meetings perms, Windows сон, ASR RTF probe (warn >0.7). `live` печатает облегчённый preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.
 
 Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
 

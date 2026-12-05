@@ -559,6 +559,22 @@ def run_live(
     if asr_bad is not None:
         return asr_bad
 
+    # Lightweight preflight: warnings only; hard fail still blocks live start.
+    if os.environ.get("JAZZ_SKIP_PREFLIGHT", "").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+    }:
+        from jazz_scribe.preflight import print_live_preflight_warnings
+
+        pre_bad = print_live_preflight_warnings(
+            app_home=paths.home,
+            asr=asr_config,
+            mock=mock,
+        )
+        if pre_bad is not None:
+            return pre_bad
+
     missing = check_live_secrets(mock=mock)
     if missing:
         print("Missing required secrets/env (set in .env, values never logged):", flush=True)

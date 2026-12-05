@@ -42,7 +42,7 @@ scripts\update-jazz-scribe.cmd
 
 3. Если используете Cursor Cloud Agents, секреты добавляйте только через Cursor Secrets.
 
-## 4. Самопроверка и doctor
+## 4. Самопроверка, doctor и preflight
 
 Узкая дымовая проверка portable-раскладки:
 
@@ -59,6 +59,17 @@ jazz-scribe.cmd doctor --json --no-network
 ```
 
 `doctor` включает self-check и дополнительно: extras Whisper/GigaAM, место на диске, ffmpeg, подсказку по микрофону, секреты только как **set/missing** (значения не печатаются). Код `0` = нет FAIL; `1` = есть FAIL.
+
+**Перед реальной встречей** — `preflight` (часы WAV на диске, RAM под движок, модели, DNS/TLS SaluteJazz без секретов, env пароля, права meetings, сон Windows, probe ASR RTF):
+
+```bat
+jazz-scribe.cmd preflight --url https://salutejazz.ru
+jazz-scribe.cmd preflight --asr auto --asr-profile balanced --json
+jazz-scribe.cmd preflight --asr mock --no-network
+```
+
+Если RTF > 0.7 — снизьте профиль/модель или рассчитывайте на deferred ASR.  
+`live` сам печатает **облегчённый** preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.
 
 Self-check/doctor должны подтвердить:
 

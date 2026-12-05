@@ -270,10 +270,25 @@ pytest tests/test_wave8_sample_rate.py → 22 passed
 pytest tests/test_wave9_overload.py → 4 passed
 ```
 
-## Итог ночи (live/resilience, волны 1–9)
+## Волна 10: preflight перед live
+
+| Область | Сделано |
+|---------|---------|
+| CLI | `jazz-scribe preflight [--url] [--json] [--no-network] [--no-asr-probe] [--hours] + ASR flags` |
+| Проверки | Node/bridge, диск→часы mono WAV 16 кГц, meetings 0700, RAM, models, env SDK/room/password (без значений), SaluteJazz DNS+TLS, Windows сон, ASR probe RTF |
+| Live | облегчённый preflight → только WARN/FAIL; `JAZZ_SKIP_PREFLIGHT=1` |
+| Docs | user-guide, portable-windows, troubleshooting, cli-reference, runbook |
+
+```text
+pytest tests/test_preflight_wave10.py → 7 passed
+jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если нет комнаты)
+```
+
+## Итог ночи (live/resilience, волны 1–10)
 
 - Аудио: 48 кГц WebRTC без ресемпла = WER cliff → bridge+Python 16 кГц, warn `sample_rate_mismatch`.
 - Security: scrub секретов, scanner артефактов, meetings `0700`.
 - Concurrent meetings + shared ASR pool; record-only WAV recover.
 - Deferred/overload под нагрузкой; 4 параллельных ASR + protocol.
-- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-9}-*.md`.
+- Preflight перед встречей + RTF probe.
+- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-10}-*.md`.

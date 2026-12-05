@@ -248,6 +248,8 @@ def _normalize_argv(argv: list[str] | None) -> list[str]:
     if args[0] == "--doctor":
         # Full environment doctor (not the slim self-check smoke).
         return ["doctor", *args[1:]]
+    if args[0] == "--preflight":
+        return ["preflight", *args[1:]]
     if args[0] == "--fetch-models":
         return ["fetch-models", *args[1:]]
     return args
@@ -365,6 +367,39 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         default=512.0,
         help="Порог свободного места (МБ) для FAIL (default 512)",
     )
+
+    pre = sub.add_parser(
+        "preflight",
+        help="Проверка перед live-встречей (диск/RAM/модели/TLS/ASR RTF)",
+    )
+    pre.add_argument("--app-home", type=Path, default=None)
+    pre.add_argument(
+        "--url",
+        default=None,
+        help="URL комнаты или сервера SaluteJazz (только DNS/TLS, без секретов)",
+    )
+    pre.add_argument(
+        "--json",
+        action="store_true",
+        help="JSON-отчёт (секреты только present/missing)",
+    )
+    pre.add_argument(
+        "--no-network",
+        action="store_true",
+        help="Не проверять DNS/TLS SaluteJazz",
+    )
+    pre.add_argument(
+        "--no-asr-probe",
+        action="store_true",
+        help="Не гонять 3 с синтетики через ASR",
+    )
+    pre.add_argument(
+        "--hours",
+        type=float,
+        default=3.0,
+        help="Целевые часы mono WAV для оценки диска (default 3)",
+    )
+    _add_asr_args(pre)
 
     comp = sub.add_parser("completion", help="Скрипт автодополнения shell (bash/zsh)")
     comp.add_argument("shell", choices=["bash", "zsh"], help="Тип shell")
@@ -907,6 +942,30 @@ def _cmd_doctor(args: argparse.Namespace, *, debug: bool = False) -> int:
         print(format_doctor_json(report), end="")
     else:
         print(format_doctor_text(report))
+    return EXIT_OK if report.ok else EXIT_ERROR
+
+
+def _cmd_preflight(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``preflight`` CLI command."""
+    from jazz_scribe.preflight import (
+        format_preflight_json,
+        format_preflight_text,
+        run_preflight,
+    )
+
+    asr_cfg = _asr_config_from_args(args)
+    report = run_preflight(
+        app_home=args.app_home,
+        url=getattr(args, "url", None),
+        asr=asr_cfg,
+        network=not bool(args.no_network),
+        probe_asr=not bool(args.no_asr_probe),
+        hours_target=float(args.hours),
+    )
+    if args.json:
+        print(format_preflight_json(report), end="")
+    else:
+        print(format_preflight_text(report))
     return EXIT_OK if report.ok else EXIT_ERROR
 
 
@@ -1616,6 +1675,7 @@ def _dispatch_command(args: argparse.Namespace, *, debug: bool = False) -> int:
 _COMMAND_HANDLERS: dict[str, Callable[..., int]] = {
     "self-check": _cmd_self_check,
     "doctor": _cmd_doctor,
+    "preflight": _cmd_preflight,
     "completion": _cmd_completion,
     "fetch-models": _cmd_fetch_models,
     "simulate": _cmd_simulate_replay,

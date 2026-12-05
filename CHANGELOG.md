@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Audio-path quality (wave 7): anti-alias 48k→16k resample before ASR; soft-limit / peak-normalize; VAD RMS 0.008; packet-loss→WER curve on SOVA-like subset; `--asr none` record-only + streaming WAV + header recover after SIGKILL; shared ASR pool for concurrent meetings.
 - Wave 8: path audit + boundary regressions; live vs offline WER gate; deferred/load still forces 16 кГц on catch-up.
 - Wave 9: overload→deferred under async backlog; 4 concurrent ASR workers with per-meeting protocol/recording; night docs/runbook sync.
+- Wave 10: `jazz-scribe preflight` (disk→WAV hours, RAM, models, SaluteJazz DNS/TLS without secrets, env presence, Windows sleep, ASR RTF self-probe); live runs lightweight preflight (warnings only).
 
 ### Live / bridge
 
