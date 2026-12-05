@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import struct
 import time
@@ -464,6 +465,264 @@ def run_stress_simulation(
     store.write_meta(
         {
             "source": "stress-sim",
+            "app_version": __version__,
+            **{k: v for k, v in metrics.items()},
+        }
+    )
+    return metrics
+
+
+def _dir_size_bytes(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += (Path(root) / name).stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def build_long_meeting_lines(
+    *,
+    speakers: int = 3,
+    meeting_minutes: float = 150.0,
+    audio_budget_minutes: float = 8.0,
+    sample_rate: int = 16_000,
+    chunk_seconds: float = 0.5,
+    long_utterance_seconds: float = 30.0,
+) -> list[bytes]:
+    """Accelerated 2–3 h meeting: sparse PCM + one long utterance (>25 s).
+
+    Wall-clock meeting span is ``meeting_minutes``; only ``audio_budget_minutes``
+    of PCM is generated so CI/night runs stay fast while still stressing queue,
+    file growth, and GigaAM longform stitching.
+    """
+    speakers = max(1, int(speakers))
+    lines: list[bytes] = []
+    lines.append(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T08:00:00Z",
+                "type": "meeting_started",
+                "detail": {
+                    "room": "long-sim",
+                    "meeting_minutes": meeting_minutes,
+                    "audio_budget_minutes": audio_budget_minutes,
+                    "accelerated": True,
+                },
+            },
+        )
+    )
+    for i in range(speakers):
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": f"2026-12-06T08:00:{i + 1:02d}Z",
+                    "type": "participant_joined",
+                    "participant_id": f"p{i}",
+                    "participant_name": f"Участник-{i + 1}",
+                },
+            )
+        )
+
+    # Spread short overlapping bursts across the synthetic timeline.
+    budget_s = max(chunk_seconds, float(audio_budget_minutes) * 60.0)
+    bursts = max(1, int(budget_s / (chunk_seconds * speakers)))
+    seq = 0
+    freqs = [220.0 + 35.0 * i for i in range(speakers)]
+    for b in range(bursts):
+        for i in range(speakers):
+            lines.append(
+                encode_pcm_frame(
+                    participant_id=f"p{i}",
+                    seq=seq,
+                    sample_rate=sample_rate,
+                    pcm16_le=_tone_pcm(sample_rate, chunk_seconds, freqs[i]),
+                )
+            )
+            seq += 1
+            j = (i + 1) % speakers
+            lines.append(
+                encode_pcm_frame(
+                    participant_id=f"p{j}",
+                    seq=seq,
+                    sample_rate=sample_rate,
+                    pcm16_le=_tone_pcm(
+                        sample_rate, chunk_seconds, freqs[j], amplitude=0.22
+                    ),
+                )
+            )
+            seq += 1
+        # Occasional rejoin mid-meeting (network flap proxy).
+        if b > 0 and b % max(1, bursts // 4) == 0 and speakers >= 2:
+            lines.append(
+                encode_message(
+                    "event",
+                    {
+                        "ts": "2026-12-06T09:00:00Z",
+                        "type": "participant_left",
+                        "participant_id": "p1",
+                        "participant_name": "Участник-2",
+                    },
+                )
+            )
+            lines.append(
+                encode_message(
+                    "event",
+                    {
+                        "ts": "2026-12-06T09:00:05Z",
+                        "type": "participant_joined",
+                        "participant_id": "p1",
+                        "participant_name": "Участник-2",
+                    },
+                )
+            )
+
+    # One continuous long utterance for GigaAM >25 s stitch path.
+    long_s = max(26.0, float(long_utterance_seconds))
+    # Emit as successive PCM frames that the fixed/VAD segmenter may flush as one
+    # large segment when using a large window, or as many windows — engine still
+    # sees long AudioSegment when tests enqueue directly; here we also append a
+    # single fat frame for pipeline sync/async paths with large window_seconds.
+    long_pcm = _tone_pcm(sample_rate, long_s, 440.0, amplitude=0.15)
+    # Split into 1 s frames so ingest stays realistic, then rely on segmenter window.
+    frame_s = 1.0
+    frame_bytes = int(sample_rate * frame_s) * 2
+    for off in range(0, len(long_pcm), frame_bytes):
+        chunk = long_pcm[off : off + frame_bytes]
+        if not chunk:
+            continue
+        lines.append(
+            encode_pcm_frame(
+                participant_id="p0",
+                seq=seq,
+                sample_rate=sample_rate,
+                pcm16_le=chunk,
+            )
+        )
+        seq += 1
+
+    lines.append(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T10:30:00Z",
+                "type": "meeting_ended",
+                "detail": {"meeting_minutes": meeting_minutes},
+            },
+        )
+    )
+    return lines
+
+
+def run_long_meeting_emulation(
+    *,
+    meetings_root: Path,
+    meeting_id: str,
+    asr: AsrEngine,
+    speakers: int = 3,
+    meeting_minutes: float = 150.0,
+    audio_budget_minutes: float = 8.0,
+    window_seconds: float = 20.0,
+    chunk_seconds: float = 0.5,
+    long_utterance_seconds: float = 30.0,
+    asr_profile: str = "fast",
+    max_queued_audio_seconds: float = 300.0,
+    async_asr: bool = True,
+    segment_mode: str = "fixed",
+) -> dict[str, float | int | str | None]:
+    """Accelerated long meeting stress (RAM, lag, artifact size, longform stitch)."""
+    from jazz_scribe import __version__
+    from jazz_scribe.meeting_store import MeetingStore
+    from jazz_scribe.pipeline import MeetingPipeline
+
+    lines = build_long_meeting_lines(
+        speakers=speakers,
+        meeting_minutes=meeting_minutes,
+        audio_budget_minutes=audio_budget_minutes,
+        chunk_seconds=chunk_seconds,
+        long_utterance_seconds=long_utterance_seconds,
+    )
+    store_path = meetings_root / meeting_id
+    if store_path.exists():
+        shutil.rmtree(store_path)
+    store = MeetingStore(meetings_root, meeting_id)
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=window_seconds,
+        asr_profile=asr_profile,
+        async_asr=async_asr,
+        max_queued_audio_seconds=max_queued_audio_seconds,
+        segment_mode=segment_mode,
+    )
+    rss_before = _rss_mb()
+    peak_rss = rss_before
+    rss_samples: list[float] = []
+    latencies_ms: list[float] = []
+    started = time.perf_counter()
+    for i, line in enumerate(lines):
+        t0 = time.perf_counter()
+        pipeline.handle_line(line)
+        latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+        if i % 64 == 0:
+            now_rss = _rss_mb()
+            if now_rss is not None:
+                peak_rss = max(peak_rss or 0.0, now_rss)
+                rss_samples.append(now_rss)
+    pipeline.finish()
+    elapsed = time.perf_counter() - started
+    now_rss = _rss_mb()
+    if now_rss is not None:
+        peak_rss = max(peak_rss or 0.0, now_rss)
+        rss_samples.append(now_rss)
+    snap = pipeline.metrics_snapshot()
+    latencies_ms.sort()
+    p95 = latencies_ms[int(0.95 * (len(latencies_ms) - 1))] if latencies_ms else 0.0
+    artifacts_bytes = _dir_size_bytes(store.path)
+    growth_mb = None
+    if rss_before is not None and peak_rss is not None:
+        growth_mb = round(max(0.0, peak_rss - rss_before), 2)
+    metrics: dict[str, float | int | str | None] = {
+        "mode": "long-meeting-emulator",
+        "speakers": speakers,
+        "meeting_minutes": meeting_minutes,
+        "audio_budget_minutes": audio_budget_minutes,
+        "long_utterance_seconds": long_utterance_seconds,
+        "lines": len(lines),
+        "elapsed_seconds": round(elapsed, 4),
+        "meeting_id": meeting_id,
+        "asr_engine": getattr(asr, "name", None),
+        "asr_model": getattr(asr, "model", None),
+        "peak_rss_mb": round(peak_rss, 2) if peak_rss is not None else None,
+        "rss_before_mb": round(rss_before, 2) if rss_before is not None else None,
+        "rss_growth_mb": growth_mb,
+        "ingest_latency_p50_ms": round(latencies_ms[len(latencies_ms) // 2], 3)
+        if latencies_ms
+        else None,
+        "ingest_latency_p95_ms": round(p95, 3),
+        "median_rtf": snap.get("median_rtf"),
+        "max_queue_lag_seconds": snap.get("max_queue_lag_seconds"),
+        "lost_audio_seconds": snap.get("lost_audio_seconds"),
+        "asr_chunks": snap.get("asr_chunks"),
+        "asr_errors": snap.get("asr_errors"),
+        "max_queue_depth": snap.get("max_queue_depth"),
+        "overflow_drop_count": snap.get("overflow_drop_count"),
+        "artifacts_bytes": artifacts_bytes,
+        "artifacts_mb": round(artifacts_bytes / (1024 * 1024), 3),
+        "transcript_bytes": store.transcript_md_path.stat().st_size
+        if store.transcript_md_path.is_file()
+        else 0,
+        "events_bytes": store.events_path.stat().st_size if store.events_path.is_file() else 0,
+    }
+    store.write_meta(
+        {
+            "source": "long-meeting-sim",
             "app_version": __version__,
             **{k: v for k, v in metrics.items()},
         }

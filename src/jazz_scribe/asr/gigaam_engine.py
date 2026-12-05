@@ -36,13 +36,14 @@ class GigaAMEngine:
             return self._transcribe_wav_bytes(pcm, rate)
 
         # Portable long-audio path: fixed chunks (no pyannote dependency).
+        # Stitch with single spaces; empty chunk results are skipped.
         parts: list[str] = []
         step = _CHUNK_SAMPLES * 2  # bytes
         for start in range(0, len(pcm), step):
             chunk = pcm[start : start + step]
             if len(chunk) < rate:  # <0.5 s of int16 mono
                 continue
-            text = self._transcribe_wav_bytes(chunk, rate)
+            text = self._transcribe_wav_bytes(bytes(chunk), rate)
             if text:
                 parts.append(text)
         return " ".join(parts).strip()
@@ -52,6 +53,8 @@ class GigaAMEngine:
         import tempfile
         import wave
 
+        # Own the buffer so wave/gigaam never see a read-only memoryview.
+        pcm16_le = bytes(pcm16_le)
         fd, path = tempfile.mkstemp(prefix="jazz-scribe-gigaam-", suffix=".wav")
         try:
             os.close(fd)

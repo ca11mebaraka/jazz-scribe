@@ -26,6 +26,7 @@ from jazz_scribe.simulator import (
     build_demo_meeting_lines,
     iter_fixture_file,
     run_load_simulation,
+    run_long_meeting_emulation,
     run_stress_simulation,
 )
 
@@ -266,6 +267,41 @@ def main(argv: list[str] | None = None) -> int:
         help="Soft ASR backlog cap; oldest segments drop on overflow",
     )
     _add_asr_args(stress)
+
+    longm = sub.add_parser(
+        "long-meeting-sim",
+        help="Accelerated 2–3h meeting emulator (RAM/lag/artifact growth; optional GigaAM)",
+    )
+    longm.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    longm.add_argument("--meeting-id", default="long-meeting-sim")
+    longm.add_argument("--speakers", type=int, default=3)
+    longm.add_argument(
+        "--meeting-minutes",
+        type=float,
+        default=150.0,
+        help="Synthetic wall span (minutes); PCM is sparse via --audio-budget-minutes",
+    )
+    longm.add_argument(
+        "--audio-budget-minutes",
+        type=float,
+        default=8.0,
+        help="Actual PCM minutes generated (accelerated load)",
+    )
+    longm.add_argument(
+        "--long-utterance-seconds",
+        type=float,
+        default=30.0,
+        help="Continuous utterance length to exercise >25s GigaAM stitch",
+    )
+    longm.add_argument("--window-seconds", type=float, default=20.0)
+    longm.add_argument("--chunk-seconds", type=float, default=0.5)
+    longm.add_argument("--max-queued-audio-seconds", type=float, default=300.0)
+    longm.add_argument(
+        "--sync-asr",
+        action="store_true",
+        help="Disable async backlog (default is async like live)",
+    )
+    _add_asr_args(longm)
 
     meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
     meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
@@ -625,6 +661,25 @@ def main(argv: list[str] | None = None) -> int:
             chunk_seconds=args.chunk_seconds,
             asr_profile=args.asr_profile,
             max_queued_audio_seconds=args.max_queued_audio_seconds,
+        )
+        print(metrics)
+        return 0
+
+    if args.cmd == "long-meeting-sim":
+        asr = build_asr_engine(_asr_config_from_args(args))
+        metrics = run_long_meeting_emulation(
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            speakers=args.speakers,
+            meeting_minutes=args.meeting_minutes,
+            audio_budget_minutes=args.audio_budget_minutes,
+            long_utterance_seconds=args.long_utterance_seconds,
+            window_seconds=args.window_seconds,
+            chunk_seconds=args.chunk_seconds,
+            asr_profile=args.asr_profile,
+            max_queued_audio_seconds=args.max_queued_audio_seconds,
+            async_asr=not bool(getattr(args, "sync_asr", False)),
         )
         print(metrics)
         return 0
