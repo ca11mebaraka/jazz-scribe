@@ -13,8 +13,8 @@ from jazz_scribe.selftest.dual_join import (
     run_dual_join,
     run_node_dual_join_process,
 )
-from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
 from jazz_scribe.selftest.live import live_timeout_s
+from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
 
 
 def _portable_home(tmp_path: Path) -> Path:
@@ -58,9 +58,7 @@ def test_live_timeout_env_beats_playlist_default(monkeypatch) -> None:
     assert live_timeout_s(5_000) == 277.0
 
 
-def test_run_dual_join_timeout_writes_artifacts_and_hint(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_run_dual_join_timeout_writes_artifacts_and_hint(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     # Simulate a leftover live-bridge dwell; dual-join must override it.
     monkeypatch.setenv("JAZZ_BRIDGE_DWELL_MS", "900000")
@@ -99,9 +97,7 @@ def test_run_dual_join_timeout_writes_artifacts_and_hint(
     assert seen_env.get("SELFTEST_RESULT_JSON", "").endswith("dual-join-node-result.json")
 
 
-def test_run_dual_join_timeout_recovers_early_result_file(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_run_dual_join_timeout_recovers_early_result_file(tmp_path: Path, monkeypatch) -> None:
     """v0.1.15 hang: empty stdout but Node may have written result before leave."""
     monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     home = _portable_home(tmp_path)
@@ -117,9 +113,7 @@ def test_run_dual_join_timeout_recovers_early_result_file(
             "spikeOk": True,
             "emittedEarly": True,
         }
-        (art_dir / "dual-join-node-result.json").write_text(
-            json.dumps(payload), encoding="utf-8"
-        )
+        (art_dir / "dual-join-node-result.json").write_text(json.dumps(payload), encoding="utf-8")
         (art_dir / "dual-join-stderr.txt").write_text(
             "stage:same_room check speaker_ok=true scribe_ok=true remote_tracks=1\n",
             encoding="utf-8",
@@ -148,7 +142,7 @@ def test_run_node_process_survives_binary_0x93(tmp_path: Path) -> None:
         "import sys\n"
         "sys.stderr.buffer.write(b'stage:same_room\\n' + bytes([0x93]) + b'\\n')\n"
         "sys.stderr.buffer.flush()\n"
-        "sys.stdout.buffer.write(b'{\"ok\": false, \"fatal\": \"probe\"}\\n')\n"
+        'sys.stdout.buffer.write(b\'{"ok": false, "fatal": "probe"}\\n\')\n'
         "sys.stdout.buffer.flush()\n"
     )
     rc, stdout, stderr, timed_out = run_node_dual_join_process(
@@ -166,9 +160,7 @@ def test_run_node_process_survives_binary_0x93(tmp_path: Path) -> None:
     assert "\ufffd" in decode_subprocess_bytes(bytes([0x93]))
 
 
-def test_run_dual_join_missing_chromium_clear_error(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_run_dual_join_missing_chromium_clear_error(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     monkeypatch.delenv("PLAYWRIGHT_CHROMIUM", raising=False)
     monkeypatch.delenv("CHROME_PATH", raising=False)

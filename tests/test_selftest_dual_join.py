@@ -68,9 +68,7 @@ def test_load_early_dual_join_result(tmp_path) -> None:
         "participants": [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
         "emittedEarly": True,
     }
-    (tmp_path / "dual-join-node-result.json").write_text(
-        json.dumps(payload), encoding="utf-8"
-    )
+    (tmp_path / "dual-join-node-result.json").write_text(json.dumps(payload), encoding="utf-8")
     loaded = load_early_dual_join_result(tmp_path)
     assert loaded is not None
     assert loaded["ok"] is True

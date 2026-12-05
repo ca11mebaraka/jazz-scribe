@@ -129,10 +129,7 @@ def load_early_dual_join_result(artifacts_dir: Path | None) -> dict[str, Any] | 
     ):
         # Pure error object is still useful if process never exited cleanly.
         return raw
-    if any(
-        k in raw
-        for k in ("participants", "speaker", "scribe", "spikeOk", "mode", "ok")
-    ):
+    if any(k in raw for k in ("participants", "speaker", "scribe", "spikeOk", "mode", "ok")):
         return raw
     return None
 
@@ -160,8 +157,7 @@ def dual_join_result_from_raw(
         ok=ok,
         roster_names=names,
         room_created=bool(
-            data.get("room_created")
-            or (data.get("speaker") or {}).get("room", {}).get("created")
+            data.get("room_created") or (data.get("speaker") or {}).get("room", {}).get("created")
         ),
         raw=data,
         exit_code=exit_code,
@@ -500,9 +496,7 @@ def ensure_spike_bundle(
         if _cache_ok():
             pstat = prebuilt.stat()
             cstat = cache_bundle.stat()
-            need_copy = (
-                pstat.st_mtime_ns > cstat.st_mtime_ns or pstat.st_size != cstat.st_size
-            )
+            need_copy = pstat.st_mtime_ns > cstat.st_mtime_ns or pstat.st_size != cstat.st_size
         if need_copy:
             cache_bundle.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(prebuilt, cache_bundle)
@@ -631,9 +625,10 @@ def run_dual_join(
 
     effective_timeout = resolve_dual_join_timeout_s(timeout_s, env=merged)
 
-    if not (merged.get("JAZZ_SDK_KEY") or "").strip() and not (
-        merged.get("JAZZ_SDK_KEY_FILE") or ""
-    ).strip():
+    if (
+        not (merged.get("JAZZ_SDK_KEY") or "").strip()
+        and not (merged.get("JAZZ_SDK_KEY_FILE") or "").strip()
+    ):
         return DualJoinResult(
             ok=False,
             roster_names=[],
@@ -696,9 +691,7 @@ def run_dual_join(
     cache = home / "logs" / "selftest-cache"
     cache.mkdir(parents=True, exist_ok=True)
     bundle = cache / "selftest_audio_spike_host.esm.js"
-    bundle_err = ensure_spike_bundle(
-        bridge=bridge, home=home, cache_bundle=bundle, env=merged
-    )
+    bundle_err = ensure_spike_bundle(bridge=bridge, home=home, cache_bundle=bundle, env=merged)
     if bundle_err is not None:
         return bundle_err
 
@@ -821,8 +814,7 @@ def run_dual_join(
                 timeout_s=effective_timeout,
             )
         return _infra_fail(
-            f"dual-join timed out after {effective_timeout}s "
-            f"({node_path.name} {script.name})",
+            f"dual-join timed out after {effective_timeout}s ({node_path.name} {script.name})",
             hint=(
                 "Check stage logs above / dual-join-stderr.txt. Common causes: "
                 "Chromium missing or blocked, network/proxy to salutejazz.ru, "
@@ -876,9 +868,7 @@ def live_runtime_hints(home: Path | None = None) -> list[str]:
     hints: list[str] = []
     node = resolve_node_exe(h)
     if node is None:
-        hints.append(
-            "live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)"
-        )
+        hints.append("live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)")
     else:
         hints.append(f"live selftest: node={node}")
     script = dual_join_script(bridge)
