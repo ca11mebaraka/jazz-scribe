@@ -1,0 +1,87 @@
+# Auto-draft jargon pack: core
+# Category: core
+[pack]
+name = "core"
+layer = "builtin"
+category = "core"
+notes = "Mirrors product DEFAULT_TERM_GLOSSARY"
+
+[[entries]]
+canon = "СалютДжаз"
+variants = ["salute jazz", "салют джаз", "салютджаз"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "jazz-scribe"
+variants = ["jazz scribe", "джаз скрайб"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "GigaAM"
+variants = ["jigga a.m.", "jigga a.m", "jigga am", "джига ам", "джигаам", "гигаам", "giga am"]
+category = "core"
+weight = 1.0
+fuzzy = true
+
+[[entries]]
+canon = "faster-whisper"
+variants = ["faster whisper", "фаста виспер", "фастовиспер", "фаспорта", "fasta whisper"]
+category = "core"
+weight = 1.0
+fuzzy = true
+
+[[entries]]
+canon = "WebRTC"
+variants = ["web rtc", "webrtc"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "MediaStreamDestination"
+variants = ["media stream destination"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "setUserAudioInput"
+variants = ["set-user-audio-input", "сет-user-audio-input"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "GitHub Actions"
+variants = ["github actions"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "portable zip"
+variants = ["portable zip"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "large-v3-turbo"
+variants = ["large v3 turbo", "large-v3-turbo"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "Поручение"
+variants = ["по речению", "по ручении"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "глоссария"
+variants = ["глассария"]
+category = "core"
+weight = 1.0
+
+[[entries]]
+canon = "Глоссарий"
+variants = ["гасарьи"]
+category = "core"
+weight = 1.0

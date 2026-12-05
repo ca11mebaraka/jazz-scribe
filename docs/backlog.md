@@ -50,6 +50,7 @@
 ### Backlog (вне issues / UX)
 | ID | Task |
 |----|------|
+| — | **Jargon sets RU** — дизайн + opt-in packs `config/glossaries/` (~600 terms); fuzzy CLI flag; **не** в product default до регрессии SOVA. Docs: [`docs/design/jargon-sets-ru.md`](design/jargon-sets-ru.md), verification [`docs/verification/jargon-sets-ru-2026-12-05/`](verification/jargon-sets-ru-2026-12-05/). Дальше: project-слой от заказчика, реальные IT WAV, решение о promote. |
 | — | Electron UX / Authenticode (needs customer cert) |
 
 ### Tracker process

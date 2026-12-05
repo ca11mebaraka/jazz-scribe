@@ -1,0 +1,695 @@
+# Auto-draft jargon pack: it-infra
+# Category: it-infra
+[pack]
+name = "it-infra"
+layer = "builtin"
+category = "it-infra"
+notes = "DevOps/SRE/infra terms common on RU IT meetings"
+
+[[entries]]
+canon = "Kubernetes"
+variants = ["кубернетес", "кубернетис", "кубер", "kubernetes", "k 8 s", "k8s", "кей восемь эс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Docker"
+variants = ["докер", "docker"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Docker Compose"
+variants = ["docker compose", "докер компоуз", "докер композ", "docker-compose"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "CI/CD"
+variants = ["си ай си ди", "ci cd", "ci/cd", "сиайсиди", "си-ай-си-ди"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "GitHub Actions"
+variants = ["github actions", "гитхаб экшнс", "гит хаб экшенс", "git hub actions"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "GitLab CI"
+variants = ["gitlab ci", "гитлаб си ай", "git lab ci"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Jenkins"
+variants = ["дженкинс", "jenkins", "дженкенс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Nginx"
+variants = ["энжинкс", "nginx", "энжин экс", "engine x"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Apache"
+variants = ["апач", "apache"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Terraform"
+variants = ["терраформ", "terraform", "терра форм"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Ansible"
+variants = ["ансибл", "ansible", "энсибл"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Prometheus"
+variants = ["прометеус", "prometheus"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Grafana"
+variants = ["графана", "grafana", "гра фана"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Elasticsearch"
+variants = ["эластиксерч", "elasticsearch", "эластик сёрч", "эластик серч"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Kibana"
+variants = ["кибана", "kibana"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Logstash"
+variants = ["логстэш", "logstash", "лог стеш"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Kafka"
+variants = ["кафка", "kafka"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "RabbitMQ"
+variants = ["рэббит эм кью", "rabbitmq", "rabbit mq", "рэббитмку"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Redis"
+variants = ["редис", "redis", "рэдис"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "PostgreSQL"
+variants = ["постгрес", "postgresql", "postgres", "постгрэскьюэл", "пост гре скл"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "MySQL"
+variants = ["майскуэль", "mysql", "май эс кью эль", "майскл"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "MongoDB"
+variants = ["монгодб", "mongodb", "mongo db", "монго дб"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "ClickHouse"
+variants = ["кликхаус", "clickhouse", "клик хаус"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "S3"
+variants = ["эс три", "s3", "эс-три", "amazon s3"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "CDN"
+variants = ["си ди эн", "cdn", "сидиэн"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "DNS"
+variants = ["ди эн эс", "dns", "диэнэс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "VPN"
+variants = ["ви пи эн", "vpn", "випиэн"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SSH"
+variants = ["эс эс аш", "ssh", "эсэсаш"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "TLS"
+variants = ["ти эл эс", "tls", "тиэлэс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SSL"
+variants = ["эс эс эл", "ssl", "эсэсэл"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "HTTP"
+variants = ["эйч ти ти пи", "http", "аш ти ти пи"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "HTTPS"
+variants = ["эйч ти ти пи эс", "https"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "gRPC"
+variants = ["джи ар пи си", "grpc", "g rpc", "джиарписи"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "REST API"
+variants = ["рест апи", "rest api", "rest-api", "рестэйпиай"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "OpenAPI"
+variants = ["оупен апи", "openapi", "open api"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Swagger"
+variants = ["сваггер", "swagger"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Load Balancer"
+variants = ["лоуд балансер", "load balancer", "балансировщик нагрузки"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Ingress"
+variants = ["ингресс", "ingress"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Helm"
+variants = ["хельм", "helm", "хелм"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Argo CD"
+variants = ["арго си ди", "argo cd", "argocd", "аргосд"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Vault"
+variants = ["волт", "vault", "хашикорп волт"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Consul"
+variants = ["консул", "consul"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Nomad"
+variants = ["номад", "nomad"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Zabbix"
+variants = ["заббикс", "zabbix", "забикс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Datadog"
+variants = ["датадог", "datadog", "дата дог"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "New Relic"
+variants = ["нью релик", "new relic"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Sentry"
+variants = ["сентри", "sentry"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Jaeger"
+variants = ["егер", "jaeger", "йегер"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "OpenTelemetry"
+variants = ["оупен телеметри", "opentelemetry", "open telemetry"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Firewall"
+variants = ["файрвол", "firewall", "фаервол"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "WAF"
+variants = ["waf", "дабл ю эй эф"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "IAM"
+variants = ["ай эй эм", "iam", "айэйэм"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RBAC"
+variants = ["арбак", "rbac", "ар бэк"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OIDC"
+variants = ["ои дс", "oidc", "оайдиси"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OAuth"
+variants = ["оаус", "oauth", "о аут"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "JWT"
+variants = ["джи дабл ю ти", "jwt", "дживйти"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "mTLS"
+variants = ["эм ти эл эс", "mtls"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Blue-Green"
+variants = ["блю грин", "blue green", "blue-green"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Canary"
+variants = ["канарейка", "canary deployment", "canary"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Feature Flag"
+variants = ["фича флаг", "feature flag", "feature flags"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Feature Toggle"
+variants = ["фича тогл", "feature toggle"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Rollback"
+variants = ["роллбэк", "rollback", "ролл бек"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Hotfix"
+variants = ["хотфикс", "hotfix", "хот фикс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Runbook"
+variants = ["ранбук", "runbook", "ран бук"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "On-call"
+variants = ["онколл", "on call", "on-call", "он колл"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "SLO"
+variants = ["эс эл оу", "slo", "эсло"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SLA"
+variants = ["эс эл эй", "sla", "эсла"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SLI"
+variants = ["эс эл ай", "sli"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "MTTR"
+variants = ["эм ти ти ар", "mttr"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RPO"
+variants = ["ар пи оу", "rpo"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RTO"
+variants = ["ар ти оу", "rto"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Backup"
+variants = ["бэкап", "backup", "бекап"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Disaster Recovery"
+variants = ["дизастер рекавери", "disaster recovery"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Observability"
+variants = ["обзервабилити", "observability"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Tracing"
+variants = ["трейсинг", "tracing"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Alertmanager"
+variants = ["алертменеджер", "alertmanager", "alert manager"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "PagerDuty"
+variants = ["пейджердьюти", "pagerduty", "pager duty"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Service Mesh"
+variants = ["сервис меш", "service mesh"]
+category = "it-infra"
+weight = 1.0
+
+[[entries]]
+canon = "Istio"
+variants = ["истио", "istio"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Linkerd"
+variants = ["линкерд", "linkerd"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Envoy"
+variants = ["энвой", "envoy"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Proxy"
+variants = ["прокси", "proxy"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Sidecar"
+variants = ["сайдкар", "sidecar"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Namespace"
+variants = ["неймспейс", "namespace", "нейм спейс"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "ConfigMap"
+variants = ["конфигмэп", "configmap", "config map"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "StatefulSet"
+variants = ["стейтфулсет", "statefulset", "stateful set"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "DaemonSet"
+variants = ["демонсет", "daemonset", "daemon set"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "CronJob"
+variants = ["кронджоб", "cronjob", "cron job"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Harbor"
+variants = ["харбор", "harbor"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Nexus"
+variants = ["нексус", "nexus"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Artifactory"
+variants = ["артифактори", "artifactory"]
+category = "it-infra"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Artifact Registry"
+variants = ["артифакт реджистри", "artifact registry"]
+category = "it-infra"
+weight = 1.0

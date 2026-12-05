@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/) (~600 entries; manifest + categories); loader/fuzzy helpers in `jazz_scribe.asr.glossary_packs`; CLI `--asr-glossary-fuzzy`. **Not** product default — see [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.
 - Docs hub [`docs/README.md`](docs/README.md); architecture snapshot [`docs/architecture/README.md`](docs/architecture/README.md); CLI [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md); troubleshooting [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md).
 - ADRs 0007–0011 (GigaAM RU/`auto`, polish, SOVA secondary gate, Jev judge, direct-push on PR 403); ADR-0002 superseded.

@@ -1,0 +1,608 @@
+# Auto-draft jargon pack: dev
+# Category: dev
+[pack]
+name = "dev"
+layer = "builtin"
+category = "dev"
+notes = "Software engineering terms"
+
+[[entries]]
+canon = "Git"
+variants = ["git"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Pull Request"
+variants = ["пул реквест", "pull request", "пулл-реквест", "merge request"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "Merge Request"
+variants = ["мёрж реквест", "merge request", "мердж реквест"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "Commit"
+variants = ["коммит", "commit"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "rebase"
+variants = ["ребейз", "rebase", "ребаз"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "cherry-pick"
+variants = ["черри пик", "cherry pick", "cherry-pick"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "code review"
+variants = ["код ревью", "code review", "кодревью"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "linter"
+variants = ["линтер", "linter", "линт"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "unit test"
+variants = ["юнит тест", "unit test", "юнит-тест"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "integration test"
+variants = ["интеграционный тест", "integration test"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "e2e"
+variants = ["и ту и", "e2e", "энд ту энд", "end to end"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "TDD"
+variants = ["ти ди ди", "tdd", "тидиди"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "BDD"
+variants = ["би ди ди", "bdd"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "refactoring"
+variants = ["рефакторинг", "refactoring", "рефактор"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "tech debt"
+variants = ["техдолг", "tech debt", "technical debt", "тех долг"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "API"
+variants = ["эйпиай", "api", "эй пи ай"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SDK"
+variants = ["эсдикей", "sdk", "эс ди кей"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "CLI"
+variants = ["сиэл ай", "cli", "си эл ай"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "IPC"
+variants = ["айписи", "ipc", "ай пи си"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "JSON"
+variants = ["джейсон", "json", "джисон"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "JSONL"
+variants = ["джейсонэл", "jsonl", "json lines", "джисон эл"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "YAML"
+variants = ["ямл", "yaml", "йамел"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "TOML"
+variants = ["томл", "toml"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "XML"
+variants = ["иксэмэл", "xml", "экс эм эл"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "protobuf"
+variants = ["протобаф", "protobuf", "proto buf", "protocol buffers"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "GraphQL"
+variants = ["графкьюэл", "graphql", "graph ql"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "WebSocket"
+variants = ["вебсокет", "websocket", "web socket"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "WebRTC"
+variants = ["веб ртс", "webrtc", "web rtc", "вебэртесе"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "MediaStreamDestination"
+variants = ["media stream destination", "медиастрим дестинейшн"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "setUserAudioInput"
+variants = ["set-user-audio-input", "сет-user-audio-input", "set user audio input"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "TypeScript"
+variants = ["тайпскрипт", "typescript", "type script"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "JavaScript"
+variants = ["джаваскрипт", "javascript"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Python"
+variants = ["пайтон", "python", "питон"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Java"
+variants = ["джава", "java"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Kotlin"
+variants = ["котлин", "kotlin"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Go"
+variants = ["голанг", "golang", "go lang"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Rust"
+variants = ["раст", "rust"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Node.js"
+variants = ["ноуд джейэс", "nodejs", "node js", "нод жс"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "React"
+variants = ["реакт", "react"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Vue"
+variants = ["vue.js", "vue"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Angular"
+variants = ["ангуляр", "angular"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Django"
+variants = ["джанго", "django"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "FastAPI"
+variants = ["фаст апи", "fastapi", "fast api"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Flask"
+variants = ["фласк", "flask"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Spring Boot"
+variants = ["спринг бут", "spring boot"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "Hibernate"
+variants = ["хайбернейт", "hibernate"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "pytest"
+variants = ["пайтест", "pytest", "py test"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Jest"
+variants = ["джест", "jest"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Playwright"
+variants = ["плейрайт", "playwright", "play wright"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Selenium"
+variants = ["селениум", "selenium"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "semver"
+variants = ["семвер", "semver", "semantic versioning"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "changelog"
+variants = ["ченджлог", "changelog", "change log"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "monorepo"
+variants = ["монорепо", "monorepo", "моно репо"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "microservice"
+variants = ["микросервис", "microservice", "micro service"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "monolith"
+variants = ["монолит", "monolith"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "DTO"
+variants = ["ди ти оу", "dto"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ORM"
+variants = ["оу ар эм", "orm"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "CRUD"
+variants = ["крад", "crud", "си ар ю ди"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "CORS"
+variants = ["корс", "cors"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "CSRF"
+variants = ["си эс ар эф", "csrf"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "XSS"
+variants = ["икс эс эс", "xss"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SQL injection"
+variants = ["эскуэль инджекшн", "sql injection"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "stack trace"
+variants = ["стек трейс", "stacktrace", "stack trace"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "mutex"
+variants = ["мьютекс", "mutex"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "deadlock"
+variants = ["дедлок", "deadlock", "дед лок"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "race condition"
+variants = ["рейс кондишн", "race condition"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "Promise"
+variants = ["промис", "promise"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "callback"
+variants = ["коллбэк", "callback", "колбек"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "middleware"
+variants = ["мидлвар", "middleware", "миддлвэр"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "handler"
+variants = ["хендлер", "handler"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "endpoint"
+variants = ["эндпоинт", "endpoint", "энд поинт"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "payload"
+variants = ["пейлоад", "payload"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "npm"
+variants = ["энпиэм", "npm", "н п м"]
+category = "dev"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "venv"
+variants = ["венв", "venv", "virtualenv"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Docker image"
+variants = ["докер имадж", "docker image"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "portable zip"
+variants = ["портабл зип", "portable zip", "портативный зип"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "win-x64"
+variants = ["вин икс 64", "win x64", "win-x64"]
+category = "dev"
+weight = 1.0
+
+[[entries]]
+canon = "UTF-8"
+variants = ["ютф восемь", "utf-8", "utf8", "ю ти эф 8"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "ASCII"
+variants = ["аски", "ascii"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "regex"
+variants = ["регекс", "regex", "регулярка"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "parser"
+variants = ["парсер", "parser"]
+category = "dev"
+weight = 1.0
+whole_word = true
+fuzzy = true

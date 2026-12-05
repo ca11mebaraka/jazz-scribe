@@ -1,0 +1,163 @@
+# Auto-draft jargon pack: anglicisms
+# Category: anglicisms
+[pack]
+name = "anglicisms"
+layer = "builtin"
+category = "anglicisms"
+notes = "Spoken RU anglicisms ↔ EN forms"
+
+[[entries]]
+canon = "апдейт"
+variants = ["апдейтнуть"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "фидбек"
+variants = ["фидбэк"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "дедлайн"
+variants = ["дэдлайн"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "скриншот"
+variants = ["скрин"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "шаринг"
+variants = ["screen share"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "мьютить"
+variants = ["замьютить"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "анмьютить"
+variants = ["размьютить"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "аппрув"
+variants = ["апрув"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "мердж"
+variants = ["смержить", "мёрж"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "задеплоить"
+variants = ["выкатить"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "таймаут"
+variants = ["time out"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "бэкофф"
+variants = ["backoff", "exponential backoff"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "рейт лимит"
+variants = ["rate limit", "rate-limit"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "троттлинг"
+variants = ["throttling"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "чеклист"
+variants = ["checklist", "чек-лист"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "дропдаун"
+variants = ["drop-down"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "чексбокс"
+variants = ["check box"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "модалка"
+variants = ["modal window"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "сайдбар"
+variants = ["side bar"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "попап"
+variants = ["pop-up"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "драгэнддроп"
+variants = ["drag and drop", "drag-n-drop"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "дизайн-система"
+variants = ["design system"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "токены дизайна"
+variants = ["design tokens"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "фича флаг"
+variants = ["feature flag"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "бесконечный скролл"
+variants = ["infinite scroll"]
+category = "anglicisms"
+weight = 1.0
+
+[[entries]]
+canon = "хлебные крошки"
+variants = ["breadcrumbs"]
+category = "anglicisms"
+weight = 1.0

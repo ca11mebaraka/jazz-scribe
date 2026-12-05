@@ -1,0 +1,376 @@
+# Auto-draft jargon pack: agile
+# Category: agile
+[pack]
+name = "agile"
+layer = "builtin"
+category = "agile"
+notes = "Agile/Scrum/PM ceremonies and artifacts"
+
+[[entries]]
+canon = "Agile"
+variants = ["аджайл", "agile", "эйджайл"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Scrum"
+variants = ["скрам", "scrum"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Kanban"
+variants = ["канбан", "kanban"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Sprint"
+variants = ["спринт", "sprint"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Sprint Planning"
+variants = ["спринт планинг", "sprint planning"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Daily Standup"
+variants = ["дейли", "daily standup", "стендап", "дейли стендап"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Sprint Review"
+variants = ["спринт ревью", "sprint review"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Retrospective"
+variants = ["ретро", "retrospective", "ретроспектива"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Backlog"
+variants = ["бэклог", "backlog", "беклог"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Product Backlog"
+variants = ["продакт бэклог", "product backlog"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Sprint Backlog"
+variants = ["спринт бэклог", "sprint backlog"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "User Story"
+variants = ["юзер стори", "user story", "пользовательская история"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Epic"
+variants = ["эпик", "epic"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Story Point"
+variants = ["сторипоинт", "story point", "story points"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Velocity"
+variants = ["велосити", "velocity"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Burndown"
+variants = ["бёрндаун", "burndown", "burn down"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Definition of Done"
+variants = ["definition of done", "definition-of-done"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Definition of Ready"
+variants = ["definition of ready"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Acceptance Criteria"
+variants = ["acceptance criteria", "критерии приёмки"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "MVP"
+variants = ["эмвипи", "mvp", "эм ви пи"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "PoC"
+variants = ["poc", "proof of concept", "пи оу си"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Spike"
+variants = ["спайк", "spike"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Refinement"
+variants = ["рефаймент", "refinement", "бэклог рефаймент", "grooming"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Grooming"
+variants = ["груминг", "grooming"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Roadmap"
+variants = ["роадмап", "roadmap", "дорожная карта"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "OKR"
+variants = ["оукейар", "okr", "о кэй ар"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "KPI"
+variants = ["кейпиай", "kpi", "кей пи ай"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RACI"
+variants = ["рэйси", "raci"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Stakeholder"
+variants = ["стейкхолдер", "stakeholder", "стейкхолдеры"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Product Owner"
+variants = ["продакт оунер", "product owner"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Scrum Master"
+variants = ["скрам мастер", "scrum master"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Delivery Manager"
+variants = ["деливери менеджер", "delivery manager"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Project Manager"
+variants = ["проджект менеджер", "project manager"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Tech Lead"
+variants = ["техлид", "tech lead", "тимлид"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "SAFe"
+variants = ["сэйф", "safe framework", "scaled agile"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "PI Planning"
+variants = ["пи планинг", "pi planning"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Timebox"
+variants = ["таймбокс", "timebox", "time box"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "WIP"
+variants = ["вип лимит", "wip", "work in progress"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Bottleneck"
+variants = ["боттлнек", "bottleneck", "узкое место"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Blocker"
+variants = ["блокер", "blocker"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Action item"
+variants = ["экшн айтем", "action item"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Follow-up"
+variants = ["фоллоуап", "follow up", "follow-up"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Kickoff"
+variants = ["кикофф", "kickoff", "kick-off"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "UAT"
+variants = ["юэйти", "uat", "user acceptance"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Go-live"
+variants = ["гоу лайв", "go live", "go-live"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "Hypercare"
+variants = ["гиперкеа", "hypercare", "hyper care"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "Change Request"
+variants = ["чейндж реквест", "change request"]
+category = "agile"
+weight = 1.0
+
+[[entries]]
+canon = "RFC"
+variants = ["арэфси", "rfc", "request for comments"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ADR"
+variants = ["эйдиар", "adr", "architecture decision record"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Postmortem"
+variants = ["постмортем", "postmortem", "post mortem", "разбор инцидента"]
+category = "agile"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "P0"
+variants = ["пи ноль", "p0", "sev0"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "P1"
+variants = ["пи один", "p1", "sev1"]
+category = "agile"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "P2"
+variants = ["пи два", "p2"]
+category = "agile"
+weight = 1.0
+whole_word = true

@@ -1,0 +1,48 @@
+{"id": "pos-001", "expect": "replace", "input": "интеграции с Salute Jazz", "output": "интеграции с СалютДжаз", "category": "sber-jazz"}
+{"id": "pos-002", "expect": "replace", "input": "профиль баланса для фаспорта на CPU", "output": "профиль баланса для faster-whisper на CPU", "category": "data-ml"}
+{"id": "pos-003", "expect": "replace", "input": "Jigga A.M. и Whisper", "output": "GigaAM и Whisper", "category": "data-ml"}
+{"id": "pos-004", "expect": "replace", "input": "включаем web rtc", "output": "включаем WebRTC", "category": "dev"}
+{"id": "pos-005", "expect": "replace", "input": "media stream destination для сет-user-audio-input", "output": "MediaStreamDestination для setUserAudioInput", "category": "dev"}
+{"id": "pos-006", "expect": "replace", "input": "гитхаб экшнс и портабл зип", "output": "GitHub Actions и portable zip", "category": "it-infra"}
+{"id": "pos-007", "expect": "replace", "input": "кубернетес в проде", "output": "Kubernetes в проде", "category": "it-infra"}
+{"id": "pos-008", "expect": "replace", "input": "докер компоуз файл", "output": "Docker Compose файл", "category": "it-infra"}
+{"id": "pos-009", "expect": "replace", "input": "си ай си ди пайплайн", "output": "CI/CD пайплайн", "category": "it-infra"}
+{"id": "pos-010", "expect": "replace", "input": "бэклог на спринт", "output": "Backlog на Sprint", "category": "agile"}
+{"id": "pos-011", "expect": "replace", "input": "эмвипи к концу квартала", "output": "MVP к концу квартала", "category": "agile"}
+{"id": "pos-012", "expect": "replace", "input": "эйпиай контракт", "output": "API контракт", "category": "dev"}
+{"id": "pos-013", "expect": "replace", "input": "эсдикей джаза", "output": "SDK джаза", "category": "dev"}
+{"id": "pos-014", "expect": "replace", "input": "вэр и сэр на голдене", "output": "WER и CER на голдене", "category": "data-ml"}
+{"id": "pos-015", "expect": "replace", "input": "гигачат отвечает", "output": "GigaChat отвечает", "category": "sber-jazz"}
+{"id": "pos-016", "expect": "replace", "input": "кейвайси проверка", "output": "KYC проверка", "category": "finance"}
+{"id": "pos-017", "expect": "replace", "input": "чарджбэк по операции", "output": "chargeback по операции", "category": "finance"}
+{"id": "pos-018", "expect": "replace", "input": "писиай диэсэнс аудит", "output": "PCI DSS аудит", "category": "finance"}
+{"id": "pos-019", "expect": "replace", "input": "онколл дежурный", "output": "On-call дежурный", "category": "it-infra"}
+{"id": "pos-020", "expect": "replace", "input": "оаус токен", "output": "OAuth токен", "category": "it-infra"}
+{"id": "pos-021", "expect": "replace", "input": "прометеус и графана", "output": "Prometheus и Grafana", "category": "it-infra"}
+{"id": "pos-022", "expect": "replace", "input": "кликхаус витрина", "output": "ClickHouse витрина", "category": "it-infra"}
+{"id": "pos-023", "expect": "replace", "input": "фаст апи сервис", "output": "FastAPI сервис", "category": "dev"}
+{"id": "pos-024", "expect": "replace", "input": "тайпскрипт монорепо", "output": "TypeScript monorepo", "category": "dev"}
+{"id": "pos-025", "expect": "replace", "input": "сторипоинт оценка", "output": "Story Point оценка", "category": "agile"}
+{"id": "pos-026", "expect": "replace", "input": "энписи опрос", "output": "NPS опрос", "category": "product"}
+{"id": "pos-027", "expect": "replace", "input": "аппметрика событие", "output": "AppMetrica событие", "category": "product"}
+{"id": "pos-028", "expect": "replace", "input": "сберпэй оплата", "output": "SberPay оплата", "category": "sber-jazz"}
+{"id": "pos-029", "expect": "replace", "input": "по речению анне", "output": "Поручение анне", "category": "sber-jazz"}
+{"id": "pos-030", "expect": "replace", "input": "гасарьи терминов", "output": "Глоссарий терминов", "category": "core"}
+{"id": "pos-031", "expect": "replace", "input": "large v3 turbo модель", "output": "large-v3-turbo модель", "category": "data-ml"}
+{"id": "pos-032", "expect": "replace", "input": "джейсонэл лог", "output": "JSONL лог", "category": "dev"}
+{"id": "pos-033", "expect": "replace", "input": "вебсокет канал", "output": "WebSocket канал", "category": "dev"}
+{"id": "pos-034", "expect": "replace", "input": "арго си ди", "output": "Argo CD", "category": "it-infra"}
+{"id": "pos-035", "expect": "replace", "input": "фича флаг выключен", "output": "Feature Flag выключен", "category": "it-infra"}
+{"id": "pos-036", "expect": "replace", "input": "эскроу счёт", "output": "эскроу счёт", "category": "finance"}
+{"id": "pos-037", "expect": "replace", "input": "сбп перевод через эсбэпэ", "output": "СБП перевод через СБП", "category": "finance"}
+{"id": "neg-001", "expect": "unchanged", "input": "все ли мы отдали просто я не помню", "output": "все ли мы отдали просто я не помню", "category": "sova-fp"}
+{"id": "neg-002", "expect": "unchanged", "input": "ну открывает тоже самое", "output": "ну открывает тоже самое", "category": "sova-fp"}
+{"id": "neg-003", "expect": "unchanged", "input": "два дня прождал вакансии бот выполняется", "output": "два дня прождал вакансии бот выполняется", "category": "sova-fp"}
+{"id": "neg-004", "expect": "unchanged", "input": "какой то ребенок будет доведен", "output": "какой то ребенок будет доведен", "category": "sova-fp"}
+{"id": "neg-005", "expect": "unchanged", "input": "это хороший митинг по погоде", "output": "это хороший митинг по погоде", "category": "homonym"}
+{"id": "neg-006", "expect": "unchanged", "input": "секрет фирмы", "output": "секрет фирмы", "category": "homonym-secret"}
+{"id": "neg-007", "expect": "unchanged", "input": "кластер винограда", "output": "кластер винограда", "category": "homonym-cluster"}
+{"id": "neg-008", "expect": "unchanged", "input": "метрики успеха команды", "output": "метрики успеха команды", "category": "homonym-metrics"}
+{"id": "neg-009", "expect": "unchanged", "input": "под деревом сидели трое", "output": "под деревом сидели трое", "category": "homonym-pod"}
+{"id": "neg-010", "expect": "unchanged", "input": "нода зовет сына домой", "output": "нода зовет сына домой", "category": "homonym-node"}
+{"id": "neg-011", "expect": "unchanged", "input": "люди куда вы пропали", "output": "люди куда вы пропали", "category": "homonym-cuda"}

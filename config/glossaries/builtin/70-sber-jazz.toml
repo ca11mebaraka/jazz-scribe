@@ -1,0 +1,263 @@
+# Auto-draft jargon pack: sber-jazz
+# Category: sber-jazz
+[pack]
+name = "sber-jazz"
+layer = "builtin"
+category = "sber-jazz"
+notes = "Sber ecosystem + SaluteJazz product terms"
+
+[[entries]]
+canon = "СалютДжаз"
+variants = ["salute jazz", "салют джаз", "салютджаз", "salutejazz", "салют-джаз"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "jazz-scribe"
+variants = ["jazz scribe", "джаз скрайб", "джаз-скрайб", "jazzscribe"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "SaluteJazz"
+variants = ["salute jazz sdk"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "GigaChat"
+variants = ["гигачат", "gigachat", "гига чат"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "GigaAM"
+variants = ["джига ам", "gigaam", "jigga a.m.", "гигаам"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SmartMarket"
+variants = ["смартмаркет", "smartmarket", "smart market"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Jazz SDK"
+variants = ["джаз сдк", "jazz sdk", "salutejazz sdk"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "createRoom"
+variants = ["криэйт рум", "create room", "createroom"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "chatPlugin"
+variants = ["чат плагин", "chat plugin", "chatplugin"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "displayName"
+variants = ["дисплей нейм", "display name", "displayname"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "sdkBot"
+variants = ["сдк бот", "sdk bot", "sdkbot"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "Jev"
+variants = ["джев", "jev"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "TypeSafe"
+variants = ["тайпсейф", "typesafe", "type safe"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Сбер ID"
+variants = ["сбер айди", "sberid", "sber id"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "SberPay"
+variants = ["сберпэй", "sberpay", "sber pay"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЕФС"
+variants = ["единая фронтальная система"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Way4"
+variants = ["вэй фор", "way4", "way 4"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OpenShift"
+variants = ["опеншифт", "openshift", "open shift"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "VDI"
+variants = ["видиай", "vdi"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Active Directory"
+variants = ["актив директории", "active directory"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "Keycloak"
+variants = ["киклоак", "keycloak", "key cloak"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SSO"
+variants = ["эсэсоу", "sso", "single sign on"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЕСИА"
+variants = ["есиа", "госуслуги есиа"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЭЦП"
+variants = ["электронная цифровая подпись"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "КЭП"
+variants = ["квалифицированная электронная подпись"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "НЭП"
+variants = ["неквалифицированная электронная подпись"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SberCloud"
+variants = ["сберклауд", "sbercloud", "sber cloud"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Cloud.ru"
+variants = ["клауд точка ру", "cloud.ru", "cloudru"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "ML Space"
+variants = ["эмэл спейс", "ml space", "mlspace"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "GigaCore"
+variants = ["гигакор", "gigacore", "гига кор"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Домклик"
+variants = ["дом клик", "domclick"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "2ГИС"
+variants = ["два гис", "2gis", "2 гис"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Okko"
+variants = ["окко", "okko"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Купер"
+variants = ["купер", "kuper"]
+category = "sber-jazz"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "протоколист"
+variants = ["бот-протоколист", "meeting scribe"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "Поручение"
+variants = ["по речению", "по ручении"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "SberDevices"
+variants = ["сбердевайсес", "sber devices", "сбер девайсес"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "Плати QR"
+variants = ["плати куар", "плати qr"]
+category = "sber-jazz"
+weight = 1.0
+
+[[entries]]
+canon = "криптоПро"
+variants = ["крипто про", "cryptopro", "crypto pro"]
+category = "sber-jazz"
+weight = 1.0

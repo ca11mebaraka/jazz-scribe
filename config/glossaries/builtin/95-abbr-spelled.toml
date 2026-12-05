@@ -1,0 +1,551 @@
+# Auto-draft jargon pack: abbr-spelled
+# Category: abbr
+[pack]
+name = "abbr-spelled"
+layer = "builtin"
+category = "abbr"
+notes = "Letter-by-letter spoken abbreviations"
+
+[[entries]]
+canon = "CI"
+variants = ["си ай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CD"
+variants = ["си ди"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "QA"
+variants = ["кью эй", "ку эй"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CEO"
+variants = ["си и оу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CTO"
+variants = ["си ти оу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CPO"
+variants = ["си пи оу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CFO"
+variants = ["си эф оу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "R&D"
+variants = ["ар энд ди"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "IT"
+variants = ["ай ти", "айти"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SOC"
+variants = ["эс оу си"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SIEM"
+variants = ["сием"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "DLP"
+variants = ["ди эл пи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "EDR"
+variants = ["и ди ар"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "MFA"
+variants = ["эм эф эй", "двухфакторка"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "2FA"
+variants = ["ту эф эй", "два эф эй"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "OTP"
+variants = ["оу ти пи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SSD"
+variants = ["эсэсди"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "HDD"
+variants = ["эйчдиди"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "VLAN"
+variants = ["вилан", "влан"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "DHCP"
+variants = ["диэчсипи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "LDAP"
+variants = ["элдап", "лдап"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SAML"
+variants = ["сэмл", "самл"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "PKCE"
+variants = ["пикси", "pkce"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "HSM"
+variants = ["эйчэсэм"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "KMS"
+variants = ["кейэмэс"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "ITSM"
+variants = ["айтиэсм"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "ITIL"
+variants = ["айтил", "итил"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "GDPR"
+variants = ["джидипиар", "гдпр"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "152-ФЗ"
+variants = ["152 фз", "персданные"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "ПДн"
+variants = ["персональные данные"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "NDA"
+variants = ["эндиай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "RFP"
+variants = ["арэфпи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "RFQ"
+variants = ["арэфкью"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "RFI"
+variants = ["арэфай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SOW"
+variants = ["эсоу", "statement of work"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "MSA"
+variants = ["эмэсей", "master service agreement"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "TCP"
+variants = ["тисипи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "UDP"
+variants = ["юдипи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "BGP"
+variants = ["биджипи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "ACL"
+variants = ["эйсиэл"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "JWT"
+variants = ["дживйти", "джи дабл ю ти"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "OIDC"
+variants = ["оайдиси"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "OAuth"
+variants = ["оаус"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "RBAC"
+variants = ["арбак"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "IAM"
+variants = ["айэйэм"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SSO"
+variants = ["эсэсоу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SMS"
+variants = ["эсэмэс"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "API"
+variants = ["эй пи ай", "эйпиай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SDK"
+variants = ["эс ди кей", "эсдикей"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CLI"
+variants = ["си эл ай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "GPU"
+variants = ["джи пи ю", "джипиу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CPU"
+variants = ["си пи ю", "сипиу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "WER"
+variants = ["ворд эррор рейт"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "CER"
+variants = ["си и ар"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "ASR"
+variants = ["эй эс ар"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "TTS"
+variants = ["ти ти эс"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "VAD"
+variants = ["ви эй ди"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "LLM"
+variants = ["эл эл эм"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "MVP"
+variants = ["эм ви пи"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "KPI"
+variants = ["кей пи ай"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "OKR"
+variants = ["о кэй ар"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SLA"
+variants = ["эс эл эй"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "SLO"
+variants = ["эс эл оу"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "NPS"
+variants = ["эн пи си"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "KYC"
+variants = ["кей вай си"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "AML"
+variants = ["эй эм эл"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "СБП"
+variants = ["эс бэ пэ"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"
+
+[[entries]]
+canon = "НСПК"
+variants = ["эн эс пэ ка"]
+category = "abbr"
+weight = 1.0
+whole_word = true
+notes = "spelled-out letters → acronym"

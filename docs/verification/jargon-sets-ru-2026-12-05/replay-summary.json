@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "pack_entries": 557,
+  "pack_variants": 1282,
+  "default_behavior_changed": false,
+  "notes": "Expanded packs are opt-in via --asr-glossary-file; fuzzy via --asr-glossary-fuzzy. Product default unchanged.",
+  "replay_golden": [
+    {
+      "corpus_id": "smoke_ru",
+      "n": 5,
+      "wer_default_polish": 0.0,
+      "wer_expanded_exact": 0.0,
+      "wer_expanded_fuzzy": 0.0
+    },
+    {
+      "corpus_id": "meeting_ru",
+      "n": 7,
+      "wer_default_polish": 0.074675,
+      "wer_expanded_exact": 0.074675,
+      "wer_expanded_fuzzy": 0.074675
+    },
+    {
+      "corpus_id": "hard_terms_ru",
+      "n": 5,
+      "wer_default_polish": 1.182828,
+      "wer_expanded_exact": 1.182828,
+      "wer_expanded_fuzzy": 1.182828
+    }
+  ],
+  "sova_text_replay": [
+    {
+      "source": "sova-gigaam-v2-rnnt",
+      "n": 80,
+      "wer_as_stored": 0.106395,
+      "wer_default_polish": 0.106395,
+      "wer_expanded_exact": 0.106395,
+      "wer_expanded_fuzzy": 0.106395
+    },
+    {
+      "source": "sova-fw-medium",
+      "n": 80,
+      "wer_as_stored": 0.377518,
+      "wer_default_polish": 0.377518,
+      "wer_expanded_exact": 0.377518,
+      "wer_expanded_fuzzy": 0.377518
+    }
+  ],
+  "eval_pairs": {
+    "positive_hit_rate": 1.0,
+    "negative_unchanged_rate": 1.0,
+    "pos_ok": 37,
+    "pos_n": 37,
+    "neg_ok": 11,
+    "neg_n": 11
+  }
+}

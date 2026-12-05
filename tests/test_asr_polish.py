@@ -84,3 +84,16 @@ def test_normalize_text_collapses_salute_jazz_spacing() -> None:
     a = normalize_text("Салют Джаз")
     b = normalize_text("СалютДжаз")
     assert a == b
+
+
+def test_glossary_does_not_rewrite_inside_compounds() -> None:
+    """Single-token keys must not mutate hyphenated compounds."""
+    custom = {
+        "whisper": "Whisper",
+        "faster whisper": "faster-whisper",
+        "фаспорта": "faster-whisper",
+        "call": "созвон",
+    }
+    assert apply_term_glossary("фаспорта", custom) == "faster-whisper"
+    assert "faster-whisper" == apply_term_glossary("faster-whisper", custom)
+    assert apply_term_glossary("On-call duty", custom) == "On-call duty"

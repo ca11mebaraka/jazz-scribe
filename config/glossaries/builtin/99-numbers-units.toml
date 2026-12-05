@@ -1,0 +1,167 @@
+# Auto-draft jargon pack: numbers-units
+# Category: numbers-units
+[pack]
+name = "numbers-units"
+layer = "builtin"
+category = "numbers-units"
+notes = "Units/versions often spoken as words"
+
+[[entries]]
+canon = "кбит/с"
+variants = ["килобит в секунду", "kbps", "кбпс"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "Мбит/с"
+variants = ["мегабит в секунду", "mbps", "мбпс"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "Гбит/с"
+variants = ["гигабит в секунду", "gbps"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "КБ"
+variants = ["килобайт", "kb"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "МБ"
+variants = ["мегабайт", "mb"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ГБ"
+variants = ["гигабайт", "gb", "гибайт"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ТБ"
+variants = ["терабайт", "tb"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "мс"
+variants = ["миллисекунд", "миллисекунды", "ms"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "кГц"
+variants = ["килогерц", "khz", "16 килогерц"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "МГц"
+variants = ["мегагерц", "mhz"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ГГц"
+variants = ["гигагерц", "ghz"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "млн"
+variants = ["миллионов", "миллиона", "million"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "млрд"
+variants = ["миллиардов", "миллиарда", "billion"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "p50"
+variants = ["пи пятьдесят", "p 50"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "p95"
+variants = ["пи девяносто пять", "p 95"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "p99"
+variants = ["пи девяносто девять", "p 99"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "v0.1.19"
+variants = ["версия ноль один девятнадцать", "ноль один девятнадцать"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "v0.1.21"
+variants = ["версия ноль один двадцать один", "ноль один двадцать один"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "16 kHz"
+variants = ["шестнадцать килогерц", "16 килогерц", "16khz"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "44.1 kHz"
+variants = ["сорок четыре точка один", "44.1 килогерц"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "48 kHz"
+variants = ["сорок восемь килогерц", "48 килогерц"]
+category = "numbers-units"
+weight = 1.0
+
+[[entries]]
+canon = "x64"
+variants = ["икс 64", "x 64", "amd64"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "x86"
+variants = ["икс 86", "x86"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "arm64"
+variants = ["арм 64", "aarch64"]
+category = "numbers-units"
+weight = 1.0
+whole_word = true

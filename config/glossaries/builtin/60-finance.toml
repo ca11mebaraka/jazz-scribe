@@ -1,0 +1,369 @@
+# Auto-draft jargon pack: finance
+# Category: finance
+[pack]
+name = "finance"
+layer = "builtin"
+category = "finance"
+notes = "Banking/fintech RU meeting jargon"
+
+[[entries]]
+canon = "эквайринг"
+variants = ["acquiring", "эквайринг"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "эквайер"
+variants = ["acquirer", "эквайер"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "эмитент"
+variants = ["issuer", "эмитент"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "процессинг"
+variants = ["processing", "процессинг"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "НСПК"
+variants = ["нспк", "мир нспк"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "СБП"
+variants = ["эсбэпэ", "система быстрых платежей"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "QR-код"
+variants = ["кьюар код", "qr код", "qr-код", "куар код"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "KYC"
+variants = ["кейвайси", "kyc", "know your customer"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "AML"
+variants = ["эйэмэл", "aml", "anti money laundering"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "compliance"
+variants = ["комплаенс", "compliance", "комплаенс-контроль"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "скоринг"
+variants = ["scoring", "кредитный скоринг", "скоринг"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "андеррайтинг"
+variants = ["underwriting", "андеррайтинг"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "овердрафт"
+variants = ["overdraft", "овердрафт"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "APR"
+variants = ["эйпиар", "apr", "annual percentage rate"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "IRR"
+variants = ["айар ар", "irr"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "NPV"
+variants = ["энпиви", "npv"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "P&L"
+variants = ["пиэндэл", "p&l", "profit and loss"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "EBITDA"
+variants = ["ебитда", "ebitda"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "ROI"
+variants = ["арой", "roi", "return on investment"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ROE"
+variants = ["ароу", "roe"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SWIFT"
+variants = ["свифт", "swift"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "IBAN"
+variants = ["айбан", "iban"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "клиринг"
+variants = ["clearing", "клиринг"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "сеттлмент"
+variants = ["settlement", "сеттлмент", "сетлмент"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "chargeback"
+variants = ["чарджбэк", "chargeback", "чардж бек"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "3-D Secure"
+variants = ["триди секьюр", "3d secure", "3-d secure", "3ds"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "PCI DSS"
+variants = ["писиай диэсэнс", "pci dss", "pci-dss"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "PAN"
+variants = ["pan", "primary account number"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "CVV"
+variants = ["сививи", "cvv", "cvc"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "MCC"
+variants = ["эмсиси", "mcc", "merchant category"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "мерчант"
+variants = ["merchant", "мерчант"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "54-ФЗ"
+variants = ["пятьдесят четыре фз", "54 фз", "54-фз"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "ФЗ-115"
+variants = ["фз 115", "115-фз", "противодействие отмыванию"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "эскроу"
+variants = ["escrow", "эскроу"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "факторинг"
+variants = ["factoring", "факторинг"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "лизинг"
+variants = ["leasing", "лизинг"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "спред"
+variants = ["spread", "спред"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "форекс"
+variants = ["forex", "fx", "форекс"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "ISO 20022"
+variants = ["исо 20022", "iso 20022", "iso20022"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "Open Banking"
+variants = ["оупен бэнкинг", "open banking"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "финтех"
+variants = ["fintech", "финтех"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "необанк"
+variants = ["neobank", "необанк"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "BNPL"
+variants = ["биэнпиэл", "bnpl", "buy now pay later"]
+category = "finance"
+weight = 1.0
+whole_word = true
+fuzzy = true
+
+[[entries]]
+canon = "P2P"
+variants = ["питипи", "p2p", "peer to peer"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "B2B"
+variants = ["битиби", "b2b"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "B2C"
+variants = ["битиси", "b2c"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "B2G"
+variants = ["битиджи", "b2g"]
+category = "finance"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "токензация карты"
+variants = ["card tokenization", "токензация"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "валютный контроль"
+variants = ["валконтроль", "currency control"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "ключевая ставка"
+variants = ["ключевая ставка цб", "key rate"]
+category = "finance"
+weight = 1.0
+
+[[entries]]
+canon = "онбординг клиента"
+variants = ["клиентский онбординг", "customer onboarding"]
+category = "finance"
+weight = 1.0

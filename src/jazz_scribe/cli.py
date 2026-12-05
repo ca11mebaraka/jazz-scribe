@@ -76,7 +76,19 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         "--asr-glossary-file",
         type=Path,
         default=None,
-        help="TOML/JSON map of ASR variants → preferred terms (extends defaults)",
+        help=(
+            "TOML/JSON glossary map, rich pack, manifest.toml, or config/glossaries/ "
+            "directory (extends defaults; see docs/design/jargon-sets-ru.md)"
+        ),
+    )
+    p.add_argument(
+        "--asr-glossary-fuzzy",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt-in fuzzy/post-Levenshtein glossary fixes for pack entries with "
+            "fuzzy=true (default off; GigaAM has no hotwords)"
+        ),
     )
 
 
@@ -97,15 +109,27 @@ def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
     )
 
 
-def _polish_from_asr_config(cfg: AsrConfig):
-    from jazz_scribe.asr.polish import PolishOptions, load_term_glossary
+def _polish_from_asr_config(cfg: AsrConfig, *, fuzzy: bool = False):
+    from jazz_scribe.asr.polish import default_polish_options
 
     path = Path(cfg.polish_glossary_path) if cfg.polish_glossary_path else None
-    return PolishOptions(
+    opts = default_polish_options(
         enabled=bool(cfg.polish),
+        glossary_path=path,
+        fuzzy=fuzzy,
+    )
+    # Preserve granular number/glossary toggles from AsrConfig.
+    from jazz_scribe.asr.polish import PolishOptions
+
+    return PolishOptions(
+        enabled=opts.enabled,
         numbers=bool(cfg.polish_numbers),
         glossary=bool(cfg.polish_glossary),
-        term_map=load_term_glossary(path),
+        term_map=opts.term_map,
+        fuzzy=opts.fuzzy,
+        fuzzy_max_distance=opts.fuzzy_max_distance,
+        fuzzy_min_token_len=opts.fuzzy_min_token_len,
+        glossary_pack=opts.glossary_pack,
     )
 
 
@@ -605,7 +629,10 @@ def main(argv: list[str] | None = None) -> int:
             segment_mode="vad",
             async_asr=True,
             chat_commands=ChatCommandsConfig.resolve(),
-            polish=_polish_from_asr_config(_asr_config_from_args(args)),
+            polish=_polish_from_asr_config(
+                _asr_config_from_args(args),
+                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            ),
         )
         server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
         print(
@@ -695,7 +722,10 @@ def main(argv: list[str] | None = None) -> int:
             or (asr_engine is None and args.hyp_jsonl is None),
             baseline_path=args.baseline,
             require_audio=bool(args.require_audio),
-            polish=_polish_from_asr_config(asr_cfg),
+            polish=_polish_from_asr_config(
+                asr_cfg,
+                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            ),
         )
         print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
         print(
@@ -811,7 +841,10 @@ def main(argv: list[str] | None = None) -> int:
                 update_state=not bool(args.no_update_state),
                 analyze=bool(args.analyze),
                 baseline_path=args.baseline,
-                polish=_polish_from_asr_config(asr_cfg),
+                polish=_polish_from_asr_config(
+                    asr_cfg,
+                    fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                ),
             )
             print(
                 f"evals loop run_id={result.run_id} pass={result.pass_} "

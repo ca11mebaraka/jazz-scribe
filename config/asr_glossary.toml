@@ -1,6 +1,11 @@
 # Post-ASR term glossary (ASR variant → preferred spelling).
 # File overrides/extends jazz_scribe.asr.polish.DEFAULT_TERM_GLOSSARY.
 # Pass via --asr-glossary-file config/asr_glossary.toml
+#
+# Larger categorized packs (opt-in, not product default):
+#   --asr-glossary-file config/glossaries/manifest.toml
+#   --asr-glossary-fuzzy   # optional Levenshtein pass for pack entries
+# See docs/design/jargon-sets-ru.md
 
 [glossary]
 "salute jazz" = "СалютДжаз"

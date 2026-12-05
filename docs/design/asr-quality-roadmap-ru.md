@@ -72,6 +72,7 @@
 | 0 | SOVA + golden regress gate в nightly | нет роста WER на SOVA GigaAM / smoke |
 | 1 | Live chunk join / attribution | live smoke без расползания сегментов |
 | 2 | hard_terms на реальном IT-аудио (не espeak) | честный EN/jargon gate |
+| 2b | Opt-in jargon packs ([`jargon-sets-ru.md`](jargon-sets-ru.md)) | SOVA не хуже; replace-pairs OK; затем решать default |
 | 3 | (opt) Ollama correction | без выдуманных поручений |
 
 ## 4. Сводка измерений SOVA/GigaAM

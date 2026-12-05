@@ -234,16 +234,23 @@ def run_live(
     chat_commands = ChatCommandsConfig.resolve()
     if chat_commands.allow == "any":
         print(LOG_ANY_WARNING, flush=True)
-    from jazz_scribe.asr.polish import PolishOptions, load_term_glossary
+    from jazz_scribe.asr.polish import PolishOptions, default_polish_options
 
     gloss_path = (
         Path(asr_config.polish_glossary_path) if asr_config.polish_glossary_path else None
     )
-    polish = PolishOptions(
+    base = default_polish_options(
         enabled=bool(asr_config.polish),
+        glossary_path=gloss_path,
+        fuzzy=False,
+    )
+    polish = PolishOptions(
+        enabled=base.enabled,
         numbers=bool(asr_config.polish_numbers),
         glossary=bool(asr_config.polish_glossary),
-        term_map=load_term_glossary(gloss_path),
+        term_map=base.term_map,
+        fuzzy=base.fuzzy,
+        glossary_pack=base.glossary_pack,
     )
     pipeline = MeetingPipeline(
         store,

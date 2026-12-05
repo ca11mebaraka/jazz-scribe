@@ -2,6 +2,10 @@
 
 Applied after hallucination filters. Product transcript ``text`` is polished;
 ``raw_text`` keeps the pre-polish ASR string.
+
+Expanded jargon packs live under ``config/glossaries/`` and are opt-in
+(``--asr-glossary-file`` / directory / manifest). Fuzzy replace is opt-in via
+``PolishOptions.fuzzy`` (default off) — see ``docs/design/jargon-sets-ru.md``.
 """
 
 from __future__ import annotations
@@ -10,7 +14,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from jazz_scribe.asr.glossary_packs import (
+    GlossaryPack,
+    apply_glossary_fuzzy,
+    apply_whole_word_entries,
+    load_glossary_path,
+    pack_to_exact_map,
+)
+
 # Longest-first replacement keys (ASR variants → preferred product spelling).
+# Keep this small and high-precision; large domain packs are opt-in files.
 DEFAULT_TERM_GLOSSARY: dict[str, str] = {
     "salute jazz": "СалютДжаз",
     "салют джаз": "СалютДжаз",
@@ -68,46 +81,77 @@ class PolishOptions:
     glossary: bool = True
     term_map: Mapping[str, str] | None = None
     enabled: bool = True
+    # Opt-in: fuzzy / whole-word pack post-pass (never on by default).
+    fuzzy: bool = False
+    fuzzy_max_distance: int = 1
+    fuzzy_min_token_len: int = 5
+    glossary_pack: GlossaryPack | None = None
 
 
 def load_term_glossary(path: Path | None = None) -> dict[str, str]:
-    """Load glossary from TOML/JSON if present; else defaults."""
-    if path is None or not path.is_file():
+    """Load glossary from TOML/JSON/manifest/dir if present; else defaults.
+
+    File content extends/overrides ``DEFAULT_TERM_GLOSSARY`` (defaults first).
+    Rich packs (``[[entries]]`` / manifest) are flattened to variant→canon.
+    """
+    if path is None or not path.exists():
         return dict(DEFAULT_TERM_GLOSSARY)
-    text = path.read_text(encoding="utf-8")
-    data: dict[str, str] = {}
-    if path.suffix.lower() == ".json":
-        import json
+    pack = load_glossary_path(path)
+    data = pack_to_exact_map(pack) if pack.entries else {}
+    if not data and path.is_file():
+        # Legacy flat JSON without ``entries`` / ``glossary`` section.
+        text = path.read_text(encoding="utf-8")
+        if path.suffix.lower() == ".json":
+            import json
 
-        raw = json.loads(text)
-        if isinstance(raw, dict):
-            data = {str(k): str(v) for k, v in raw.items()}
-    else:
-        # Minimal TOML: [glossary] key = "value" lines (no full tomllib dependency in 3.10-
-        # — Python 3.11+ has tomllib).
-        import tomllib
+            raw = json.loads(text)
+            if isinstance(raw, dict):
+                data = {
+                    str(k): str(v)
+                    for k, v in raw.items()
+                    if isinstance(v, str) and k not in {"pack", "entries", "manifest"}
+                }
+        else:
+            import tomllib
 
-        raw = tomllib.loads(text)
-        section = raw.get("glossary") if isinstance(raw, dict) else None
-        if isinstance(section, dict):
-            data = {str(k): str(v) for k, v in section.items()}
-        elif isinstance(raw, dict):
-            data = {
-                str(k): str(v)
-                for k, v in raw.items()
-                if isinstance(v, str) and k != "glossary"
-            }
-    # Defaults first, file overrides / extends.
+            raw = tomllib.loads(text)
+            section = raw.get("glossary") if isinstance(raw, dict) else None
+            if isinstance(section, dict):
+                data = {str(k): str(v) for k, v in section.items() if isinstance(v, str)}
+            elif isinstance(raw, dict):
+                data = {
+                    str(k): str(v)
+                    for k, v in raw.items()
+                    if isinstance(v, str) and k not in {"glossary", "pack", "manifest", "packs"}
+                }
     out = dict(DEFAULT_TERM_GLOSSARY)
     out.update(data)
     return out
+
+
+def load_glossary_pack(path: Path | None = None) -> GlossaryPack | None:
+    """Load rich pack metadata (for fuzzy/whole-word). None → no pack."""
+    if path is None or not path.exists():
+        return None
+    pack = load_glossary_path(path)
+    return pack if pack.entries else None
+
+
+def _is_token_char(ch: str) -> bool:
+    """Letters/digits/underscore/hyphen/dot — keeps compounds like faster-whisper intact."""
+    return ch.isalnum() or ch in {"_", "-", ".", "ё", "Ё"}
 
 
 def apply_term_glossary(
     text: str,
     glossary: Mapping[str, str] | None = None,
 ) -> str:
-    """Case-insensitive longest-key replacements; replacement keeps configured casing."""
+    """Case-insensitive longest-key replacements; replacement keeps configured casing.
+
+    Multi-word keys (contain whitespace) match as substrings.
+    Single-token keys require token boundaries so ``whisper`` does not rewrite
+    inside ``faster-whisper`` and ``call`` does not rewrite inside ``On-call``.
+    """
     g = dict(glossary) if glossary is not None else dict(DEFAULT_TERM_GLOSSARY)
     out = text or ""
     for src, dst in sorted(g.items(), key=lambda kv: -len(kv[0])):
@@ -115,16 +159,26 @@ def apply_term_glossary(
             continue
         lower = out.casefold()
         needle = src.casefold()
-        start = 0
+        require_boundary = " " not in src.strip()
         pieces: list[str] = []
+        committed = 0
+        search_from = 0
         while True:
-            idx = lower.find(needle, start)
+            idx = lower.find(needle, search_from)
             if idx < 0:
-                pieces.append(out[start:])
+                pieces.append(out[committed:])
                 break
-            pieces.append(out[start:idx])
+            end = idx + len(src)
+            if require_boundary:
+                left_ok = idx == 0 or not _is_token_char(out[idx - 1])
+                right_ok = end >= len(out) or not _is_token_char(out[end])
+                if not (left_ok and right_ok):
+                    search_from = idx + 1
+                    continue
+            pieces.append(out[committed:idx])
             pieces.append(dst)
-            start = idx + len(src)
+            committed = end
+            search_from = end
         out = "".join(pieces)
     return out
 
@@ -154,7 +208,12 @@ def polish_asr_text(
     *,
     options: PolishOptions | None = None,
 ) -> str:
-    """Apply enabled polish levers. Empty input stays empty."""
+    """Apply enabled polish levers. Empty input stays empty.
+
+    Order: exact glossary → whole-word pack entries → optional fuzzy → numbers.
+    Fuzzy/whole-word run only when ``glossary_pack`` is set and ``fuzzy`` is True
+    (whole-word also runs when pack is set even if fuzzy is False, for marked entries).
+    """
     opts = options or PolishOptions()
     if not opts.enabled:
         return text or ""
@@ -163,6 +222,16 @@ def polish_asr_text(
         return out
     if opts.glossary:
         out = apply_term_glossary(out, opts.term_map or DEFAULT_TERM_GLOSSARY)
+        pack = opts.glossary_pack
+        if pack is not None:
+            out = apply_whole_word_entries(out, pack)
+            if opts.fuzzy:
+                out = apply_glossary_fuzzy(
+                    out,
+                    pack,
+                    max_distance=opts.fuzzy_max_distance,
+                    min_token_len=opts.fuzzy_min_token_len,
+                )
     if opts.numbers:
         out = normalize_ru_numbers(out)
     return out
@@ -172,6 +241,15 @@ def default_polish_options(
     *,
     enabled: bool = True,
     glossary_path: Path | None = None,
+    fuzzy: bool = False,
 ) -> PolishOptions:
     term_map = load_term_glossary(glossary_path) if glossary_path else dict(DEFAULT_TERM_GLOSSARY)
-    return PolishOptions(enabled=enabled, numbers=True, glossary=True, term_map=term_map)
+    pack = load_glossary_pack(glossary_path) if glossary_path else None
+    return PolishOptions(
+        enabled=enabled,
+        numbers=True,
+        glossary=True,
+        term_map=term_map,
+        fuzzy=fuzzy,
+        glossary_pack=pack,
+    )

@@ -1,0 +1,105 @@
+# Auto-draft jargon pack: roles
+# Category: roles
+[pack]
+name = "roles"
+layer = "builtin"
+category = "roles"
+notes = "Roles; fixture names from golden corpora only"
+
+[[entries]]
+canon = "руководитель проекта"
+variants = ["руководитель проекта"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "руководитель продукта"
+variants = ["руководитель продукта"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "системный аналитик"
+variants = ["системный аналитик"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "бизнес-аналитик"
+variants = ["бизнес аналитик", "business analyst"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "разработчик"
+variants = ["девелопер", "developer"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "тестировщик"
+variants = ["quality assurance", "тестировщик"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "девопс"
+variants = ["devops engineer", "девопс-инженер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "дата-сайентист"
+variants = ["data scientist", "дата сайентист"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "дата-инженер"
+variants = ["data engineer", "дата инженер"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "ML-инженер"
+variants = ["мл инженер", "ml engineer"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "фасилитатор"
+variants = ["facilitator", "фасилитатор"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "модератор"
+variants = ["moderator", "модератор встречи"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Иван Петров"
+variants = ["иван петров"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
+
+[[entries]]
+canon = "Анна Сидорова"
+variants = ["анна сидорова"]
+category = "roles"
+weight = 1.0
+context = "meeting-roles"
