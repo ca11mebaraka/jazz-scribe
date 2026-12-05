@@ -35,9 +35,21 @@ jobs:
           cd bridge
           npm ci
 
+      - name: Install Playwright Chromium (user-writable cache)
+        shell: pwsh
+        run: |
+          cd bridge
+          npx --yes playwright install chromium
+          $browserRoot = Join-Path $env:GITHUB_WORKSPACE "runtime\browser"
+          New-Item -ItemType Directory -Force -Path $browserRoot | Out-Null
+          $env:PLAYWRIGHT_BROWSERS_PATH = $browserRoot
+          # Re-install into workspace path used by dual-join / live helpers.
+          npx --yes playwright install chromium
+
       - name: Live selftest (skip if no JAZZ_SDK_KEY)
         env:
           JAZZ_SDK_KEY: ${{ secrets.JAZZ_SDK_KEY }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/runtime/browser
         shell: pwsh
         run: |
           if (-not $env:JAZZ_SDK_KEY) {

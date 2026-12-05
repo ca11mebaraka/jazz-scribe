@@ -33,7 +33,11 @@ def _ok_dual_join() -> DualJoinResult:
 
 
 def test_live_selftest_pass_with_energy(tmp_path: Path) -> None:
-    with patch("jazz_scribe.selftest.live.run_dual_join", return_value=_ok_dual_join()):
+    with (
+        patch("jazz_scribe.live.ensure_chromium"),
+        patch("jazz_scribe.live.resolve_live_paths"),
+        patch("jazz_scribe.selftest.live.run_dual_join", return_value=_ok_dual_join()),
+    ):
         report, code = run_live_selftest(
             corpus_id="smoke_ru",
             out_dir=tmp_path / "out",
@@ -57,7 +61,11 @@ def test_live_selftest_fail_silent_remote(tmp_path: Path) -> None:
         raw={"ok": True, "metrics": {"remoteMaxRms": 0.0, "latencyToFirstEnergyMs": None}},
         exit_code=0,
     )
-    with patch("jazz_scribe.selftest.live.run_dual_join", return_value=silent):
+    with (
+        patch("jazz_scribe.live.ensure_chromium"),
+        patch("jazz_scribe.live.resolve_live_paths"),
+        patch("jazz_scribe.selftest.live.run_dual_join", return_value=silent),
+    ):
         report, code = run_live_selftest(out_dir=tmp_path / "out")
     assert code == 1
     assert report.pass_ is False
@@ -72,7 +80,11 @@ def test_live_selftest_missing_secrets_exit_2(tmp_path: Path) -> None:
         raw={"ok": False, "missing": ["JAZZ_SDK_KEY"]},
         exit_code=2,
     )
-    with patch("jazz_scribe.selftest.live.run_dual_join", return_value=missing):
+    with (
+        patch("jazz_scribe.live.ensure_chromium"),
+        patch("jazz_scribe.live.resolve_live_paths"),
+        patch("jazz_scribe.selftest.live.run_dual_join", return_value=missing),
+    ):
         report, code = run_live_selftest(out_dir=tmp_path / "out")
     assert code == 2
     assert report.pass_ is False

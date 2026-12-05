@@ -47,6 +47,32 @@ def run_live_selftest(
     started = _utc_now()
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    # Ensure portable Chromium like `jazz-scribe live` (Windows no-admin).
+    try:
+        from jazz_scribe.live import ensure_chromium, resolve_live_paths
+
+        ensure_chromium(resolve_live_paths(app_home))
+    except Exception as exc:  # noqa: BLE001 — surface as infra fail below
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="live",
+            room_created=False,
+            participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+            corpus=corpus_id,
+            asr_profile=asr_profile,
+            asr_engine="live-room",
+            tts_provider="MediaStreamDestination",
+            pass_=False,
+            failed_checks=[f"infra: chromium setup failed: {exc}"],
+            app_version=__version__,
+            notes=["live selftest; secrets only via env/.env"],
+        )
+        report.metrics = {}
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        return report, 2
+
     dj: DualJoinResult = run_dual_join(app_home=app_home)
     if dj.exit_code == 2 and not dj.ok:
         report = new_report(
