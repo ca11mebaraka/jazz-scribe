@@ -1,9 +1,7 @@
 # Ночной QA: Python-ядро и CLI (2026-12-06)
 
 Репозиторий: `ca11mebaraka/jazz-scribe` @ `main` (база **v0.1.21**, версию/теги не трогали).  
-Область: тестовое покрытие и регрессии Python-ядра + CLI. **Не трогали** `bridge/` и evals-логику (другие смены).
-
-Локально перед пушами раунда 2: **558 pytest**, **ruff**, **bridge npm** (28 pass / 1 skip), coverage gate green.
+Область: тестовое покрытие и регрессии Python-ядра + CLI. **Не трогали** `bridge/` и формулы метрик evals (SOVA/hillclimb — другая смена). Раунд 3: тесты evals-раннера, Pester для ps1, UX ошибок CLI, clean-room README.
 
 ## 1. Покрытие (coverage)
 
@@ -31,29 +29,36 @@
 | До killer-тестов | 332 | 309 | 9 |
 | После `tests/test_mutmut_killers.py` | **362** | **286** | 9 |
 
-Оставшиеся survivors в основном эквивалентны (`find(…, None)`≈`0`, `or "XXXX"` при непустом text, косметика строк) или на слабо используемых ветках load_term_glossary. Killer-тесты закрыли: disk_mb unknown→0, preferred engine None/ru-/ru_, token `_` boundary, disabled+empty polish, repeated number phrases, dotenv quotes.
+Оставшиеся survivors в основном эквивалентны.
 
 ## 3. Follow-ups backlog (ядро/CLI, без решений заказчика)
 
 | Follow-up | Статус |
 |-----------|--------|
-| MockAsrEngine `set_profile` vs `PROFILE_MODELS` | **Закрыто** — balanced→medium, quality→turbo |
-| Silero VAD без torch | **Закрыто** — fallback EnergyVad + build_vad min_speech |
-| gigaam без extras в CI | **Закрыто** — mocked chunk/longform + ImportError |
-| cli live/serve-ingest/evals dispatch | **Закрыто** — mocked CLI wiring |
-| Peak RSS live (#52) / GigaChat Win (#53) / SDK bot (#54) / AudioWorklet (#56) | **Не трогали** (заказчик / другая зона) |
-| Jargon promote / Electron | **Не трогали** (заказчик) |
+| MockAsrEngine `set_profile` vs `PROFILE_MODELS` | **Закрыто** |
+| Silero VAD / gigaam mocks / CLI dispatch | **Закрыто** |
+| Peak RSS / GigaChat Win / SDK bot / AudioWorklet | **Не трогали** (заказчик) |
 
 ## 4. Совместимость
 
-- CI Test matrix: **Python 3.11 + 3.12** (Package job по-прежнему только 3.12, без удлинения package).  
-- **3.10** не в матрице: `requires-python = ">=3.11"`.  
-- Clean install: `scripts/verify_clean_install.py` (кроссплатформенно; в CI — light: ruff+import; полный pytest через `JAZZ_CLEAN_INSTALL_PYTEST=1` / локально).
+- CI Test matrix: **Python 3.11 + 3.12** (Package job только 3.12).  
+- Clean install: `scripts/verify_clean_install.py` (CI light).  
+- README quickstart: `scripts/verify_readme_quickstart.py` (snippets в CI; полный clean venv локально).
 
-## 5. CLI-справочник
+## 5. Раунд 3 — evals runner / PowerShell / CLI UX
 
-Ранее сверен с `--help` (раунд 1). Раунд 2: без новых флагов в доке.
+| Тема | Что сделано |
+|------|-------------|
+| Evals runner tests | history parse + corrupt lines; promote/rollback streak/cap; `config/evals.toml` thresholds; corrupt `state.json` → defaults; CLI `evals status`; hillclimb `yo_to_ye` artifacts |
+| PowerShell | Pester: `tests/powershell/*` — version/semver, zip-slip, preserve models/meetings/logs, DryRun; package-windows layout/version. CI job **ubuntu + pwsh** (не удлиняет Package-build) |
+| Zip-slip fix | `Expand-SafeArchive` нормализует `/` vs `\` (Linux CI) |
+| CLI errors | RU + hint + `[code]` на stderr; `--debug` для traceback; коды 0/1/2 в `docs/cli-reference-ru.md` |
+| Clean-room README | snippets gate в CI; полный empty-venv smoke в скрипте |
 
-## 6. Коммиты
+## 6. CLI-справочник
 
-Раунд 1: `555570c`…`fee9fbe`. Раунд 2 (на `main`): `47a5ad1`…`913d515` — coverage floors + mutmut + matrix 3.11/3.12 + follow-up fixes/tests.
+Раунд 3: добавлены `--debug` и таблица кодов выхода / формат ошибок.
+
+## 7. Коммиты
+
+Раунд 1: `555570c`…`fee9fbe`. Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: см. git log на `main` после пуша.
