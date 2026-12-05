@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from jazz_scribe.transport import encode_message, encode_pcm_frame
+from jazz_scribe.transport import encode_chat_message_event, encode_message, encode_pcm_frame
 
 if TYPE_CHECKING:
     from jazz_scribe.asr.base import AsrEngine
@@ -58,6 +58,16 @@ def build_demo_meeting_lines(
                 "participant_id": "bob",
                 "participant_name": "Боб",
             },
+        )
+    )
+    lines.append(
+        encode_chat_message_event(
+            message_id="sim-chat-1",
+            text="привет из симулятора",
+            created_at="2026-12-04T10:00:03Z",
+            participant_id="alice",
+            participant_name="Алиса",
+            source="mock",
         )
     )
 

@@ -71,5 +71,6 @@ def test_meeting_store_uses_private_permissions_on_posix(tmp_path: Path) -> None
     assert stat.S_IMODE(store.events_path.stat().st_mode) == 0o600
     assert stat.S_IMODE(store.transcript_jsonl_path.stat().st_mode) == 0o600
     assert stat.S_IMODE(store.transcript_md_path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(store.chat_md_path.stat().st_mode) == 0o600
     assert stat.S_IMODE(store.protocol_json_path.stat().st_mode) == 0o600
     assert stat.S_IMODE(store.protocol_md_path.stat().st_mode) == 0o600

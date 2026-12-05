@@ -17,6 +17,10 @@ def _touch_meeting(root: Path, meeting_id: str, *, age_days: float) -> Path:
         json.dumps({"meeting_id": meeting_id}), encoding="utf-8"
     )
     (path / "transcript.md").write_text("x\n", encoding="utf-8")
+    (path / "chat.jsonl").write_text(
+        json.dumps({"message_id": "m1", "text": "hi"}) + "\n", encoding="utf-8"
+    )
+    (path / "chat.md").write_text("# Чат\n", encoding="utf-8")
     # Set mtime into the past
     past = time.time() - age_days * 86400
     for p in path.rglob("*"):
