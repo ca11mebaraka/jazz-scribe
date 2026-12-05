@@ -55,3 +55,11 @@ pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir /path/to/extract -Force -D
 ```
 
 Runbook: [`docs/runbook/release-windows-ru.md`](../runbook/release-windows-ru.md).
+
+## 6. Workflow dispatch
+
+Попытка `workflow_dispatch` через integration token → **HTTP 403** (`Resource not accessible by integration`).  
+Запуск dry-run: GitHub UI → Actions → **Release** → Run workflow  
+(`dry_run=true`, `candidate_label=0.1.22-candidate`, при необходимости `compare_builds=true`).
+
+Код dry-run уже в `main` (`release.yml`).
