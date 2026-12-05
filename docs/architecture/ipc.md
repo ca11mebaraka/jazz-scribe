@@ -75,7 +75,12 @@ Author of a chat/command event uses the usual `participant_id` / `participant_na
 }
 ```
 
-PCM is mono signed 16-bit little-endian. Prefer 16 kHz.
+PCM is mono signed 16-bit little-endian. **Contract rate: 16 kHz.**
+
+Bridge capture must resample WebRTC/Opus hardware rates (often **48 kHz**) to
+16000 before tagging `sample_rate`. Python still runs `prepare_pcm_for_asr`
+(mono + resample) as a safety net and logs `sample_rate_mismatch` once when a
+frame rate ≠ 16000.
 
 ## `shutdown`
 

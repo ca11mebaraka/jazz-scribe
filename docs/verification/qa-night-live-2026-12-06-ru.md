@@ -235,3 +235,24 @@ ruff check (wave7)             → All checks passed
 pytest tests/test_wave7_*.py   → 15 passed
 bridge npm test                → 43 pass / 1 skip
 ```
+
+## Волна 8: закрепление 48 кГц / границы / нагруз vs offline
+
+### Где реально приходит 48 кГц
+
+| Путь | Источник rate | До фикса | После (waves 7–8) |
+|------|---------------|----------|-------------------|
+| SaluteJazz WebRTC/Opus → `join_host.capturePcm` | `AudioContext` часто **48000** hardware, несмотря на request 16000 | IPC/`sample_rate` = ctx rate или «как есть» → ASR 16 кГц | `resampleFloat32` → IPC **16000**; stats: `ctxSampleRate` + `rateMismatch` |
+| Selftest audio-spike | Tone/playlist явно **48000**; capturer ctx request 16000 | WAV/stats могли уехать на ctx rate | Тот же prepare на Python; bridge join_host path |
+| Симулятор | default 16000; `unusual_rate_frames` вводит **48000** | Принимался как accepted, без ресемпла в ASR | `prepare_pcm_for_asr` / gate → 16 кГц; live warn `sample_rate_mismatch` |
+| Mock bridge | default **16000** | OK | OK |
+
+### Метрики (CI proxy)
+
+- SOVA-like packet-loss curve: live-path prepare не хуже offline более чем на 0.05 WER.
+- Naive «48k bytes as 16k» даёт duration ~3× wall-clock — зафиксировано регрессией.
+- Deferred under load: `deferred_pcm/*.wav` пишутся уже на 16 кГц.
+
+```text
+pytest tests/test_wave8_sample_rate.py → 22 passed
+```

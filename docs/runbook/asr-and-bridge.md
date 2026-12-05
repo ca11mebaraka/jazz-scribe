@@ -72,7 +72,7 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - Live glossary: `--glossary-file` / `--asr-glossary-file` + `--participants` / `--participants-file`; roster join mid-meeting расширяет polish без рестарта ASR.
 - Long-sim regression gates: overflow/lost/lag/plateau/`asr_mode=live` (см. `tests/test_wave6_resilience.py`).
 - Selftest live (Windows): default `--asr auto` → GigaAM если установлен; отчёт пишет `asr_engine` (`engine/model`), `app_version`, 5 utterance rows для `smoke_ru`.
-- Audio path (wave 7): bridge ресемплит capture → 16 кГц; Python `GatedAsrEngine` повторно гарантирует 16 кГц + soft-normalize перед VAD. Кривая WER vs packet loss: `jazz_scribe.audio_path.packet_loss_wer_curve`.
+- Audio path (waves 7–8): bridge ресемплит capture → 16 кГц; Python `prepare_pcm_for_asr` / `GatedAsrEngine` — mono + 16 кГц + soft-normalize. Live-лог: `sample_rate_mismatch`, если кадр ≠16000 (типично 48 кГц WebRTC). Кривая WER vs packet loss: `jazz_scribe.audio_path.packet_loss_wer_curve`. Регрессии: `tests/test_wave8_sample_rate.py`.
 - Record-only: `--asr none` пишет `meetings/<id>/deferred_pcm/` и `recordings/<participant>.wav` без live ASR; после SIGKILL — `recover_wav_header(path)`.
 - Concurrent meetings: разные `--meeting-id` / порты; общий пул весов `jazz_scribe.asr.pool` (GigaAM/Whisper); mock/`none` не шарятся.
 - Secrets: пароли/токены не в логах/argv/crash (`scrubSecretText` / `scan_artifacts_for_secrets`); meetings dir `0700` (POSIX).

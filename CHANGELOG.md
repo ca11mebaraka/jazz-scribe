@@ -9,11 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Кандидат **0.1.22** (версия пакета / тег **не** подняты — остаются на v0.1.21). Сводка ночных коммитов после v0.1.21:
 
+### Важно: live 48 кГц без ресемпла (WER cliff)
+
+**Симптомы на реальных встречах (до фикса):** Chromium/WebRTC часто отдаёт PCM на **48 кГц**, хотя `AudioContext` запрашивает 16 кГц. Без ресемпла ASR (GigaAM/Whisper) трактовал буфер как 16 кГц → речь звучала **ускоренной ~3×**, обвал WER, пустые/галлюцинированные сегменты при «нормальном» offline на тех же WAV 16 кГц.
+
+**Где проявлялось:** SaluteJazz SDK capture (`join_host` / Opus→WebRTC), selftest audio-spike tone/playlist на 48 кГц, симулятор `unusual_rate_frames`. Mock bridge по умолчанию 16 кГц — путь чистый.
+
+**Исправление (waves 7–8):** bridge `resampleFloat32` до IPC (тег `sample_rate=16000`); Python `prepare_pcm_for_asr` / `GatedAsrEngine` — mono + anti-alias resample + soft-normalize; live-лог `sample_rate_mismatch` при кадре ≠16 кГц; регрессии 8/16/24/44.1/48 кГц и stereo→mono.
+
 ### ASR / глоссарии
 
 - GigaAM: configurable chunk length/overlap, longform stitch, `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / explain; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
 - Soft-load corrupt glossary/evals; MockAsrEngine `set_profile` aligned with `PROFILE_MODELS`; ASR timeout watchdog + deferred live ASR / catch-up; word attribution accuracy; long-sim regression gates + SOVA WER ceiling (wave 6).
 - Audio-path quality (wave 7): anti-alias 48k→16k resample before ASR; soft-limit / peak-normalize; VAD RMS 0.008; packet-loss→WER curve on SOVA-like subset; `--asr none` record-only + streaming WAV + header recover after SIGKILL; shared ASR pool for concurrent meetings.
+- Wave 8: path audit + boundary regressions; live vs offline WER gate; deferred/load still forces 16 кГц on catch-up.
 
 ### Live / bridge
 
