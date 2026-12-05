@@ -95,7 +95,7 @@ Empty payload `{}`. Pipeline flushes remaining segments and stops accepting audi
 | `chat_send` | `text` (string) | Send text into room chat (or mock/fallback) |
 | `leave_room` | `end_conference?` (bool) | Leave / end room, then bridge shutdown |
 | `set_pcm_capture` | `enabled` (bool) | Pause/resume PCM emit from bridge |
-| `set_display_name` | `name` (string) | Live rename via SDK `setUserName` / `updateParticipantName` (mode 🔴/⏸) |
+| `set_display_name` | `name` (string) | Live rename via Next `updateParticipantName` + room-context `setUserName` (public `JazzRoom` has no rename API); result → `bridge_status` `display_name_set`/`failed` |
 | `ack` | `of?`, `ok?` | Optional acknowledgement |
 
 Bridge handlers for unknown `action` values: log and ignore (do not crash the session).

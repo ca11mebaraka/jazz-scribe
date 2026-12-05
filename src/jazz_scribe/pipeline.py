@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import queue
 import statistics
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from jazz_scribe.display_name import (
     canonical_bot_base_name,
     format_mode_display_name,
     mode_in_name_enabled,
+    prefix_chat_text,
     strip_mode_prefix,
 )
 from jazz_scribe.meeting_store import MeetingStore
@@ -39,6 +41,18 @@ from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
 _LOG = logging.getLogger(__name__)
 
 RecordingState = str  # recording | paused | leaving | left
+
+
+def _console(msg: str) -> None:
+    """Print without crashing on Windows cp1252 consoles (emoji in names)."""
+    stream = sys.stdout
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    enc = encoding.casefold().replace("-", "")
+    if enc.startswith("utf"):
+        print(msg, flush=True)
+        return
+    safe = msg.encode(encoding, errors="replace").decode(encoding, errors="replace")
+    print(safe, flush=True)
 
 _CHAT_EVENT_TYPES = frozenset(
     {
@@ -175,6 +189,15 @@ class MeetingPipeline:
                 return
             if mid:
                 self._seen_chat_message_ids.add(mid)
+        # Surface rename diagnostics to console (also stored in events.jsonl).
+        if event.type == "bridge_status":
+            phase = str((event.detail or {}).get("phase") or "")
+            if phase in {"display_name_set", "display_name_failed"}:
+                ok = (event.detail or {}).get("ok")
+                reason = (event.detail or {}).get("reason") or (
+                    event.detail or {}
+                ).get("message")
+                _console(f"[scribe] display_name {phase}: ok={ok} reason={reason}")
         if event.type in {
             EventType.PARTICIPANT_JOINED.value,
             EventType.PARTICIPANT_LEFT.value,
@@ -226,11 +249,20 @@ class MeetingPipeline:
         return event
 
     def sync_display_name(self, state: str | None = None) -> None:
-        """Push mode-prefixed display name to the room (SDK setUserName)."""
+        """Push mode-prefixed display name via bridge (Next updateParticipantName)."""
         if not self.mode_in_name:
             return
         target = state or self.recording_state
         name = format_mode_display_name(self.bot_base_name, target, enabled=True)
+        self._emit_event(
+            "display_name",
+            detail={
+                "phase": "request",
+                "name": name,
+                "recording_state": target,
+            },
+        )
+        _console(f"[scribe] display_name request: {name}")
         self.send_control(encode_control(CONTROL_SET_DISPLAY_NAME, name=name))
 
     def _handle_chat_event(self, event: MeetingEvent) -> None:
@@ -273,30 +305,39 @@ class MeetingPipeline:
 
     def _deliver_bot_text(self, text: str, *, in_reply_to: str | None = None) -> None:
         msg_id = f"scribe-reply-{int(time.time() * 1000)}"
+        # Chat sender name may stay frozen at join (SDK); prefix body as reliable signal.
+        outbound = prefix_chat_text(
+            text, self.recording_state, enabled=self.mode_in_name
+        )
+        visible_name = format_mode_display_name(
+            self.bot_base_name,
+            self.recording_state,
+            enabled=self.mode_in_name,
+        )
         self._emit_event(
             EventType.SCRIBE_REPLY.value,
             detail={
-                "text": text,
+                "text": outbound,
                 "in_reply_to_command": in_reply_to,
                 "message_id": msg_id,
                 "source": "scribe",
             },
-            participant_name=self.commands.config.bot_display_name,
+            participant_name=visible_name,
         )
         self._handle_chat_event(
             MeetingEvent(
                 ts=_utc_now(),
                 type=EventType.SCRIBE_REPLY.value,
-                participant_name=self.commands.config.bot_display_name,
+                participant_name=visible_name,
                 detail={
-                    "text": text,
+                    "text": outbound,
                     "message_id": msg_id,
                     "in_reply_to_command": in_reply_to,
                     "source": "scribe",
                 },
             )
         )
-        self.send_control(encode_control(CONTROL_CHAT_SEND, text=text))
+        self.send_control(encode_control(CONTROL_CHAT_SEND, text=outbound))
 
     def maybe_send_disclosure(self) -> None:
         if self._disclosure_sent:

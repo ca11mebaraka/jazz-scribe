@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-05
+
+### Fixed
+
+- Mode markers in bot name: public `JazzRoom` has no `setUserName`/`updateParticipantName` — rename now goes through ditox room context + Next `$room.updateParticipantName`, join passes `withAnonymousJoin({ userName })`, and bot chat bodies get `🔴`/`⏸`/`⏹` prefixes as a fallback when the client freezes the sender label. Diagnostics: `display_name` request + `bridge_status` result in `events.jsonl` and console. Safe console print on Windows cp1252.
+
 ## [0.1.13] - 2026-12-05
 
 ### Fixed

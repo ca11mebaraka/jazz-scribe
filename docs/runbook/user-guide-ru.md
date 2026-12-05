@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.13-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.14-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -153,7 +153,7 @@ meetings\<meeting-id>\
 | пауза | `⏸ Протоколист (пауза)` |
 | выход | `⏹ Протоколист (выход)` на время leave/Ctrl+C |
 
-Имя меняется **живьём** через SaluteJazz SDK (`setUserName` / `updateParticipantName`), без переподключения. Базовое имя для ACL/disclosure — без эмодзи (`JAZZ_BOT_NAME`); префиксы не ломают распознавание «своего» бота. Отключить: `JAZZ_SCRIBE_MODE_IN_NAME=0`.
+Имя в roster меняется **живьём** через внутренний API комнаты Jazz (`update-participant-name` / context `setUserName`; у публичного `JazzRoom` отдельных методов rename нет). В тексте ответов бота в чате режим дублируется префиксом `🔴`/`⏸`/`⏹` — на случай, если клиент Jazz показывает отправителя по снимку имени при входе. Базовое имя для ACL/disclosure — без эмодзи (`JAZZ_BOT_NAME`); префиксы не ломают распознавание «своего» бота. Отключить: `JAZZ_SCRIBE_MODE_IN_NAME=0`. Результат смены имени пишется в `events.jsonl` (`display_name` request + `bridge_status` `display_name_set`/`display_name_failed`) и в консоль/`bridge-*.log`.
 
 ### Кто может слать команды (права)
 
@@ -211,7 +211,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.13` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Релизный тег `v0.1.14` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
 - В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
 - Модель Whisper лежит плоско в `models\faster-whisper\<имя>\` (с `model.bin`). При обрыве загрузки каталог перекачивается. Опционально `HF_TOKEN` / `HF_API_KEY` в `.env`.
 

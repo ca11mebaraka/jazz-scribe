@@ -3,6 +3,7 @@ import { writeLine } from "./tcp_client.mjs";
 
 /** Emit a short synthetic multi-speaker session over IPC (no SDK). */
 export async function runMockSession(socket, { sampleRate = 16000, sessionHooks = null } = {}) {
+  let mockDisplayName = "Протоколист (запись)";
   if (sessionHooks) {
     sessionHooks.onChatSend = async (text) => {
       writeLine(
@@ -12,8 +13,47 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
           text,
           created_at: new Date().toISOString(),
           participant_id: "scribe-bot",
-          participant_name: "Протоколист (запись)",
+          participant_name: mockDisplayName,
           source: "mock",
+        }),
+      );
+    };
+    sessionHooks.onSetDisplayName = async (name) => {
+      const next = String(name || "").trim();
+      if (!next) {
+        console.error("[control] set_display_name failed: empty_name");
+        writeLine(
+          socket,
+          encodeEvent({
+            type: "bridge_status",
+            detail: { phase: "display_name_failed", ok: false, reason: "empty_name" },
+          }),
+        );
+        return;
+      }
+      const before = mockDisplayName;
+      mockDisplayName = next;
+      console.log(
+        `[control] set_display_name ok: ${JSON.stringify({
+          ok: true,
+          before,
+          after: next,
+          via: "mock",
+        })}`,
+      );
+      writeLine(
+        socket,
+        encodeEvent({
+          type: "bridge_status",
+          detail: {
+            phase: "display_name_set",
+            ok: true,
+            observed: true,
+            before,
+            after: next,
+            name: next.slice(0, 80),
+            tried: [{ via: "mock", ok: true }],
+          },
         }),
       );
     };
