@@ -1,0 +1,15 @@
+{
+  "name": "sova-gigaam-particle-kto-pochemu",
+  "lever": "particle_kto_pochemu",
+  "wer": 0.05295,
+  "cer": 0.02357,
+  "rtf": 0.0749,
+  "empty_hyp": 2,
+  "n": 160,
+  "wall_s": 47.14,
+  "exit_code": 0,
+  "polish_only_wer": 0.052194,
+  "polish_only_improved": 2,
+  "polish_only_regressed": 0,
+  "note": "remeasure WER includes ASR noise; polish-only delta on quiet-clip hyps is authoritative"
+}

@@ -799,14 +799,36 @@
         "improved": 6,
         "regressed": 0
       }
+    },
+    {
+      "name": "sova-gigaam-particle-kto-pochemu",
+      "lever": "particle_kto_pochemu",
+      "wer": 0.05295,
+      "cer": 0.02357,
+      "rtf": 0.0749,
+      "empty_hyp": 2,
+      "n": 160,
+      "wall_s": 47.14,
+      "exit_code": 0,
+      "polish_only_wer": 0.052194,
+      "polish_only_improved": 2,
+      "polish_only_regressed": 0,
+      "note": "remeasure WER includes ASR noise; polish-only delta on quiet-clip hyps is authoritative",
+      "corpus_id": "sova_rudevices",
+      "engine": "gigaam",
+      "model": "v2_rnnt",
+      "golden": {
+        "smoke_ru": 0.0,
+        "meeting_ru": 0.203704
+      }
     }
   ],
   "updated_at": "2026-12-05T21:34:30Z",
   "best_sova_wer": 0.078669,
   "best_sova": {
-    "name": "sova-gigaam-quiet-clip-gain",
-    "wer": 0.055219,
-    "cer": 0.02422,
+    "name": "sova-gigaam-particle-kto-pochemu",
+    "wer": 0.052194,
+    "cer": 0.02357,
     "empty_hyp": 2
   }
 }

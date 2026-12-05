@@ -45,9 +45,7 @@ def test_normalize_ru_particles_from_sova_errors() -> None:
     assert normalize_ru_particles("как только там происходят изменения") == (
         "как только там происходят изменения"
     )
-    assert normalize_ru_particles("заряжается как то медленнее") == (
-        "заряжается как-то медленнее"
-    )
+    assert normalize_ru_particles("заряжается как то медленнее") == ("заряжается как-то медленнее")
 
 
 def test_normalize_ru_particles_declined_forms_from_sova() -> None:
@@ -59,12 +57,19 @@ def test_normalize_ru_particles_declined_forms_from_sova() -> None:
         "а что есть какие-то предложения"
     )
     assert normalize_ru_particles("какой то ребёнок") == "какой-то ребёнок"
-    assert normalize_ru_particles("я с какими то ребятулями") == (
-        "я с какими-то ребятулями"
-    )
+    assert normalize_ru_particles("я с какими то ребятулями") == ("я с какими-то ребятулями")
     assert normalize_ru_particles("какой нибудь болезни") == "какой-нибудь болезни"
     # Stable when already hyphenated.
     assert normalize_ru_particles("какие-то сомнения") == "какие-то сомнения"
+    assert normalize_ru_particles("да если кому нибудь интересен") == (
+        "да если кому-нибудь интересен"
+    )
+    assert normalize_ru_particles("почему то никто не советовал") == (
+        "почему-то никто не советовал"
+    )
+    assert normalize_ru_particles("что нибудь ещё") == "что-нибудь ещё"
+    # Do not glue discourse «то» («на то чтобы», «то есть»).
+    assert normalize_ru_particles("время на то чтобы подумать") == ("время на то чтобы подумать")
 
 
 def test_polish_particles_improve_sova_like_wer() -> None:
