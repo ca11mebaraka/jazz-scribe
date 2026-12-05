@@ -199,6 +199,8 @@ def test_live_checks_asr_before_secrets(tmp_path: Path, monkeypatch, capsys) -> 
         "jazz_scribe.asr_deps.ensure_faster_whisper",
         lambda auto_install=False: "9.9.9-test",
     )
+    # Skip disk/version preflight so we exercise ASR→secrets ordering only.
+    monkeypatch.setenv("JAZZ_SKIP_PREFLIGHT", "1")
     from jazz_scribe.live import run_live
 
     code = run_live(

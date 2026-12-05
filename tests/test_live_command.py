@@ -55,6 +55,8 @@ def test_run_live_mock_starts_and_stops(tmp_path: Path, monkeypatch) -> None:
         "console.log('mock-bridge');\n",
         encoding="utf-8",
     )
+    # Skip preflight so FakeProc only covers the bridge child, not version probes.
+    monkeypatch.setenv("JAZZ_SKIP_PREFLIGHT", "1")
     # Fake node: use python -c to exit quickly
     monkeypatch.setattr(
         "jazz_scribe.live.resolve_live_paths",
@@ -73,7 +75,21 @@ def test_run_live_mock_starts_and_stops(tmp_path: Path, monkeypatch) -> None:
     # Override Popen to a short-lived process that does not need real node script.
     class FakeProc:
         def __init__(self, *a, **k):
+            self.args = a[0] if a else []
             self._done = False
+            self.returncode = 0
+            self.stdout = b""
+            self.stderr = b""
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def communicate(self, input=None, timeout=None):  # noqa: A002
+            self._done = True
+            return self.stdout, self.stderr
 
         def poll(self):
             if self._done:
