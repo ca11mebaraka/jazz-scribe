@@ -1,0 +1,39 @@
+{
+  "main": {
+    "label": "main",
+    "returncode": 1,
+    "elapsed_sec": 28.13,
+    "max_rss_kb_children": 2110260,
+    "pass": false,
+    "wer": 0.082949,
+    "cer": 0.039422,
+    "rtf": 0.0839,
+    "audio_seconds": 291.273,
+    "asr_seconds": 24.451,
+    "peak_rss_mb": 2060.8,
+    "failed_checks": [
+      "remote_max_rms<0.01 (got 0.00000)"
+    ],
+    "n_utts": 80,
+    "asr_engine": "gigaam"
+  },
+  "v021": {
+    "label": "v021",
+    "returncode": 1,
+    "elapsed_sec": 23.76,
+    "max_rss_kb_children": 2110260,
+    "pass": false,
+    "wer": 0.140888,
+    "cer": 0.090465,
+    "rtf": 0.0685,
+    "audio_seconds": 291.273,
+    "asr_seconds": 19.955,
+    "peak_rss_mb": 2046.6,
+    "failed_checks": [
+      "attribution_accuracy<0.95 (got 0.9250)",
+      "remote_max_rms<0.01 (got 0.00000)"
+    ],
+    "n_utts": 80,
+    "asr_engine": "gigaam"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "v021": {
+    "smoke_ru": {
+      "returncode": 0,
+      "elapsed_sec": 0.102,
+      "max_rss_kb_children": 26224,
+      "pass": true,
+      "wer": 0.0,
+      "cer": 0.0,
+      "failed_checks": []
+    },
+    "meeting_ru": {
+      "returncode": 0,
+      "elapsed_sec": 0.094,
+      "max_rss_kb_children": 26224,
+      "pass": true,
+      "wer": 0.0,
+      "cer": 0.0,
+      "failed_checks": []
+    }
+  },
+  "main": {
+    "smoke_ru": {
+      "returncode": 0,
+      "elapsed_sec": 0.122,
+      "max_rss_kb_children": 27592,
+      "pass": true,
+      "wer": 0.0,
+      "cer": 0.0,
+      "failed_checks": []
+    },
+    "meeting_ru": {
+      "returncode": 0,
+      "elapsed_sec": 0.117,
+      "max_rss_kb_children": 27592,
+      "pass": true,
+      "wer": 0.0,
+      "cer": 0.0,
+      "failed_checks": []
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "v021": {
+    "g01_standup": {
+      "case_id": "g01_standup",
+      "decision_recall": 1.0,
+      "action_f1": 0.6666666666666666,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok": true,
+      "hallucination_hits": 0,
+      "build_elapsed_sec": 0.056
+    },
+    "g03_long_ru": {
+      "case_id": "g03_long_ru",
+      "decision_recall": 1.0,
+      "action_f1": 0.5,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok": true,
+      "hallucination_hits": 0,
+      "build_elapsed_sec": 0.052
+    }
+  },
+  "main": {
+    "g01_standup": {
+      "case_id": "g01_standup",
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok": true,
+      "hallucination_hits": 0,
+      "build_elapsed_sec": 0.078
+    },
+    "g03_long_ru": {
+      "case_id": "g03_long_ru",
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok": true,
+      "hallucination_hits": 0,
+      "build_elapsed_sec": 0.077
+    }
+  }
+}

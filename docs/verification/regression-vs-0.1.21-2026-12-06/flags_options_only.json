@@ -1,0 +1,104 @@
+[
+  {
+    "help": "help_doctor.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--app-home",
+      "--help",
+      "--json",
+      "--min-free-mb",
+      "--no-network"
+    ],
+    "v021_flag_count": 0,
+    "main_flag_count": 5
+  },
+  {
+    "help": "help_evals.txt",
+    "removed_flags": [],
+    "added_flags": [],
+    "v021_flag_count": 1,
+    "main_flag_count": 1
+  },
+  {
+    "help": "help_fetch-models.txt",
+    "removed_flags": [],
+    "added_flags": [],
+    "v021_flag_count": 5,
+    "main_flag_count": 5
+  },
+  {
+    "help": "help_glossary.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--help"
+    ],
+    "v021_flag_count": 0,
+    "main_flag_count": 1
+  },
+  {
+    "help": "help_live.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--asr-glossary-fuzzy",
+      "--glossary-file",
+      "--participants",
+      "--participants-file"
+    ],
+    "v021_flag_count": 19,
+    "main_flag_count": 23
+  },
+  {
+    "help": "help_meetings.txt",
+    "removed_flags": [],
+    "added_flags": [],
+    "v021_flag_count": 1,
+    "main_flag_count": 1
+  },
+  {
+    "help": "help_protocol.txt",
+    "removed_flags": [],
+    "added_flags": [],
+    "v021_flag_count": 8,
+    "main_flag_count": 8
+  },
+  {
+    "help": "help_root.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--debug"
+    ],
+    "v021_flag_count": 2,
+    "main_flag_count": 3
+  },
+  {
+    "help": "help_self-check.txt",
+    "removed_flags": [],
+    "added_flags": [],
+    "v021_flag_count": 2,
+    "main_flag_count": 2
+  },
+  {
+    "help": "help_selftest.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--asr-glossary-fuzzy",
+      "--glossary-file",
+      "--participants",
+      "--participants-file"
+    ],
+    "v021_flag_count": 22,
+    "main_flag_count": 26
+  },
+  {
+    "help": "help_simulate.txt",
+    "removed_flags": [],
+    "added_flags": [
+      "--asr-glossary-fuzzy",
+      "--glossary-file",
+      "--participants",
+      "--participants-file"
+    ],
+    "v021_flag_count": 15,
+    "main_flag_count": 19
+  }
+]

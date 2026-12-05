@@ -1,0 +1,410 @@
+{
+  "mock": {
+    "v021": {
+      "simulate": {
+        "returncode": 0,
+        "elapsed_sec": 0.1,
+        "max_rss_kb_children": 25792
+      },
+      "protocol_rebuild": {
+        "returncode": 0,
+        "elapsed_sec": 0.083,
+        "max_rss_kb_children": 25792
+      },
+      "files": [
+        "chat.jsonl",
+        "chat.md",
+        "events.jsonl",
+        "participants.json",
+        "protocol.json",
+        "protocol.md",
+        "run_meta.json",
+        "transcript.jsonl",
+        "transcript.md"
+      ],
+      "meta_keys": [
+        "app_version",
+        "asr",
+        "asr_chunks",
+        "asr_model",
+        "asr_profile",
+        "cpu_threads",
+        "lost_audio_seconds",
+        "max_queue_lag_seconds",
+        "median_rtf",
+        "segment_mode",
+        "source"
+      ],
+      "app_version_in_meta": "0.1.21",
+      "transcript_jsonl_lines": 5,
+      "protocol_n_actions": 1,
+      "protocol_n_decisions": 0,
+      "simulate_stderr_tail": "",
+      "protocol_stderr_tail": ""
+    },
+    "main": {
+      "simulate": {
+        "returncode": 0,
+        "elapsed_sec": 0.209,
+        "max_rss_kb_children": 29440
+      },
+      "protocol_rebuild": {
+        "returncode": 0,
+        "elapsed_sec": 0.113,
+        "max_rss_kb_children": 29440
+      },
+      "files": [
+        "chat.jsonl",
+        "chat.md",
+        "events.jsonl",
+        "participants.json",
+        "protocol.json",
+        "protocol.md",
+        "run_meta.json",
+        "transcript.jsonl",
+        "transcript.md"
+      ],
+      "meta_keys": [
+        "app_version",
+        "asr",
+        "asr_chunks",
+        "asr_errors",
+        "asr_mode",
+        "asr_model",
+        "asr_profile",
+        "asr_timeout_seconds",
+        "asr_timeouts",
+        "cpu_threads",
+        "deferred_segments_pending",
+        "lost_audio_seconds",
+        "max_queue_depth",
+        "max_queue_lag_seconds",
+        "max_queued_audio_seconds",
+        "median_rtf",
+        "overflow_drop_count",
+        "peak_rss_mb",
+        "queue_depth",
+        "queued_audio_seconds",
+        "rss_mb",
+        "rtf_sample_count",
+        "segment_mode",
+        "source"
+      ],
+      "app_version_in_meta": "0.1.21",
+      "transcript_jsonl_lines": 5,
+      "protocol_n_actions": 1,
+      "protocol_n_decisions": 0,
+      "simulate_stderr_tail": "",
+      "protocol_stderr_tail": ""
+    }
+  },
+  "selftest_perfect": {
+    "v021": {
+      "smoke_ru": {
+        "returncode": 0,
+        "elapsed_sec": 0.102,
+        "max_rss_kb_children": 26224,
+        "pass": true,
+        "wer": 0.0,
+        "cer": 0.0,
+        "failed_checks": []
+      },
+      "meeting_ru": {
+        "returncode": 0,
+        "elapsed_sec": 0.094,
+        "max_rss_kb_children": 26224,
+        "pass": true,
+        "wer": 0.0,
+        "cer": 0.0,
+        "failed_checks": []
+      }
+    },
+    "main": {
+      "smoke_ru": {
+        "returncode": 0,
+        "elapsed_sec": 0.122,
+        "max_rss_kb_children": 27592,
+        "pass": true,
+        "wer": 0.0,
+        "cer": 0.0,
+        "failed_checks": []
+      },
+      "meeting_ru": {
+        "returncode": 0,
+        "elapsed_sec": 0.117,
+        "max_rss_kb_children": 27592,
+        "pass": true,
+        "wer": 0.0,
+        "cer": 0.0,
+        "failed_checks": []
+      }
+    }
+  },
+  "protocol_shared": {
+    "v021": {
+      "g01_standup": {
+        "case_id": "g01_standup",
+        "decision_recall": 1.0,
+        "action_f1": 0.6666666666666666,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok": true,
+        "hallucination_hits": 0,
+        "build_elapsed_sec": 0.056
+      },
+      "g03_long_ru": {
+        "case_id": "g03_long_ru",
+        "decision_recall": 1.0,
+        "action_f1": 0.5,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok": true,
+        "hallucination_hits": 0,
+        "build_elapsed_sec": 0.052
+      }
+    },
+    "main": {
+      "g01_standup": {
+        "case_id": "g01_standup",
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok": true,
+        "hallucination_hits": 0,
+        "build_elapsed_sec": 0.078
+      },
+      "g03_long_ru": {
+        "case_id": "g03_long_ru",
+        "decision_recall": 1.0,
+        "action_f1": 1.0,
+        "owner_accuracy": 1.0,
+        "deadline_accuracy": 1.0,
+        "format_ok": true,
+        "hallucination_hits": 0,
+        "build_elapsed_sec": 0.077
+      }
+    }
+  },
+  "sova80_gigaam": {
+    "main": {
+      "label": "main",
+      "returncode": 1,
+      "elapsed_sec": 28.13,
+      "max_rss_kb_children": 2110260,
+      "pass": false,
+      "wer": 0.082949,
+      "cer": 0.039422,
+      "rtf": 0.0839,
+      "audio_seconds": 291.273,
+      "asr_seconds": 24.451,
+      "peak_rss_mb": 2060.8,
+      "failed_checks": [
+        "remote_max_rms<0.01 (got 0.00000)"
+      ],
+      "n_utts": 80,
+      "asr_engine": "gigaam"
+    },
+    "v021": {
+      "label": "v021",
+      "returncode": 1,
+      "elapsed_sec": 23.76,
+      "max_rss_kb_children": 2110260,
+      "pass": false,
+      "wer": 0.140888,
+      "cer": 0.090465,
+      "rtf": 0.0685,
+      "audio_seconds": 291.273,
+      "asr_seconds": 19.955,
+      "peak_rss_mb": 2046.6,
+      "failed_checks": [
+        "attribution_accuracy<0.95 (got 0.9250)",
+        "remote_max_rms<0.01 (got 0.00000)"
+      ],
+      "n_utts": 80,
+      "asr_engine": "gigaam"
+    }
+  },
+  "compat": {
+    "before": {
+      "files": [
+        "chat.jsonl",
+        "chat.md",
+        "events.jsonl",
+        "participants.json",
+        "protocol.json",
+        "protocol.md",
+        "run_meta.json",
+        "transcript.jsonl",
+        "transcript.md"
+      ],
+      "meta": {
+        "source": "simulator",
+        "app_version": "0.1.21",
+        "asr": "mock",
+        "median_rtf": 0.001,
+        "max_queue_lag_seconds": 0.001,
+        "lost_audio_seconds": 0.0,
+        "cpu_threads": 1,
+        "asr_chunks": 5,
+        "segment_mode": "fixed",
+        "asr_profile": "balanced",
+        "asr_model": "fixture-v1"
+      },
+      "tr_lines": 5
+    },
+    "after": {
+      "files": [
+        "chat.jsonl",
+        "chat.md",
+        "events.jsonl",
+        "participants.json",
+        "protocol.json",
+        "protocol.md",
+        "run_meta.json",
+        "transcript.jsonl",
+        "transcript.md"
+      ],
+      "meta": {
+        "source": "simulator",
+        "app_version": "0.1.21",
+        "asr": "mock",
+        "median_rtf": 0.007,
+        "max_queue_lag_seconds": 0.01,
+        "lost_audio_seconds": 0.0,
+        "cpu_threads": 1,
+        "asr_chunks": 5,
+        "asr_errors": 0,
+        "asr_timeouts": 0,
+        "asr_mode": "live",
+        "deferred_segments_pending": 0,
+        "queue_depth": 0,
+        "max_queue_depth": 0,
+        "queued_audio_seconds": 0.0,
+        "overflow_drop_count": 0,
+        "max_queued_audio_seconds": 300.0,
+        "segment_mode": "fixed",
+        "rss_mb": 27.91,
+        "peak_rss_mb": 27.96,
+        "rtf_sample_count": 5,
+        "asr_timeout_seconds": 120.0,
+        "asr_profile": "balanced",
+        "asr_model": "fixture-v1"
+      },
+      "tr_lines": 10,
+      "protocol_exists": true
+    },
+    "protocol_path_rc": 0,
+    "protocol_path_err": "",
+    "protocol_path_out": "Wrote protocol to /tmp/jazz-scribe-r9/out/compat/meetings/legacy-021/protocol.md\n",
+    "protocol_id_rc": 0,
+    "simulate_same_id_rc": 0,
+    "simulate_same_id_err": "",
+    "transcript_grew": true,
+    "legacy_app_version_preserved_or_updated": "0.1.21"
+  },
+  "cli_flags": [
+    {
+      "help": "help_doctor.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--app-home",
+        "--help",
+        "--json",
+        "--min-free-mb",
+        "--no-network"
+      ],
+      "v021_flag_count": 0,
+      "main_flag_count": 5
+    },
+    {
+      "help": "help_evals.txt",
+      "removed_flags": [],
+      "added_flags": [],
+      "v021_flag_count": 1,
+      "main_flag_count": 1
+    },
+    {
+      "help": "help_fetch-models.txt",
+      "removed_flags": [],
+      "added_flags": [],
+      "v021_flag_count": 5,
+      "main_flag_count": 5
+    },
+    {
+      "help": "help_glossary.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--help"
+      ],
+      "v021_flag_count": 0,
+      "main_flag_count": 1
+    },
+    {
+      "help": "help_live.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--asr-glossary-fuzzy",
+        "--glossary-file",
+        "--participants",
+        "--participants-file"
+      ],
+      "v021_flag_count": 19,
+      "main_flag_count": 23
+    },
+    {
+      "help": "help_meetings.txt",
+      "removed_flags": [],
+      "added_flags": [],
+      "v021_flag_count": 1,
+      "main_flag_count": 1
+    },
+    {
+      "help": "help_protocol.txt",
+      "removed_flags": [],
+      "added_flags": [],
+      "v021_flag_count": 8,
+      "main_flag_count": 8
+    },
+    {
+      "help": "help_root.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--debug"
+      ],
+      "v021_flag_count": 2,
+      "main_flag_count": 3
+    },
+    {
+      "help": "help_self-check.txt",
+      "removed_flags": [],
+      "added_flags": [],
+      "v021_flag_count": 2,
+      "main_flag_count": 2
+    },
+    {
+      "help": "help_selftest.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--asr-glossary-fuzzy",
+        "--glossary-file",
+        "--participants",
+        "--participants-file"
+      ],
+      "v021_flag_count": 22,
+      "main_flag_count": 26
+    },
+    {
+      "help": "help_simulate.txt",
+      "removed_flags": [],
+      "added_flags": [
+        "--asr-glossary-fuzzy",
+        "--glossary-file",
+        "--participants",
+        "--participants-file"
+      ],
+      "v021_flag_count": 15,
+      "main_flag_count": 19
+    }
+  ]
+}

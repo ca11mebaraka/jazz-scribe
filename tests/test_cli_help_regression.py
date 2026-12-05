@@ -82,7 +82,9 @@ def test_asr_common_flags_on_simulate() -> None:
 def test_live_documents_auto_default_and_fuzzy() -> None:
     proc = _run_cli("live", "--help")
     assert "--asr-glossary-fuzzy" in proc.stdout
-    assert "{mock,gigaam,faster_whisper,auto,language_router,mixed,none}" in proc.stdout
+    # argparse may wrap the choices set across lines on narrow terminals / CI.
+    help_flat = " ".join(proc.stdout.split())
+    assert "{mock,gigaam,faster_whisper,auto,language_router,mixed,none}" in help_flat
 
 
 def test_fetch_models_includes_smoke_profile() -> None:

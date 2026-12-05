@@ -1,0 +1,78 @@
+{
+  "before": {
+    "files": [
+      "chat.jsonl",
+      "chat.md",
+      "events.jsonl",
+      "participants.json",
+      "protocol.json",
+      "protocol.md",
+      "run_meta.json",
+      "transcript.jsonl",
+      "transcript.md"
+    ],
+    "meta": {
+      "source": "simulator",
+      "app_version": "0.1.21",
+      "asr": "mock",
+      "median_rtf": 0.001,
+      "max_queue_lag_seconds": 0.001,
+      "lost_audio_seconds": 0.0,
+      "cpu_threads": 1,
+      "asr_chunks": 5,
+      "segment_mode": "fixed",
+      "asr_profile": "balanced",
+      "asr_model": "fixture-v1"
+    },
+    "tr_lines": 5
+  },
+  "after": {
+    "files": [
+      "chat.jsonl",
+      "chat.md",
+      "events.jsonl",
+      "participants.json",
+      "protocol.json",
+      "protocol.md",
+      "run_meta.json",
+      "transcript.jsonl",
+      "transcript.md"
+    ],
+    "meta": {
+      "source": "simulator",
+      "app_version": "0.1.21",
+      "asr": "mock",
+      "median_rtf": 0.007,
+      "max_queue_lag_seconds": 0.01,
+      "lost_audio_seconds": 0.0,
+      "cpu_threads": 1,
+      "asr_chunks": 5,
+      "asr_errors": 0,
+      "asr_timeouts": 0,
+      "asr_mode": "live",
+      "deferred_segments_pending": 0,
+      "queue_depth": 0,
+      "max_queue_depth": 0,
+      "queued_audio_seconds": 0.0,
+      "overflow_drop_count": 0,
+      "max_queued_audio_seconds": 300.0,
+      "segment_mode": "fixed",
+      "rss_mb": 27.91,
+      "peak_rss_mb": 27.96,
+      "rtf_sample_count": 5,
+      "asr_timeout_seconds": 120.0,
+      "asr_profile": "balanced",
+      "asr_model": "fixture-v1"
+    },
+    "tr_lines": 10,
+    "protocol_exists": true
+  },
+  "protocol_path_rc": 0,
+  "protocol_path_err": "",
+  "protocol_path_out": "Wrote protocol to /tmp/jazz-scribe-r9/out/compat/meetings/legacy-021/protocol.md\n",
+  "protocol_id_rc": 0,
+  "simulate_same_id_rc": 0,
+  "simulate_same_id_err": "",
+  "transcript_grew": true,
+  "legacy_app_version_preserved_or_updated": "0.1.21"
+}
