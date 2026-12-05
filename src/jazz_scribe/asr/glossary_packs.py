@@ -409,7 +409,7 @@ def apply_glossary_fuzzy(
     Exact map should be applied first. Only relatively long tokens are considered
     to avoid homonym false positives on short Russian words.
 
-    Recommended defaults (``FUZZY_RECOMMENDED_*``): max_distance=1, min_token_len=6,
+    Recommended defaults (``FUZZY_RECOMMENDED_*``): max_distance=1, min_token_len=5,
     translit fold on — tuned on synthetic ASR errors vs neutral FP (see design doc).
     """
     if not text or not pack.entries:
