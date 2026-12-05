@@ -280,6 +280,7 @@ pytest tests/test_wave9_overload.py → 4 passed
 | Docs | user-guide, portable-windows, troubleshooting, cli-reference, runbook |
 
 ```text
+SHA main: c26218a (feat preflight + help sync for --asr none)
 pytest tests/test_preflight_wave10.py → 7 passed
 jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если нет комнаты)
 ```
