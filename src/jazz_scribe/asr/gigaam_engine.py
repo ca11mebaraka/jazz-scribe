@@ -88,8 +88,12 @@ class GigaAMEngine:
 
         # Portable long-audio path: fixed chunks (no pyannote dependency).
         # Stitch with overlap dedupe; empty chunk results are skipped.
+        # gigaam.transcribe rejects windows >~25 s — clamp so chunk_s=30 does not crash.
         chunk_samples = max(1, int(self._chunk_s * rate))
+        chunk_samples = min(chunk_samples, _LONGFORM_SAMPLES)
         overlap_samples = max(0, int(self._overlap_s * rate))
+        if overlap_samples >= chunk_samples:
+            overlap_samples = max(0, chunk_samples // 5)
         step_samples = max(1, chunk_samples - overlap_samples)
         parts: list[str] = []
         start = 0
