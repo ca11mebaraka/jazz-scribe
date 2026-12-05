@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/index.mjs",
     "mock": "node src/index.mjs --mock",
-    "build:browser": "esbuild browser/join_host.mjs --bundle --format=iife --platform=browser --outfile=browser/join_host.bundle.js --log-override:direct-eval=silent",
+    "build:browser": "esbuild browser/join_host.mjs --bundle --format=esm --platform=browser --outfile=browser/join_host.bundle.js --log-override:direct-eval=silent",
     "prestart": "npm run build:browser",
     "test": "node --test test/*.test.mjs"
   },
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@salutejs/jazz-sdk-web": "26.11.23",
+    "@salutejs/jazz-sdk-web-plugins": "^26.11.23",
     "ditox": "^3.3.1",
     "events": "^3.3.0",
     "immer": "^11.2.14",

@@ -9,6 +9,7 @@ import {
   handleEvent,
   USER_MEDIA_TYPE,
 } from "@salutejs/jazz-sdk-web";
+import { chatPlugin, getChatService } from "@salutejs/jazz-sdk-web-plugins";
 import { floatToPcm16, rmsFloat32 } from "../src/pcm_math.mjs";
 
 function b64FromInt16(int16) {
@@ -188,7 +189,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     detail: { phase: "sdk_init", serverUrlPresent: Boolean(cfg.serverUrl) },
   });
 
-  const sdk = await createJazzWebSdk();
+  const sdk = await createJazzWebSdk({ plugins: [chatPlugin()] });
   const client = await createJazzClient(sdk, { serverUrl: cfg.serverUrl });
 
   report("bridge_status", { detail: { phase: "token" } });
@@ -538,13 +539,81 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     throw e;
   }
 
+  // Text chat via chatPlugin (#67). Failures are non-fatal (chatAvailable may be false).
+  let chatService = null;
+  let unsubChat = null;
+  try {
+    chatService = getChatService(room);
+    const emitChat = (msg, sourceTag) => {
+      if (!msg) return;
+      report("chat_message", {
+        participant_id: msg.participantId ?? msg.participant_id ?? null,
+        participant_name: msg.participantName ?? msg.participant_name ?? null,
+        detail: {
+          message_id: String(msg.id || msg.messageId || ""),
+          text: String(msg.text || ""),
+          created_at:
+            msg.timestamp ||
+            msg.createdAt ||
+            new Date().toISOString(),
+          source: sourceTag,
+        },
+      });
+    };
+    if (chatService?.event$?.subscribe) {
+      unsubChat = chatService.event$.subscribe((ev) => {
+        const kind = ev?.type || ev?.kind;
+        if (kind === "messageReceived" || kind === "messageSent") {
+          emitChat(ev.message || ev.payload || ev, "sdk-chat-plugin");
+        }
+      });
+    }
+    report("bridge_status", {
+      detail: {
+        phase: "chat_ready",
+        hasSend: typeof chatService?.sendMessage === "function",
+        hasGetMessages: typeof chatService?.getMessages === "function",
+      },
+    });
+  } catch (e) {
+    report("bridge_status", {
+      detail: {
+        phase: "chat_unavailable",
+        message: String(e?.message || e).slice(0, 300),
+      },
+    });
+  }
+
   window.__jazzScribeRoom = room;
+  window.__jazzScribeChatSend = async (text) => {
+    if (!chatService || typeof chatService.sendMessage !== "function") {
+      return { ok: false, reason: "chat_unavailable" };
+    }
+    await chatService.sendMessage(String(text || ""));
+    return { ok: true };
+  };
+  window.__jazzScribeLeave = async ({ endConference = false } = {}) => {
+    try {
+      if (typeof room.leave === "function") {
+        await room.leave({ endConference: Boolean(endConference) });
+      } else if (typeof room.destroy === "function") {
+        await room.destroy();
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, message: String(e?.message || e).slice(0, 300) };
+    }
+  };
   window.__jazzScribeCleanup = () => {
     try {
       if (window.__jazzScribeAttachPoll) {
         clearInterval(window.__jazzScribeAttachPoll);
         window.__jazzScribeAttachPoll = null;
       }
+    } catch (_) {}
+    try {
+      if (typeof unsubChat === "function") unsubChat();
+      else if (unsubChat?.unsubscribe) unsubChat.unsubscribe();
     } catch (_) {}
     try {
       unsubJoin();
@@ -592,5 +661,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       else if (typeof room.destroy === "function") room.destroy();
     } catch (_) {}
   };
-  return { ok: true, capturerCount: capturers.size };
+  return {
+    ok: true,
+    capturerCount: capturers.size,
+    chatAvailable: Boolean(chatService?.sendMessage),
+  };
 };
