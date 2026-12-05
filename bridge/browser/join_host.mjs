@@ -270,6 +270,58 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
 
   const ATTACH_PENDING = Symbol("attach_pending");
 
+  const releaseCapturer = (pid, { requeue = false, reason = "release" } = {}) => {
+    if (!pid) return;
+    const cap = capturers.get(pid);
+    if (!cap) return;
+    capturers.delete(pid);
+    if (cap !== ATTACH_PENDING) {
+      try {
+        cap.processor?.disconnect?.();
+      } catch (_) {}
+      try {
+        cap.mute?.disconnect?.();
+      } catch (_) {}
+      try {
+        if (cap.audioEl) {
+          cap.audioEl.pause();
+          cap.audioEl.srcObject = null;
+        }
+      } catch (_) {}
+      try {
+        cap.ctx?.close?.();
+      } catch (_) {}
+    }
+    report("bridge_status", {
+      participant_id: pid,
+      detail: { phase: "audio_track_released", reason },
+    });
+    if (requeue && !(localParticipantId && pid === localParticipantId)) {
+      pendingRemoteIds.add(pid);
+    }
+  };
+
+  const wireTrackEnded = (pid, stream) => {
+    if (!pid || !stream || typeof stream.getAudioTracks !== "function") return;
+    for (const track of stream.getAudioTracks()) {
+      if (!track || track.__jazzScribeEndedHook) continue;
+      track.__jazzScribeEndedHook = true;
+      const onEnded = () => {
+        report("bridge_status", {
+          participant_id: pid,
+          detail: { phase: "audio_track_ended", trackId: track.id || null },
+        });
+        // Drop capturer and re-queue so poll/addTrack can recover after network flap.
+        releaseCapturer(pid, { requeue: true, reason: "track_ended" });
+      };
+      try {
+        track.addEventListener("ended", onEnded);
+      } catch (_) {
+        track.onended = onEnded;
+      }
+    }
+  };
+
   const attachAudio = async (pid, stream, { local = false, source = "unknown" } = {}) => {
     if (!pid || capturers.has(pid)) return;
     // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
@@ -309,6 +361,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       pendingRemoteIds.add(pid);
       return;
     }
+    wireTrackEnded(pid, stream);
     // Reserve before await so overlapping addTrack/poll callers do not double-attach.
     capturers.set(pid, ATTACH_PENDING);
     try {
@@ -376,6 +429,8 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     if (p?.id) {
       seenParticipants.delete(p.id);
       pendingRemoteIds.delete(p.id);
+      // Free PCM graph so a later rejoin / new track can attach cleanly.
+      releaseCapturer(p.id, { requeue: false, reason: "participant_left" });
     }
     const isLocal = Boolean(localParticipantId && p?.id === localParticipantId);
     report("participant_left", {

@@ -49,3 +49,69 @@ export function writeLine(socket, line) {
   if (!socket.writable) throw new Error("socket not writable");
   socket.write(typeof line === "string" ? line : line);
 }
+
+/**
+ * Keep a session alive across mid-meeting ingest drops (network flap / WS proxy).
+ * Reconnects with the same exponential backoff as connectTcpWithRetry.
+ *
+ * @param {string} host
+ * @param {number} port
+ * @param {(socket: import('node:net').Socket, meta: { attempt: number, resumed: boolean }) => Promise<void>} runSession
+ * @param {{ attempts?: number, initialDelayMs?: number, maxDelayMs?: number, maxSessionRetries?: number, onAttempt?: Function, onReconnect?: Function, shouldRetry?: (err: unknown) => boolean }} [opts]
+ */
+export async function runSessionWithReconnect(host, port, runSession, opts = {}) {
+  const maxSessionRetries = opts.maxSessionRetries ?? 5;
+  const shouldRetry =
+    opts.shouldRetry ??
+    ((err) => {
+      const msg = String(err?.message || err || "").toLowerCase();
+      // Clean exit / intentional leave — do not reconnect.
+      if (!msg || msg.includes("leave") || msg.includes("shutdown") || msg.includes("ended")) {
+        return false;
+      }
+      return (
+        msg.includes("econn") ||
+        msg.includes("socket") ||
+        msg.includes("closed") ||
+        msg.includes("reset") ||
+        msg.includes("timed out") ||
+        msg.includes("timeout") ||
+        msg.includes("ingest")
+      );
+    });
+
+  let lastErr;
+  for (let session = 1; session <= maxSessionRetries; session++) {
+    const resumed = session > 1;
+    try {
+      const socket = await connectTcpWithRetry(host, port, {
+        attempts: opts.attempts ?? 8,
+        initialDelayMs: opts.initialDelayMs ?? 250,
+        maxDelayMs: opts.maxDelayMs ?? 8000,
+        onAttempt: opts.onAttempt,
+        onReconnect: opts.onReconnect,
+      });
+      socket.setNoDelay(true);
+      if (resumed && opts.onReconnect) {
+        try {
+          opts.onReconnect(socket, session);
+        } catch {
+          // best-effort
+        }
+      }
+      await runSession(socket, { attempt: session, resumed });
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (session >= maxSessionRetries || !shouldRetry(err)) {
+        throw err;
+      }
+      const delay = Math.min(
+        opts.maxDelayMs ?? 8000,
+        (opts.initialDelayMs ?? 250) * 2 ** (session - 1),
+      );
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+  throw lastErr ?? new Error("runSessionWithReconnect failed");
+}

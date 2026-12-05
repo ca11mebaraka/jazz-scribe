@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { connectTcpWithRetry } from "../src/tcp_client.mjs";
+import { connectTcpWithRetry, runSessionWithReconnect } from "../src/tcp_client.mjs";
 
 test("connectTcpWithRetry succeeds after initial refusals", async () => {
   const port = 18765;
@@ -47,4 +47,44 @@ test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () 
       return true;
     },
   );
+});
+
+test("runSessionWithReconnect retries after mid-session socket close", async () => {
+  const port = 18767;
+  let connects = 0;
+  const server = net.createServer((sock) => {
+    connects += 1;
+    if (connects === 1) {
+      // Drop first session mid-flight.
+      setTimeout(() => sock.destroy(), 30);
+      return;
+    }
+    sock.end();
+  });
+  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+
+  let sessions = 0;
+  await runSessionWithReconnect(
+    "127.0.0.1",
+    port,
+    async (socket, meta) => {
+      sessions += 1;
+      if (meta.attempt === 1) {
+        await new Promise((_, reject) => {
+          socket.once("close", () => reject(new Error("ingest socket closed mid-session")));
+          socket.once("error", (err) => reject(err));
+        });
+      }
+      // Second attempt: clean exit.
+    },
+    {
+      attempts: 4,
+      initialDelayMs: 20,
+      maxDelayMs: 40,
+      maxSessionRetries: 3,
+    },
+  );
+  assert.ok(sessions >= 2);
+  assert.ok(connects >= 2);
+  await new Promise((resolve) => server.close(resolve));
 });
