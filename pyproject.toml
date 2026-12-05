@@ -38,6 +38,7 @@ dev = [
   "pytest-cov>=5.0",
   "pytest-randomly>=3.15",
   "pytest-xdist>=3.5",
+  "mypy>=1.11",
 ]
 asr-whisper = [
   "faster-whisper>=1.0",
@@ -129,3 +130,24 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+
+# Soft typing baseline (Round 8): CI runs mypy only on the allowlisted core modules
+# with continue-on-error so legacy code outside the set does not block merges.
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_optional = true
+pretty = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = [
+  "gigaam.*",
+  "faster_whisper.*",
+  "torch.*",
+  "torchaudio.*",
+]
+ignore_missing_imports = true

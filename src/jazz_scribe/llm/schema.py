@@ -77,11 +77,6 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
         what = str(a.get("what") or a.get("text") or "").strip()
         if not what:
             continue
-        conf = a.get("confidence")
-        try:
-            conf_f = float(conf) if conf is not None else None
-        except (TypeError, ValueError):
-            conf_f = None
         actions.append(
             ActionItem(
                 what=what,
@@ -89,7 +84,6 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
                 deadline=a.get("deadline") or a.get("due"),
                 status=str(a.get("status") or "open"),
                 source_ts=a.get("source_ts") or a.get("timestamp"),
-                confidence=conf_f,
             )
         )
     questions: list[str] = []
@@ -101,7 +95,8 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
             text = str(q.get("question") or "").strip()
             if text:
                 questions.append(text)
-    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    raw_meta = data.get("meta")
+    meta: dict[str, Any] = dict(raw_meta) if isinstance(raw_meta, dict) else {}
     return MeetingProtocol(
         schema_version=str(data.get("schema_version") or "1.0"),
         language=str(data.get("language") or "ru"),

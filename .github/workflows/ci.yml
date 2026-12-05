@@ -47,6 +47,13 @@ jobs:
         run: python -m ruff check src tests
         continue-on-error: false
 
+      - name: Mypy core baseline (soft, non-blocking)
+        # Soft allowlist: meeting_store, settings, logging_setup, asr/llm config, schema, cli.
+        # Failures are reported but do not block CI while legacy modules remain untyped.
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/run-mypy-core.ps1
+
       - name: Byte-compile sources
         run: python -m compileall -q src tests
 

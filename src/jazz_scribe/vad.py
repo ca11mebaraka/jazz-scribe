@@ -11,9 +11,8 @@ from typing import Any
 class EnergyVad:
     """Lightweight RMS energy gate — always available, no native deps."""
 
-    def __init__(self, *, rms_threshold: float = 0.008, min_speech_ms: int = 200) -> None:
-        # Soft default: after peak-normalize in GatedAsrEngine, 0.008 still cuts
-        # digital silence but keeps quiet remote WebRTC speech that 0.01 dropped.
+    def __init__(self, *, rms_threshold: float = 0.01, min_speech_ms: int = 200) -> None:
+        # Slightly stricter default RMS cuts Whisper silence hallucinations.
         self.rms_threshold = rms_threshold
         self.min_speech_ms = min_speech_ms
 
@@ -47,7 +46,12 @@ def load_silero_model(torch_mod: Any) -> Any | None:
             trust_repo=True,
         )
         return model
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — optional torch.hub path
+        import logging
+
+        logging.getLogger("jazz_scribe.vad").debug(
+            "silero model load failed: %s: %s", type(exc).__name__, exc
+        )
         return None
 
 
@@ -64,7 +68,12 @@ class SileroVad:
             self._torch = torch
             if silero_env_enabled():
                 self._model = load_silero_model(torch)
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 — torch optional
+            import logging
+
+            logging.getLogger("jazz_scribe.vad").debug(
+                "silero init failed: %s: %s", type(exc).__name__, exc
+            )
             self._model = None
             self._torch = None
 
@@ -80,7 +89,12 @@ class SileroVad:
                 return self._energy.is_speech(pcm16_le, sample_rate)
             speech_prob = self._model(tensor, sample_rate).item()
             return float(speech_prob) >= 0.5
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 — fall back to energy VAD
+            import logging
+
+            logging.getLogger("jazz_scribe.vad").debug(
+                "silero infer failed: %s: %s", type(exc).__name__, exc
+            )
             return self._energy.is_speech(pcm16_le, sample_rate)
 
 

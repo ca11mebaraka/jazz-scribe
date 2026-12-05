@@ -77,8 +77,15 @@ def thresholds_for(
     if path.is_file():
         try:
             table.update(load_thresholds_yaml(path))
-        except Exception:  # noqa: BLE001 — fall back to defaults
-            pass
+        except Exception as exc:  # noqa: BLE001 — fall back to defaults
+            import logging
+
+            logging.getLogger("jazz_scribe.selftest").warning(
+                "thresholds config load failed path=%s err=%s: %s",
+                path,
+                type(exc).__name__,
+                exc,
+            )
     return table.get(key, table.get("balanced", DEFAULT_THRESHOLDS["balanced"]))
 
 

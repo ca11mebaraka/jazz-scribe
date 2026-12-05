@@ -112,8 +112,14 @@ class FasterWhisperEngine:
         if previous is not None and previous is not loaded:
             try:
                 del previous
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 — best-effort model swap
+                import logging
+
+                logging.getLogger("jazz_scribe.asr").debug(
+                    "whisper previous model release failed: %s: %s",
+                    type(exc).__name__,
+                    exc,
+                )
             import gc
 
             gc.collect()

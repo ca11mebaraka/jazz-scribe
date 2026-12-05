@@ -76,6 +76,18 @@ CI policy: после `158bee2` concurrency на main **не** отменяет 
 
 Локально (раунд 7): **775 passed, 2 skipped**; critical floors ok.
 
+## 6c. Раунд 8 — типизация / сложность / ошибки / конфиг / логи
+
+| Тема | Что сделано |
+|------|-------------|
+| Typing | Soft mypy baseline: `meeting_store`, `settings`, `logging_setup`, `asr/config`, `llm/config`, `llm/schema`, `cli` — `scripts/run-mypy-core.{sh,ps1}`; CI lint step **continue-on-error**. |
+| Complexity | Топ-5: CLI dispatch table, `run_live` helpers, `run_self_check` helpers, `handle_event_payload` helpers, `evaluate_alerts` `_alert_*`. |
+| Errors | Голые/`except Exception: pass` — логируют `type: message` без секретов. |
+| Config SSoT | `jazz_scribe.settings` (CLI > env > toml > default); example toml; priority tests; docs. |
+| Logging | `logging_setup`: уровни, ISO format, redaction, rotation; CLI `main` wiring. |
+
+База: tip `7660b70` (+ earlier green `1be3073`). CI проверять **по SHA пуша**.
+
 ## 7. Совместимость / tooling
 
 - Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu; **Test/Lint на windows-latest**.  

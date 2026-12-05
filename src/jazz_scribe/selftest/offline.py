@@ -280,7 +280,12 @@ def run_offline_eval(
             metrics["peak_rss_mb"] = round(rss / (1024.0 * 1024.0), 1)
         else:
             metrics["peak_rss_mb"] = round(rss / 1024.0, 1)
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 — optional resource module / platform
+        import logging
+
+        logging.getLogger("jazz_scribe.selftest").debug(
+            "peak_rss probe skipped: %s: %s", type(exc).__name__, exc
+        )
         metrics["peak_rss_mb"] = None
     # Pure text scoring: audio gates N/A unless caller forces --require-audio with ASR.
     measured_audio = remote_max_rms is not None
