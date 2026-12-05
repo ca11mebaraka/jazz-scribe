@@ -26,6 +26,7 @@ from jazz_scribe.simulator import (
     build_demo_meeting_lines,
     iter_fixture_file,
     run_load_simulation,
+    run_stress_simulation,
 )
 
 
@@ -219,7 +220,40 @@ def main(argv: list[str] | None = None) -> int:
     load.add_argument("--rounds", type=int, default=5)
     load.add_argument("--window-seconds", type=float, default=1.0)
     load.add_argument("--chunk-seconds", type=float, default=0.5)
+    load.add_argument(
+        "--measure-ram",
+        action="store_true",
+        help="Record peak RSS (MiB) during the simulation",
+    )
+    load.add_argument(
+        "--async-asr",
+        action="store_true",
+        help="Use async ASR backlog queue (closer to live)",
+    )
     _add_asr_args(load)
+
+    stress = sub.add_parser(
+        "stress-sim",
+        help="Long synthetic meeting stress (no SaluteJazz): RAM peak, lag, overflow",
+    )
+    stress.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    stress.add_argument("--meeting-id", default="stress-sim")
+    stress.add_argument("--speakers", type=int, default=3)
+    stress.add_argument(
+        "--duration-minutes",
+        type=float,
+        default=5.0,
+        help="Synthetic duration proxy (CI uses small values; night QA may use 30–120)",
+    )
+    stress.add_argument("--window-seconds", type=float, default=1.0)
+    stress.add_argument("--chunk-seconds", type=float, default=0.5)
+    stress.add_argument(
+        "--max-queued-audio-seconds",
+        type=float,
+        default=60.0,
+        help="Soft ASR backlog cap; oldest segments drop on overflow",
+    )
+    _add_asr_args(stress)
 
     meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
     meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
@@ -561,6 +595,24 @@ def main(argv: list[str] | None = None) -> int:
             window_seconds=args.window_seconds,
             chunk_seconds=args.chunk_seconds,
             asr_profile=args.asr_profile,
+            async_asr=bool(getattr(args, "async_asr", False)),
+            measure_ram=bool(getattr(args, "measure_ram", False)),
+        )
+        print(metrics)
+        return 0
+
+    if args.cmd == "stress-sim":
+        asr = build_asr_engine(_asr_config_from_args(args))
+        metrics = run_stress_simulation(
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            speakers=args.speakers,
+            duration_minutes=args.duration_minutes,
+            window_seconds=args.window_seconds,
+            chunk_seconds=args.chunk_seconds,
+            asr_profile=args.asr_profile,
+            max_queued_audio_seconds=args.max_queued_audio_seconds,
         )
         print(metrics)
         return 0
