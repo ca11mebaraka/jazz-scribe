@@ -48,12 +48,12 @@
 
 | Job | Типичное время (зелёный) | Падения / отмены за ночь | Комментарий |
 |-----|--------------------------|---------------------------|-------------|
-| Lint | 32–56 с | много **cancelled** до concurrency-fix; иначе обычно green | Node убран |
-| Test (py3.11) | ~100–110 с | **failure** на doctor flake (`d22296e`, `158bee2`, `a02ea0f`, …); cancelled ранее | после фикса — pytest без cov |
-| Test (py3.12) | ~100–146 с | то же doctor flake; cancelled ранее | полная тяжёлая цепочка |
-| Test (py3.13) | — (новый) | — | companion, pytest -q |
-| PowerShell (pwsh) | 9–16 с | почти всегда success / иногда cancelled | Ubuntu |
-| Package (SkipGigaAM) | 74–90 с | skipped при fail Test; cancelled при старом concurrency | только push |
+| Lint | 30–56 с | cancelled (старый concurrency); **ruff** на `3720c40`/`1be3073` (I001/F401/E501) | частично закрыто `a92b02b` + дочистка дежурного |
+| Test (py3.11) | ~100–117 с / companion ~154 с | doctor flake → ImportError `_CHUNK_SAMPLES` (гонка ASR-тестов) | pytest без cov |
+| Test (py3.12) | ~100–173 с | doctor flake; затем **asr coverage 82.6% &lt; 85%** (`3758813`, `fb227aa`) | только здесь critical floors |
+| Test (py3.13) | ~116–122 с | ImportError на ранних SHA; green на `3758813`/`fb227aa` | companion OK |
+| PowerShell (pwsh) | 8–16 с | почти всегда success | Ubuntu |
+| Package (SkipGigaAM) | 74–90 с | skipped при fail Test | только push |
 
 ### Прогоны workflow CI (main), фрагмент ночи
 
@@ -66,16 +66,30 @@
 | 47570034493 | d22296e | 00:14 | failure (doctor) | 174 с |
 | 47570081638 | 158bee2 | 00:15 | failure (doctor) | 155 с |
 | 47570310411 | a02ea0f | 00:17 | failure (doctor) | 47 с |
+| 47570464677 | cf389d1 | 00:19 | failure (ImportError `_CHUNK_SAMPLES` в ASR tests) | 47 с |
+| 47570856358 | 3758813 | 00:22 | failure (**asr cov 82.6%** на py3.12; 3.11/3.13 green) | 179 с |
+| 47570901133 | c104f9a | 00:23 | failure (все Test) | 43 с |
+| 47571240796 | fb227aa | 00:27 | failure (asr cov 82.6% py3.12; 3.11/3.13/Lint/pwsh green) | 158 с |
+| 47571399269 | 3720c40 | 00:28 | Lint ruff (in flight / fail) | — |
+| 47571464407 | 1be3073 | 00:29 | Lint ruff | — |
+| 47571500387 | a92b02b | 00:29 | in_progress (частичный ruff-fix) | — |
+
+### Опрос ~00:30 MSK
+
+- Doctor flake после `cbf8380` не воспроизводится на зелёных companion job.
+- Новые красные: (1) гонка ASR-тестов vs `gigaam_engine` symbols; (2) **critical ASR coverage 82.6% &lt; 85%** — владелец **ASR** (не тривиально снижать floor / трогать ASR без их фикса); (3) остаточный ruff в `test_examples_mock_first_meeting` / `test_asr_coverage_round7` — чинит дежурный.
 
 ## Действия дежурного
 
-1. Починить flake dual_join / doctor — сделано (`55abfba`).
+1. Починить flake dual_join / doctor — сделано (`cbf8380`).
 2. Матрица 3.11–3.13 + ускорение — сделано в том же коммите.
 3. Опрос `list_workflow_runs` ~каждые 15 мин до утра; при новом красном — triage / минимальный фикс или эскалация владельцу через координатора.
 4. Dry-run Release через API по-прежнему **403** — утром нужен клик в UI Actions → Release → `dry_run=true`.
+5. Дочистка ruff после `a92b02b` — параллельно закрыта воркерами `c793c86` / `3539758` (дежурный не дублировал).
+6. **Эскалация:** ASR coverage floor 82.6% &lt; 85% на py3.12 — владельцу ASR / night ASR worker (не снижаем floor сами).
 
 ## Открыто на утро
 
-- Дождаться зелёного CI на коммите с фиксом + py3.13.
+- Зелёный CI на tip после ruff + ASR coverage.
 - UI dry-run Release.
 - Обновлять эту таблицу по итогам ночных опросов.
