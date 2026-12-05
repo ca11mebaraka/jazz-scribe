@@ -1,12 +1,28 @@
 # Eval loop artifacts
 
-См. дизайн: [`docs/design/autonomous-eval-loop-ru.md`](../docs/design/autonomous-eval-loop-ru.md).
+Дизайн: [`docs/design/autonomous-eval-loop-ru.md`](../docs/design/autonomous-eval-loop-ru.md).  
+Dashboard: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 
 | Путь | Назначение |
 |------|------------|
-| `state.json` | Целевой tier, streak, пороги (коммитится) |
-| `baselines/` | Замороженные baseline-отчёты по профилю |
-| `history/` | Краткие summary прогонов (полные jsonl — CI artifacts) |
-| `reports/` | Markdown-сводки (локально / artifacts; крупные не в git) |
+| `state.json` | Целевой tier, streak, last_run_id (в git) |
+| `baselines/` | Замороженные baseline (PR D) |
+| `history/runs.jsonl` | Краткие summary прогонов (локально/CI artifact; gitignored) |
+| `reports/` | Markdown-сводки (gitignored) |
+| `runs/` | Полные offline-отчёты по корпусам (gitignored) |
 
-Реализация раннера — последующие PR (B–E).
+## Команды
+
+```bat
+REM CI smoke (T0 golden, perfect-hyp):
+jazz-scribe.cmd evals loop --smoke --no-update-state
+
+REM Offline до target_tier из state.json:
+jazz-scribe.cmd evals loop
+
+REM Явный потолок tier:
+jazz-scribe.cmd evals loop --max-tier 2
+```
+
+Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`).
+Promote/rollback и hillclimb — PR D/E.

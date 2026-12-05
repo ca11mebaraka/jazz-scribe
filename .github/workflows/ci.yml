@@ -66,6 +66,11 @@ jobs:
           --corpus smoke_ru --asr-profile balanced
           --out-dir meetings/selftest-ci-smoke
 
+      - name: Eval loop smoke (tier-0 golden, no secrets)
+        run: >
+          python -m jazz_scribe evals loop --smoke --no-update-state
+          --evals-dir evals --out-dir meetings/evals-ci-smoke
+
       - name: Bridge unit tests
         shell: pwsh
         run: |

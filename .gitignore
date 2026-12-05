@@ -55,6 +55,11 @@ MANIFEST
 # --- Meeting outputs & local data ---
 **/meetings/
 meetings/
+# Eval loop local/CI run trees (keep state.json + history/.gitkeep)
+evals/runs/
+evals/reports/*.md
+evals/history/runs.jsonl
+
 **/models/
 models/
 # --- Models (downloaded locally; never commit weights) ---

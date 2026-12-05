@@ -221,12 +221,53 @@ def main(argv: list[str] | None = None) -> int:
         "--timeout",
         type=float,
         default=None,
-        help=(
-            "Live dual-join wall timeout seconds "
-            "(or env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)"
-        ),
+        help=("Live dual-join wall timeout seconds (or env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)"),
     )
     _add_asr_args(st)
+
+    ev = sub.add_parser(
+        "evals",
+        help="Autonomous ASR eval loop (offline corpora ≤ tier; see docs/design)",
+    )
+    ev_sub = ev.add_subparsers(dest="evals_cmd", required=True)
+    ev_loop = ev_sub.add_parser(
+        "loop",
+        help="Run offline eval across corpora up to target_tier; write history/report",
+    )
+    ev_loop.add_argument(
+        "--smoke",
+        action="store_true",
+        help="CI-fast: golden tier-0 only (perfect-hyp)",
+    )
+    ev_loop.add_argument(
+        "--max-tier",
+        type=int,
+        default=None,
+        help="Override evals/state.json target_tier",
+    )
+    ev_loop.add_argument("--fixtures-dir", type=Path, default=None)
+    ev_loop.add_argument(
+        "--evals-dir",
+        type=Path,
+        default=None,
+        help="Eval artifacts root (default: repo evals/)",
+    )
+    ev_loop.add_argument("--out-dir", type=Path, default=None)
+    ev_loop.add_argument(
+        "--asr-profile",
+        choices=["fast", "balanced", "quality"],
+        default=None,
+    )
+    ev_loop.add_argument(
+        "--include-live",
+        action="store_true",
+        help="Attempt live smoke when JAZZ_SDK_KEY present (else skip)",
+    )
+    ev_loop.add_argument(
+        "--no-update-state",
+        action="store_true",
+        help="Do not rewrite evals/state.json last_run_id",
+    )
 
     dj = sub.add_parser(
         "selftest-dual-join",
@@ -416,11 +457,7 @@ def main(argv: list[str] | None = None) -> int:
             meeting_ids=args.meeting_id or None,
             dry_run=args.dry_run,
         )
-        if (
-            not args.dry_run
-            and latest_before
-            and latest_before in removed
-        ):
+        if not args.dry_run and latest_before and latest_before in removed:
             remaining = list_meetings(args.meetings_root)
             if remaining:
                 # Point LATEST at the newest remaining folder by mtime (list is name-sorted).
@@ -456,9 +493,7 @@ def main(argv: list[str] | None = None) -> int:
             async_asr=True,
             chat_commands=ChatCommandsConfig.resolve(),
         )
-        server, _thread = serve_ingest(
-            pipeline.handle_line, host=args.host, port=args.port
-        )
+        server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
         print(
             f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
             flush=True,
@@ -530,9 +565,7 @@ def main(argv: list[str] | None = None) -> int:
             asr=asr_engine,
             asr_profile=args.asr_profile,
             asr_engine_name=(
-                args.asr
-                if asr_engine
-                else ("fixture" if args.hyp_jsonl else "perfect")
+                args.asr if asr_engine else ("fixture" if args.hyp_jsonl else "perfect")
             ),
             tts_provider_name=args.tts or "silence",
             out_dir=out_dir,
@@ -549,6 +582,36 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
         return code
+
+    if args.cmd == "evals":
+        from jazz_scribe.selftest.evals_loop import run_evals_loop
+
+        if args.evals_cmd == "loop":
+            result, code = run_evals_loop(
+                evals_dir=args.evals_dir,
+                fixtures_dir=args.fixtures_dir,
+                max_tier=args.max_tier,
+                smoke=bool(args.smoke),
+                perfect_hyp=True,
+                asr_profile=args.asr_profile,
+                include_live=bool(args.include_live),
+                out_dir=args.out_dir,
+                update_state=not bool(args.no_update_state),
+            )
+            print(
+                f"evals loop run_id={result.run_id} pass={result.pass_} "
+                f"tier={result.target_tier} corpora={len(result.corpora)} "
+                f"report={result.report_path}",
+                flush=True,
+            )
+            for c in result.corpora:
+                print(
+                    f"  {c.corpus_id} tier={c.tier} wer={c.wer} cer={c.cer} pass={c.pass_}",
+                    flush=True,
+                )
+            return code
+        print(f"Unknown evals command: {args.evals_cmd}", flush=True)
+        return 2
 
     if args.cmd == "selftest-dual-join":
         import json
