@@ -37,7 +37,8 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | `--asr-glossary` | repeatable → Whisper `initial_prompt` |
 | `--asr-initial-prompt` | свой prompt |
 | `--no-asr-polish` | выключить numbers/glossary polish |
-| `--asr-glossary-file` | TOML/JSON словарь терминов |
+| `--asr-glossary-file` | TOML/JSON / rich pack / `manifest.toml` / каталог `config/glossaries/` |
+| `--asr-glossary-fuzzy` | opt-in fuzzy/Levenshtein для pack-записей с `fuzzy=true` (default off) |
 
 ## `live`
 
@@ -45,10 +46,23 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 jazz-scribe live [--app-home] [--meeting-id] [--host] [--port]
   [--window-seconds] [--mock] [--headed]
   [--protocol-provider {none,openai_compatible,gigachat}]
-  + ASR flags
+  + ASR flags (product default --asr auto)
 ```
 
 Читает `.env`; Ctrl+C → finish + optional protocol.
+
+## `simulate` / `replay` / `load-sim`
+
+```text
+jazz-scribe simulate [--meetings-root] [--meeting-id] [--window-seconds]
+  [--protocol {none,openai_compatible,skip}] + ASR flags
+
+jazz-scribe replay FIXTURE [--meetings-root] [--meeting-id] [--window-seconds]
+  + ASR flags
+
+jazz-scribe load-sim [--meetings-root] [--meeting-id]
+  [--speakers] [--rounds] [--window-seconds] [--chunk-seconds] + ASR flags
+```
 
 ## `selftest`
 
@@ -60,7 +74,7 @@ jazz-scribe selftest --mode {offline,live} [--corpus] [--fixtures-dir]
 ```
 
 - Offline CI smoke: `--mode offline --perfect-hyp --corpus smoke_ru`
-- Live: нужен `JAZZ_SDK_KEY`; TTS default для live — `fixture`
+- Live: нужен `JAZZ_SDK_KEY`; TTS default для live — `fixture`; ASR default для live — `auto` (mock на CLI remapped → auto)
 
 ## `selftest-dual-join`
 
@@ -74,28 +88,38 @@ Timeout также из `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`.
 
 | Подкоманда | Суть |
 |------------|------|
-| `loop` | Корпуса ≤ tier; `--smoke`, `--no-perfect-hyp`, `--analyze`, `--jev`, `--include-live`, … |
+| `loop` | Корпуса ≤ tier; `--smoke`, `--no-perfect-hyp`, `--analyze`, `--jev`, `--include-live`, `--no-update-state`, `--baseline`, … |
 | `status` | Состояние `evals/state.json` |
-| `fetch-corpus` | `sova` \| `sova_rudevices`; `--force`, `--seed`, `--n`, … |
-| `hillclimb` | `--lever {glossary_hotwords,yo_to_ye}` |
+| `fetch-corpus` | `sova` \| `sova_rudevices`; `--force`, `--seed`, `--n`, `--write-repo-artifacts`, `--app-home` |
+| `hillclimb` | `--lever {glossary_hotwords,yo_to_ye}`; `--min-improvement` (default `0.01`); `--max-tier` |
 
 ## `protocol`
 
 ```text
-jazz-scribe protocol --meeting-id ID [--provider {none,openai_compatible,gigachat}]
+jazz-scribe protocol --meeting-id ID [--meetings-root]
+  [--provider {none,openai_compatible,gigachat}]
   [--allow-cloud] [--base-url] [--model] [--prompts-dir]
 ```
 
 ## `meetings`
 
 - `meetings list [--meetings-root]`
-- `meetings purge [--older-than-days] [--meeting-id …] [--yes]`
+- `meetings purge [--older-than-days] [--meeting-id …] [--dry-run] [--yes]`  
+  Destructive purge требует `--yes` (или только `--dry-run`).
+
+## `serve-ingest`
+
+```text
+jazz-scribe serve-ingest [--host] [--port] [--meetings-root] [--meeting-id]
+  [--window-seconds] + ASR flags
+```
 
 ## `fetch-models` / `self-check`
 
 ```text
-jazz-scribe fetch-models [--profile {fast,balanced,quality}] …
-jazz-scribe self-check
+jazz-scribe fetch-models [--profile {smoke,fast,balanced,quality}]
+  [--models-dir] [--manifest] [--app-home]
+jazz-scribe self-check [--app-home]
 ```
 
 На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--fetch-models` (обёртка).
@@ -109,7 +133,9 @@ jazz-scribe.cmd selftest --mode offline --perfect-hyp --corpus smoke_ru
 jazz-scribe.cmd evals loop --smoke
 jazz-scribe.cmd evals loop --analyze --jev
 jazz-scribe.cmd evals fetch-corpus sova
+jazz-scribe.cmd load-sim --speakers 4 --rounds 5
 jazz-scribe.cmd meetings purge --older-than-days 30 --yes
+jazz-scribe.cmd meetings purge --meeting-id old-room --dry-run
 ```
 
 При расхождении с этим файлом приоритет у фактического `--help`.
