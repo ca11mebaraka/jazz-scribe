@@ -69,6 +69,10 @@ def dual_join_script(bridge: Path) -> Path:
     return bridge / "scripts" / "run_selftest_dual_join.mjs"
 
 
+def prebuilt_spike_bundle(bridge: Path) -> Path:
+    return bridge / "scripts" / "selftest_audio_spike_host.esm.js"
+
+
 def parse_dual_join_stdout(stdout: str) -> dict[str, Any]:
     text = stdout.strip()
     if not text:
@@ -102,14 +106,141 @@ def _find_chromium(home: Path) -> Path | None:
     return None
 
 
-def _node_exe(home: Path) -> str:
-    for cand in (
+def resolve_node_exe(home: Path) -> Path | None:
+    """Portable node first, then PATH (including ``node.cmd`` via ``shutil.which``)."""
+    candidates = (
         home / "runtime" / "node" / "node.exe",
         home / "runtime" / "node" / "node",
-    ):
+        home / "runtime" / "node" / "bin" / "node",
+    )
+    for cand in candidates:
         if cand.is_file():
-            return str(cand)
-    return shutil.which("node") or "node"
+            return cand
+    which = shutil.which("node")
+    if which:
+        return Path(which)
+    return None
+
+
+def _node_exe(home: Path) -> str:
+    found = resolve_node_exe(home)
+    return str(found) if found is not None else "node"
+
+
+def _esbuild_cmd(bridge: Path, node: Path) -> list[str] | None:
+    """Build argv to run esbuild without ``npx`` / ``.cmd`` (Windows-safe)."""
+    win = bridge / "node_modules" / "@esbuild" / "win32-x64" / "esbuild.exe"
+    if win.is_file():
+        return [str(win)]
+    for plat in ("linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64"):
+        native = bridge / "node_modules" / "@esbuild" / plat / "esbuild"
+        if native.is_file() and os.access(native, os.X_OK):
+            return [str(native)]
+    # JS CLI entry (works when esbuild is installed; invoke via node, never bare path).
+    js_cli = bridge / "node_modules" / "esbuild" / "bin" / "esbuild"
+    if js_cli.is_file() and node.is_file():
+        return [str(node), str(js_cli)]
+    return None
+
+
+def _infra_fail(message: str, *, hint: str | None = None) -> DualJoinResult:
+    raw: dict[str, Any] = {"ok": False, "fatal": message}
+    if hint:
+        raw["hint"] = hint
+    return DualJoinResult(
+        ok=False,
+        roster_names=[],
+        room_created=False,
+        raw=raw,
+        exit_code=2,
+    )
+
+
+def ensure_spike_bundle(
+    *,
+    bridge: Path,
+    home: Path,
+    cache_bundle: Path,
+    env: dict[str, str],
+) -> DualJoinResult | None:
+    """
+    Ensure ESM spike host bundle exists. Prefer prebuilt (portable after prune).
+
+    Returns DualJoinResult on hard failure, else None.
+    """
+    prebuilt = prebuilt_spike_bundle(bridge)
+    if prebuilt.is_file() and not cache_bundle.is_file():
+        cache_bundle.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(prebuilt, cache_bundle)
+    if cache_bundle.is_file() and cache_bundle.stat().st_size > 0:
+        return None
+
+    host_src = bridge / "scripts" / "selftest_audio_spike_host.mjs"
+    if not host_src.is_file():
+        return _infra_fail(
+            f"missing selftest host source and prebuilt bundle ({prebuilt.name})",
+            hint="Reinstall portable zip or run bridge npm ci + build selftest host.",
+        )
+
+    node_path = resolve_node_exe(home)
+    if node_path is None or not node_path.is_file():
+        return _infra_fail(
+            "Node.js not found for selftest bundle build",
+            hint=(
+                "Portable zip should include runtime\\node\\node.exe. "
+                "Or install Node 20+ and ensure `node` is on PATH."
+            ),
+        )
+
+    esbuild = _esbuild_cmd(bridge, node_path)
+    if esbuild is None:
+        return _infra_fail(
+            "esbuild missing (portable zip prunes devDependencies) and no prebuilt "
+            f"{prebuilt.name}",
+            hint=(
+                "Use a zip that ships bridge/scripts/selftest_audio_spike_host.esm.js, "
+                "or from bridge/: npm ci && node node_modules/esbuild/bin/esbuild "
+                "scripts/selftest_audio_spike_host.mjs --bundle --format=esm "
+                "--platform=browser --outfile=scripts/selftest_audio_spike_host.esm.js"
+            ),
+        )
+
+    cmd = [
+        *esbuild,
+        str(host_src),
+        "--bundle",
+        "--format=esm",
+        "--platform=browser",
+        f"--outfile={cache_bundle}",
+        "--log-override:direct-eval=silent",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(bridge),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        return _infra_fail(
+            f"failed to launch esbuild ({cmd[0]}): {exc}",
+            hint="Use portable Node under runtime\\node; do not rely on npx.cmd.",
+        )
+    if proc.returncode != 0 or not cache_bundle.is_file():
+        err = (proc.stderr or proc.stdout or "").strip()[:400]
+        return _infra_fail(
+            f"esbuild selftest host failed (exit {proc.returncode}): {err or 'no output'}",
+            hint=f"Command: {' '.join(cmd)}",
+        )
+    # Keep a copy next to scripts for next portable packaging / cache miss.
+    try:
+        if not prebuilt.is_file():
+            shutil.copy2(cache_bundle, prebuilt)
+    except OSError:
+        pass
+    return None
 
 
 def run_dual_join(
@@ -125,7 +256,7 @@ def run_dual_join(
     """
     Run Node dual-join harness.
 
-    Exit codes from Node: 0 ok, 1 fail, 2 missing secrets.
+    Exit codes from Node: 0 ok, 1 fail, 2 missing secrets / infra.
     Optional ``playlist`` + ``audio_dir`` publish corpus WAVs (path C) and write
     remote capture to ``capture_wav``.
     """
@@ -136,12 +267,9 @@ def run_dual_join(
     bridge = bridge_root(home)
     script = dual_join_script(bridge)
     if not script.is_file():
-        return DualJoinResult(
-            ok=False,
-            roster_names=[],
-            room_created=False,
-            raw={"ok": False, "fatal": f"missing script {script}"},
-            exit_code=2,
+        return _infra_fail(
+            f"missing dual-join script: {script}",
+            hint="Portable zip must include bridge/scripts/run_selftest_dual_join.mjs",
         )
 
     merged = dict(os.environ)
@@ -163,6 +291,16 @@ def run_dual_join(
             exit_code=2,
         )
 
+    node_path = resolve_node_exe(home)
+    if node_path is None or not node_path.is_file():
+        return _infra_fail(
+            "Node.js executable not found",
+            hint=(
+                "Expected portable runtime\\node\\node.exe next to jazz-scribe.cmd, "
+                "or `node` on PATH. Re-extract the zip or install Node 20+."
+            ),
+        )
+
     browser_dir = home / "runtime" / "browser"
     browser_dir.mkdir(parents=True, exist_ok=True)
     merged["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_dir)
@@ -171,54 +309,25 @@ def run_dual_join(
         merged.setdefault("PLAYWRIGHT_CHROMIUM", str(chromium))
         merged.setdefault("CHROME_PATH", str(chromium))
 
+    # Put portable node first so child scripts never need npx.cmd on PATH.
+    node_dir = str(node_path.parent)
+    merged["PATH"] = node_dir + os.pathsep + merged.get("PATH", "")
+
     # Windows-safe bundle path (avoid hard-coded /tmp).
     cache = home / "logs" / "selftest-cache"
     cache.mkdir(parents=True, exist_ok=True)
     bundle = cache / "selftest_audio_spike_host.esm.js"
-    # Prefer prebuilt repo artifact if present under bridge.
-    prebuilt = bridge / "scripts" / "selftest_audio_spike_host.esm.js"
-    if prebuilt.is_file() and not bundle.is_file():
-        shutil.copy2(prebuilt, bundle)
-    # Always rebuild bundle from current host sources for playlist/PCM features.
-    host_src = bridge / "scripts" / "selftest_audio_spike_host.mjs"
-    if host_src.is_file():
-        esbuild = bridge / "node_modules" / "esbuild" / "bin" / "esbuild"
-        if esbuild.is_file():
-            build_cmd = [
-                str(esbuild),
-                str(host_src),
-                "--bundle",
-                "--format=esm",
-                "--platform=browser",
-                f"--outfile={bundle}",
-                "--log-override:direct-eval=silent",
-            ]
-        else:
-            build_cmd = [
-                "npx",
-                "--yes",
-                "esbuild",
-                str(host_src),
-                "--bundle",
-                "--format=esm",
-                "--platform=browser",
-                f"--outfile={bundle}",
-                "--log-override:direct-eval=silent",
-            ]
-        subprocess.run(
-            build_cmd,
-            cwd=str(bridge),
-            env=merged,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    bundle_err = ensure_spike_bundle(
+        bridge=bridge, home=home, cache_bundle=bundle, env=merged
+    )
+    if bundle_err is not None:
+        return bundle_err
+
     merged["SELFTEST_AUDIO_SPIKE_BUNDLE"] = str(bundle)
     merged["SELFTEST_BUNDLE_DIR"] = str(cache)
 
     if playlist and audio_dir is not None:
         manifest = cache / "selftest-playlist.json"
-        # Node serves files by basename from audio_dir.
         slim = [
             {
                 "id": p["id"],
@@ -239,17 +348,33 @@ def run_dual_join(
             capture_wav.parent.mkdir(parents=True, exist_ok=True)
             merged["SELFTEST_CAPTURE_WAV"] = str(capture_wav.resolve())
 
-    node = _node_exe(home)
-    proc = subprocess.run(
-        [node, str(script)],
-        cwd=str(bridge),
-        env=merged,
-        capture_output=True,
-        text=True,
-        timeout=timeout_s,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            [str(node_path), str(script)],
+            cwd=str(bridge),
+            env=merged,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        return _infra_fail(
+            f"failed to launch dual-join ({node_path}): {exc}",
+            hint="Check runtime\\node\\node.exe exists and is not blocked by antivirus.",
+        )
+    except OSError as exc:
+        return _infra_fail(
+            f"OS error launching dual-join: {exc}",
+            hint="Check Node binary architecture (win-x64) matches this machine.",
+        )
+
     raw = scrub_secrets(parse_dual_join_stdout(proc.stdout or proc.stderr or ""))
+    if not raw.get("ok") and proc.returncode not in (0, 1, 2):
+        raw.setdefault(
+            "stderr_tail",
+            (proc.stderr or "")[-400:] or (proc.stdout or "")[-400:],
+        )
     names = [str(x) for x in (raw.get("participants") or raw.get("roster_names") or [])]
     if not names and isinstance(raw.get("scribe"), dict):
         for p in raw["scribe"].get("participants") or []:
@@ -266,3 +391,36 @@ def run_dual_join(
         raw=raw if isinstance(raw, dict) else {"ok": False},
         exit_code=0 if ok else (2 if proc.returncode == 2 else (proc.returncode or 1)),
     )
+
+
+def live_runtime_hints(home: Path | None = None) -> list[str]:
+    """Messages for --self-check about live selftest dependencies."""
+    h = resolve_app_home(home)
+    bridge = bridge_root(h)
+    hints: list[str] = []
+    node = resolve_node_exe(h)
+    if node is None:
+        hints.append(
+            "live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)"
+        )
+    else:
+        hints.append(f"live selftest: node={node}")
+    script = dual_join_script(bridge)
+    if not script.is_file():
+        hints.append(f"live selftest: missing {script}")
+    bundle = prebuilt_spike_bundle(bridge)
+    if bundle.is_file():
+        hints.append(f"live selftest: prebuilt host bundle present ({bundle.name})")
+    elif _esbuild_cmd(bridge, node or Path("node")) is not None:
+        hints.append("live selftest: esbuild available (can build host bundle)")
+    else:
+        hints.append(
+            "live selftest: missing selftest_audio_spike_host.esm.js "
+            "(and esbuild pruned) — live selftest will fail"
+        )
+    pw = bridge / "node_modules" / "playwright-core" / "cli.js"
+    if pw.is_file():
+        hints.append("live selftest: playwright-core present")
+    else:
+        hints.append("live selftest: playwright-core missing under bridge/node_modules")
+    return hints

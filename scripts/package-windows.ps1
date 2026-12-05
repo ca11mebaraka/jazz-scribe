@@ -128,6 +128,26 @@ try {
   if (-not (Test-Path (Join-Path $BridgeDir "browser\join_host.bundle.js"))) {
     throw "bridge/browser/join_host.bundle.js missing after build:browser"
   }
+  # Prebuild live-selftest host ESM before prune (esbuild is a devDependency).
+  $SelftestHost = Join-Path $BridgeDir "scripts\selftest_audio_spike_host.mjs"
+  $SelftestEsm = Join-Path $BridgeDir "scripts\selftest_audio_spike_host.esm.js"
+  if (Test-Path $SelftestHost) {
+    Write-Host "Building selftest audio spike host bundle (selftest_audio_spike_host.esm.js)"
+    $EsbuildExe = Join-Path $BridgeDir "node_modules\@esbuild\win32-x64\esbuild.exe"
+    $EsbuildArgs = @(
+      "$SelftestHost", "--bundle", "--format=esm", "--platform=browser",
+      "--outfile=$SelftestEsm", "--log-override:direct-eval=silent"
+    )
+    if (Test-Path $EsbuildExe) {
+      & "$EsbuildExe" @EsbuildArgs
+    } else {
+      # Fallback: npm script runner (esbuild bin may be a native PE named without .exe)
+      Invoke-Npm (@("exec", "--", "esbuild") + $EsbuildArgs)
+    }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SelftestEsm)) {
+      throw "selftest_audio_spike_host.esm.js missing after esbuild"
+    }
+  }
   Invoke-Npm @("prune", "--omit=dev")
   if (-not $SkipBrowser) {
     Write-Host "Installing Playwright Chromium into runtime/browser (best-effort)"

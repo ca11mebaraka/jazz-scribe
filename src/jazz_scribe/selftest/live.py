@@ -349,6 +349,21 @@ def run_live_selftest(
     stage_ms["room_publish_capture_ms"] = _ms_since(t)
 
     if dj.exit_code == 2 and not dj.ok:
+        fatal = ""
+        hint = ""
+        if isinstance(dj.raw, dict):
+            fatal = str(dj.raw.get("fatal") or "")
+            hint = str(dj.raw.get("hint") or "")
+            if dj.raw.get("missing") == ["JAZZ_SDK_KEY"]:
+                fatal = fatal or "JAZZ_SDK_KEY missing"
+                hint = hint or str(dj.raw.get("note") or "")
+        checks = ["infra: dual-join unavailable"]
+        if fatal:
+            checks.append(f"infra: {fatal}")
+        notes = ["live selftest; secrets only via env/.env"]
+        if hint:
+            notes.append(f"hint: {hint}")
+            print(f"selftest live infra: {fatal or 'failed'}\n  → {hint}", flush=True)
         report = new_report(
             started_at=started,
             ended_at=_utc_now(),
@@ -360,9 +375,9 @@ def run_live_selftest(
             asr_engine=asr_engine_name,
             tts_provider=tts_resolved,
             pass_=False,
-            failed_checks=["infra: dual-join unavailable (secrets or script)"],
+            failed_checks=checks,
             app_version=__version__,
-            notes=["live selftest; secrets only via env/.env"],
+            notes=notes,
         )
         report.metrics = {"stage_timings_ms": stage_ms, "timeout_s": timeout_s}
         write_report_json(report, out_dir / "selftest-report.json")
