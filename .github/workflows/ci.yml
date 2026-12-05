@@ -12,9 +12,11 @@ on:
 permissions:
   contents: read
 
+# PRs: one in-flight run per PR (cancel superseded).
+# Pushes to main: per-SHA group so parallel worker pushes do not cancel each other.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
