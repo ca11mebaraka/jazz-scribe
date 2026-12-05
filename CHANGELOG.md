@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-05
+
+### Added
+
+- Portable `/scribe` ACL via `.env`: `JAZZ_SCRIBE_OPERATORS=Николай` (and `OPERATOR_IDS` / `COMMAND_ALLOW`); `OPERATORS=*` / `COMMAND_ALLOW=any` for all participants (default off) with disclosure + console warning — leave still needs confirm.
+- Denial reply hints how to enable operators when the whitelist is empty.
+
+### Fixed
+
+- Dedupe SDK `chat_message` echo in `events.jsonl` by `message_id` (bot self-replies).
+- Do not ASR profile-downgrade after `left` / Ctrl+C while draining the queue.
+
 ## [0.1.10] - 2026-12-05
 
 ### Added
