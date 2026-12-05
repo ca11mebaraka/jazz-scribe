@@ -78,6 +78,69 @@ def test_evaluate_thresholds_remote_rms() -> None:
     assert any("remote_max_rms" in x for x in failed)
 
 
+def test_offline_real_wav_rms_not_zeroed_by_silence_tts_name(tmp_path: Path) -> None:
+    """CLI defaults ``--tts silence``; external corpora still use on-disk WAVs.
+
+    remote_max_rms must reflect the WAV peak, not the TTS provider label —
+    otherwise ``--require-audio`` always fails SOVA (QA SOVA80 got 0.0).
+    """
+    import json
+    import math
+    import struct
+    import wave
+
+    from jazz_scribe.asr.mock import MockAsrEngine
+
+    fixtures = tmp_path / "fixtures"
+    audio_dir = fixtures / "audio" / "rms_probe_ru"
+    audio_dir.mkdir(parents=True)
+    wav_path = audio_dir / "u1.wav"
+    rate, n, amp = 16_000, 16_000, 0.25
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        frames = b"".join(
+            struct.pack("<h", int(amp * 32767 * math.sin(2 * math.pi * 440 * i / rate)))
+            for i in range(n)
+        )
+        wf.writeframes(frames)
+    (fixtures / "rms_probe_ru.json").write_text(
+        json.dumps(
+            {
+                "id": "rms_probe_ru",
+                "language": "ru",
+                "speakers": {"a": {"display_name": "A", "role": "speaker"}},
+                "utterances": [
+                    {
+                        "id": "u1",
+                        "speaker": "a",
+                        "text": "привет",
+                        "audio_wav": str(wav_path),
+                    }
+                ],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    report, _code = run_offline_eval(
+        corpus_id="rms_probe_ru",
+        fixtures_dir=fixtures,
+        asr=MockAsrEngine(phrases={"*": ["привет"]}),
+        asr_profile="balanced",
+        asr_engine_name="mock",
+        tts_provider_name="silence",
+        out_dir=tmp_path / "out",
+        require_audio=True,
+    )
+    rms = float((report.metrics or {}).get("remote_max_rms") or 0.0)
+    assert rms >= 0.01, f"expected real WAV peak, got {rms}"
+    assert not any("remote_max_rms" in x for x in report.failed_checks)
+
+
 def test_baseline_compare_detects_regression(tmp_path: Path) -> None:
     good_dir = tmp_path / "good"
     bad_dir = tmp_path / "bad"

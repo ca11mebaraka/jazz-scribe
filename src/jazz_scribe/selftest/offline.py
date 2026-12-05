@@ -43,9 +43,7 @@ def _default_thresholds_path() -> Path:
 
 
 def refs_from_corpus(corpus: Corpus) -> list[ReferenceUtterance]:
-    return [
-        ReferenceUtterance(id=u.id, speaker=u.speaker, text=u.text) for u in corpus.utterances
-    ]
+    return [ReferenceUtterance(id=u.id, speaker=u.speaker, text=u.text) for u in corpus.utterances]
 
 
 def speaker_map_from_corpus(corpus: Corpus) -> dict[str, str]:
@@ -196,14 +194,16 @@ def run_offline_eval(
                 if wav is None or not wav.is_file():
                     wav = tts.synthesize(utt.text, utterance_id=utt.id)
                 total += 1
+                # Always measure the WAV actually fed to ASR. CLI defaults
+                # ``--tts silence`` for offline smoke, but SOVA/external corpora
+                # still use on-disk speech — keying remote_max_rms off the TTS
+                # *name* zeroed the gate (QA SOVA80: remote_max_rms=0 on both
+                # v0.1.21 and main) even when ASR heard real audio. Silence TTS
+                # synthesizes near-zero WAVs, so the metric stays ~0 naturally.
                 rms = wav_max_rms(wav)
-                if tts_provider_name == "silence":
-                    # Intentional zero speech energy (pipeline smoke, not WER).
-                    remote_max_rms = 0.0 if remote_max_rms is None else max(remote_max_rms, 0.0)
-                else:
-                    remote_max_rms = rms if remote_max_rms is None else max(remote_max_rms, rms)
-                    if rms <= 1e-6:
-                        lost += 1
+                remote_max_rms = rms if remote_max_rms is None else max(remote_max_rms, rms)
+                if rms <= 1e-6:
+                    lost += 1
                 hyp = transcribe_utterance_wav(asr, utt, wav)
                 polished = polish_asr_text(
                     hyp.text,
@@ -261,9 +261,7 @@ def run_offline_eval(
         "speaker_confusion_count": score.speaker_confusion_count,
         "latency_to_final_ms": latency,
         "audio_loss_ratio": round(audio_loss_ratio, 6),
-        "remote_max_rms": (
-            None if remote_max_rms is None else round(float(remote_max_rms), 6)
-        ),
+        "remote_max_rms": (None if remote_max_rms is None else round(float(remote_max_rms), 6)),
     }
     if audio_seconds > 0 and asr_seconds > 0:
         metrics["rtf"] = round(asr_seconds / audio_seconds, 4)
