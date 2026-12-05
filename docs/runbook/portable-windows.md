@@ -29,11 +29,13 @@ Session PATH только внутри `.cmd` (не machine PATH, не HKLM).
 
 ## Профили скорости ASR
 
-| Profile | Назначение |
-|---------|------------|
-| `fast` | Меньшая модель / запас по RTF при перегрузке |
-| `balanced` | Default |
-| `quality` | Лучший WER в CPU-бюджете |
+| Profile | Модель (FW) | Назначение | RAM / диск (ориентир) |
+|---------|-------------|------------|------------------------|
+| `fast` | `small` int8 | запас по RTF / слабый CPU | ~1.5 ГБ / ~0.5 ГБ |
+| `balanced` | `large-v3-turbo` int8 | default | ~5 ГБ / ~1.7 ГБ |
+| `quality` | `large-v3-turbo` int8 | лучший WER в CPU-бюджете | ~5 ГБ / ~1.7 ГБ |
+
+Slim `jazz-scribe-*-win-x64.zip` **без весов** (десятки–сотни МБ runtime). После `--fetch-models --profile balanced` каталог `models/` вырастает примерно на 1.7 ГБ. При нехватке RAM: автооткат или `--asr-low-memory`.
 
 Подсказка даунгрейда при лаге очереди сегментов: `jazz_scribe.asr.profiles.suggest_profile_downgrade`. Логируйте смену профиля; не молча теряйте качество без записи в `events.jsonl` (follow-up pipeline hook).
 

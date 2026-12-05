@@ -17,20 +17,20 @@ PROFILE_SPECS: dict[str, ProfileSpec] = {
     "fast": ProfileSpec(
         name="fast",
         target_rtf=0.35,
-        description="Smaller Whisper / lighter GigaAM CTC; prefer when N speakers overload CPU",
+        description="faster-whisper small int8 (~1.5 GB); keep for N-speaker / weak CPU headroom",
         preferred_engine="faster_whisper",
     ),
     "balanced": ProfileSpec(
         name="balanced",
         target_rtf=0.6,
-        description="Default product profile (GigaAM RNNT when installed)",
-        preferred_engine="gigaam",
+        description="Default: faster-whisper large-v3-turbo int8 (~5 GB); GigaAM when installed",
+        preferred_engine="faster_whisper",
     ),
     "quality": ProfileSpec(
         name="quality",
         target_rtf=0.9,
-        description="Best WER within CPU budget; may lag under overlap",
-        preferred_engine="gigaam",
+        description="Best measured synthetic WER: large-v3-turbo int8; may lag under overlap",
+        preferred_engine="faster_whisper",
     ),
 }
 

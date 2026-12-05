@@ -24,7 +24,7 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| — | — | — |
+| #27 | turbo profiles + RAM fallback + v0.1.1 | Customer decision after #22 bench |
 
 ### Ready
 | ID | Task | Notes |
@@ -45,3 +45,4 @@
 | Headless non-silent PCM | Fixed (#20) |
 | Real ASR live transcript | Done (#21) |
 | Release tag `v0.1.0` | Ready after merge of #24, green CI on `main`, and successful release workflow |
+| Release tag `v0.1.1` | After merge of #27 (turbo profiles), green CI on `main`, then tag + release workflow |

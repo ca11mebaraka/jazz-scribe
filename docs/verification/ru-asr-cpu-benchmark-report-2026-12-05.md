@@ -39,15 +39,18 @@ Issue: #22
 
 ## Profile decision (default)
 
+Interim after benchmark (issue #22 / PR #26):
+
 - **fast:** faster-whisper `small` int8, `beam=1`
-- **quality:** faster-whisper `medium` int8, `beam=3`
-- **balanced:** faster-whisper `medium` int8
+- **quality / balanced:** faster-whisper `medium` int8
 
-Почему не `large-v3-turbo` в default quality:
+### Customer follow-up (issue #27 / v0.1.1)
 
-- заметные галлюцинации на коротких сегментах;
-- +~0.6 GB peak RSS относительно medium в этом прогоне;
-- для CPU/no-admin baseline важнее стабильность и предсказуемость.
+Заказчик принял **`large-v3-turbo` int8** как основную модель для `balanced`/`quality` (лучший WER), при условии:
+
+- усиленного анти-галлюцинационного контура на коротких сегментах;
+- предупреждения о ~5 ГБ RAM и автоотката / `--asr-low-memory`;
+- сохранения `fast=small` для слабых машин и N-speaker headroom.
 
 ## Decode / anti-hallucination settings
 

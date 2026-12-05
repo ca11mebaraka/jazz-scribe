@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from jazz_scribe.asr.base import AsrEngine
-from jazz_scribe.asr.config import AsrConfig
+from jazz_scribe.asr.config import AsrConfig, resolve_decode_options
 from jazz_scribe.asr.mock import MockAsrEngine
 from jazz_scribe.segmenter import AudioSegment
 from jazz_scribe.vad import EnergyVad, SileroVad, build_vad
@@ -26,7 +26,8 @@ class GatedAsrEngine:
 
 def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
     cfg = config or AsrConfig()
-    vad = build_vad(cfg.vad)
+    decode = resolve_decode_options(cfg)
+    vad = build_vad(cfg.vad, min_speech_ms=decode.min_speech_ms)
     engine = cfg.engine.lower()
     if engine == "mock":
         inner: AsrEngine = MockAsrEngine()
@@ -39,32 +40,36 @@ def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
 
         inner = GigaAMEngine(cfg)
     elif engine == "auto":
-        # Prefer GigaAM (ADR default), then faster-whisper, else mock.
+        # Customer default: faster-whisper (turbo profiles); GigaAM optional plugin; else mock.
         try:
-            from jazz_scribe.asr.gigaam_engine import GigaAMEngine
+            from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
 
-            inner = GigaAMEngine(
+            inner = FasterWhisperEngine(
                 AsrConfig(
-                    engine="gigaam",
+                    engine="faster_whisper",
                     profile=cfg.profile,
                     vad=cfg.vad,
                     language=cfg.language,
                     glossary=cfg.glossary,
                     initial_prompt=cfg.initial_prompt,
+                    low_memory=cfg.low_memory,
+                    model=cfg.model,
                 )
             )
         except ImportError:
             try:
-                from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
+                from jazz_scribe.asr.gigaam_engine import GigaAMEngine
 
-                inner = FasterWhisperEngine(
+                inner = GigaAMEngine(
                     AsrConfig(
-                        engine="faster_whisper",
+                        engine="gigaam",
                         profile=cfg.profile,
                         vad=cfg.vad,
                         language=cfg.language,
                         glossary=cfg.glossary,
                         initial_prompt=cfg.initial_prompt,
+                        low_memory=cfg.low_memory,
+                        model=cfg.model,
                     )
                 )
             except ImportError:

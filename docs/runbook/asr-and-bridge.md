@@ -7,29 +7,32 @@
 | `mock` | default | CI / offline |
 | `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | **Default product** when available |
 | `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Fallback / multilingual |
-| `auto` | tries gigaam → faster_whisper → mock | Convenience |
+| `auto` | tries faster_whisper → gigaam → mock | Convenience (turbo profiles first) |
 
 Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 
-Default profile mapping after RU CPU benchmark (issue #22):
+Default profile mapping after RU CPU benchmark (#22) + customer turbo decision (#27):
 
-- `fast` → faster-whisper `small` int8, `beam=1`
-- `balanced` / `quality` → faster-whisper `medium` int8, `beam=3`
+- `fast` → faster-whisper `small` int8, `beam=1` (~1.5 GB RAM)
+- `balanced` / `quality` → faster-whisper `large-v3-turbo` int8, `beam=3` (~5 GB RAM)
+- RAM shortfall or `--asr-low-memory` → fallback `medium` then `small`
+- Explicit override: `--asr-model medium|small|large-v3-turbo`
 
 Decode safety defaults (Whisper path):
 
 - `language=ru`
 - `initial_prompt` with meeting context + glossary terms
 - `condition_on_previous_text=False`
-- `no_speech_threshold` + `compression_ratio_threshold`
-- post-filter: drops known subtitle-like hallucinations
+- turbo: stricter `no_speech_threshold` / `compression_ratio_threshold`, higher `min_speech_ms`, `min_chunk_s`, Silero `vad_parameters`
+- post-filter: expanded subtitle blocklist + repetition detector (turbo short chunks)
 
 ```bat
 python -m jazz_scribe simulate --asr mock
 python -m jazz_scribe serve-ingest --asr auto --asr-profile balanced --asr-language ru --asr-glossary "СалютДжаз" --asr-glossary "протоколист" --port 8765
+python -m jazz_scribe serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
 
-Models download into cache / `models/` (gitignored). Never commit weights.
+Models download into cache / `models/` (gitignored). Slim portable zip stays small; `--fetch-models --profile balanced` records ~1.7 GB disk / ~5 GB RAM hints. Never commit weights.
 
 ## Bridge
 

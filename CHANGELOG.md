@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-05
+
+### Changed
+
+- ASR profiles: `balanced` / `quality` → faster-whisper **`large-v3-turbo` int8**; `fast` остаётся на **`small`** (низкая RAM / запас по N speakers).
+- Turbo short-chunk anti-hallucination: stricter VAD/`min_chunk_s`/`no_speech`/`compression` thresholds, repetition post-filter, expanded blocklist.
+- ~5 GB RAM warning + auto-fallback to `medium`/`small` (free-RAM probe) or explicit `--asr-low-memory` / `--asr-model`.
+- `packaging/models.manifest.json` v2: disk/RAM estimates for profiles; `--fetch-models` prints size hints (slim portable zip still excludes weights).
+- Docs: ADR-0002, `docs/research/asr-cpu.md`, user-guide, README, ASR/portable runbooks updated for turbo primary + v0.1.1.
+
+### Fixed
+
+- Short turbo segments less likely to emit subtitle-like or repetitive junk after post-filter.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

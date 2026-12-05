@@ -15,23 +15,28 @@ Quick summary (Linux CPU, synthetic RU TTS set):
 - faster-whisper `large-v3-turbo` int8: WER 0.5786, peak RSS ~5053 MB (but noisier short-chunk outputs)
 - GigaAM-v3 (`onnx-asr`, int8): WER 0.7667, RTF 0.0466 (portable run confirmed)
 
-Interim default profile mapping in code: `fast=small`, `balanced/quality=medium`, while we wait for non-synthetic Windows/live measurements.
+**Customer decision (2026-12-05):** product profiles in code are now `fast=small`, `balanced/quality=large-v3-turbo` (int8), with turbo-specific anti-hallucination controls and RAM auto-fallback (`--asr-low-memory` / free-RAM probe → medium/small). GigaAM stays optional via `auto` when installed.
 
-## 1. Verdict (proposed)
+Disk/RAM estimates for portable ops: small ≈0.5 GB disk / ~1.6 GB RAM; turbo ≈1.7 GB disk / ~5.2 GB RAM. Slim win-x64 zip still excludes weights.
 
-**Recommend default stack:** **GigaAM-v3 `e2e_rnnt` (ONNX, int8 where available) + Silero VAD segmenter**, behind a thin `AsrEngine` interface.
+## 1. Verdict (proposed → customer-tuned)
+
+**Product default (FW path):** **faster-whisper `large-v3-turbo` int8 + VAD + turbo short-chunk filters**.  
+**Fast path:** **faster-whisper `small` int8**.  
+**Optional plugin:** GigaAM-v3 when the ONNX extra is installed.
 
 | Profile | Model | Why |
 |---|---|---|
-| **default / quality** | GigaAM-v3 `e2e_rnnt` (ONNX) | Best public Russian meeting-like WER among open local models; CPU RTF often ~0.05–0.1 on modern x86 → headroom for **N concurrent speakers**; far fewer silence hallucinations than Whisper |
-| **fast** | GigaAM-v3 CTC / e2e CTC **or** faster-whisper `small` int8, `beam_size=1` | Lower latency / more concurrent tracks when quality profile saturates CPU |
-| **fallback / multilingual / anglicisms** | faster-whisper `large-v3-turbo` or `small` int8 | Strong on code-switched RU+EN jargon; mature Python API, built-in Silero VAD hooks, word timestamps |
-| **constrained / smoke** | Vosk `small-ru-0.22` | Tiny download (~45 MB), very fast; **not** quality default (high WER on conversational/meeting speech) |
+| **default / balanced / quality** | faster-whisper `large-v3-turbo` int8 | Best synthetic RU WER in project bench (0.58 vs medium 0.79 / small 0.84); customer-selected primary |
+| **fast** | faster-whisper `small` int8, `beam_size=1` | ~1.5 GB RSS and better N-speaker headroom; turbo stays off this profile on purpose |
+| **RAM fallback** | `medium` then `small` int8 | When free RAM < ~5 GB or operator passes `--asr-low-memory` |
+| **optional RU plugin** | GigaAM-v3 `e2e_rnnt` (ONNX) | Still strong publicly; packaging/optional install path |
+| **constrained / smoke** | Vosk `small-ru-0.22` | Tiny download (~45 MB), very fast; **not** a product quality default |
 
-**Status remains `proposed`:** literature + one Linux smoke on synthetic TTS only.  
-Markers: **pending Windows CPU measurement**, **pending real meeting audio** (multi-speaker, WebRTC Opus/PCM, office laptop).
+**Status remains `proposed` for Windows/live WER**, but profile mapping above is **accepted by customer** for the portable CPU product path.  
+Markers still open: **pending Windows CPU measurement**, **pending real meeting audio** (multi-speaker, WebRTC Opus/PCM, office laptop).
 
-Do **not** pick Whisper large / turbo as the sole default on CPU: published RTF ≈ 0.7–1.3 leaves little or no headroom when several participants speak at once.
+Turbo needs ~5 GB RAM and careful short-chunk filtering; keep `fast=small` when many tracks overlap or laptops are memory-tight.
 
 ## 2. Product constraints that drive the choice
 

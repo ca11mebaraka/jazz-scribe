@@ -52,21 +52,27 @@ Status is **`proposed`**, not `accepted`: evidence is literature-heavy plus a ti
 
 ### 2026-12-05 benchmark update
 
-Synthetic RU CPU benchmark (`docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`) compared faster-whisper `small` / `medium` / `large-v3-turbo` (int8) and GigaAM-v3 (`onnx-asr`, int8, portable run).  
-Interim profile defaults for current code:
+Synthetic RU CPU benchmark (`docs/verification/ru-asr-cpu-benchmark-report-2026-12-05.md`) compared faster-whisper `small` / `medium` / `large-v3-turbo` (int8) and GigaAM-v3 (`onnx-asr`, int8, portable run).
 
-- `fast` = faster-whisper `small`
-- `balanced` / `quality` = faster-whisper `medium`
+### 2026-12-05 customer decision (turbo primary)
 
-Rationale: `large-v3-turbo` produced lower synthetic WER but less stable short-chunk outputs (hallucination-like artifacts) and higher memory. GigaAM ran portably but is still treated as optional until non-synthetic Windows/live evidence is collected.
+Customer accepted the synthetic WER win of **faster-whisper `large-v3-turbo` int8** as the product default for `balanced` / `quality`, with stronger short-chunk anti-hallucination controls and a ~5 GB RAM warning + auto-fallback.
+
+Profile defaults in code:
+
+- `fast` = faster-whisper `small` int8 (`beam=1`) — kept for low RAM / N-speaker headroom (~1.5 GB RSS)
+- `balanced` / `quality` = faster-whisper `large-v3-turbo` int8 (`beam=3`) — best measured synthetic WER (~5.1 GB RSS)
+- RAM shortfall or `--asr-low-memory` → auto-fallback `turbo → medium → small`
+- GigaAM remains optional when installed (`auto` still prefers it if importable)
 
 ### Default model and profiles
 
 | Profile | Engine / model | Rationale |
 |---|---|---|
-| **default (= quality)** | GigaAM-v3 **`e2e_rnnt`** (ONNX, prefer int8) | Best open Russian WER in most public comparisons; CPU RTF often ~0.05–0.1 on modern x86 → concurrent headroom; less silence hallucination than Whisper |
-| **fast** | GigaAM-v3 **CTC / e2e CTC**, or faster-whisper **`small` int8** `beam_size=1` | Trade accuracy for lower RTF when many tracks are active or CPU is weak |
-| **fallback** | faster-whisper **`large-v3-turbo`** or **`small` int8** | Mixed RU+EN, packaging familiarity, word timestamps; use when GigaAM unavailable or anglicism-heavy meetings |
+| **default (= balanced / quality)** | faster-whisper **`large-v3-turbo` int8** | Customer decision after synthetic RU bench (best WER); requires ~5 GB RAM and turbo-specific VAD/post-filters |
+| **fast** | faster-whisper **`small` int8** `beam_size=1` | Low memory (~1.5 GB) and better concurrent-speaker headroom; do not put turbo here |
+| **optional RU plugin** | GigaAM-v3 **`e2e_rnnt`** (ONNX, prefer int8) | Still valuable when packaged; `auto` tries FW first, then GigaAM if installed |
+| **RAM fallback** | `medium` then `small` int8 | Triggered by free-RAM probe or `--asr-low-memory` / `--asr-model` |
 
 Vosk `small-ru-0.22` is allowed for CI smoke / extreme low-resource only — **not** a product quality default. Vosk big models are rejected as portable defaults (RAM).
 
@@ -87,10 +93,10 @@ Vosk `small-ru-0.22` is allowed for CI smoke / extreme low-resource only — **n
 
 ### Hallucination-on-silence mitigations
 
-1. Never send non-speech to ASR (Silero + energy gate).  
-2. On Whisper path: `vad_filter=True`, cautious `condition_on_previous_text`, optional hallucination silence threshold / no-speech probability cuts.  
-3. Post-filters: empty text, impossible speaking rate, RU/EN junk phrase blocklist.  
-4. Prefer GigaAM for RU-default meetings where silence robustness is critical.
+1. Never send non-speech to ASR (energy / Silero gate; turbo raises `min_speech_ms`).  
+2. On Whisper path: `vad_filter=True` with turbo `vad_parameters`, `condition_on_previous_text=False`, raised `no_speech_threshold`, tightened `compression_ratio_threshold`, and `min_chunk_s` drop for short blips.  
+3. Post-filters: empty text, impossible speaking rate (stricter for turbo short chunks), repetition n-gram detector, expanded RU/EN junk phrase blocklist.  
+4. GigaAM remains an optional silence-robust plugin when installed.
 
 ### Consequences
 
@@ -152,5 +158,5 @@ Vosk `small-ru-0.22` is allowed for CI smoke / extreme low-resource only — **n
 ## Implementation note (code)
 
 Factory `jazz_scribe.asr.build_asr_engine` supports `mock` | `gigaam` | `faster_whisper` | `auto` with VAD gating.
-CI defaults to `mock`. Product default remains **GigaAM when installed**, else faster-whisper (`auto`).
-Status stays **proposed** until Windows CPU + test-room measurements are recorded.
+CI defaults to `mock`. Product `auto` prefers **faster-whisper** (turbo profiles), then GigaAM if installed, else mock.
+Status stays **proposed** for Windows/live WER tables; profile mapping for FW is customer-accepted (2026-12-05).
