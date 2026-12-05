@@ -50,7 +50,7 @@
 ### Backlog (вне issues / UX)
 | ID | Task |
 |----|------|
-| — | **Jargon sets RU** — дизайн + opt-in packs `config/glossaries/` (~600 terms); fuzzy CLI flag; **не** в product default до регрессии SOVA. Docs: [`docs/design/jargon-sets-ru.md`](design/jargon-sets-ru.md), verification [`docs/verification/jargon-sets-ru-2026-12-05/`](verification/jargon-sets-ru-2026-12-05/). Дальше: project-слой от заказчика, реальные IT WAV, решение о promote. |
+| — | **Jargon sets RU** — opt-in packs + FP/ROC + `glossary suggest`; **не** в product default. Docs: [`docs/design/jargon-sets-ru.md`](design/jargon-sets-ru.md), [`docs/verification/jargon-fp-2026-12-06/`](verification/jargon-fp-2026-12-06/). Дальше: project-слой от заказчика, реальные IT WAV, решение о promote. |
 | — | Electron UX / Authenticode (needs customer cert) |
 | — | **QA core/CLI (ночь 2026-12-06):** раунд 2 — coverage floors / mutmut / matrix; раунд 3 — evals runner tests, Pester update/package, CLI RU errors+`--debug`, README quickstart verifier — **закрыто**. Отчёт: [`docs/verification/qa-night-core-cli-2026-12-06-ru.md`](verification/qa-night-core-cli-2026-12-06-ru.md). Метрики SOVA/hillclimb не трогали. |
 
