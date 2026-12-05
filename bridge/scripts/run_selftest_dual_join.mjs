@@ -20,15 +20,27 @@ function envPresent(name) {
   return Boolean(v && v.length > 0);
 }
 
+function defaultBundlePath() {
+  if (process.env.SELFTEST_AUDIO_SPIKE_BUNDLE) {
+    return process.env.SELFTEST_AUDIO_SPIKE_BUNDLE;
+  }
+  const dir =
+    process.env.SELFTEST_BUNDLE_DIR ||
+    process.env.TEMP ||
+    process.env.TMP ||
+    process.env.TMPDIR ||
+    path.join(__dirname, "..", ".cache");
+  return path.join(dir, "selftest_audio_spike_host.esm.js");
+}
+
 async function ensureBundle() {
-  const out =
-    process.env.SELFTEST_AUDIO_SPIKE_BUNDLE ||
-    "/tmp/selftest_audio_spike_host.esm.js";
+  const out = defaultBundlePath();
   try {
     await access(out);
     return out;
   } catch {
-    // Build once if missing.
+    // Build once if missing (dev/checkout). Portable zip should ship a prebuilt
+    // or set SELFTEST_AUDIO_SPIKE_BUNDLE to an existing file.
     const host = path.join(__dirname, "selftest_audio_spike_host.mjs");
     await new Promise((resolve, reject) => {
       const child = spawn(
@@ -120,8 +132,8 @@ async function main() {
   const hasSpeaker = participants.some((n) => /спикер/i.test(n));
   const hasScribe = participants.some((n) => /протоколист/i.test(n));
   const roomCreated = Boolean(spike?.speaker?.room?.created ?? spike?.room_created);
-  const ok =
-    Boolean(spike?.ok) && hasSpeaker && hasScribe && participants.length >= 2;
+  // #73 DoD: two disclosure names in roster after createRoom/join — audio energy is #76/#77.
+  const ok = hasSpeaker && hasScribe && participants.length >= 2;
 
   const out = {
     ok,

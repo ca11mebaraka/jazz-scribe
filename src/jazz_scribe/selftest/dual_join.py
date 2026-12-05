@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from jazz_scribe.dotenv_util import load_dotenv
+from jazz_scribe.self_check import resolve_app_home
 from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
 
 _SECRET_KEYS = (
@@ -52,10 +54,15 @@ class DualJoinResult:
 
 
 def bridge_root(app_home: Path | None = None) -> Path:
-    if app_home is not None:
-        return app_home / "bridge"
-    # src/jazz_scribe/selftest/dual_join.py → repo/bridge
-    return Path(__file__).resolve().parents[3] / "bridge"
+    home = resolve_app_home(app_home)
+    portable = home / "bridge"
+    if portable.is_dir():
+        return portable
+    # Source checkout fallback: repo/bridge next to src/
+    repo_bridge = Path(__file__).resolve().parents[3] / "bridge"
+    if repo_bridge.is_dir():
+        return repo_bridge
+    return portable
 
 
 def dual_join_script(bridge: Path) -> Path:
@@ -66,7 +73,6 @@ def parse_dual_join_stdout(stdout: str) -> dict[str, Any]:
     text = stdout.strip()
     if not text:
         return {"ok": False, "fatal": "empty dual-join stdout"}
-    # Last JSON object in output.
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -85,6 +91,27 @@ def roster_has_disclosure(names: list[str]) -> bool:
     return SPEAKER_DISPLAY_NAME.casefold() in norm and SCRIBE_DISPLAY_NAME.casefold() in norm
 
 
+def _find_chromium(home: Path) -> Path | None:
+    browser_dir = home / "runtime" / "browser"
+    if not browser_dir.is_dir():
+        return None
+    for name in ("chrome.exe", "chrome", "chromium", "chromium.exe"):
+        hits = list(browser_dir.rglob(name))
+        if hits:
+            return hits[0]
+    return None
+
+
+def _node_exe(home: Path) -> str:
+    for cand in (
+        home / "runtime" / "node" / "node.exe",
+        home / "runtime" / "node" / "node",
+    ):
+        if cand.is_file():
+            return str(cand)
+    return shutil.which("node") or "node"
+
+
 def run_dual_join(
     *,
     app_home: Path | None = None,
@@ -96,7 +123,11 @@ def run_dual_join(
 
     Exit codes from Node: 0 ok, 1 fail, 2 missing secrets.
     """
-    bridge = bridge_root(app_home)
+    home = resolve_app_home(app_home)
+    load_dotenv(home / ".env")
+    os.environ.setdefault("JAZZ_SCRIBE_HOME", str(home))
+
+    bridge = bridge_root(home)
     script = dual_join_script(bridge)
     if not script.is_file():
         return DualJoinResult(
@@ -106,7 +137,14 @@ def run_dual_join(
             raw={"ok": False, "fatal": f"missing script {script}"},
             exit_code=2,
         )
-    if not (os.environ.get("JAZZ_SDK_KEY") or (env or {}).get("JAZZ_SDK_KEY")):
+
+    merged = dict(os.environ)
+    if env:
+        merged.update(env)
+
+    if not (merged.get("JAZZ_SDK_KEY") or "").strip() and not (
+        merged.get("JAZZ_SDK_KEY_FILE") or ""
+    ).strip():
         return DualJoinResult(
             ok=False,
             roster_names=[],
@@ -114,16 +152,31 @@ def run_dual_join(
             raw={
                 "ok": False,
                 "missing": ["JAZZ_SDK_KEY"],
-                "note": "Set env/Cursor Secrets; do not paste in chat.",
+                "note": "Set env / .env / Cursor Secrets; do not paste in chat.",
             },
             exit_code=2,
         )
 
-    node = shutil.which("node") or "node"
-    merged = dict(os.environ)
-    if env:
-        merged.update(env)
-    # Never require customer UI room — createRoom by default.
+    browser_dir = home / "runtime" / "browser"
+    browser_dir.mkdir(parents=True, exist_ok=True)
+    merged["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_dir)
+    chromium = _find_chromium(home)
+    if chromium is not None:
+        merged.setdefault("PLAYWRIGHT_CHROMIUM", str(chromium))
+        merged.setdefault("CHROME_PATH", str(chromium))
+
+    # Windows-safe bundle path (avoid hard-coded /tmp).
+    cache = home / "logs" / "selftest-cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    bundle = cache / "selftest_audio_spike_host.esm.js"
+    # Prefer prebuilt repo artifact if present under bridge.
+    prebuilt = bridge / "scripts" / "selftest_audio_spike_host.esm.js"
+    if prebuilt.is_file() and not bundle.is_file():
+        shutil.copy2(prebuilt, bundle)
+    merged["SELFTEST_AUDIO_SPIKE_BUNDLE"] = str(bundle)
+    merged["SELFTEST_BUNDLE_DIR"] = str(cache)
+
+    node = _node_exe(home)
     proc = subprocess.run(
         [node, str(script)],
         cwd=str(bridge),
@@ -148,5 +201,5 @@ def run_dual_join(
             or (raw.get("speaker") or {}).get("room", {}).get("created")
         ),
         raw=raw if isinstance(raw, dict) else {"ok": False},
-        exit_code=0 if ok else (proc.returncode or 1),
+        exit_code=0 if ok else (2 if proc.returncode == 2 else (proc.returncode or 1)),
     )

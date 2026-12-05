@@ -40,3 +40,10 @@ def test_parse_dual_join_stdout_json() -> None:
 def test_parse_dual_join_stdout_picks_last_json_line() -> None:
     text = "noise\n" + json.dumps({"ok": False}) + "\n" + json.dumps({"ok": True, "n": 1})
     assert parse_dual_join_stdout(text)["ok"] is True
+
+
+def test_bridge_root_prefers_app_home(tmp_path) -> None:
+    from jazz_scribe.selftest.dual_join import bridge_root
+
+    (tmp_path / "bridge" / "scripts").mkdir(parents=True)
+    assert bridge_root(tmp_path) == tmp_path / "bridge"
