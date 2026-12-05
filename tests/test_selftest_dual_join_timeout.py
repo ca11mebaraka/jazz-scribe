@@ -7,11 +7,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from jazz_scribe.selftest.dual_join import (
+    decode_subprocess_bytes,
     kill_process_tree,
     resolve_dual_join_timeout_s,
     run_dual_join,
     run_node_dual_join_process,
 )
+from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
 from jazz_scribe.selftest.live import live_timeout_s
 
 
@@ -94,6 +96,74 @@ def test_run_dual_join_timeout_writes_artifacts_and_hint(
     assert (art / "dual-join-stderr.txt").is_file()
     assert seen_env.get("JAZZ_BRIDGE_DWELL_MS") == "1"
     assert seen_env.get("JAZZ_SELFTEST_MODE") == "dual-join"
+    assert seen_env.get("SELFTEST_RESULT_JSON", "").endswith("dual-join-node-result.json")
+
+
+def test_run_dual_join_timeout_recovers_early_result_file(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """v0.1.15 hang: empty stdout but Node may have written result before leave."""
+    monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
+    home = _portable_home(tmp_path)
+    art = home / "meetings" / "selftest-out"
+
+    def _fake_run(**kwargs):  # noqa: ANN003
+        art_dir = kwargs["artifacts_dir"]
+        payload = {
+            "ok": True,
+            "mode": "dual-join",
+            "participants": [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+            "room_created": True,
+            "spikeOk": True,
+            "emittedEarly": True,
+        }
+        (art_dir / "dual-join-node-result.json").write_text(
+            json.dumps(payload), encoding="utf-8"
+        )
+        (art_dir / "dual-join-stderr.txt").write_text(
+            "stage:same_room check speaker_ok=true scribe_ok=true remote_tracks=1\n",
+            encoding="utf-8",
+        )
+        (art_dir / "dual-join-stdout.txt").write_text("", encoding="utf-8")
+        return -9, "", "stage:same_room\n", True
+
+    with patch(
+        "jazz_scribe.selftest.dual_join.run_node_dual_join_process",
+        side_effect=_fake_run,
+    ):
+        result = run_dual_join(app_home=home, timeout_s=12, artifacts_dir=art)
+
+    assert result.ok is True
+    assert result.raw.get("recovered_from_result_file") is True
+    assert result.raw.get("timed_out") is True
+    assert result.exit_code == 0
+    assert SPEAKER_DISPLAY_NAME in result.roster_names
+
+
+def test_run_node_process_survives_binary_0x93(tmp_path: Path) -> None:
+    art = tmp_path / "art"
+    art.mkdir()
+    # Emit invalid UTF-8 (0x93) then exit — reader must not die / hang.
+    code = (
+        "import sys\n"
+        "sys.stderr.buffer.write(b'stage:same_room\\n' + bytes([0x93]) + b'\\n')\n"
+        "sys.stderr.buffer.flush()\n"
+        "sys.stdout.buffer.write(b'{\"ok\": false, \"fatal\": \"probe\"}\\n')\n"
+        "sys.stdout.buffer.flush()\n"
+    )
+    rc, stdout, stderr, timed_out = run_node_dual_join_process(
+        cmd=["python3", "-c", code],
+        cwd=tmp_path,
+        env={},
+        timeout_s=10.0,
+        artifacts_dir=art,
+    )
+    assert timed_out is False
+    assert rc == 0
+    assert "stage:same_room" in stderr
+    assert "probe" in stdout
+    # Replacement char for the bad byte (reader must not raise).
+    assert "\ufffd" in decode_subprocess_bytes(bytes([0x93]))
 
 
 def test_run_dual_join_missing_chromium_clear_error(

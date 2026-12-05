@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-05
+
+### Fixed
+
+- Live dual-join on Windows: read Node pipes as binary and decode with `errors=replace` so a cp1251/Chromium byte (e.g. `0x93`) cannot kill the stderr reader and stall the child after `same_room`.
+- Emit dual-join/spike JSON (and `SELFTEST_RESULT_JSON`) **before** leave/close; Python recovers that file on wall-clock timeout instead of only writing an empty-stdout infra envelope (customer v0.1.15 hang).
+- Bounded leave + force-close stages after early emit; dual-join wrapper kills the spike child after a post-result grace so teardown hang does not burn the full timeout.
+
 ## [0.1.15] - 2026-12-05
 
 ### Fixed

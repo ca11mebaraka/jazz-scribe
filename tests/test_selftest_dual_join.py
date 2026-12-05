@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 
 from jazz_scribe.selftest.dual_join import (
+    decode_subprocess_bytes,
+    load_early_dual_join_result,
     parse_dual_join_stdout,
     roster_has_disclosure,
     scrub_secrets,
@@ -47,3 +49,29 @@ def test_bridge_root_prefers_app_home(tmp_path) -> None:
 
     (tmp_path / "bridge" / "scripts").mkdir(parents=True)
     assert bridge_root(tmp_path) == tmp_path / "bridge"
+
+
+def test_decode_subprocess_bytes_replaces_cp1251_smart_quote() -> None:
+    # Customer Windows noise: byte 0x93 (cp1251 / OEM curly quote) must not raise.
+    raw = b"stage:same_room ok\n" + bytes([0x93]) + b" more\n"
+    text = decode_subprocess_bytes(raw)
+    assert "stage:same_room ok" in text
+    assert "\ufffd" in text or " more" in text
+
+
+def test_load_early_dual_join_result(tmp_path) -> None:
+    assert load_early_dual_join_result(None) is None
+    assert load_early_dual_join_result(tmp_path) is None
+    payload = {
+        "ok": True,
+        "mode": "dual-join",
+        "participants": [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+        "emittedEarly": True,
+    }
+    (tmp_path / "dual-join-node-result.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+    loaded = load_early_dual_join_result(tmp_path)
+    assert loaded is not None
+    assert loaded["ok"] is True
+    assert loaded["mode"] == "dual-join"

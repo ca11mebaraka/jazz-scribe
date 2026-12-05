@@ -42,17 +42,61 @@ function withTimeout(promise, ms, label, onTimeout) {
 
 async function forceCloseBrowser(browser, contexts = []) {
   stage("force_close_pages");
-  for (const ctx of contexts) {
+  const closer = (async () => {
+    for (const ctx of contexts) {
+      try {
+        await ctx?.close();
+      } catch {
+        /* ignore */
+      }
+    }
     try {
-      await ctx?.close();
+      await browser?.close();
     } catch {
       /* ignore */
     }
-  }
+  })();
   try {
-    await browser?.close();
+    await withTimeout(closer, 15000, "force_close_browser");
   } catch {
-    /* ignore */
+    stage("force_close_pages_timeout");
+  }
+}
+
+/**
+ * Write result JSON to SELFTEST_RESULT_JSON (if set) and stdout, then flush.
+ * Called before leave/close so a hung teardown cannot starve the parent of a
+ * parseable result (v0.1.15 customer: empty stdout_tail after same_room).
+ */
+async function emitSpikeResult(result) {
+  const payload = JSON.stringify(result, null, 2);
+  const outPath = (process.env.SELFTEST_RESULT_JSON || "").trim();
+  if (outPath) {
+    stage("result_file_write");
+    try {
+      await writeFile(outPath, `${payload}\n`, "utf8");
+      stage(`result_file_ok ${outPath}`);
+    } catch (e) {
+      stage(`result_file_error ${String(e?.message || e).slice(0, 120)}`);
+    }
+  }
+  stage("emit_json");
+  try {
+    console.log(payload);
+    if (typeof process.stdout?.write === "function") {
+      // Ensure the pipe delivers before leave/close can block the event loop.
+      await new Promise((resolve) => {
+        process.stdout.write("", () => resolve());
+      });
+    }
+  } catch (e) {
+    stage(`emit_json_error ${String(e?.message || e).slice(0, 120)}`);
+    console.log(
+      JSON.stringify({
+        ok: false,
+        fatal: `emit_json failed: ${String(e?.message || e).slice(0, 200)}`,
+      }),
+    );
   }
 }
 
@@ -221,6 +265,14 @@ async function main() {
     );
     process.exit(2);
   }
+
+  // Hard ceiling so open handles / hung leave cannot keep the process alive.
+  const hardMs = Number(process.env.SELFTEST_HARD_EXIT_MS || 300000);
+  const hardExit = setTimeout(() => {
+    stage(`hard_exit_watchdog after ${hardMs}ms`);
+    process.exit(1);
+  }, hardMs);
+  hardExit.unref?.();
 
   // Selftest must never inherit live-bridge 15m dwell (sdk_session.mjs).
   // This harness uses publishMs/captureMs only — not JAZZ_BRIDGE_DWELL_MS.
@@ -495,16 +547,11 @@ async function main() {
       }
     }
 
-    // Leave: scribe first (no end), then speaker ends conference.
-    try {
-      await scribePage.evaluate(() => window.__selftestScribeLeave({ endConference: false }));
-    } catch (_) {}
-    try {
-      await speakerPage.evaluate(() =>
-        window.__selftestSpeakerLeave({ endConference: true }),
-      );
-    } catch (_) {}
-
+    // Capture metrics / WAV / JSON *before* leave/close. Customer v0.1.15 hung
+    // right after same_room (leave or stderr pipe stall); Python saw empty
+    // stdout and wrote only a timeout envelope. Emitting early lets the parent
+    // finish without waiting for Chromium teardown.
+    stage("pcm_collect");
     const remoteMax = Math.max(
       0,
       ...(scribeResult?.remote || []).map((r) => r.maxRms || 0),
@@ -523,6 +570,7 @@ async function main() {
     const wavB64 = scribeResult?.captureWavBase64 || null;
     if (wavB64 && process.env.SELFTEST_CAPTURE_WAV) {
       captureWavPath = process.env.SELFTEST_CAPTURE_WAV;
+      stage("pcm_write_wav");
       await writeFile(captureWavPath, Buffer.from(wavB64, "base64"));
     }
     if (scribeResult) {
@@ -531,6 +579,7 @@ async function main() {
         delete r.wavBase64;
       }
     }
+    stage("pcm_collect_done");
 
     result = {
       ok: go,
@@ -567,7 +616,28 @@ async function main() {
         useFakeUiForMediaStream: true,
         autoplayNoGesture: true,
       },
+      emittedBeforeLeave: true,
     };
+
+    await emitSpikeResult(result);
+
+    // Leave: scribe first (no end), then speaker ends conference — bounded.
+    stage("leave_scribe");
+    await withTimeout(
+      scribePage.evaluate(() =>
+        window.__selftestScribeLeave({ endConference: false }),
+      ),
+      15000,
+      "leave_scribe",
+    ).catch(() => stage("leave_scribe_skip"));
+    stage("leave_speaker");
+    await withTimeout(
+      speakerPage.evaluate(() =>
+        window.__selftestSpeakerLeave({ endConference: true }),
+      ),
+      15000,
+      "leave_speaker",
+    ).catch(() => stage("leave_speaker_skip"));
   } catch (e) {
     stage(`fatal ${String(e?.message || e).slice(0, 200)}`);
     result = {
@@ -576,25 +646,38 @@ async function main() {
       fatal: String(e?.message || e).slice(0, 400),
       mode: "selftest-dual-join",
     };
-    await forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
+    await emitSpikeResult(result).catch(() => {});
   } finally {
+    stage("close");
     await forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
     try {
       server.close();
     } catch (_) {}
+    stage("close_done");
   }
 
-  console.log(JSON.stringify(result, null, 2));
+  // If emit already ran before leave, skip duplicate stdout (parent parses once).
+  if (!result?.emittedBeforeLeave) {
+    await emitSpikeResult(result);
+  } else {
+    stage("emit_json_skip_already_emitted");
+  }
+  stage(`exit code=${result.ok ? 0 : 1}`);
   process.exit(result.ok ? 0 : 1);
 }
 
 main().catch((e) => {
-  console.log(
-    JSON.stringify({
-      ok: false,
-      verdict: "no",
-      fatal: String(e?.message || e).slice(0, 400),
-    }),
-  );
+  console.error(`stage:fatal ${String(e?.message || e).slice(0, 200)}`);
+  try {
+    console.log(
+      JSON.stringify({
+        ok: false,
+        verdict: "no",
+        fatal: String(e?.message || e).slice(0, 400),
+      }),
+    );
+  } catch {
+    /* ignore */
+  }
   process.exit(1);
 });
