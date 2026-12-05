@@ -50,7 +50,7 @@ Live resilience (v0.1.21+ night QA):
 - Bridge TCP reconnect: `connectTcpWithRetry` + `bridge_reconnected`; RU-подсказка при отказе.
 - Диск: preflight free-space; ротация `logs/bridge-*.log` (~5 МиБ × 3).
 - GigaAM: utterance >25 s → portable chunk stitch (20 s), без pyannote.
-- Эмуляторы без SaluteJazz: `stress-sim`, `long-meeting-sim` (ускоренные 2–3 ч).
+- Эмуляторы без SaluteJazz: `stress-sim`, `long-meeting-sim` (ускоренные 2–3 ч, VmRSS plateau), `contention-sim` (4 трека + CPU busy threads; RU+EN router).
 
 CLI: `python -m jazz_scribe protocol --meeting-id <id>` (default extractive `none`); local LLM: `--provider openai_compatible`.
 

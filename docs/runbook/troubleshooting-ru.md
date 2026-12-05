@@ -30,5 +30,11 @@
 | attribution_accuracy низкая | Путаница имён / overlap | Корпуса `three_speakers_ru` / `five_speakers_ru` / `interruptions_ru`; смотреть speaker_map |
 | GigaAM OOM / RSS ~2 ГБ | Норма для v2_* на CPU | `--asr-profile fast` (ctc) или Whisper fallback; не держать параллельно turbo |
 | Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с чанками (без pyannote); см. `long-meeting-sim` |
+| RSS «растёт» на длинной встрече | Часто `ru_maxrss` (пик), не текущий VmRSS | Смотрите `rss_plateau_delta_mb` в `run_meta` после `long-meeting-sim`; после warmup Δ≈0. Caps: RTF deque, chat-id set, `release_asr_caches` |
+| Bridge упал mid-meeting (код ≠0) | Chromium / сеть / leave | Частичный `transcript.md` сохранён; `live --meeting-id <тот же>` допишет папку; затем `protocol` |
+| `run_meta.json` обрезан / JSON error | Crash mid-write | `finish()` восстанавливает метрики; запись атомарная (tmp+replace) |
+| ENOSPC при WAV / ASR | Диск полный | `asr_error` + RU `disk_full`; очередь жива; `meetings purge` |
+| Высокий lag / RTF при 4 треках | CPU занят Chromium/LLM | `contention-sim --cpu-contention-threads 8`; снизьте профиль / `max_queued_audio_seconds` |
+| Смешанная речь RU+EN | Нужен switch движка | `--asr language_router` / `--mixed-language`; RU→GigaAM, EN→Whisper |
 
 См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).

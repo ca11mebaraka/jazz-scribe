@@ -7,9 +7,8 @@
 ## Вердикт
 
 Пайплайн устойчивее к обрывам ASR, переполнению очереди, плохим WAV, диску и Windows-путям.  
-**CI на `5f6cebf` зелёный** ([run 47566125774](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47566125774)).  
-Ускоренная 150‑мин встреча на **реальном GigaAM CPU** (`v2_ctc`): peak RSS ≈2.0–2.1 ГБ, рост ≈230 МиБ, longform stitch 30 с → 2 чанка ≤20 с без ошибок.  
-Атрибуция на корпусах 3–5 спикеров / перебивания: `attribution_accuracy=1.0` (perfect-hyp); `audio_loss_ratio=0` на perfect path.
+**CI на `946eb07` (наследник wave2 `5aa84d5`) зелёный** ([run 47568188638](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568188638)); CI на самом `5aa84d5` был cancelled следующим push.  
+**Волна 3:** рост RSS ~229 МиБ оказался в основном артефактом `ru_maxrss` (HWM). После caps + `release_asr_caches` + замера **VmRSS**: GigaAM growth ≈26 МиБ, `rss_plateau_delta_mb` ≈0…−13 (plateau). Whisper medium: growth ≈0. Сбои bridge/resume/meta/disk/Ctrl+C + protocol из partial — покрыты тестами.
 
 ## Что проверено и сделано
 
@@ -45,13 +44,46 @@ jazz-scribe long-meeting-sim --meeting-minutes 150 --audio-budget-minutes 2 \
   --long-utterance-seconds 30 --asr gigaam --asr-profile fast --sync-asr
 ```
 
-| Прогон | peak RSS | rss_growth | lag | overflow | asr_chunks | artifacts |
-|--------|----------|------------|-----|----------|------------|-----------|
-| async + cap 120 с | ≈2075 МиБ | ≈235 МиБ | max_lag≈3.4 с | drop 14 (ожидаемо при burst) | 6 | ~5.7 КиБ |
-| **sync** (без overflow) | ≈2064 МиБ | ≈229 МиБ | max_lag≈0.01 с | 0 | 14 | ~8 КиБ |
-| direct 30 с stitch | ≈2008 МиБ | — | — | — | **2 чанка** (20 с+10 с) | — |
+| Прогон | peak RSS | rss_growth | plateau Δ | lag | overflow | asr_chunks |
+|--------|----------|------------|-----------|-----|----------|------------|
+| wave2 sync (`ru_maxrss`) | ≈2064 МиБ | ≈229 МиБ | — | ≈0.01 с | 0 | 14 |
+| **wave3 VmRSS + caps** budget 2 мин | ≈1801 МиБ | **≈26 МиБ** | **≈+2 МиБ** | ≈0.08 с | 0 | 14 |
+| wave3 VmRSS budget 6 мин | ≈1820 МиБ | ≈26 МиБ | **≈−13 МиБ** | ≈0.09 с | 0 | 38 |
+| direct 30 с stitch | ≈2008 МиБ | — | — | — | — | **2 чанка** |
 
-Тон/тишина → пустой транскрипт (норма для mock-tone); склейка чанков без падения и без превышения longform threshold. Для речи смотреть live/selftest WAV.
+Источник «роста 229 МиБ»: HWM `ru_maxrss` + безлимитный `_rtf_samples` / chat-id set + torch scratch без trim. Фикс: VmRSS, deque(512), trim chat ids, `release_asr_caches` + `malloc_trim` каждые N чанков, стрим lines без удержания всего PCM.
+
+Тон/тишина → пустой транскрипт (норма для mock-tone); склейка чанков без падения. Для речи — live/selftest WAV.
+
+## Метрики: Whisper medium + contention / RU+EN
+
+```bash
+jazz-scribe long-meeting-sim --asr faster_whisper --asr-model medium --sync-asr \
+  --meeting-minutes 150 --audio-budget-minutes 2
+jazz-scribe contention-sim --speakers 4 --rounds 8 --cpu-contention-threads 8 \
+  --asr faster_whisper --asr-model medium
+jazz-scribe contention-sim --mixed-language --asr language_router \
+  --cpu-contention-threads 8 --speakers 4 --rounds 6
+```
+
+| Прогон | peak/before | growth | median_rtf | max_queue_lag | overflow | notes |
+|--------|-------------|--------|------------|---------------|----------|-------|
+| Whisper medium long-sim | peak≈2276 / workset≈1280 | **0** | 0.003 | ≈0.08 с | 0 | plateau Δ≈−1 МиБ |
+| medium + 4 трека + **8 CPU** | ≈1617 | ≈0 | **0.12** | **≈125 с** | 0 | очередь догоняет; depth=32 |
+| RU+EN router + 8 CPU | ≈2497 (оба движка) | **0** | **≈15** | **≈216 с** | 0 | map `p0/p1:ru,p2/p3:en` |
+
+Под конкуренцией Chromium/LLM (8 busy threads) RTF/lag растут ожидаемо; soft-cap очереди + drop-oldest остаются страховкой.
+
+## Сбои и продолжение встречи
+
+| Сценарий | Результат |
+|----------|-----------|
+| Bridge crash mid-meeting | RU `bridge_crashed`; `finish()` + protocol; transcript сохранён |
+| Resume той же папки | `--resume` / тот же `--meeting-id` — append, без wipe |
+| Обрезанный `run_meta.json` | `_meta_recovered` + атомарная перезапись метрик |
+| ENOSPC на WAV (GigaAM) | `asr_error`, пайплайн жив |
+| Ctrl+C | transcript + protocol из partial |
+| Protocol после crash | `protocol.md` из частичной расшифровки (provider=none) |
 
 ## Атрибуция / audio_loss
 
@@ -75,27 +107,30 @@ jazz-scribe long-meeting-sim --meeting-minutes 150 --audio-budget-minutes 2 \
 
 ## Документация
 
-Обновлены: `troubleshooting-ru.md`, `asr-and-bridge.md`, `testing.md`, `architecture/data-flows.md`, `architecture/components.md`.
+Обновлены: `troubleshooting-ru.md`, `asr-and-bridge.md`, `testing.md`, `architecture/data-flows.md`, `architecture/components.md`, этот отчёт (волны 1–3).
 
-## Тесты (добавлено во 2-й волне)
+## Тесты
 
-- `tests/test_gigaam_longform_chunks.py`
-- `tests/test_long_meeting_emulation.py`
-- `tests/test_self_check_windows.py`
-- `tests/test_attribution_multi_overlap.py`
-- (+ волна 1: crash/overflow/disk/wav/shutdown/stress/corpora/errors)
+**Волна 2:** `test_gigaam_longform_chunks`, `test_long_meeting_emulation`, `test_self_check_windows`, `test_attribution_multi_overlap`.
+
+**Волна 3:** `test_runtime_memory_caps`, `test_failure_resume_protocol`, `test_language_router_contention` (+ resume CLI, help choices).
 
 ## Ограничения
 
 - Dual-join к реальной комнате SaluteJazz на этой VM не гонялся (секреты комнаты вне scope).
 - 2–3 ч wall-clock ускорены через sparse PCM (`--audio-budget-minutes`); span в meta = 150 мин.
-- ASR params / models / glossaries / protocol / packaging не менялись (только portable longform buffer copy).
+- ASR decode-параметры / глоссарии / protocol-логика / packaging не менялись; добавлены caps памяти, router orchestration, failure UX.
+- Language router для live выбирает движок по `participant→language` map (симулятор); автодетект языка аудио не добавлялся.
 
-## Локальная верификация (волна 2)
+## Локальная верификация (волна 3)
 
 ```text
-CI 5f6cebf                     → success
-ruff check src tests           → All checks passed
-pytest (new + related)         → green
-GigaAM long-meeting-sim sync   → asr_errors=0, overflow=0, stitch OK
+CI 946eb07 (post-5aa84d5)      → success
+ruff check                     → All checks passed
+pytest wave3 tests             → green
+GigaAM VmRSS plateau           → growth≈26 MiB, plateau Δ≈0…−13
+Whisper medium long-sim        → growth≈0, plateau Δ≈−1
+contention 4×8 Whisper medium  → lag≈125s, overflow=0, growth≈0
+mixed RU+EN + 8 threads        → router map ok, lag high, errors=0
+failure/resume/protocol tests  → green
 ```
