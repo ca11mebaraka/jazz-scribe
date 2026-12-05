@@ -1,0 +1,10 @@
+# Optional operator defaults (non-secret).
+# Priority: CLI flags > environment / .env > this file > built-in defaults.
+# Copy to config/jazz-scribe.toml or set JAZZ_SCRIBE_CONFIG=/path/to/file.toml
+# See docs/config/README.md and jazz_scribe.settings.
+
+[logging]
+level = "INFO"
+
+[alerts]
+auto_defer_asr = true

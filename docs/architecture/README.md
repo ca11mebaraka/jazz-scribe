@@ -269,14 +269,19 @@ PR create у GitHub App может давать **403** — тогда прям�
 
 ## Конфигурация и профили
 
+Единый SSoT: `jazz_scribe.settings` — **CLI > env > toml > default** (см. [`config/README.md`](../config/README.md)).
+
 | Область | Источник |
 |---------|----------|
 | Секреты | `.env` / env / `JAZZ_SDK_KEY_FILE` — см. [`config/README.md`](../config/README.md) |
 | ASR CLI | `--asr`, `--asr-profile`, `--asr-model`, `--asr-low-memory`, `--vad`, `--no-asr-polish`, … |
 | Chat ACL | `JAZZ_SCRIBE_OPERATORS`, `JAZZ_SCRIBE_COMMAND_ALLOW` |
+| Logging | `JAZZ_LOG_LEVEL` / `[logging].level` → `logging_setup.configure_logging` (+ rotation в `logs/`) |
+| Alerts | `JAZZ_ALERT_*`, `JAZZ_AUTO_DEFER_ASR` → `live_alerts` |
 | Evals | `config/evals.toml`, `evals/state.json` |
 | Selftest thresholds | `config/selftest.toml` |
 | Glossary | `config/asr_glossary.toml` |
+| Typing (soft) | mypy allowlist core (`scripts/run-mypy-core.*`); CI non-blocking |
 
 ---
 

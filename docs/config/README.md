@@ -2,14 +2,33 @@
 
 Актуально для **v0.1.21**. Секреты **никогда** не коммитятся. См. `.gitignore`, [`.env.example`](../../.env.example), [`docs/privacy.md`](../privacy.md).
 
-## Sources
+## Sources (единый порядок приоритетов)
+
+Единый resolver: [`jazz_scribe.settings`](../../src/jazz_scribe/settings.py).  
+**Приоритет (выше побеждает):**
+
+1. **CLI / явные kwargs** — флаги запуска ([`cli-reference-ru.md`](../cli-reference-ru.md))
+2. **Environment** (включая ключи из `.env` после `load_dotenv`)
+3. **TOML** — `JAZZ_SCRIBE_CONFIG` или `{app_home|cwd}/config/jazz-scribe.toml`
+4. **Built-in defaults**
+
+Матрица покрыта тестом `tests/test_settings_priority.py`. Секретные значения в лог не пишутся — только имена ключей / `source=cli|env|toml|default`.
 
 | Источник | Назначение |
 |----------|------------|
-| `config/*.toml` | Несекретные настройки (evals, selftest, glossary sample) |
+| `config/*.toml` | Несекретные настройки (evals, selftest, glossary sample, optional `jazz-scribe.toml`) |
 | Environment / `.env` | Секреты и runtime overrides |
 | `JAZZ_SDK_KEY_FILE` | SDK key вне repo |
-| CLI flags | Переопределение на запуск ([`cli-reference-ru.md`](../cli-reference-ru.md)) |
+| CLI flags | Переопределение на запуск |
+
+### Logging
+
+| Ключ | Источник | Default |
+|------|----------|---------|
+| `JAZZ_LOG_LEVEL` / `[logging].level` | env / toml / CLI | `INFO` |
+| Файл | `logs/jazz-scribe.log` (+ rotation через `disk_util.rotate_log_file`) | stderr + optional file |
+
+Формат: `ISO8601 LEVEL [logger] message` с redaction `api_key|token|password|secret|authorization=***` ([`logging_setup.py`](../../src/jazz_scribe/logging_setup.py)).
 
 ## Secrets
 
