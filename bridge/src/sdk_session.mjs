@@ -102,12 +102,13 @@ function safeDetail(detail) {
 }
 
 async function startBundleServer(bundleJs) {
+  // ESM bundle required for chatPlugin (import.meta.url / workers). See spike #62.
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>jazz-scribe bridge</title></head>
 <body>
 <p id="status">jazz-scribe SaluteJazz bridge loading…</p>
-<script src="/join_host.bundle.js"></script>
-<script>
+<script type="module">
+  import "/join_host.bundle.js";
   window.__jazzScribeReady = true;
   document.getElementById("status").textContent = "bundle ready";
 </script>
@@ -134,9 +135,7 @@ async function startBundleServer(bundleJs) {
 }
 
 export async function runSdkSession(socket, options = {}) {
-  // sessionHooks reserved for chat control (#67): onChatSend / onLeaveRoom / pcmCapture.
-  const _sessionHooks = options.sessionHooks || null;
-  void _sessionHooks;
+  const sessionHooks = options.sessionHooks || null;
 
   const status = liveConfigStatus();
   if (!status.JAZZ_SDK_KEY || !status.JAZZ_ROOM_ID) {
@@ -202,6 +201,9 @@ export async function runSdkSession(socket, options = {}) {
 
   await page.exposeBinding("jazzScribeSend", (_source, message) => {
     if (message?.type === "pcm" && message.pcm_b64) {
+      if (sessionHooks && sessionHooks.pcmCaptureEnabled === false) {
+        return;
+      }
       const pcm = Buffer.from(message.pcm_b64, "base64");
       const pid = message.participant_id || "unknown";
       const prev = pcmByParticipant.get(pid) || { frames: 0, bytes: 0 };
@@ -230,6 +232,13 @@ export async function runSdkSession(socket, options = {}) {
         "participant_updated",
         "bridge_reconnected",
         "bridge_status",
+        "chat_message",
+        "chat_message_edited",
+        "chat_message_deleted",
+        "scribe_command",
+        "scribe_state",
+        "scribe_reply",
+        "chat_gap",
       ]);
       emitEvent({
         type: known.has(eventType) ? eventType : "bridge_status",
@@ -317,7 +326,41 @@ export async function runSdkSession(socket, options = {}) {
       await page.waitForTimeout(2_000);
     } else {
       console.error(`SDK join connected; dwelling ${dwellMs}ms`);
-      // Wait for participants / speech up to dwellMs, abortable via SIGINT.
+      let leaveRequested = false;
+      if (sessionHooks) {
+        sessionHooks.onChatSend = async (text) => {
+          try {
+            const res = await page.evaluate(async (t) => {
+              if (typeof window.__jazzScribeChatSend !== "function") {
+                return { ok: false, reason: "no_chat_fn" };
+              }
+              return await window.__jazzScribeChatSend(t);
+            }, text);
+            if (!res?.ok) {
+              console.error(`[control] chat_send failed: ${res?.reason || res?.message || "unknown"}`);
+            }
+          } catch (err) {
+            console.error(`[control] chat_send error: ${err?.message || err}`);
+          }
+        };
+        sessionHooks.onLeaveRoom = async (endConference) => {
+          leaveRequested = true;
+          try {
+            await page.evaluate(async (end) => {
+              if (typeof window.__jazzScribeLeave === "function") {
+                return await window.__jazzScribeLeave({ endConference: end });
+              }
+              return { ok: false };
+            }, Boolean(endConference));
+          } catch (err) {
+            console.error(`[control] leave_room error: ${err?.message || err}`);
+          }
+        };
+        sessionHooks.onSetPcmCapture = async (enabled) => {
+          sessionHooks.pcmCaptureEnabled = enabled;
+        };
+      }
+      // Wait for participants / speech up to dwellMs, abortable via SIGINT or leave.
       await Promise.race([
         page.waitForTimeout(dwellMs),
         new Promise((resolve) => {
@@ -328,6 +371,14 @@ export async function runSdkSession(socket, options = {}) {
           };
           process.on("SIGINT", onSig);
           process.on("SIGTERM", onSig);
+        }),
+        new Promise((resolve) => {
+          const timer = setInterval(() => {
+            if (leaveRequested || sessionHooks?.leaveRequested) {
+              clearInterval(timer);
+              resolve();
+            }
+          }, 200);
         }),
       ]);
     }

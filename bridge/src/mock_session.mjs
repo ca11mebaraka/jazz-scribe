@@ -20,6 +20,11 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
     sessionHooks.onSetPcmCapture = async (enabled) => {
       sessionHooks.pcmCaptureEnabled = enabled;
     };
+    sessionHooks.onLeaveRoom = async (_endConference) => {
+      sessionHooks.leaveRequested = true;
+      writeLine(socket, encodeEvent({ type: "meeting_ended", detail: { reason: "leave_room" } }));
+      writeLine(socket, encodeShutdown());
+    };
   }
 
   writeLine(socket, encodeEvent({ type: "meeting_started", detail: { mode: "mock" } }));

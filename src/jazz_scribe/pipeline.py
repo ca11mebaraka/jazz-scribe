@@ -21,6 +21,7 @@ from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler
 from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.transport import (
     CONTROL_CHAT_SEND,
+    CONTROL_LEAVE_ROOM,
     CONTROL_SET_PCM_CAPTURE,
     decode_message,
     decode_pcm_payload,
@@ -84,6 +85,12 @@ class MeetingPipeline:
         self.chat_source = chat_source
         self.commands = ScribeCommandHandler(chat_commands or ChatCommandsConfig())
         self._control_sender = control_sender
+        self._disclosure_sent = False
+        self.disclosure_message = (
+            getattr(chat_commands, "disclosure_message", None)
+            if chat_commands is not None
+            else None
+        ) or "Ведётся локальная транскрибация и сохранение чата для протокола."
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
         self._segment_count = 0
@@ -196,18 +203,18 @@ class MeetingPipeline:
             detail={"recording_state": state},
         )
 
-    def _reply_to_chat(self, text: str, *, in_reply_to: str | None = None) -> None:
+    def _deliver_bot_text(self, text: str, *, in_reply_to: str | None = None) -> None:
+        msg_id = f"scribe-reply-{int(time.time() * 1000)}"
         self._emit_event(
             EventType.SCRIBE_REPLY.value,
             detail={
                 "text": text,
                 "in_reply_to_command": in_reply_to,
-                "message_id": f"scribe-reply-{int(time.time() * 1000)}",
+                "message_id": msg_id,
                 "source": "scribe",
             },
             participant_name=self.commands.config.bot_display_name,
         )
-        # Also persist as chat artifact.
         self._handle_chat_event(
             MeetingEvent(
                 ts=_utc_now(),
@@ -215,13 +222,24 @@ class MeetingPipeline:
                 participant_name=self.commands.config.bot_display_name,
                 detail={
                     "text": text,
-                    "message_id": f"scribe-reply-{int(time.time() * 1000)}",
+                    "message_id": msg_id,
                     "in_reply_to_command": in_reply_to,
                     "source": "scribe",
                 },
             )
         )
         self.send_control(encode_control(CONTROL_CHAT_SEND, text=text))
+
+    def maybe_send_disclosure(self) -> None:
+        if self._disclosure_sent:
+            return
+        self._disclosure_sent = True
+        self._deliver_bot_text(self.disclosure_message, in_reply_to="disclosure")
+
+    def _reply_to_chat(self, text: str, *, in_reply_to: str | None = None) -> None:
+        # Disclosure once per meeting session (before the command reply when possible).
+        self.maybe_send_disclosure()
+        self._deliver_bot_text(text, in_reply_to=in_reply_to)
 
     def _maybe_handle_scribe_command(self, event: MeetingEvent) -> None:
         text = str(event.detail.get("text") or "")
@@ -276,7 +294,8 @@ class MeetingPipeline:
         if self.recording_state in {"leaving", "left"}:
             return
         self._set_recording_state("leaving")
-        # leave_room control is sent by live orchestrator / #67; mark state here.
+        self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=False))
+        self.send_control(encode_control(CONTROL_LEAVE_ROOM, end_conference=False))
 
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
         if self._ended or self.recording_state in {"paused", "leaving", "left"}:
