@@ -83,7 +83,7 @@
 | 4 | GigaAM v3 (когда появится в пакете) | SOVA+longform выигрыш, RSS ок |
 | 5 | (opt) Ollama correction | без выдуманных поручений |
 
-**Не promote (измерено):** chunk 25 s+overlap; Silero default; v2_ctc as balanced; Whisper beam≠3 / temp>0; AGC/HP80/pre-emphasis/VAD-RMS as default (channel robustness 2026-12-06: sealed <0.5 pp).
+**Не promote (измерено):** chunk 25 s+overlap; chunk 15/1, 20/2, 30/0; Energy-VAD span ASR; Silero default; v2_ctc as balanced; Whisper beam≠3 / temp>0; AGC/HP80/pre-emphasis/VAD-RMS as default (channel/long-gap 2026-12-06: <0.5 pp or worse).
 
 ## 4. Сводка измерений SOVA/GigaAM
 
@@ -115,3 +115,4 @@ Channel (dev n=80): clean **0.072**; worst **reverb RT0.7 = 0.134** (+6.1 pp); S
 - Night follow-up: quiet-clip soft gain before VAD — SOVA **0.055** WER, empty **2/160**.
 - Night follow-up: `кому-/что-нибудь`, `почему-/куда-то` particles — SOVA **0.052** WER (polish-only).
 - Night 2026-12-06: channel robustness harness + docs; **no** new audio defaults (levers <0.5 pp sealed).
+- Night 2026-12-06: long-gap analysis — default chunk 20/0 best; clamp GigaAM windows ≤25 s (crash fix); nightly SOVA WER watch pin 0.052.

@@ -1,0 +1,244 @@
+{
+  "duration_s": 300.64,
+  "n_dev": 80,
+  "n_joints": 79,
+  "pause_ms": 400,
+  "unique_clip_wer": 0.0667779632721202,
+  "per_clip_joined_wer": 0.06700167504187604,
+  "per_clip_joined_cer": 0.02212078651685393,
+  "long_default_wer": 0.10385259631490787,
+  "delta_long_minus_per_clip_joined": 0.0369,
+  "chunk_sweep": [
+    {
+      "name": "chunk15_ov1",
+      "chunk_s": 15.0,
+      "overlap_s": 1.0,
+      "wer": 0.11725293132328309,
+      "cer": 0.04950842696629214,
+      "wall_s": 16.12,
+      "hyp_chars": 3508
+    },
+    {
+      "name": "chunk20_ov0",
+      "chunk_s": 20.0,
+      "overlap_s": 0.0,
+      "wer": 0.10385259631490787,
+      "cer": 0.03651685393258427,
+      "wall_s": 15.45,
+      "hyp_chars": 3470
+    },
+    {
+      "name": "chunk20_ov2",
+      "chunk_s": 20.0,
+      "overlap_s": 2.0,
+      "wer": 0.1440536013400335,
+      "cer": 0.07057584269662921,
+      "wall_s": 17.49,
+      "hyp_chars": 3601
+    },
+    {
+      "name": "chunk30_ov0",
+      "chunk_s": 30.0,
+      "overlap_s": 0.0,
+      "wer": 0.11892797319932999,
+      "cer": 0.04459269662921348,
+      "wall_s": 15.51,
+      "hyp_chars": 3445
+    }
+  ],
+  "vad_spans": {
+    "mode": "vad_spans",
+    "n_spans": 299,
+    "n_nonempty": 148,
+    "wall_s": 24.63,
+    "wer": 0.5628140703517588,
+    "cer": 0.45646067415730335
+  },
+  "vad_vs_chunk20_delta": 0.459,
+  "joint_edits": {
+    "counts": {
+      "del": 9,
+      "ins": 17,
+      "sub": 36,
+      "eq": 552
+    },
+    "near_joint": {
+      "del": 2,
+      "ins": 10,
+      "sub": 15
+    },
+    "far_joint": {
+      "del": 7,
+      "ins": 7,
+      "sub": 21
+    },
+    "near_joint_share": 0.43548387096774194,
+    "window_s": 0.75,
+    "near_examples": [
+      {
+        "op": "sub",
+        "t_s": 1.549,
+        "ref": "знамением",
+        "hyp": "знамение"
+      },
+      {
+        "op": "del",
+        "t_s": 8.606,
+        "ref": "вы",
+        "hyp": null
+      },
+      {
+        "op": "sub",
+        "t_s": 17.897,
+        "ref": "блять",
+        "hyp": "блядь"
+      },
+      {
+        "op": "sub",
+        "t_s": 58.053,
+        "ref": "если",
+        "hyp": "я"
+      },
+      {
+        "op": "ins",
+        "t_s": 59.938,
+        "ref": null,
+        "hyp": "оценивали"
+      },
+      {
+        "op": "ins",
+        "t_s": 59.938,
+        "ref": null,
+        "hyp": "мой"
+      },
+      {
+        "op": "sub",
+        "t_s": 59.938,
+        "ref": "оценивают",
+        "hyp": "проект"
+      },
+      {
+        "op": "sub",
+        "t_s": 60.315,
+        "ref": "проекты",
+        "hyp": "и"
+      },
+      {
+        "op": "sub",
+        "t_s": 64.21,
+        "ref": "та",
+        "hyp": "так"
+      },
+      {
+        "op": "sub",
+        "t_s": 70.588,
+        "ref": "хуй",
+        "hyp": "нахуй"
+      },
+      {
+        "op": "ins",
+        "t_s": 80.861,
+        "ref": null,
+        "hyp": "то"
+      },
+      {
+        "op": "ins",
+        "t_s": 109.582,
+        "ref": null,
+        "hyp": "но"
+      },
+      {
+        "op": "sub",
+        "t_s": 109.582,
+        "ref": "мной",
+        "hyp": "и"
+      },
+      {
+        "op": "sub",
+        "t_s": 120.589,
+        "ref": "также",
+        "hyp": "даже"
+      },
+      {
+        "op": "ins",
+        "t_s": 130.719,
+        "ref": null,
+        "hyp": "бы"
+      },
+      {
+        "op": "ins",
+        "t_s": 130.719,
+        "ref": null,
+        "hyp": "блядь"
+      },
+      {
+        "op": "ins",
+        "t_s": 130.719,
+        "ref": null,
+        "hyp": "со"
+      },
+      {
+        "op": "ins",
+        "t_s": 130.719,
+        "ref": null,
+        "hyp": "шпышмаками"
+      },
+      {
+        "op": "sub",
+        "t_s": 130.719,
+        "ref": "с",
+        "hyp": "ха"
+      },
+      {
+        "op": "sub",
+        "t_s": 131.879,
+        "ref": "ха-ха",
+        "hyp": "13"
+      },
+      {
+        "op": "sub",
+        "t_s": 153.06,
+        "ref": "но",
+        "hyp": "ну"
+      },
+      {
+        "op": "sub",
+        "t_s": 160.445,
+        "ref": "закон",
+        "hyp": "знакомый"
+      },
+      {
+        "op": "ins",
+        "t_s": 165.553,
+        "ref": null,
+        "hyp": "мне"
+      },
+      {
+        "op": "del",
+        "t_s": 179.056,
+        "ref": "вот",
+        "hyp": null
+      }
+    ]
+  },
+  "boundary_low_hit_n": 1,
+  "boundary_low_hit": [
+    {
+      "id": "sova_test_01149",
+      "hit": 0.0,
+      "clip_hyp": "с эшпы шмаками хи хи"
+    }
+  ],
+  "best_chunk": {
+    "name": "chunk20_ov0",
+    "chunk_s": 20.0,
+    "overlap_s": 0.0,
+    "wer": 0.10385259631490787,
+    "cer": 0.03651685393258427,
+    "wall_s": 15.45,
+    "hyp_chars": 3470
+  },
+  "promote_candidate": false,
+  "confirm": null,
+  "verdict": "no product change — default chunk20/ov0 best or <0.5pp"
+}
