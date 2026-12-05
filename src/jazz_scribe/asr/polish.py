@@ -6,9 +6,9 @@ Applied after hallucination filters. Product transcript ``text`` is polished;
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 # Longest-first replacement keys (ASR variants → preferred product spelling).
 DEFAULT_TERM_GLOSSARY: dict[str, str] = {
