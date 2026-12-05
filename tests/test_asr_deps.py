@@ -68,6 +68,33 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
         assert any("gigaam missing" in f for f in result.failures)
 
 
+def test_self_check_allows_missing_gigaam_via_env(
+    tmp_path: Path, monkeypatch
+) -> None:
+    home = tmp_path / "app"
+    (home / "bridge").mkdir(parents=True)
+    (home / "bridge" / "package.json").write_text("{}", encoding="utf-8")
+    (home / "runtime" / "python").mkdir(parents=True)
+    (home / "runtime" / "python" / "python.exe").write_text("", encoding="utf-8")
+    (home / "models").mkdir()
+    (home / "models" / "manifest.json").write_text(
+        '{"version":1,"profiles":{"smoke":[]}}',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM", "1")
+    monkeypatch.setattr(
+        "jazz_scribe.asr_deps.gigaam_status",
+        lambda: (False, "No module named 'gigaam'"),
+    )
+    monkeypatch.setattr(
+        "jazz_scribe.asr_deps.faster_whisper_status",
+        lambda: (True, "1.0.0"),
+    )
+    result = run_self_check(app_home=home)
+    assert not any("gigaam missing" in f for f in result.failures)
+    assert any("gigaam not installed" in w for w in result.warnings)
+
+
 def test_engine_announces_local_model_path(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:

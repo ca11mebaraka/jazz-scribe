@@ -264,6 +264,10 @@ Remove-PortableBloat -RootDir $OutDir
 Write-Host "Running --self-check"
 $env:JAZZ_SCRIBE_HOME = $OutDir
 $env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
+if ($SkipGigaAM) {
+  # CI Whisper-only smoke: do not fail portable self-check on missing GigaAM.
+  $env:JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM = "1"
+}
 & "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
 if ($SkipGigaAM) {

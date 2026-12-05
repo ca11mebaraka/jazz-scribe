@@ -73,16 +73,18 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         )
 
     ga_ok, ga_info = gigaam_status()
+    allow_flag = os.environ.get("JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM", "").strip().lower()
+    allow_missing_gigaam = allow_flag in {"1", "true", "yes"}
     if ga_ok:
         result.checks.append(f"asr-gigaam gigaam={ga_info}")
-    elif looks_like_portable_home(home):
+    elif looks_like_portable_home(home) and not allow_missing_gigaam:
         result.failures.append(
             "gigaam missing in portable runtime - RU auto cannot use GigaAM. "
             + portable_gigaam_hint()
         )
     else:
         result.warnings.append(
-            "gigaam not installed (optional in source checkout; "
+            "gigaam not installed (optional in source checkout / CI Whisper-only smoke; "
             "portable zip v0.1.21+ must ship it for RU default)"
         )
 
