@@ -9,12 +9,14 @@ from pathlib import Path
 
 from jazz_scribe import __version__
 from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.cli_suggest import TOP_LEVEL_COMMANDS, suggest_commands
 from jazz_scribe.errors_ru import (
     EXIT_ERROR,
     EXIT_OK,
     EXIT_USAGE,
     asr_deps_error,
     cli_unexpected,
+    cli_unknown_command,
     cli_usage,
     emit_cli_error,
     evals_fetch_failed,
@@ -232,12 +234,47 @@ def _normalize_argv(argv: list[str] | None) -> list[str]:
         return args
     if args[0] == "--self-check":
         return ["self-check", *args[1:]]
-    if args[0] in {"--doctor", "doctor"}:
-        # Alias for portable operators / release smoke (same as self-check).
-        return ["self-check", *args[1:]]
+    if args[0] == "--doctor":
+        # Full environment doctor (not the slim self-check smoke).
+        return ["doctor", *args[1:]]
     if args[0] == "--fetch-models":
         return ["fetch-models", *args[1:]]
     return args
+
+
+def _shell_completion_script(shell: str) -> str:
+    """Minimal bash/zsh completion listing top-level commands."""
+    cmds = " ".join(TOP_LEVEL_COMMANDS)
+    if shell == "zsh":
+        return (
+            "#compdef jazz-scribe\n"
+            f"_jazz_scribe_cmds=({cmds})\n"
+            "_arguments '1:command:($_jazz_scribe_cmds)' '*::arg:->args'\n"
+        )
+    # bash
+    return (
+        "_jazz_scribe_completion() {\n"
+        f"  local cmds=\"{cmds}\"\n"
+        "  COMPREPLY=( $(compgen -W \"$cmds\" -- \"${COMP_WORDS[COMP_CWORD]}\") )\n"
+        "}\n"
+        "complete -F _jazz_scribe_completion jazz-scribe\n"
+        "complete -F _jazz_scribe_completion jazz-scribe.cmd\n"
+    )
+
+
+def _maybe_unknown_command(argv: list[str]) -> int | None:
+    """If first token looks like a mistyped subcommand, print did-you-mean and exit 2."""
+    if not argv:
+        return None
+    head = argv[0]
+    if head.startswith("-"):
+        return None
+    if head in TOP_LEVEL_COMMANDS:
+        return None
+    # Nested help / known argparse will handle flags; only bare unknown verbs.
+    suggestions = suggest_commands(head)
+    emit_cli_error(cli_unknown_command(head, suggestions=suggestions))
+    return EXIT_USAGE
 
 
 def _extract_debug_flag(argv: list[str]) -> tuple[list[str], bool]:
@@ -271,7 +308,14 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main_impl(argv: list[str], *, debug: bool = False) -> int:
-    parser = argparse.ArgumentParser(prog="jazz-scribe", description="jazz-scribe meeting pipeline")
+    early = _maybe_unknown_command(argv)
+    if early is not None:
+        return early
+
+    parser = argparse.ArgumentParser(
+        prog="jazz-scribe",
+        description="jazz-scribe: транскрипт и протокол встреч SaluteJazz (CPU)",
+    )
     parser.add_argument("--version", action="version", version=f"jazz-scribe {__version__}")
     parser.add_argument(
         "--debug",
@@ -280,14 +324,35 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sc = sub.add_parser(
-        "self-check",
-        aliases=["doctor"],
-        help="Portable install smoke check (M4); alias: doctor",
-    )
+    sc = sub.add_parser("self-check", help="Дымовая проверка portable install (M4)")
     sc.add_argument("--app-home", type=Path, default=None)
 
-    fm = sub.add_parser("fetch-models", help="Download model profile into models/")
+    doc = sub.add_parser(
+        "doctor",
+        help="Полная диагностика окружения (версия, extras, диск, ffmpeg, секреты)",
+    )
+    doc.add_argument("--app-home", type=Path, default=None)
+    doc.add_argument(
+        "--json",
+        action="store_true",
+        help="Машиночитаемый JSON на stdout (секреты только set/missing)",
+    )
+    doc.add_argument(
+        "--no-network",
+        action="store_true",
+        help="Не проверять egress (offline CI)",
+    )
+    doc.add_argument(
+        "--min-free-mb",
+        type=float,
+        default=512.0,
+        help="Порог свободного места (МБ) для FAIL (default 512)",
+    )
+
+    comp = sub.add_parser("completion", help="Скрипт автодополнения shell (bash/zsh)")
+    comp.add_argument("shell", choices=["bash", "zsh"], help="Тип shell")
+
+    fm = sub.add_parser("fetch-models", help="Скачать профиль моделей в models/")
     fm.add_argument(
         "--profile",
         choices=["smoke", "fast", "balanced", "quality"],
@@ -790,7 +855,26 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     if args.cmd == "self-check":
         result = run_self_check(app_home=args.app_home)
         print(format_report(result))
-        return 0 if result.ok else 1
+        return EXIT_OK if result.ok else EXIT_ERROR
+
+    if args.cmd == "doctor":
+        from jazz_scribe.doctor import format_doctor_json, format_doctor_text, run_doctor
+
+        report = run_doctor(
+            app_home=args.app_home,
+            network=not bool(args.no_network),
+            min_free_mb=float(args.min_free_mb),
+        )
+        if args.json:
+            print(format_doctor_json(report), end="")
+        else:
+            print(format_doctor_text(report))
+        return EXIT_OK if report.ok else EXIT_ERROR
+
+    if args.cmd == "completion":
+        script = _shell_completion_script(args.shell)
+        print(script, end="" if script.endswith("\n") else "\n")
+        return EXIT_OK
 
     if args.cmd == "fetch-models":
         home = resolve_app_home(args.app_home)

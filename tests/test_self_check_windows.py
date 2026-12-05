@@ -2,24 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from helpers_portable_home import make_minimal_app_home
 
 from jazz_scribe.self_check import run_self_check
 
 
 def _minimal_home(tmp_path: Path) -> Path:
-    home = tmp_path / "app"
-    home.mkdir()
-    (home / "bridge").mkdir()
-    (home / "bridge" / "package.json").write_text("{}", encoding="utf-8")
-    models = home / "models"
-    models.mkdir()
-    (models / "manifest.json").write_text(
-        json.dumps({"version": 1, "profiles": {"smoke": []}}),
-        encoding="utf-8",
-    )
-    return home
+    return make_minimal_app_home(tmp_path / "app")
 
 
 def test_self_check_cyrillic_path_and_no_admin(tmp_path: Path) -> None:

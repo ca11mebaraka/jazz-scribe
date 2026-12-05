@@ -4,8 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-python -m pip install -q mutmut
-python - <<'PY'
+python3 -m pip install -q mutmut
+python3 - <<'PY'
 from pathlib import Path
 import re
 

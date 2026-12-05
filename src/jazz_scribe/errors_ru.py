@@ -52,6 +52,54 @@ def cli_usage(message: str, *, hint: str) -> RuError:
     return RuError(code="cli_usage", message=message, hint=hint)
 
 
+def cli_unknown_command(cmd: str, *, suggestions: list[str]) -> RuError:
+    if suggestions:
+        hint = f"Возможно, вы имели в виду: {', '.join(suggestions)}. См. jazz-scribe -h."
+    else:
+        hint = "См. jazz-scribe -h для списка команд."
+    return RuError(
+        code="cli_unknown_cmd",
+        message=f"Неизвестная команда: {cmd!r}.",
+        hint=hint,
+    )
+
+
+def missing_ffmpeg() -> RuError:
+    return RuError(
+        code="missing_ffmpeg",
+        message="ffmpeg не найден в PATH.",
+        hint="Установите ffmpeg и добавьте в PATH. Для live ASR не обязателен; "
+        "нужен для TTS resample в selftest. Проверка: jazz-scribe doctor.",
+    )
+
+
+def missing_asr_model(*, profile: str, models_dir: str) -> RuError:
+    return RuError(
+        code="missing_asr_model",
+        message=f"Модель ASR для профиля «{profile}» не найдена в {models_dir}.",
+        hint=f"Скачайте: jazz-scribe fetch-models --profile {profile}. "
+        "Проверка диска/манифеста: jazz-scribe doctor.",
+    )
+
+
+def missing_microphone() -> RuError:
+    return RuError(
+        code="missing_microphone",
+        message="Микрофон недоступен или нет прав записи звука.",
+        hint="Проверьте права ОС/браузера на микрофон. Для CI/отладки: "
+        "jazz-scribe live --mock (без устройства).",
+    )
+
+
+def missing_write_permission(path: str) -> RuError:
+    return RuError(
+        code="missing_write_permission",
+        message=f"Нет прав записи в {path}.",
+        hint="Выберите каталог вне Program Files, проверьте антивирус. "
+        "Диагностика: jazz-scribe doctor --app-home …",
+    )
+
+
 def asr_deps_error(exc: BaseException) -> RuError:
     return RuError(
         code="asr_deps",

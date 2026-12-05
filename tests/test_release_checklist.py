@@ -33,11 +33,20 @@ def test_release_checklist_passes_locally() -> None:
 
 
 def test_doctor_alias_runs_self_check() -> None:
+    # Full ``doctor`` extends self-check; pin offline + low disk floor for CI stability.
     env = os.environ.copy()
     # Isolate from other tests that may leave a tmp JAZZ_SCRIBE_HOME in os.environ.
     env.pop("JAZZ_SCRIBE_HOME", None)
     proc = subprocess.run(
-        [sys.executable, "-m", "jazz_scribe", "doctor"],
+        [
+            sys.executable,
+            "-m",
+            "jazz_scribe",
+            "doctor",
+            "--no-network",
+            "--min-free-mb",
+            "0.001",
+        ],
         cwd=REPO,
         env=env,
         capture_output=True,
@@ -46,8 +55,9 @@ def test_doctor_alias_runs_self_check() -> None:
         errors="replace",
         check=False,
     )
-    assert proc.returncode == 0, proc.stdout or proc.stderr
-    assert "self-check" in proc.stdout.lower() or "PASS" in proc.stdout
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    out = proc.stdout.lower()
+    assert "self_check" in out or "self-check" in out or "pass" in out
 
 
 def test_portable_manifest_and_compare(tmp_path: Path) -> None:

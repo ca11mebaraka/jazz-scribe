@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import array
 import math
+import os
+from typing import Any
 
 
 class EnergyVad:
@@ -29,31 +31,44 @@ class EnergyVad:
         return rms >= self.rms_threshold and duration_ms >= self.min_speech_ms
 
 
+def silero_env_enabled(env: dict[str, str] | None = None) -> bool:
+    """True when JAZZ_SILERO requests optional Silero model load."""
+    source = env if env is not None else os.environ
+    return str(source.get("JAZZ_SILERO", "")).lower() in {"1", "true", "yes"}
+
+
+def load_silero_model(torch_mod: Any) -> Any | None:
+    """Load Silero VAD via torch.hub; None on any failure."""
+    try:
+        model, _utils = torch_mod.hub.load(
+            repo_or_dir="snakers4/silero-vad",
+            model="silero_vad",
+            trust_repo=True,
+        )
+        return model
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class SileroVad:
     """Optional Silero VAD via torch/torchaudio if installed; else falls back to energy."""
 
     def __init__(self) -> None:
         self._energy = EnergyVad()
         self._model = None
+        self._torch = None
         try:
             import torch  # type: ignore
 
             self._torch = torch
-            # Lazy: model download only on first use if JAZZ_SILERO=1
-            import os
-
-            if os.environ.get("JAZZ_SILERO", "").lower() in {"1", "true", "yes"}:
-                model, _utils = torch.hub.load(
-                    repo_or_dir="snakers4/silero-vad",
-                    model="silero_vad",
-                    trust_repo=True,
-                )
-                self._model = model
+            if silero_env_enabled():
+                self._model = load_silero_model(torch)
         except Exception:  # noqa: BLE001
             self._model = None
+            self._torch = None
 
     def is_speech(self, pcm16_le: bytes, sample_rate: int) -> bool:
-        if self._model is None:
+        if self._model is None or self._torch is None:
             return self._energy.is_speech(pcm16_le, sample_rate)
         # Silero expects float32 waveform; keep path best-effort.
         try:

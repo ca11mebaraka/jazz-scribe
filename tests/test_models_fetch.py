@@ -115,10 +115,14 @@ def test_profile_size_hint_is_cp1252_safe() -> None:
     hint.encode("cp1252")  # Windows cmd default; must not raise
 
 
-def test_fetch_models_retries_then_succeeds(tmp_path: Path) -> None:
+def test_fetch_models_retries_then_succeeds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     payload = b"retry-ok-payload-v1"
     digest = hashlib.sha256(payload).hexdigest()
     state = {"n": 0}
+    # Avoid 1s+2s backoff sleeps — only exercise retry logic.
+    monkeypatch.setattr("jazz_scribe.models_fetch.time.sleep", lambda _s: None)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802

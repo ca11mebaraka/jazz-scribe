@@ -69,7 +69,7 @@ def test_crlf_transcript_and_events_round_trip(tmp_path: Path) -> None:
             + "{truncated\r\n"
             + json.dumps({"ts": "t1", "type": "meeting_ended", "detail": {}}, ensure_ascii=False)
             + "\r\n"
-        ).encode("utf-8")
+        ).encode()
     )
     lines = store.read_transcript_lines()
     assert len(lines) == 2

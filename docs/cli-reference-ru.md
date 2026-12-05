@@ -20,17 +20,23 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | Команда | Назначение |
 |---------|------------|
 | `self-check` | Дымовая проверка portable install |
+| `doctor` | Полная диагностика (версия, extras, диск, ffmpeg, секреты; `--json`) |
+| `completion` | Скрипт автодополнения `bash` / `zsh` |
 | `fetch-models` | Скачать профиль моделей в `models/` |
 | `simulate` | Встроенный room simulator → `meetings/` |
 | `replay` | Проиграть IPC jsonl fixture |
 | `protocol` | Собрать `protocol.md` из папки встречи |
 | `serve-ingest` | TCP ingest для bridge (default `127.0.0.1:8765`) |
 | `load-sim` | N-speaker load + RTF proxy |
+| `stress-sim` / `long-meeting-sim` / `contention-sim` / `resilience-load` | Нагрузочные эмуляторы |
 | `meetings list\|purge` | Список / очистка `meetings/` |
 | `selftest` | Offline scorer или live dual-join |
 | `evals` | `loop` / `status` / `fetch-corpus` / `hillclimb` |
+| `glossary suggest` | Локальные кандидаты в глоссарий |
 | `selftest-dual-join` | createRoom speaker+scribe (нужен `JAZZ_SDK_KEY`) |
 | `live` | Ingest + bridge одной командой |
+
+Опечатка в имени команды → stderr с подсказкой «возможно, вы имели в виду…» и код `2`.
 
 ## Общие флаги ASR
 
@@ -124,19 +130,25 @@ jazz-scribe serve-ingest [--host] [--port] [--meetings-root] [--meeting-id]
   [--window-seconds] + ASR flags
 ```
 
-## `fetch-models` / `self-check`
+## `fetch-models` / `self-check` / `doctor` / `completion`
 
 ```text
 jazz-scribe fetch-models [--profile {smoke,fast,balanced,quality}]
   [--models-dir] [--manifest] [--app-home]
 jazz-scribe self-check [--app-home]
+jazz-scribe doctor [--app-home] [--json] [--no-network] [--min-free-mb 512]
+jazz-scribe completion {bash,zsh}
 ```
 
-На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--fetch-models` (обёртка).
+`doctor` включает проверки self-check плюс: extras GigaAM/Whisper, модели на диске, свободное место, ffmpeg, сеть (опц.), права, наличие секретов **без печати значений**. Код `0` = нет FAIL; `1` = есть FAIL.
+
+На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--doctor` / `--fetch-models` (обёртка).
 
 ## Примеры
 
 ```bat
+jazz-scribe.cmd doctor --json --no-network
+jazz-scribe.cmd completion bash
 jazz-scribe.cmd live
 jazz-scribe.cmd simulate --asr mock --asr-profile balanced
 jazz-scribe.cmd selftest --mode offline --perfect-hyp --corpus smoke_ru
