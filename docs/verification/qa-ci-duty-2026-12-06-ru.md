@@ -121,10 +121,9 @@
 | `--self-check` FAIL: gigaam missing in portable runtime | CI zip собирается с `-SkipGigaAM`; `package-windows.ps1` ставит `JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` только в своём шаге, а verify step в `ci.yml` — без env | В verify: `$env:JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` (полный GigaAM остаётся в `release.yml`) |
 | live smoke: нет `"Missing required secrets"`, есть RU `FAIL [env_sdk] JAZZ_SDK_KEY` | После preflight (волны 10–12) `live` падает на preflight до English secrets banner | В verify (CI + Release): `$env:JAZZ_SKIP_PREFLIGHT=1`, чтобы сохранить проверку ASR→secrets |
 
-SHA фикса: см. tip после `fix(ci): portable SkipGigaAM self-check + skip live preflight in zip smoke`.
+SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 с** (весь workflow success; wall ~ py3.12 297 с + Package 93 с ≈ 6.5 мин &lt; 10).
 
 ## Открыто на утро
 
-- Подтвердить **зелёный Package** после фикса smoke env.
-- UI dry-run Release (`dry_run=true`).
-- Обновлять эту таблицу по итогам ночных опросов.
+- UI dry-run Release (`dry_run=true`) — API 403.
+- Дальше дежурство по опросу ~15 мин.
