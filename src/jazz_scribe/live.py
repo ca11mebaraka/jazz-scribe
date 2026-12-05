@@ -144,6 +144,9 @@ def run_live(
     paths.logs_dir.mkdir(parents=True, exist_ok=True)
 
     loaded = load_dotenv(paths.env_file)
+    from jazz_scribe.asr.whisper_store import apply_hf_token_alias
+
+    apply_hf_token_alias()
     if loaded:
         print(f"Loaded .env keys: {', '.join(loaded)} (values hidden)", flush=True)
     elif not paths.env_file.is_file():

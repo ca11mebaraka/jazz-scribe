@@ -28,7 +28,7 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| — | — | — |
+| — | Whisper model.bin incomplete download → v0.1.6 | Windows HF cache / interrupted fetch |
 
 ### Ready
 | ID | Task | Notes |

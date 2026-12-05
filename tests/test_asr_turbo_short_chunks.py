@@ -56,6 +56,10 @@ def test_engine_skips_short_chunk_before_decode(monkeypatch: pytest.MonkeyPatch)
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
     monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+    monkeypatch.setattr(
+        "jazz_scribe.asr.faster_whisper_engine.ensure_whisper_model_dir",
+        lambda model, root, **kw: root / model,
+    )
 
     from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
 
@@ -84,6 +88,10 @@ def test_engine_postfilters_hallucination_when_numpy_available(
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
     monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+    monkeypatch.setattr(
+        "jazz_scribe.asr.faster_whisper_engine.ensure_whisper_model_dir",
+        lambda model, root, **kw: root / model,
+    )
 
     from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
 

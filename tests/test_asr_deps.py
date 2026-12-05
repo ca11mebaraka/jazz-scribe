@@ -50,29 +50,37 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
         assert any("faster-whisper missing" in f for f in result.failures)
 
 
-def test_engine_announces_huggingface_download_root(
+def test_engine_announces_local_model_path(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     class FakeModel:
         def __init__(self, *args, **kwargs) -> None:
+            self.args = args
             self.kwargs = kwargs
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
     monkeypatch.setenv("JAZZ_SCRIBE_HOME", str(tmp_path))
     monkeypatch.delenv("JAZZ_WHISPER_DOWNLOAD_ROOT", raising=False)
     monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+    local = tmp_path / "models" / "faster-whisper" / "tiny"
+    local.mkdir(parents=True)
+    monkeypatch.setattr(
+        "jazz_scribe.asr.faster_whisper_engine.ensure_whisper_model_dir",
+        lambda model, root, **kw: local,
+    )
 
     from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
 
     engine = FasterWhisperEngine(
         AsrConfig(engine="faster_whisper", profile="fast", model="tiny")
     )
-    expected = tmp_path / "models" / "faster-whisper"
-    assert Path(engine.download_root) == expected
+    expected_root = tmp_path / "models" / "faster-whisper"
+    assert Path(engine.download_root) == expected_root
+    assert engine.model_path == str(local)
     out = capsys.readouterr().out
-    assert "loading Whisper model" in out
-    assert "HuggingFace" in out
-    assert str(expected) in out
+    assert "preparing Whisper model" in out
+    assert str(expected_root) in out
+    assert "loading WhisperModel from" in out
     assert "ready" in out
 
 
