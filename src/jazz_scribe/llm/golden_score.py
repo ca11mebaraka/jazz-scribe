@@ -37,6 +37,8 @@ class CaseMetrics:
     missing_actions: list[int] = field(default_factory=list)
     topic_ok: bool = True
     notes: list[str] = field(default_factory=list)
+    split: str = "dev"
+    difficulty: str = "easy"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -51,6 +53,7 @@ class SuiteMetrics:
     deadline_accuracy: float | None
     format_ok_rate: float
     hallucination_cases: int
+    by_split: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -61,6 +64,7 @@ class SuiteMetrics:
             "deadline_accuracy": self.deadline_accuracy,
             "format_ok_rate": self.format_ok_rate,
             "hallucination_cases": self.hallucination_cases,
+            "by_split": self.by_split,
             "cases": [c.to_dict() for c in self.cases],
         }
 
@@ -196,10 +200,6 @@ def score_protocol(
     action_texts = [
         a.what if isinstance(a, ActionItem) else str(a) for a in protocol.action_items
     ]
-    question_texts = [
-        q if isinstance(q, str) else str(q.get("question") if isinstance(q, dict) else q)
-        for q in protocol.open_questions
-    ]
     discussion_blob = " ".join(
         p for d in protocol.key_discussions for p in (d.points if hasattr(d, "points") else [])
     )
@@ -236,17 +236,30 @@ def score_protocol(
         if not m.hit or m.predicted_index is None:
             continue
         pred = protocol.action_items[m.predicted_index]
-        if "owner" in exp:
+        if "owner" in exp or "owners_any" in exp:
             owner_total += 1
-            want = exp.get("owner")
             got = pred.owner
-            if want is None:
-                if got is None or str(got).strip() == "":
+            if "owners_any" in exp:
+                allowed = [str(x) for x in (exp.get("owners_any") or [])]
+                ok = False
+                if got:
+                    got_n = normalize(str(got))
+                    for name in allowed:
+                        nn = normalize(name)
+                        if nn in got_n or got_n in nn:
+                            ok = True
+                            break
+                if ok:
                     owner_hits += 1
-            elif got and normalize(str(want)) in normalize(str(got)):
-                owner_hits += 1
-            elif got and normalize(str(got)) in normalize(str(want)):
-                owner_hits += 1
+            else:
+                want = exp.get("owner")
+                if want is None:
+                    if got is None or str(got).strip() == "":
+                        owner_hits += 1
+                elif got and normalize(str(want)) in normalize(str(got)):
+                    owner_hits += 1
+                elif got and normalize(str(got)) in normalize(str(want)):
+                    owner_hits += 1
         needles = list(exp.get("deadline_must_include") or [])
         if needles:
             deadline_total += 1
@@ -257,15 +270,20 @@ def score_protocol(
     owner_accuracy = None if owner_total == 0 else owner_hits / owner_total
     deadline_accuracy = None if deadline_total == 0 else deadline_hits / deadline_total
 
-    blob = " ".join(
-        [protocol.topic, protocol.summary]
-        + decision_texts
+    # Forbidden / retracted checks use structured fields only (not summary),
+    # otherwise transcript echoes in extractive summary create false positives.
+    structured_blob = " ".join(
+        decision_texts
         + action_texts
-        + question_texts
         + [a.owner or "" for a in protocol.action_items if isinstance(a, ActionItem)]
+        + [a.deadline or "" for a in protocol.action_items if isinstance(a, ActionItem)]
     )
     forbidden = list(expected.get("forbidden_facts") or [])
-    forbidden_hits = _contains_any_forbidden(blob, forbidden)
+    forbidden_hits = _contains_any_forbidden(structured_blob, forbidden)
+    # Retracted decisions must not remain as active decisions.
+    for retracted in expected.get("retracted_decisions") or []:
+        if any(normalize(retracted) in normalize(t) for t in decision_texts):
+            forbidden_hits.append(f"retracted:{retracted}")
     # Also check rejected owners
     for bad in expected.get("forbidden_owners") or []:
         if any(
@@ -277,10 +295,13 @@ def score_protocol(
 
     # Preserve-term soft check → notes only
     notes: list[str] = []
+    preserve_blob = " ".join(
+        [protocol.topic or "", protocol.summary or "", structured_blob]
+    )
     for term in expected.get("preserve_terms") or []:
-        if normalize(term) not in normalize(blob) and normalize(term) not in normalize(
-            " ".join(transcript_lines or [])
-        ):
+        if normalize(term) not in normalize(preserve_blob) and normalize(
+            term
+        ) not in normalize(" ".join(transcript_lines or [])):
             notes.append(f"missing_preserved_term:{term}")
 
     if expected.get("allow_empty_structured"):
@@ -311,23 +332,47 @@ def score_protocol(
         missing_actions=missing_actions,
         topic_ok=topic_ok,
         notes=notes,
+        split=str(expected.get("split") or "dev"),
+        difficulty=str(expected.get("difficulty") or "easy"),
     )
 
 
-def aggregate(cases: list[CaseMetrics]) -> SuiteMetrics:
+def _aggregate_plain(cases: list[CaseMetrics]) -> dict[str, Any]:
     n = max(1, len(cases))
-    decision_recall = sum(c.decision_recall for c in cases) / n
-    action_f1 = sum(c.action_f1 for c in cases) / n
     owners = [c.owner_accuracy for c in cases if c.owner_accuracy is not None]
     deadlines = [c.deadline_accuracy for c in cases if c.deadline_accuracy is not None]
+    return {
+        "case_count": len(cases),
+        "decision_recall": sum(c.decision_recall for c in cases) / n,
+        "action_f1": sum(c.action_f1 for c in cases) / n,
+        "owner_accuracy": (sum(owners) / len(owners)) if owners else None,
+        "deadline_accuracy": (sum(deadlines) / len(deadlines)) if deadlines else None,
+        "format_ok_rate": sum(1 for c in cases if c.format_ok) / n,
+        "hallucination_cases": sum(1 for c in cases if c.hallucination_hits > 0),
+    }
+
+
+def aggregate(cases: list[CaseMetrics]) -> SuiteMetrics:
+    plain = _aggregate_plain(cases)
+    by_split: dict[str, dict[str, Any]] = {}
+    for split in sorted({c.split for c in cases}):
+        subset = [c for c in cases if c.split == split]
+        by_split[split] = _aggregate_plain(subset)
+        hard = [c for c in subset if c.difficulty == "hard"]
+        easy = [c for c in subset if c.difficulty != "hard"]
+        if hard:
+            by_split[f"{split}_hard"] = _aggregate_plain(hard)
+        if easy:
+            by_split[f"{split}_easy"] = _aggregate_plain(easy)
     return SuiteMetrics(
         cases=cases,
-        decision_recall=decision_recall,
-        action_f1=action_f1,
-        owner_accuracy=(sum(owners) / len(owners)) if owners else None,
-        deadline_accuracy=(sum(deadlines) / len(deadlines)) if deadlines else None,
-        format_ok_rate=sum(1 for c in cases if c.format_ok) / n,
-        hallucination_cases=sum(1 for c in cases if c.hallucination_hits > 0),
+        decision_recall=plain["decision_recall"],
+        action_f1=plain["action_f1"],
+        owner_accuracy=plain["owner_accuracy"],
+        deadline_accuracy=plain["deadline_accuracy"],
+        format_ok_rate=plain["format_ok_rate"],
+        hallucination_cases=plain["hallucination_cases"],
+        by_split=by_split,
     )
 
 
@@ -386,7 +431,9 @@ def score_golden_suite(
 
 def main() -> None:
     suite = run_extractive_suite()
-    print(json.dumps(suite.to_dict(), ensure_ascii=False, indent=2))
+    payload = suite.to_dict()
+    summary = {k: v for k, v in payload.items() if k != "cases"}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

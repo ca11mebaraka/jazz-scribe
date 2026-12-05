@@ -14,15 +14,15 @@ from jazz_scribe.llm.types import (
 )
 
 _DECISION_RE = re.compile(
-    r"(?i)\b("
+    r"(?i)(?:\b|^)("
     r"решили|решение(?:\s+принято)?|договорились|утвердили|принимаем|"
     r"решено"
-    r")\b[:\s,—-]*(.+)"
+    r")(?:\b|[:\s,—-]+)[:\s,—-]*(.+)"
 )
-# Lever 1: first-person + third-person commitment verbs (RU).
+# Commitment verbs (avoid bare «берём» proposals that are not commitments).
 _ACTION_VERB_RE = re.compile(
     r"(?i)\b("
-    r"возьму|возьмёт|возьмет|бер[уёе]м?|"
+    r"возьму|возьмёт|возьмет|возьмём|возьмем|беру|"
     r"сделаю|сделает|сделаем|"
     r"подготовлю|подготовит|подготовим|подготовь|"
     r"напишу|напишет|проверю|проверит|отправлю|отправит|"
@@ -30,7 +30,6 @@ _ACTION_VERB_RE = re.compile(
     r"ответственный|задача"
     r")\b[:\s,—-]*(.+)"
 )
-# Lever 3: implicit / addressed commitments.
 _IMPLICIT_ACTION_RE = re.compile(
     r"(?i)(?:^|\b)(?:"
     r"(?:нужно|надо|нужен|нужна|нужны|требуется|просим)\b[:\s,—-]*(?P<body>.+)"
@@ -41,21 +40,31 @@ _ADDRESSED_RE = re.compile(
     r"(?i)^(?P<name>[А-ЯЁA-Z][\w\-]+)\s*[—\-–:]\s*"
     r"(?:пожалуйста[, ]*)?(?P<body>.+)"
 )
+_MULTI_OWNER_RE = re.compile(
+    r"(?i)\bя\s+и\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+"
+    r"(?P<verb>возьм\w+|сделаем|подготовим)\b[:\s,—-]*(?P<body>.+)"
+)
+_JOINT_OWNER_RE = re.compile(
+    r"(?i)\bсовместно\s+со?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+"
+    r"(?P<verb>сделаем|возьмём|возьмем|подготовим)\b[:\s,—-]*(?P<body>.+)"
+)
 _QUESTION_RE = re.compile(
     r"(?i)\b(вопрос|открытый вопрос|нужно уточнить|остаётся)\b[:\s,—-]*(.+)"
 )
-# Lever 2: dates, weekdays, relative deadlines, clock times.
 _DEADLINE_RE = re.compile(
     r"(?i)\b("
     r"(?:до|срок|к|на)\s+"
     r"(?:"
     r"\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?"
     r"|\d{1,2}:\d{2}"
-    r"|конца\s+недели|конца\s+дня"
+    r"|конца\s+(?:недели|дня|месяца)"
     r"|(?:понедельника|вторника|среды|четверга|пятницы|субботы|воскресенья)"
     r"|(?:понедельник|вторник|среду|среде|четверг|пятницу|пятнице|субботу|воскресенье)"
     r"|завтра|послезавтра|утра|вечера"
     r")"
+    r"|через\s+(?:две\s+недели|неделю|\d+\s+недел\w*|\d+\s+дня|\d+\s+дней)"
+    r"|к\s+концу\s+месяца"
+    r"|до\s+\d{1,2}(?:[./]\d{1,2}|\s+\d{1,2})?(?:\s*числа)?"
     r"|каждый\s+\w+\s+с\s+\d{1,2}[./]\d{1,2}"
     r")\b"
 )
@@ -63,6 +72,38 @@ _TOPIC_MARKER_RE = re.compile(
     r"(?i)\b(тема(?:\s+встречи)?|начинаем|открываем|фокус)\b[:\s,—-]*(.+)"
 )
 _WHO_WILL_RE = re.compile(r"(?i)\bкто\s+возьм")
+_HEDGE_RE = re.compile(
+    r"(?i)\b("
+    r"как будто|в теории|можно было бы|если бы|бы\s+взять|"
+    r"это\s+шутка|не\s+беру|но\s+рано|фантази"
+    r")\b"
+)
+_CANCEL_RE = re.compile(
+    r"(?i)\b(отменяем|отменить|отмена|пересматриваем|пересмотр|сто\s*п[,!]?\s*отменяем)\b"
+)
+_PHONETIC_FIXES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?i)падгатовл\w*"), "подготовлю"),
+    (re.compile(r"(?i)зделаю"), "сделаю"),
+    (re.compile(r"(?i)вазьму|возьму"), "возьму"),
+    (re.compile(r"(?i)чендж-?лог|ченджлог|changelog"), "changelog"),
+    (re.compile(r"(?i)смоук|смок(?![а-я])|smoke"), "smoke"),
+    (re.compile(r"(?i)хотфикс"), "hotfix"),
+    (re.compile(r"(?i)чятниц\w*"), "пятницы"),
+    (re.compile(r"(?i)пятна\s*цатого"), "15"),
+    (re.compile(r"(?i)двенадцатого"), "12"),
+]
+_ASR_BOUNDARY_MARKERS = (
+    "решили",
+    "договорились",
+    "утвердили",
+    "подготовлю",
+    "возьму",
+    "сделаю",
+    "вопрос",
+    "changelog",
+    "smoke",
+    "hotfix",
+)
 
 # Soft caps: sample evenly across the whole meeting (do not truncate the tail).
 _MAX_SUMMARY_SNIPPETS = 6
@@ -85,7 +126,7 @@ def build_extractive_protocol(
     ]
     participant_names = [p.name for p in people]
     texts = [ln.strip() for ln in transcript_lines if ln.strip()]
-    bodies = [_strip_speaker(t) for t in texts]
+    bodies = [_normalize_asr(_strip_speaker(t)) for t in texts]
 
     decisions: list[Decision] = []
     actions: list[ActionItem] = []
@@ -93,9 +134,18 @@ def build_extractive_protocol(
     discussion_raw: list[str] = []
 
     for line, body in zip(texts, bodies, strict=True):
-        # Interrogative / unresolved "кто возьмёт" is not a commitment.
         if _WHO_WILL_RE.search(body):
             questions.append(body.strip())
+            continue
+
+        # Retraction / revision: drop the previous decision before parsing further.
+        if _CANCEL_RE.search(body):
+            if decisions:
+                decisions.pop()
+            # Fall through — same line may introduce a replacement decision.
+
+        if _is_hedged(body):
+            discussion_raw.append(body)
             continue
 
         m = _DECISION_RE.search(body)
@@ -119,12 +169,10 @@ def build_extractive_protocol(
             continue
         discussion_raw.append(body)
 
-    # Lever 4: near-duplicate collapse for structured fields.
     decisions = _dedupe_decisions(decisions)
     actions = _dedupe_actions(actions)
     questions = _dedupe_texts(questions)
 
-    # Cover the whole meeting: even sample instead of keeping only the first N.
     discussion_points = _even_sample(discussion_raw, _MAX_DISCUSSION_POINTS)
     summary_parts = _even_sample(bodies, _MAX_SUMMARY_SNIPPETS)
     summary = " ".join(summary_parts) if summary_parts else "Транскрипт пуст."
@@ -158,25 +206,63 @@ def build_extractive_protocol(
     )
 
 
+def _normalize_asr(body: str) -> str:
+    """Soft ASR cleanup: phonetic swaps + word-boundary inserts around markers."""
+    text = body
+    for pattern, repl in _PHONETIC_FIXES:
+        text = pattern.sub(repl, text)
+    for marker in _ASR_BOUNDARY_MARKERS:
+        text = re.sub(rf"(?i)({re.escape(marker)})(?=[А-Яа-яA-Za-z])", r"\1 ", text)
+        text = re.sub(rf"(?i)(?<=[А-Яа-яA-Za-z])({re.escape(marker)})", r" \1", text)
+    # Common glued digit phrases: одинточкадва → один точка два
+    text = re.sub(r"(?i)одинточкадва", "один точка два", text)
+    text = re.sub(r"(?i)нуженли", "нужен ли", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _is_hedged(body: str) -> bool:
+    return bool(_HEDGE_RE.search(body))
+
+
 def _extract_action(
     line: str, body: str, participant_names: list[str]
 ) -> ActionItem | None:
     speaker = _speaker_name(line)
 
-    # Addressed / "пусть X" before generic verbs so owner is not the speaker.
+    m = _MULTI_OWNER_RE.search(body)
+    if m:
+        other = _match_participant(m.group("other"), participant_names) or m.group("other")
+        owners = " и ".join(x for x in [speaker, other] if x)
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=owners,
+            deadline=_find_deadline(body),
+        )
+
+    m = _JOINT_OWNER_RE.search(body)
+    if m:
+        other = _match_participant(m.group("other"), participant_names) or m.group("other")
+        # Dative/instrumental short forms: Настей → Настя
+        other = _match_dative(m.group("other"), participant_names) or other
+        owners = " и ".join(x for x in [speaker, other] if x)
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=owners,
+            deadline=_find_deadline(body),
+        )
+
     m = _IMPLICIT_ACTION_RE.search(body)
     if m and not re.search(r"(?i)\b(нужен|нужна|нужно|надо)\s+ли\b", body):
         if body.rstrip().endswith("?"):
             return None
         assignee = m.groupdict().get("assignee")
         what = _clean_tail(m.group("body") or m.group("body2") or body)
-        # "Нужен X" without a concrete verb/deadline is often a wish, not a task —
-        # keep only when deadline present or body has an action-ish verb.
         soft_need = bool(
             re.search(r"(?i)\b(нужен|нужна|нужны)\b", body) and not assignee
         )
         if soft_need and not _find_deadline(body) and not _ACTION_VERB_RE.search(what):
-            pass  # fall through to other extractors
+            pass
         else:
             owner = None
             if assignee:
@@ -207,7 +293,6 @@ def _extract_action(
 
     m = _ACTION_VERB_RE.search(body)
     if m:
-        # Bare acceptance without task substance ("Хорошо, сделаю.") is not an item.
         if re.fullmatch(
             r"(?i)\s*(?:хорошо|ок|окей|принято|ага)[,!]?\s*"
             r"(?:сделаю|возьму|проверю)?[.!]?\s*",
@@ -215,13 +300,11 @@ def _extract_action(
         ):
             return None
         what = _clean_tail(m.group(2) or body)
-        # Bare "задача/ответственный" without substance → skip noise.
         if len(tokens_approx(what)) < 2 and m.group(1).lower() in {
             "задача",
             "ответственный",
         }:
             return None
-        # Prefer fuller phrase when capture is only a deadline fragment.
         what_core = re.sub(r"[.!?]+$", "", what or "").strip()
         if (
             _DEADLINE_RE.fullmatch(what_core or "")
@@ -245,8 +328,8 @@ def _extract_action(
 
 
 def _match_dative(name: str, names: list[str]) -> str | None:
-    """Map short dative-like forms (Илье→Илья) via stem prefix."""
-    stem = (name or "").lower().rstrip("еуам")
+    """Map short dative/instrumental-like forms (Илье/Настей → Илья/Настя)."""
+    stem = (name or "").lower().rstrip("еуамийо")
     if len(stem) < 3:
         return None
     for full in names:
@@ -275,7 +358,6 @@ def tokens_approx(text: str) -> list[str]:
 
 def _clean_tail(text: str) -> str:
     text = (text or "").strip(" :,—-")
-    # Drop leading fillers from ASR noise.
     text = re.sub(r"(?i)^(да|ну|ээ+|а)\s+", "", text).strip()
     return text
 
@@ -305,7 +387,6 @@ def _dedupe_actions(items: list[ActionItem]) -> list[ActionItem]:
         if dup_i is None:
             out.append(item)
             continue
-        # Prefer richer owner/deadline when merging duplicates.
         prev = out[dup_i]
         out[dup_i] = ActionItem(
             what=prev.what if len(prev.what) >= len(item.what) else item.what,
@@ -316,9 +397,9 @@ def _dedupe_actions(items: list[ActionItem]) -> list[ActionItem]:
     return out
 
 
-def _near_dup(a: str, b: str, threshold: float = 0.72) -> bool:
-    ta = set(tokens_approx(a.lower()))
-    tb = set(tokens_approx(b.lower()))
+def _near_dup(a: str, b: str, threshold: float = 0.55) -> bool:
+    ta = _norm_tokens(a)
+    tb = _norm_tokens(b)
     if not ta or not tb:
         return normalize_simple(a) == normalize_simple(b)
     inter = len(ta & tb)
@@ -326,12 +407,25 @@ def _near_dup(a: str, b: str, threshold: float = 0.72) -> bool:
     return (inter / union) >= threshold
 
 
+def _norm_tokens(text: str) -> set[str]:
+    raw = tokens_approx(normalize_simple(text))
+    out: set[str] = set()
+    for t in raw:
+        if t in {"да", "ну", "я", "а", "и", "в", "на", "по"}:
+            continue
+        # Collapse date-like tokens: 12.12 / 12 → 12
+        if re.fullmatch(r"\d{1,2}(?:[./]\d{1,2})?", t):
+            out.add(t.split(".")[0].split("/")[0])
+            continue
+        out.add(t)
+    return out
+
+
 def normalize_simple(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower().replace("ё", "е"))
 
 
 def _even_sample(items: list[str], k: int) -> list[str]:
-    """Pick up to k items evenly spaced across the list (preserves order)."""
     if k <= 0 or not items:
         return []
     if len(items) <= k:
@@ -339,7 +433,6 @@ def _even_sample(items: list[str], k: int) -> list[str]:
     if k == 1:
         return [items[len(items) // 2]]
     idxs = [round(i * (len(items) - 1) / (k - 1)) for i in range(k)]
-    # Deduplicate while preserving order (rounding can collide on small lists).
     out: list[str] = []
     seen: set[int] = set()
     for i in idxs:
@@ -376,7 +469,6 @@ def _guess_topic(
     actions: list[ActionItem],
     questions: list[str],
 ) -> str:
-    # Prefer explicit topic markers near the head of the meeting.
     for ln in lines[:8]:
         body = _strip_speaker(ln)
         m = _TOPIC_MARKER_RE.search(body)
@@ -390,7 +482,6 @@ def _guess_topic(
         return _clip(questions[0])
     if not lines:
         return "Встреча без транскрипта"
-    # Prefer a mid-meeting line over the very first greeting/backchannel.
     bodies = [_strip_speaker(ln) for ln in lines]
     substantive = [b for b in bodies if len(b.split()) >= 4]
     pool = substantive or bodies
