@@ -1,0 +1,41 @@
+{
+  "id": "pp02_retract_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "canary"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "canary"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "announcement"
+      ],
+      "owner": "Ted",
+      "deadline_must_include": [
+        "Tuesday"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "go/no-go"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "big bang on Monday"
+  ],
+  "retracted_decisions": [
+    "Monday"
+  ]
+}

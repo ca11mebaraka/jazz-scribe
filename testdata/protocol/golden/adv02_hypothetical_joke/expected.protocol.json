@@ -1,0 +1,17 @@
+{
+  "id": "adv02_hypothetical_joke",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "adversarial",
+  "topic_must_include": [
+    "UX"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "онбординг",
+    "космический",
+    "редизайн"
+  ]
+}

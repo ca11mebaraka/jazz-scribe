@@ -1,0 +1,28 @@
+{
+  "id": "h12_deadline_friday_boundary",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "relative_deadlines",
+  "meeting_anchor": "2026-12-11",
+  "topic_must_include": [
+    "статус"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "тикет"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "патч"
+      ],
+      "owner": "Анна",
+      "deadline_must_include": [
+        "2026-12-18"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "h14_three_hour_mid_decisions",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "long_3h",
+  "long_meeting": true,
+  "topic_must_include": [
+    "платформ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "верси"
+      ]
+    },
+    {
+      "must_include": [
+        "миграц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "макет"
+      ],
+      "owner": "Алина",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    },
+    {
+      "must_include": [
+        "квот"
+      ],
+      "owner": "Кира",
+      "deadline_must_include": [
+        "2026-12-20"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "бюджет"
+      ]
+    }
+  ]
+}

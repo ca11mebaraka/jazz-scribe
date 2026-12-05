@@ -1,0 +1,4 @@
+[2026-12-06T11:00:00Z] Host: Opening the platform session.
+[2026-12-06T11:05:00Z] Host: Topic A — API. We decided to keep the contract as a draft.
+[2026-12-06T11:10:00Z] Alina: Topic B — UI. I'll prepare mockups by Friday.
+[2026-12-06T11:15:00Z] Bogdan: Topic C — data. Question about quotas.

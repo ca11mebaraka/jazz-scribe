@@ -1,0 +1,16 @@
+{
+  "id": "pp08_neg_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "name"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "Aurora",
+    "logo"
+  ]
+}

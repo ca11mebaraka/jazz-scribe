@@ -1,0 +1,49 @@
+{
+  "id": "h13_translit_latin_names",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "ru_en",
+  "topic_must_include": [
+    "onboarding"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "feature flag"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "runbook"
+      ],
+      "owner": "Jon",
+      "deadline_must_include": [
+        "2026-12-11"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "перевод"
+      ],
+      "owner": "Maria",
+      "deadline_must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "canary"
+      ]
+    }
+  ],
+  "preserve_terms": [
+    "feature flag",
+    "runbook",
+    "canary"
+  ]
+}

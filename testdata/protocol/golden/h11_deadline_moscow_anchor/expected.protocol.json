@@ -1,0 +1,54 @@
+{
+  "id": "h11_deadline_moscow_anchor",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "relative_deadlines",
+  "meeting_anchor": "2026-12-06",
+  "timezone": "Europe/Moscow",
+  "topic_must_include": [
+    "пилот"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "пилот"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выборк"
+      ],
+      "owner": "Зоя",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    },
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Ринат",
+      "deadline_must_include": [
+        "2026-12-20"
+      ]
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owner": "Егор",
+      "deadline_must_include": [
+        "2026-12-31"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "якорь"
+      ]
+    }
+  ]
+}

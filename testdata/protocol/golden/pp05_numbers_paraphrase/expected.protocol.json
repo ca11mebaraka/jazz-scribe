@@ -1,0 +1,38 @@
+{
+  "id": "pp05_numbers_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "pilot"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "3000"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "sample"
+      ],
+      "owner": "Tim",
+      "deadline_must_include": [
+        "17.12"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "report"
+      ],
+      "owner": "Zoe",
+      "deadline_must_include": [
+        "20"
+      ],
+      "optional": true
+    }
+  ]
+}

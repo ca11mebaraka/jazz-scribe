@@ -248,24 +248,72 @@ Held-out residual: `ho01` ASR precision, `ho09` «согласую» (не до�
 - Прогон subset 5/5 pass: p50≈1.4 s, p95≈64 s, max≈64 s, **within_tolerance=true**.  
   Артефакт: [`jev-latency-round3-2026-12-06.json`](jev-latency-round3-2026-12-06.json).
 
-## 8. Выводы
+## 8. Round 4 — anti-overfit, deadlines, i18n, long, exports
 
-1. Easy golden 1.0 — smoke, не достаточный критерий.
-2. Round 2→3: hard-dev F1 0.96→**1.00**; held-out держит **0.94** при +12 жанрах без подгонки.
-3. Taxonomy+levers измеримы по типам; residual held-out — намеренный сигнал.
-4. ASR WER curve: F1 деградирует плавно (~1.00→0.83 к 30%).
-5. Jev latency — измеряемый показатель с допуском p95≤180 s, не flake-gate.
-6. CI проверять **по SHA коммита**, не по tip; concurrent main больше не cancel'ит чужие runs (`158bee2`).
+Контекст: hard-dev F1=1.00 после r3 выглядел «слишком хорошо». Round 4 проверяет переобучение и расширяет сроки/формат.
 
-## 9. Артефакты
+### 8.1 Paraphrase probe (не тюним)
 
-- `testdata/protocol/golden/**` (manifest v3; `h09`/`h10`; `ho07`–`ho18`)
-- `scripts/seed_protocol_golden_round3.py`
-- `src/jazz_scribe/llm/{extractive,error_taxonomy,asr_noise,format_check,render,types}.py`
-- `src/jazz_scribe/jev/{judge,config}.py` + `config/evals.toml` latency tolerance
-- `tests/test_protocol_round3.py`
+Сидер: `scripts/seed_protocol_golden_round4.py`. Split **`probe`** (10 перефразированных сценариев, другие имена/EN формулировки).
+
+| Split | decision_recall | action_f1 | deadline_acc | hall |
+|---|---:|---:|---:|---:|
+| dev_easy | 1.00 | 1.00 | 1.00 | 0 |
+| dev_hard | 1.00 | 1.00 | 1.00 | 0 |
+| heldout | 1.00 | 0.94 | 1.00 | 0 |
+| **probe** | **1.00** | **0.98** | **0.71** | 0 |
+
+Probe action_f1 **< 1.0** и deadline_acc **0.71** — рычаги не полностью «зазубрены» под RU hard-dev лексику; gap в основном на EN relative deadlines / optional phrasing. Артефакт: [`protocol-probe-paraphrase-2026-12-06.json`](protocol-probe-paraphrase-2026-12-06.json).
+
+### 8.2 Adversarial FP
+
+`adv01` negation, `adv02` joke/hypothetical, `adv03` past+quotes → **0** false structured / hallucination на allow_empty кейсах; live decision в adv03 сохраняется.
+
+### 8.3 Относительные сроки (Europe/Moscow)
+
+Модуль `jazz_scribe.llm.deadlines`: якорь из timestamp транскрипта, TZ Europe/Moscow.
+
+| Фраза | Якорь | ISO |
+|---|---|---|
+| к пятнице | 2026-12-06 (вс) | 2026-12-11 |
+| к пятнице | 2026-12-11 (пт) | **2026-12-18** (граница: +7) |
+| через две недели | 2026-12-06 | 2026-12-20 |
+| до конца квартала | 2026-12-06 | 2026-12-31 |
+
+`h11`/`h12` hard-dev зелёные; deadline в action = `фраза → YYYY-MM-DD`.
+
+### 8.4 Многоязычность
+
+`h13` latin names + ru/en; EN commitment verbs (`I'll prepare` / `We decided`) + hedge/cancel EN. Probe EN scenarios подтверждают перенос без подгонки под probe.
+
+### 8.5 Длинные 3ч
+
+`h14_three_hour_mid_decisions`: mid decisions (мин 35/120) живы; themes A/B/C в meta. Extractive ≈7 ms; LLM chunking `context_limit=1200` → 3 чанка. Артефакт: [`protocol-long-meeting-timing-2026-12-06.json`](protocol-long-meeting-timing-2026-12-06.json). Default provider=`none`, cloud opt-in.
+
+### 8.6 Формат md/json/html
+
+`render_protocol_md` / `render_protocol_json` / `render_protocol_html`; единая схема секций; snapshot `tests/snapshots/protocol/h11_deadline_moscow_anchor.md`; format_check schema/timestamps/sort.
+
+### 8.7 CI note
+
+`cbbaa4d` CI упал на **чужом** ASR import (`_CHUNK_SAMPLES` после longform refactor). Минимальный restore alias + getattr defaults / test fakes — чтобы protocol SHA мог быть зелёным; ASR params не менялись.
+
+## 9. Выводы
+
+1. Easy 1.0 — smoke; hard-dev 1.0 нуждается в probe/adversarial проверке.
+2. Probe F1 0.98 / deadline 0.71 — сигнал anti-overfit без деградации held-out 0.94.
+3. Относительные сроки с Moscow-якорем и пятничной границей закрыты тестами.
+4. 3ч mid-decisions + theme split + timing rule-based OK; LLM только chunk budget.
+5. HTML/JSON/MD экспорт + snapshot.
+6. CI — **по SHA**; concurrent cancel больше не актуален (`158bee2`).
+
+## 10. Артефакты
+
+- `testdata/protocol/golden/**` (manifest v4; `pp*` probe; `adv*`; `h11`–`h14`)
+- `scripts/seed_protocol_golden_round4.py`
+- `src/jazz_scribe/llm/{deadlines,extractive,render}.py`
+- `tests/test_protocol_round4.py`, `tests/snapshots/protocol/`
 - `docs/verification/protocol-golden-splits-2026-12-06.json`
-- `docs/verification/protocol-error-taxonomy-2026-12-06.json`
-- `docs/verification/protocol-asr-wer-curve-2026-12-06.json`
-- `docs/verification/jev-latency-round3-2026-12-06.json`
-- `docs/verification/jev-stability-round2-2026-12-06.json`
+- `docs/verification/protocol-probe-paraphrase-2026-12-06.json`
+- `docs/verification/protocol-long-meeting-timing-2026-12-06.json`
+- (+ round-3 artifacts: taxonomy, WER curve, Jev latency)

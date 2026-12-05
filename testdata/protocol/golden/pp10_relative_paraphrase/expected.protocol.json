@@ -1,0 +1,37 @@
+{
+  "id": "pp10_relative_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "pilot"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "week"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "sample"
+      ],
+      "owner": "Zoya",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    },
+    {
+      "must_include": [
+        "report"
+      ],
+      "owner": "Rinat",
+      "deadline_must_include": [
+        "2026-12-31"
+      ],
+      "optional": true
+    }
+  ]
+}

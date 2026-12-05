@@ -1,0 +1,4 @@
+[2026-12-06T10:00:00Z] Roma: Topic — load test.
+[2026-12-06T10:01:00Z] Roma: Sveta and I will jointly prepare the script in two weeks.
+[2026-12-06T10:02:00Z] Sveta: Agreed.
+[2026-12-06T10:03:00Z] Roma: We decided to keep the baseline.

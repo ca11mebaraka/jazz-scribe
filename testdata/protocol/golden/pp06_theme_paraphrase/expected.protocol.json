@@ -1,0 +1,35 @@
+{
+  "id": "pp06_theme_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "platform"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "draft"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "mockup"
+      ],
+      "owner": "Alina",
+      "deadline_must_include": [
+        "Friday"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "quota"
+      ]
+    }
+  ]
+}

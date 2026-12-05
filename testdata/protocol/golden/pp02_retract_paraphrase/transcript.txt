@@ -1,0 +1,6 @@
+[2026-12-06T12:00:00Z] Lara: Suggesting a big-bang ship.
+[2026-12-06T12:02:00Z] Ted: Decided: big bang on Monday.
+[2026-12-06T12:04:00Z] Inna: We changed our mind: cancel big bang.
+[2026-12-06T12:06:00Z] Lara: Decided: canary at 5 percent on Wednesday.
+[2026-12-06T12:08:00Z] Ted: I'll prepare the announcement by Tuesday.
+[2026-12-06T12:10:00Z] Inna: Question — who does go/no-go?

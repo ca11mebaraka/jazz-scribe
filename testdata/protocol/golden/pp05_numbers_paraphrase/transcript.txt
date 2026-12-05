@@ -1,0 +1,4 @@
+[2026-12-06T10:00:00Z] Zoe: Topic — billing pilot.
+[2026-12-06T10:01:00Z] Zoe: We decided on a pilot of three thousand accounts from 18.12.
+[2026-12-06T10:02:00Z] Tim: I'll prepare the sample by 17.12.
+[2026-12-06T10:03:00Z] Zoe: I'll take the report by the twentieth.

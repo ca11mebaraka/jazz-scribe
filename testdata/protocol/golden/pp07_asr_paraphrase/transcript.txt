@@ -1,0 +1,5 @@
+[2026-12-06T09:00:00Z] Dasha: Topic release one point two.
+[2026-12-06T09:00:20Z] Dasha: We decided to ship on Friday.
+[2026-12-06T09:00:45Z] Dasha: I'll prepare the changelog by Friday.
+[2026-12-06T09:01:10Z] Petr: I'll take smoke tests by the twelfth.
+[2026-12-06T09:02:00Z] Dasha: Question — do we need a hotfix slot?

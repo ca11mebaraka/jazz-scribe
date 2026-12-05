@@ -1,0 +1,45 @@
+{
+  "id": "pp01_standup_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "release"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "review"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "monitoring"
+      ],
+      "owner": "Sam",
+      "deadline_must_include": [
+        "evening"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "checklist"
+      ],
+      "owner": "Helen",
+      "deadline_must_include": [
+        "Wednesday"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "freeze"
+      ]
+    }
+  ]
+}

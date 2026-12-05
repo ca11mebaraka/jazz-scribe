@@ -1,0 +1,4 @@
+[2026-12-06T15:00:00Z] Rinat: We decided to start the pilot in two weeks.
+[2026-12-06T15:01:00Z] Zoya: I'll prepare the sample by Friday.
+[2026-12-06T15:02:00Z] Egor: I'll take monitoring a week after start.
+[2026-12-06T15:03:00Z] Rinat: I'll make the report by end of month.

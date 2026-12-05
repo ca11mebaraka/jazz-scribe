@@ -94,3 +94,106 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
         lines.append(f"_Режим формирования: `{mode}`_")
         lines.append("")
     return "\n".join(lines)
+
+
+def _html_escape(text: str) -> str:
+    return (
+        (text or "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_protocol_html(protocol: MeetingProtocol) -> str:
+    """Simple self-contained HTML export (same schema sections as md/json)."""
+    parts: list[str] = [
+        "<!DOCTYPE html>",
+        '<html lang="ru">',
+        "<head>",
+        '<meta charset="utf-8"/>',
+        f"<title>{_html_escape(protocol.topic)}</title>",
+        "<style>",
+        "body{font-family:Georgia,'Times New Roman',serif;max-width:52rem;"
+        "margin:2rem auto;padding:0 1rem;line-height:1.45;color:#1a1a1a}",
+        "h1,h2,h3{font-family:system-ui,sans-serif}",
+        "code{font-size:0.9em}",
+        ".ts{color:#666;font-size:0.85em}",
+        "</style>",
+        "</head>",
+        "<body>",
+        f"<h1>Протокол встречи: {_html_escape(protocol.topic)}</h1>",
+        "<h2>Участники</h2>",
+        "<ul>",
+    ]
+    if protocol.participants:
+        for p in protocol.participants:
+            role = f" — {_html_escape(p.role)}" if p.role else ""
+            parts.append(f"<li>{_html_escape(p.name)}{role}</li>")
+    else:
+        parts.append("<li>(не указаны)</li>")
+    parts.extend(
+        [
+            "</ul>",
+            "<h2>Краткое резюме</h2>",
+            f"<p>{_html_escape(protocol.summary or '_(нет резюме)_')}</p>",
+            "<h2>Ключевые обсуждения</h2>",
+        ]
+    )
+    if protocol.key_discussions:
+        for d in protocol.key_discussions:
+            parts.append(f"<h3>{_html_escape(d.title)}</h3><ul>")
+            for point in d.points:
+                parts.append(f"<li>{_html_escape(point)}</li>")
+            parts.append("</ul>")
+    else:
+        parts.append("<p>_(нет)_</p>")
+    parts.append("<h2>Решения</h2><ul>")
+    decisions = sort_decisions(list(protocol.decisions))
+    if decisions:
+        for d in decisions:
+            who = f" ({_html_escape(d.decided_by)})" if d.decided_by else ""
+            ts = (
+                f' <span class="ts">[{_html_escape(d.source_ts)}]</span>'
+                if d.source_ts
+                else ""
+            )
+            parts.append(f"<li>{_html_escape(d.text)}{who}{ts}</li>")
+    else:
+        parts.append("<li>_(нет)_</li>")
+    parts.append("</ul><h2>Договорённости</h2><ul>")
+    actions = sort_action_items(list(protocol.action_items))
+    if actions:
+        for a in actions:
+            owner = _html_escape(a.owner or "—")
+            deadline = _html_escape(a.deadline or "—")
+            ts = (
+                f' <span class="ts">[{_html_escape(a.source_ts)}]</span>'
+                if a.source_ts
+                else ""
+            )
+            parts.append(
+                f"<li><strong>{owner}</strong>: {_html_escape(a.what)} "
+                f"(срок: {deadline}; статус: {_html_escape(a.status)}){ts}</li>"
+            )
+    else:
+        parts.append("<li>_(нет)_</li>")
+    parts.append("</ul><h2>Открытые вопросы</h2><ul>")
+    if protocol.open_questions:
+        for q in protocol.open_questions:
+            parts.append(f"<li>{_html_escape(q)}</li>")
+    else:
+        parts.append("<li>_(нет)_</li>")
+    parts.append("</ul>")
+    mode = protocol.meta.get("mode")
+    if mode:
+        parts.append(f"<p><em>Режим формирования: <code>{_html_escape(str(mode))}</code></em></p>")
+    parts.extend(["</body>", "</html>", ""])
+    return "\n".join(parts)
+
+
+def render_protocol_json(protocol: MeetingProtocol) -> str:
+    import json
+
+    return json.dumps(protocol.to_dict(), ensure_ascii=False, indent=2) + "\n"

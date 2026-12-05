@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
+from jazz_scribe.llm.deadlines import enrich_deadline_label, parse_meeting_anchor
 from jazz_scribe.llm.types import (
     ActionItem,
     Decision,
@@ -16,7 +18,8 @@ from jazz_scribe.llm.types import (
 _DECISION_RE = re.compile(
     r"(?i)(?:\b|^)("
     r"решили|решение(?:\s+принято)?|договорились|утвердили|принимаем|"
-    r"решено"
+    r"решено|"
+    r"we\s+decided|decided"
     r")(?:\b|[:\s,—-]+)[:\s,—-]*(.+)"
 )
 # Commitment verbs (avoid bare «берём» proposals that are not commitments).
@@ -27,7 +30,8 @@ _ACTION_VERB_RE = re.compile(
     r"подготовлю|подготовит|подготовим|подготовь|"
     r"напишу|напишет|проверю|проверит|отправлю|отправит|"
     r"исправлю|заведу|внесу|доделаю|закрываю|"
-    r"ответственный|задача"
+    r"ответственный|задача|"
+    r"i'?ll\s+(?:take|prepare|make|do)|i\s+will\s+(?:take|prepare|make|do)"
     r")\b[:\s,—-]*(.+)"
 )
 _IMPLICIT_ACTION_RE = re.compile(
@@ -63,9 +67,14 @@ _DEADLINE_RE = re.compile(
     r"|завтра|послезавтра|утра|вечера"
     r")"
     r"|через\s+(?:две\s+недели|неделю|\d+\s+недел\w*|\d+\s+дня|\d+\s+дней)"
-    r"|к\s+концу\s+месяца"
+    r"|к\s+концу\s+(?:месяца|недели|квартала)"
+    r"|до\s+конца\s+(?:месяца|недели|квартала|дня)"
     r"|до\s+\d{1,2}(?:[./]\d{1,2}|\s+\d{1,2})?(?:\s*числа)?"
     r"|к\s+\d{1,2}(?:\s*числ\w*)?"
+    r"|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+    r"|by\s+\d{1,2}(?:[./]\d{1,2})?"
+    r"|by\s+evening|by\s+tomorrow"
+    r"|in\s+\d+\s+weeks?"
     r"|каждый\s+\w+\s+с\s+\d{1,2}[./]\d{1,2}"
     r")\b"
 )
@@ -76,11 +85,31 @@ _WHO_WILL_RE = re.compile(r"(?i)\bкто\s+возьм")
 _HEDGE_RE = re.compile(
     r"(?i)\b("
     r"как будто|в теории|можно было бы|если бы|бы\s+взять|"
-    r"это\s+шутка|не\s+беру|но\s+рано|фантази"
+    r"это\s+шутка|шутка|прикол|кек|не\s+беру|но\s+рано|фантази|"
+    r"гипотетически|предположим|если\s+представим|в\s+шутку|"
+    r"hypothetically|that'?s\s+a\s+joke|in\s+theory|we\s+could\s+pick"
     r")\b"
 )
+_NEGATION_RE = re.compile(
+    r"(?i)\b("
+    r"не\s+будем(?:\s+делать)?|не\s+делаем|не\s+будем\s+брать|"
+    r"не\s+решаем|не\s+принимаем|отказываемся|"
+    r"we\s+(?:won'?t|will\s+not)|no\s+decisions"
+    r")\b"
+)
+_PAST_MEETING_RE = re.compile(
+    r"(?i)\b("
+    r"на\s+прошлой\s+встрече|в\s+прошлый\s+раз|раньше\s+решили|"
+    r"как\s+мы\s+уже\s+решали|по\s+итогам\s+прошлой|"
+    r"last\s+meeting|previously\s+we\s+decided"
+    r")\b"
+)
+_QUOTED_SPAN_RE = re.compile(r"[«\"]([^»\"]+)[»\"]")
 _CANCEL_RE = re.compile(
-    r"(?i)\b(отменяем|отменить|отмена|пересматриваем|пересмотр|сто\s*п[,!]?\s*отменяем)\b"
+    r"(?i)\b("
+    r"отменяем|отменить|отмена|пересматриваем|пересмотр|сто\s*п[,!]?\s*отменяем|"
+    r"передумали|changed\s+our\s+mind|we\s+cancel|cancel\b"
+    r")\b"
 )
 # Non-greedy phonetic fixes: do not swallow a following glued token (chenджлог).
 _PHONETIC_FIXES: list[tuple[re.Pattern[str], str]] = [
@@ -120,6 +149,9 @@ _NUMBER_WORD_FIXES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)\bдвадцат(?:ого|ому|ое|ый)\b"), "20"),
     (re.compile(r"(?i)\bпятнадцат(?:ого|ому|ое|ый)\b"), "15"),
     (re.compile(r"(?i)\bодин\s+процент\b"), "1%"),
+    (re.compile(r"(?i)\bthree\s+thousand\b"), "3000"),
+    (re.compile(r"(?i)\btwo\s+thousand\b"), "2000"),
+    (re.compile(r"(?i)\bby\s+the\s+twentieth\b"), "by 20"),
 ]
 _THEME_RE = re.compile(
     r"(?i)\bтема\s+(?P<label>[A-Za-zА-Яа-яЁё0-9]+)\b[:\s—-]*(?P<body>.+)?"
@@ -140,6 +172,7 @@ def build_extractive_protocol(
     transcript_lines: list[str],
     participants: list[dict[str, Any]] | None = None,
     warnings: list[str] | None = None,
+    meeting_date: str | None = None,
 ) -> MeetingProtocol:
     people = [
         ProtocolParticipant(
@@ -152,6 +185,7 @@ def build_extractive_protocol(
     participant_names = [p.name for p in people]
     texts = [ln.strip() for ln in transcript_lines if ln.strip()]
     bodies = [_normalize_asr(_strip_speaker(t)) for t in texts]
+    anchor = parse_meeting_anchor(texts, explicit=meeting_date)
 
     decisions: list[Decision] = []
     actions: list[ActionItem] = []
@@ -185,12 +219,12 @@ def build_extractive_protocol(
                 decisions.pop()
             # Fall through — same line may introduce a replacement decision.
 
-        if _is_hedged(body):
+        if _is_non_committing(body):
             theme_buckets.setdefault(current_theme, []).append(body)
             continue
 
         m = _DECISION_RE.search(body)
-        if m:
+        if m and not _decision_is_quoted_or_past(body):
             decisions.append(
                 Decision(
                     text=_clean_tail(m.group(2) or body),
@@ -200,7 +234,7 @@ def build_extractive_protocol(
             )
             continue
 
-        action = _extract_action(line, body, participant_names)
+        action = _extract_action(line, body, participant_names, anchor=anchor)
         if action is not None:
             if action.source_ts is None:
                 action = ActionItem(
@@ -247,6 +281,8 @@ def build_extractive_protocol(
             "transcript_lines": len(texts),
             "discussion_points_kept": len(discussion_points),
             "themes": list(theme_buckets.keys()),
+            "meeting_anchor": anchor.isoformat(),
+            "timezone": "Europe/Moscow",
         },
     )
 
@@ -274,11 +310,45 @@ def _is_hedged(body: str) -> bool:
     return bool(_HEDGE_RE.search(body))
 
 
+def _is_non_committing(body: str) -> bool:
+    if _is_hedged(body) or _PAST_MEETING_RE.search(body):
+        return True
+    if _NEGATION_RE.search(body):
+        # Positive decision + negated side-clause (e.g. «Решение принято, … не будем»).
+        if re.search(r"(?i)\b(?:решение\s+принято|решили|we\s+decided|decided)\b", body):
+            return False
+        return True
+    # Whole-line quote retelling: «решили X» as citation, not a live decision.
+    stripped = body.strip()
+    if (stripped.startswith("«") and stripped.endswith("»")) or (
+        stripped.startswith('"') and stripped.endswith('"')
+    ):
+        return True
+    return False
+
+
+def _decision_is_quoted_or_past(body: str) -> bool:
+    if _PAST_MEETING_RE.search(body):
+        return True
+    for q in _QUOTED_SPAN_RE.findall(body):
+        if _DECISION_RE.search(q) and _DECISION_RE.search(body):
+            # Decision only appears inside quotes → ignore.
+            outside = _QUOTED_SPAN_RE.sub(" ", body)
+            if not _DECISION_RE.search(outside):
+                return True
+    return False
+
+
 def _extract_action(
-    line: str, body: str, participant_names: list[str]
+    line: str,
+    body: str,
+    participant_names: list[str],
+    *,
+    anchor: date | None = None,
 ) -> ActionItem | None:
     speaker = _speaker_name(line)
     ts = _line_timestamp(line)
+    meet_anchor = anchor if isinstance(anchor, date) else parse_meeting_anchor([line])
 
     m = _PUST_PAIR_RE.search(body)
     if m:
@@ -293,7 +363,7 @@ def _extract_action(
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
             owner=owners,
-            deadline=_find_deadline(body),
+            deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
 
@@ -304,7 +374,7 @@ def _extract_action(
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
             owner=owners,
-            deadline=_find_deadline(body),
+            deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
 
@@ -317,7 +387,7 @@ def _extract_action(
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
             owner=owners,
-            deadline=_find_deadline(body),
+            deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
 
@@ -339,7 +409,7 @@ def _extract_action(
             return ActionItem(
                 what=what or body,
                 owner=owner,
-                deadline=_find_deadline(body),
+                deadline=_deadline_for(body, meet_anchor),
                 source_ts=ts,
             )
 
@@ -360,7 +430,7 @@ def _extract_action(
             return ActionItem(
                 what=what,
                 owner=owner,
-                deadline=_find_deadline(body),
+                deadline=_deadline_for(body, meet_anchor),
                 source_ts=ts,
             )
 
@@ -395,7 +465,7 @@ def _extract_action(
         return ActionItem(
             what=final_what,
             owner=speaker,
-            deadline=_find_deadline(body),
+            deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
     return None
@@ -453,6 +523,11 @@ def _match_dative(name: str, names: list[str]) -> str | None:
 def _find_deadline(body: str) -> str | None:
     dm = _DEADLINE_RE.search(body)
     return dm.group(0) if dm else None
+
+
+def _deadline_for(body: str, anchor: date) -> str | None:
+    raw = _find_deadline(body)
+    return enrich_deadline_label(raw, anchor=anchor)
 
 
 def _match_participant(name: str, names: list[str]) -> str | None:

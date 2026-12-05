@@ -1,0 +1,5 @@
+[2026-12-06T14:00:00Z] Natasha: We need to update the FAQ.
+[2026-12-06T14:01:00Z] Ilya: Let Vera and me check the links by tomorrow.
+[2026-12-06T14:02:00Z] Vera: Accepted.
+[2026-12-06T14:03:00Z] Natasha: We decided to publish the FAQ on release day.
+[2026-12-06T14:04:00Z] Ilya: Question about screenshots.

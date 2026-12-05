@@ -1,0 +1,6 @@
+[2026-12-06T08:00:00Z] Nick: Daily sync about release 2.0.
+[2026-12-06T08:01:00Z] Helen: Auth is done.
+[2026-12-06T08:02:00Z] Sam: I'll take error monitoring by evening.
+[2026-12-06T08:03:00Z] Nick: We decided merges need review.
+[2026-12-06T08:04:00Z] Helen: I'll prepare the release checklist by Wednesday.
+[2026-12-06T08:05:00Z] Nick: Open question — do we need a freeze?

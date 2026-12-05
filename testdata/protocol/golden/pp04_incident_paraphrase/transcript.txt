@@ -1,0 +1,6 @@
+[2026-12-06T02:00:00Z] Oncall: SEV-1 — login down.
+[2026-12-06T02:05:00Z] Kate: We decided to roll back auth.
+[2026-12-06T02:10:00Z] Oleg: I'll do the rollback now.
+[2026-12-06T02:25:00Z] Kate: Need a postmortem by tomorrow.
+[2026-12-06T02:30:00Z] Oncall: I'll take the timeline by 09:00.
+[2026-12-06T02:35:00Z] Oleg: Question — keep the feature flag?

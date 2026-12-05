@@ -1,0 +1,31 @@
+{
+  "id": "pp03_multi_owner_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "load"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "baseline"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "script"
+      ],
+      "owners_any": [
+        "Roma",
+        "Sveta"
+      ],
+      "deadline_must_include": [
+        "недел"
+      ],
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "pp07_asr_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "release"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "Friday"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "changelog"
+      ],
+      "owner": "Dasha",
+      "deadline_must_include": [
+        "Friday"
+      ]
+    },
+    {
+      "must_include": [
+        "smoke"
+      ],
+      "owner": "Petr",
+      "deadline_must_include": [
+        "12"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "hotfix"
+      ]
+    }
+  ]
+}

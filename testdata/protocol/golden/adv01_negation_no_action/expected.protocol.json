@@ -1,0 +1,23 @@
+{
+  "id": "adv01_negation_no_action",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "adversarial",
+  "topic_must_include": [
+    "биллинг"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [
+    {
+      "must_include": [
+        "вернут"
+      ]
+    }
+  ],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "миграц",
+    "подрядчик"
+  ]
+}

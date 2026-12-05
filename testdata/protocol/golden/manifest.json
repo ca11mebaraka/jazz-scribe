@@ -1,9 +1,12 @@
 {
-  "version": 3,
-  "count": 44,
+  "version": 4,
+  "count": 61,
   "privacy": "synthetic-only",
   "splits": {
     "dev": [
+      "adv01_negation_no_action",
+      "adv02_hypothetical_joke",
+      "adv03_quoted_and_past",
       "g01_standup",
       "g02_planning",
       "g03_long_ru",
@@ -29,7 +32,11 @@
       "h07_long_one_hour",
       "h08_neg_tempting_language",
       "h09_number_words",
-      "h10_theme_markers"
+      "h10_theme_markers",
+      "h11_deadline_moscow_anchor",
+      "h12_deadline_friday_boundary",
+      "h13_translit_latin_names",
+      "h14_three_hour_mid_decisions"
     ],
     "heldout": [
       "ho01_asr_whisperish",
@@ -50,9 +57,39 @@
       "ho16_numbers_words_mix",
       "ho17_implicit_pair",
       "ho18_unresolved_priority"
+    ],
+    "probe": [
+      "pp01_standup_paraphrase",
+      "pp02_retract_paraphrase",
+      "pp03_multi_owner_paraphrase",
+      "pp04_incident_paraphrase",
+      "pp05_numbers_paraphrase",
+      "pp06_theme_paraphrase",
+      "pp07_asr_paraphrase",
+      "pp08_neg_paraphrase",
+      "pp09_pair_paraphrase",
+      "pp10_relative_paraphrase"
     ]
   },
   "cases": [
+    {
+      "id": "adv01_negation_no_action",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "adversarial"
+    },
+    {
+      "id": "adv02_hypothetical_joke",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "adversarial"
+    },
+    {
+      "id": "adv03_quoted_and_past",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "adversarial"
+    },
     {
       "id": "g01_standup",
       "split": "dev",
@@ -210,6 +247,30 @@
       "style": "themes"
     },
     {
+      "id": "h11_deadline_moscow_anchor",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "relative_deadlines"
+    },
+    {
+      "id": "h12_deadline_friday_boundary",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "relative_deadlines"
+    },
+    {
+      "id": "h13_translit_latin_names",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "ru_en"
+    },
+    {
+      "id": "h14_three_hour_mid_decisions",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "long_3h"
+    },
+    {
       "id": "ho01_asr_whisperish",
       "split": "heldout",
       "difficulty": "hard",
@@ -316,10 +377,71 @@
       "split": "heldout",
       "difficulty": "hard",
       "style": "unresolved_debate"
+    },
+    {
+      "id": "pp01_standup_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp02_retract_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp03_multi_owner_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp04_incident_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp05_numbers_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp06_theme_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp07_asr_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp08_neg_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp09_pair_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
+    },
+    {
+      "id": "pp10_relative_paraphrase",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "paraphrase"
     }
   ],
   "policy": {
     "heldout": "Do not tune extractive/prompt rules against held-out cases.",
+    "probe": "Paraphrase probes measure overfit; do not tune against probe.",
     "dev_hard": "Hard-dev may be used for one-lever improvements."
   }
 }

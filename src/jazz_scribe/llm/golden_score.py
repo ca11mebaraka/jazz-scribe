@@ -362,7 +362,7 @@ def aggregate(cases: list[CaseMetrics]) -> SuiteMetrics:
         easy = [c for c in subset if c.difficulty != "hard"]
         if hard:
             by_split[f"{split}_hard"] = _aggregate_plain(hard)
-        if easy:
+        if easy and split == "dev":
             by_split[f"{split}_easy"] = _aggregate_plain(easy)
     return SuiteMetrics(
         cases=cases,

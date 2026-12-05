@@ -1,0 +1,40 @@
+{
+  "id": "pp04_incident_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "SEV"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "roll"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "rollback"
+      ],
+      "owner": "Oleg"
+    },
+    {
+      "must_include": [
+        "timeline"
+      ],
+      "owner": "Oncall",
+      "deadline_must_include": [
+        "09:00"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "feature flag"
+      ]
+    }
+  ]
+}

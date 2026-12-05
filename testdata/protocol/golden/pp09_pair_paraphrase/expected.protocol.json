@@ -1,0 +1,38 @@
+{
+  "id": "pp09_pair_paraphrase",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "paraphrase",
+  "topic_must_include": [
+    "FAQ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "FAQ"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "link"
+      ],
+      "owners_any": [
+        "Vera",
+        "Ilya"
+      ],
+      "deadline_must_include": [
+        "tomorrow"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "screenshot"
+      ]
+    }
+  ]
+}

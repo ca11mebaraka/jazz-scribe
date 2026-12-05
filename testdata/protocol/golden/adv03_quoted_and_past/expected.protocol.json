@@ -1,0 +1,32 @@
+{
+  "id": "adv03_quoted_and_past",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "adversarial",
+  "topic_must_include": [
+    "API"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "черновик"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "diff"
+      ],
+      "owner": "Игорь",
+      "deadline_must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "заморозить контракт",
+    "выкатить завтра"
+  ],
+  "retracted_decisions": []
+}
