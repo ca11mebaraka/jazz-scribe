@@ -1,0 +1,75 @@
+{
+  "split": "probe",
+  "note": "paraphrase anti-overfit; do not tune",
+  "aggregate": {
+    "case_count": 10,
+    "decision_recall": 1.0,
+    "action_f1": 0.9800000000000001,
+    "owner_accuracy": 1.0,
+    "deadline_accuracy": 0.7142857142857143,
+    "format_ok_rate": 1.0,
+    "hallucination_cases": 0
+  },
+  "cases": [
+    {
+      "id": "pp01_standup_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 1.0
+    },
+    {
+      "id": "pp02_retract_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 1.0
+    },
+    {
+      "id": "pp03_multi_owner_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": null
+    },
+    {
+      "id": "pp04_incident_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 0.0
+    },
+    {
+      "id": "pp05_numbers_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 1.0
+    },
+    {
+      "id": "pp06_theme_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 1.0
+    },
+    {
+      "id": "pp07_asr_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 0.5
+    },
+    {
+      "id": "pp08_neg_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": null
+    },
+    {
+      "id": "pp09_pair_paraphrase",
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "deadline_accuracy": null
+    },
+    {
+      "id": "pp10_relative_paraphrase",
+      "action_f1": 0.8,
+      "decision_recall": 1.0,
+      "deadline_accuracy": 0.5
+    }
+  ]
+}

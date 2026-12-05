@@ -1,0 +1,16 @@
+{
+  "case": "h14_three_hour_mid_decisions",
+  "lines": 37,
+  "extractive_ms": 6.86,
+  "themes": [
+    "Основное обсуждение",
+    "Тема A",
+    "Тема B",
+    "Тема C"
+  ],
+  "decisions": 2,
+  "actions": 2,
+  "llm_chunk_count_context_1200": 3,
+  "provider_default": "none",
+  "allow_cloud_default": false
+}

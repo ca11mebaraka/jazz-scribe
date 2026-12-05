@@ -296,7 +296,7 @@ Probe action_f1 **< 1.0** и deadline_acc **0.71** — рычаги не пол�
 
 ### 8.7 CI note
 
-`cbbaa4d` CI упал на **чужом** ASR import (`_CHUNK_SAMPLES` после longform refactor). Минимальный restore alias + getattr defaults / test fakes — чтобы protocol SHA мог быть зелёным; ASR params не менялись.
+`cbbaa4d` CI упал на **чужом** ASR import (`_CHUNK_SAMPLES` после longform refactor). Фикс пришёл отдельно в последующих main-коммитах (не protocol). Round-4 пушит поверх уже починенного tip; gate — **по SHA round-4**.
 
 ## 9. Выводы
 
