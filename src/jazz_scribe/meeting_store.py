@@ -19,6 +19,9 @@ class MeetingStore:
 
     def __init__(self, root: Path, meeting_id: str) -> None:
         self.meeting_id = sanitize_meeting_folder_name(meeting_id)
+        root = Path(root)
+        root.mkdir(parents=True, exist_ok=True)
+        restrict_dir(root)
         self.path = root / self.meeting_id
         self.path.mkdir(parents=True, exist_ok=True)
         restrict_dir(self.path)
