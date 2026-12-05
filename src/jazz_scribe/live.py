@@ -1,0 +1,263 @@
+"""One-shot live session: ingest + SaluteJazz bridge (portable Windows)."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.dotenv_util import load_dotenv
+from jazz_scribe.ingest_server import serve_ingest
+from jazz_scribe.pipeline import MeetingPipeline
+from jazz_scribe.self_check import resolve_app_home
+
+
+@dataclass(slots=True)
+class LivePaths:
+    home: Path
+    bridge: Path
+    meetings_root: Path
+    logs_dir: Path
+    env_file: Path
+    browser_dir: Path
+    node_exe: Path
+    bundle: Path
+
+
+def resolve_live_paths(app_home: Path | None = None) -> LivePaths:
+    home = resolve_app_home(app_home)
+    node = home / "runtime" / "node" / "node.exe"
+    if not node.is_file():
+        which = shutil.which("node")
+        node = Path(which) if which else node
+    return LivePaths(
+        home=home,
+        bridge=home / "bridge",
+        meetings_root=home / "meetings",
+        logs_dir=home / "logs",
+        env_file=home / ".env",
+        browser_dir=home / "runtime" / "browser",
+        node_exe=node,
+        bundle=home / "bridge" / "browser" / "join_host.bundle.js",
+    )
+
+
+def _env_present(name: str) -> bool:
+    return bool(os.environ.get(name, "").strip())
+
+
+def check_live_secrets(*, mock: bool) -> list[str]:
+    """Return missing required env names (never values)."""
+    if mock:
+        return []
+    missing: list[str] = []
+    if not _env_present("JAZZ_SDK_KEY") and not _env_present("JAZZ_SDK_KEY_FILE"):
+        missing.append("JAZZ_SDK_KEY")
+    has_room = (
+        _env_present("JAZZ_ROOM_ID")
+        or _env_present("JAZZ_CONFERENCE_ID")
+        or _env_present("JAZZ_ROOM_URL")
+    )
+    if not has_room:
+        missing.append("JAZZ_ROOM_ID|JAZZ_ROOM_URL")
+    if not _env_present("JAZZ_ROOM_URL") and not _env_present("JAZZ_ROOM_PASSWORD"):
+        # password may be embedded in URL as ?psw=
+        missing.append("JAZZ_ROOM_PASSWORD (or JAZZ_ROOM_URL with ?psw=)")
+    return missing
+
+
+def ensure_browser_bundle(paths: LivePaths) -> None:
+    if paths.bundle.is_file():
+        return
+    npm_cli = paths.home / "runtime" / "node" / "node_modules" / "npm" / "bin" / "npm-cli.js"
+    if not paths.node_exe.is_file():
+        raise RuntimeError(f"Node not found at {paths.node_exe}")
+    # Prefer local esbuild script via npm if available.
+    cmd = [str(paths.node_exe)]
+    if npm_cli.is_file():
+        cmd.extend([str(npm_cli), "run", "build:browser"])
+    else:
+        raise RuntimeError(
+            f"Missing {paths.bundle}. Re-package with browser bundle "
+            "or run: cd bridge && npm run build:browser"
+        )
+    proc = subprocess.run(cmd, cwd=str(paths.bridge), check=False)
+    if proc.returncode != 0 or not paths.bundle.is_file():
+        raise RuntimeError(
+            "Failed to build bridge/browser/join_host.bundle.js. "
+            "Install esbuild in bridge and run npm run build:browser."
+        )
+
+
+def ensure_chromium(paths: LivePaths) -> None:
+    paths.browser_dir.mkdir(parents=True, exist_ok=True)
+    marker = list(paths.browser_dir.rglob("chrome.exe")) + list(
+        paths.browser_dir.rglob("chrome")
+    )
+    if marker:
+        return
+    cli = paths.bridge / "node_modules" / "playwright-core" / "cli.js"
+    if not cli.is_file() or not paths.node_exe.is_file():
+        raise RuntimeError(
+            "Playwright Chromium not found under runtime/browser. "
+            "From the app folder run:\n"
+            "  set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser\n"
+            "  runtime\\node\\node.exe "
+            "bridge\\node_modules\\playwright-core\\cli.js install chromium"
+        )
+    env = os.environ.copy()
+    env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
+    print(
+        f"Installing Playwright Chromium into {paths.browser_dir} (first live run)…",
+        flush=True,
+    )
+    proc = subprocess.run(
+        [str(paths.node_exe), str(cli), "install", "chromium"],
+        cwd=str(paths.bridge),
+        env=env,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError("Chromium install failed (network / disk). See message above.")
+
+
+def run_live(
+    *,
+    asr_config: AsrConfig,
+    meeting_id: str = "live",
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    window_seconds: float = 2.0,
+    app_home: Path | None = None,
+    mock: bool = False,
+    headed: bool = False,
+    protocol_provider: str = "none",
+    write_protocol_fn=None,
+) -> int:
+    """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
+    paths = resolve_live_paths(app_home)
+    paths.meetings_root.mkdir(parents=True, exist_ok=True)
+    paths.logs_dir.mkdir(parents=True, exist_ok=True)
+
+    loaded = load_dotenv(paths.env_file)
+    if loaded:
+        print(f"Loaded .env keys: {', '.join(loaded)} (values hidden)", flush=True)
+    elif not paths.env_file.is_file():
+        print(
+            f"No {paths.env_file} — using process environment. "
+            "Copy .env.example to .env for portable use.",
+            flush=True,
+        )
+
+    missing = check_live_secrets(mock=mock)
+    if missing:
+        print("Missing required secrets/env (set in .env, values never logged):", flush=True)
+        for name in missing:
+            print(f"  - {name}", flush=True)
+        return 2
+
+    if not mock:
+        ensure_browser_bundle(paths)
+        ensure_chromium(paths)
+
+    from jazz_scribe import __version__
+    from jazz_scribe.meeting_store import MeetingStore
+
+    asr = build_asr_engine(asr_config)
+    store = MeetingStore(paths.meetings_root, meeting_id)
+    store.write_meta(
+        {
+            "source": "live",
+            "app_version": __version__,
+            "asr": asr_config.engine,
+            "asr_profile": asr_config.profile,
+            "mock_bridge": mock,
+        }
+    )
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=window_seconds,
+        asr_profile=asr_config.profile,
+    )
+    server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    print(
+        f"Ingest listening on {host}:{port}\n"
+        f"  meeting → {store.path}\n"
+        f"  logs dir → {paths.logs_dir}\n"
+        f"  asr={asr_config.engine} profile={asr_config.profile}\n"
+        f"  Stop with Ctrl+C (writes protocol.md)",
+        flush=True,
+    )
+
+    node_path = paths.node_exe
+    if not node_path.is_file():
+        found = shutil.which(str(node_path)) or shutil.which("node")
+        if found:
+            node_path = Path(found)
+    if not node_path.is_file():
+        server.shutdown()
+        print(f"Node executable missing: {paths.node_exe}", flush=True)
+        return 2
+
+    bridge_cmd = [str(node_path), "src/index.mjs", "--host", host, "--port", str(port)]
+    if mock:
+        bridge_cmd.append("--mock")
+    if headed:
+        bridge_cmd.append("--headed")
+
+    env = os.environ.copy()
+    env["JAZZ_SCRIBE_HOME"] = str(paths.home)
+    env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
+    node_dir = str(paths.home / "runtime" / "node")
+    env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
+
+    bridge_log = paths.logs_dir / f"bridge-{meeting_id}.log"
+    print(f"Starting bridge → log {bridge_log}", flush=True)
+    log_fh = bridge_log.open("w", encoding="utf-8")
+    bridge = subprocess.Popen(
+        bridge_cmd,
+        cwd=str(paths.bridge),
+        env=env,
+        stdout=log_fh,
+        stderr=subprocess.STDOUT,
+    )
+
+    exit_code = 0
+    try:
+        while True:
+            code = bridge.poll()
+            if code is not None:
+                print(f"Bridge exited with code {code}", flush=True)
+                exit_code = code
+                break
+            time.sleep(0.4)
+    except KeyboardInterrupt:
+        print("\nCtrl+C — stopping live session…", flush=True)
+        exit_code = 0
+    finally:
+        if bridge.poll() is None:
+            bridge.terminate()
+            try:
+                bridge.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                bridge.kill()
+        log_fh.close()
+        pipeline.finish()
+        server.shutdown()
+        if write_protocol_fn is not None:
+            try:
+                write_protocol_fn(store, provider=protocol_provider)
+                print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"Protocol write skipped: {exc}", flush=True)
+        print(
+            f"Live stopped. Transcript: {store.transcript_md_path}\n"
+            f"Bridge log: {bridge_log}",
+            flush=True,
+        )
+    return int(exit_code or 0)

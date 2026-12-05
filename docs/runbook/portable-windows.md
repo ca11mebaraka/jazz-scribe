@@ -21,9 +21,12 @@ meetings/  logs/
 ```bat
 jazz-scribe.cmd --self-check
 jazz-scribe.cmd --fetch-models --profile balanced
+jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
 jazz-scribe.cmd simulate --asr mock --asr-profile fast
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile balanced
 ```
+
+`live` читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
 
 Session PATH только внутри `.cmd` (не machine PATH, не HKLM).
 

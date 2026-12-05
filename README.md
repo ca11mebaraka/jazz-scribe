@@ -7,11 +7,11 @@
 3. сохраняет локальные артефакты встречи;
 4. по итогам строит протокол через локальный или явно разрешённый облачный LLM.
 
-> Текущий патч-релиз: **v0.1.2** (hotfix launcher path + turbo ASR). Тег только с зелёного `main`.
+> Текущий патч-релиз: **v0.1.3** (`live` + turbo ASR). Тег только с зелёного `main`.
 
 ## Быстрый старт: Windows 10/11 без прав администратора
 
-1. Скачайте `jazz-scribe-0.1.2-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.3-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Не используйте `Program Files`, не запускайте установщик и не меняйте machine PATH: дистрибутив портативный.
 3. Скопируйте [`.env.example`](.env.example) в `.env` рядом с `jazz-scribe.cmd`.
 4. Заполните **только локально**:
@@ -61,6 +61,7 @@ jazz-scribe.cmd simulate --asr mock
 jazz-scribe.cmd simulate --asr mock --asr-profile balanced
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile fast
 jazz-scribe.cmd serve-ingest --asr faster_whisper --asr-profile balanced --asr-low-memory
+jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
 ```
 
 ## Настройка LLM
@@ -112,10 +113,10 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Проект использует **официальный SaluteJazz Web SDK**; UI scraping и обход ToS не входят в поддерживаемые сценарии.
 - В типах SDK есть bot-related сущности, но `createSdkToken` не предоставляет отдельный bot flag, поэтому участники видят display name, а не специальный системный статус бота.
 
-## Ограничения релиза v0.1.2
+## Ограничения релиза v0.1.3
 
-- Тег `v0.1.2` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
-- Для Windows-теста берите **v0.1.2** (не v0.1.1): в 0.1.1 `jazz-scribe.cmd --self-check` ломался из‑за trailing `\` в `app-home`.
+- Тег `v0.1.3` нужно ставить только с актуального зелёного `main`; release workflow дополнительно откажется публиковать релиз, если тег указывает не на HEAD `main`.
+- Для живой комнаты: `jazz-scribe.cmd live` (не два терминала). Берите **v0.1.3+**.
 - `balanced`/`quality` требуют около **5 ГБ** свободной RAM под `large-v3-turbo`; иначе используйте `--asr-low-memory` или профиль `fast`.
 - Секреты допускаются только через локальный `.env`, переменные окружения или Cursor Secrets.
 - История встреч и локальные логи остаются на диске пользователя, пока он не очистит их вручную или через `meetings purge`.
