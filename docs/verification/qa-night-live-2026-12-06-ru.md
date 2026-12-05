@@ -208,3 +208,30 @@ jazz-scribe selftest --mode live --asr auto   # Windows portable: GigaAM when in
 pytest tests/test_wave6_resilience.py + selftest live → 18 passed
 long-meeting-sim 150m mock (budget 2m) → overflow=0 lag≈0.4s plateauΔ≈−4
 ```
+
+## Волна 7: аудио-тракт / security / concurrent / record-only
+
+| Область | Сделано |
+|---------|---------|
+| Аудио-тракт | Anti-alias 48k→16k (`audio_path.resample_pcm16` + bridge `resampleFloat32`); soft-limit вместо hard-clip; peak-normalize перед VAD; VAD RMS 0.008; GatedAsr всегда приводит к 16 кГц |
+| WER vs loss | Кривая packet-loss 0/2/5/10 % на SOVA-like subset через degrade→16k live-path (`packet_loss_wer_curve`); монотонный рост WER |
+| Bridge security | `scrubSecretText` / `scrubArgv` в process guards; сканер артефактов `scan_artifacts_for_secrets`; sanitize title/`..`; `restrict_dir` на meetings root |
+| Concurrent | `concurrent_meetings` + shared ASR pool; изоляция каталогов/портов; race + crash_cleanup |
+| Record-only | `--asr none` → `asr_mode=record`, `deferred_pcm/` + streaming `recordings/*.wav`; `recover_wav_header` после SIGKILL |
+
+Корневая потеря качества: Chromium часто отдаёт 48 кГц несмотря на `AudioContext({16000})`, а ASR ждал 16 кГц без ресемпла → «ускоренная» речь и обвал WER. Фикс на bridge (до IPC) и в `GatedAsrEngine`.
+
+```bash
+python -m pytest tests/test_wave7_resilience.py
+# record-only, затем офлайн decode:
+jazz-scribe serve-ingest --meeting-id rec1 --asr none
+# после встречи: protocol / отдельный decode pass по meetings/rec1/recordings/
+```
+
+## Локальная верификация (волна 7)
+
+```text
+ruff check (wave7)             → All checks passed
+pytest tests/test_wave7_*.py   → 15 passed
+bridge npm test                → 43 pass / 1 skip
+```

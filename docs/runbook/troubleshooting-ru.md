@@ -35,6 +35,10 @@
 | Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с чанками (без pyannote); см. `long-meeting-sim` |
 | RSS «растёт» на длинной встрече | Часто `ru_maxrss` (пик), не текущий VmRSS | Смотрите `rss_plateau_delta_mb` в `run_meta` после `long-meeting-sim`; после warmup Δ≈0. Caps: RTF deque, chat-id set, `release_asr_caches` |
 | Bridge упал mid-meeting (код ≠0) | Chromium / сеть / leave | Частичный `transcript.md` сохранён; `live --meeting-id <тот же>` допишет папку; затем `protocol` |
+| WER резко хуже на live, чем на файле 16 кГц | Capture 48 кГц без ресемпла | Обновить bridge (≥wave7): resample→16 кГц; Python gate тоже ресемплит |
+| WAV после kill не открывается | Обрезанный RIFF header | `python -c "from jazz_scribe.audio_io import recover_wav_header; recover_wav_header(path)"` |
+| Две встречи: port already in use | Один ingest на 8765 | Второй процесс: другой `--port` / `pick_free_port()`; разные `--meeting-id` |
+| Секрет в bridge.log / отчёте | Утечка в exception/argv | Проверить `scan_artifacts_for_secrets`; status-only печатает только presence/length |
 | `run_meta.json` обрезан / JSON error | Crash mid-write | `finish()` восстанавливает метрики; запись атомарная (tmp+replace) |
 | ENOSPC при WAV / ASR | Диск полный | `asr_error` + RU `disk_full`; очередь жива; `meetings purge` |
 | Высокий lag / RTF при 4 треках | CPU занят Chromium/LLM | `contention-sim --cpu-contention-threads 8`; снизьте профиль / `max_queued_audio_seconds` |

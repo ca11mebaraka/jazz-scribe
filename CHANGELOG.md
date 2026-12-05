@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - GigaAM: configurable chunk length/overlap, longform stitch, `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / explain; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
 - Soft-load corrupt glossary/evals; MockAsrEngine `set_profile` aligned with `PROFILE_MODELS`; ASR timeout watchdog + deferred live ASR / catch-up; word attribution accuracy; long-sim regression gates + SOVA WER ceiling (wave 6).
+- Audio-path quality (wave 7): anti-alias 48k→16k resample before ASR; soft-limit / peak-normalize; VAD RMS 0.008; packet-loss→WER curve on SOVA-like subset; `--asr none` record-only + streaming WAV + header recover after SIGKILL; shared ASR pool for concurrent meetings.
 
 ### Live / bridge
 
 - Mid-session reconnect + track-ended re-attach; bridge crash resume; `/scribe` rate-limit + chat sanitize; live alerts (`JAZZ_ALERT_*`); SIGTERM/Ctrl+C → protocol; `resilience-load`; transcript dedupe; RU operator errors with hints; mock-SFU leave/join races; Node c8/lint/process guards (wave 5); live `--glossary-file`/`--participants` + dynamic roster polish; deferred stitch E2E (wave 6).
+- Wave 7: browser resample to 16 kHz; soft overdrive clip; process_guards scrub secrets in logs/argv; artifact secret scanner; meetings root `0700`; concurrent meeting helpers.
 
 ### Протокол
 
@@ -36,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added (detail)
 
-- Live resilience / night QA (waves 1–6): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor`, mock-SFU races, deferred ASR, long-sim gates, glossary/participants live polish, selftest live engine/model/version. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
+- Live resilience / night QA (waves 1–7): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor`, mock-SFU races, deferred ASR, long-sim gates, glossary/participants live polish, selftest live engine/model/version, audio-path WER curve, bridge secret scrub, concurrent meetings, record-only WAV recover. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
 - Protocol golden suite + rounds 2–6 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
 - Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/); `glossary suggest`; [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater `scripts/update-jazz-scribe.cmd` / `.ps1`; docs hub; ADRs 0007–0011.
