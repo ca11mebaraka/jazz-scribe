@@ -7,7 +7,7 @@ notes = "Productive SaaS/dev tools; whole_word; no short oмонимы"
 
 [[entries]]
 canon = "Jira"
-variants = ["жира", "jira", "джира"]
+variants = ["жира", "jira", "джира", "джиру", "джире", "джирой"]
 category = "tools"
 weight = 1.0
 whole_word = true

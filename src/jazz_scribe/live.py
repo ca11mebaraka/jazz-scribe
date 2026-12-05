@@ -257,15 +257,26 @@ def run_live(
     chat_commands = ChatCommandsConfig.resolve()
     if chat_commands.allow == "any":
         print(LOG_ANY_WARNING, flush=True)
+    from jazz_scribe.asr.glossary_names import load_participants_file, participants_to_pack
     from jazz_scribe.asr.polish import PolishOptions, default_polish_options
 
     gloss_path = (
         Path(asr_config.polish_glossary_path) if asr_config.polish_glossary_path else None
     )
+    participants_pack = None
+    if store.participants_path.exists():
+        try:
+            people = load_participants_file(store.participants_path)
+            if people:
+                participants_pack = participants_to_pack(people)
+        except (OSError, UnicodeError, ValueError, TypeError):
+            participants_pack = None
     base = default_polish_options(
         enabled=bool(asr_config.polish),
         glossary_path=gloss_path,
         fuzzy=False,
+        meeting_dir=store.path,
+        participants_pack=participants_pack,
     )
     polish = PolishOptions(
         enabled=base.enabled,

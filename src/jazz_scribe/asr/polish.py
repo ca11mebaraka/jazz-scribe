@@ -64,9 +64,14 @@ _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("девятьсот восемьдесят семь", "987"),
     ("две тысячи двадцать шестого", "2026"),
     ("две тысячи двадцать шесть", "2026"),
+    ("две тысячи двадцать пятого", "2025"),
+    ("две тысячи двадцать пять", "2025"),
     ("одиннадцать тысяч", "11000"),
     ("двенадцать тысяч", "12000"),
+    ("ноль один двадцать два", "0.1.22"),
+    ("ноль один двадцать один", "0.1.21"),
     ("ноль один девять", "0.1.9"),
+    ("версия ноль один двадцать два", "0.1.22"),
     ("двадцать второго", "22"),
     ("двадцать второе", "22"),
     # Avoid bare «двадцать три»→23: too ambiguous vs short spelled counts on SOVA.
@@ -84,6 +89,9 @@ _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("девятнадцать", "19"),
     ("сорок два", "42"),
     ("сорок две", "42"),
+    ("сто двадцать восемь", "128"),
+    ("двести пятьдесят шесть", "256"),
+    ("пятьсот двенадцать", "512"),
 )
 
 # Spaced RU particles → canonical hyphen form (SOVA/GigaAM often drops hyphens).
@@ -290,9 +298,46 @@ def default_polish_options(
     enabled: bool = True,
     glossary_path: Path | None = None,
     fuzzy: bool = False,
+    project_dir: Path | None = None,
+    meeting_dir: Path | None = None,
+    include_user_glossary: bool = True,
+    participants_pack: GlossaryPack | None = None,
 ) -> PolishOptions:
-    term_map = load_term_glossary(glossary_path) if glossary_path else dict(DEFAULT_TERM_GLOSSARY)
-    pack = load_glossary_pack(glossary_path) if glossary_path else None
+    """Build polish options.
+
+    When ``project_dir`` / ``meeting_dir`` / user glossary are set, layered
+    resolve merges them with the explicit ``glossary_path``. Product default
+    map stays the base when nothing is discovered.
+    """
+    from jazz_scribe.asr.glossary_packs import merge_packs, pack_to_exact_map
+    from jazz_scribe.asr.glossary_resolve import resolve_layered_glossary
+
+    term_map = dict(DEFAULT_TERM_GLOSSARY)
+    pack: GlossaryPack | None = None
+
+    layered = resolve_layered_glossary(
+        explicit_path=glossary_path,
+        project_dir=project_dir,
+        meeting_dir=meeting_dir,
+        include_user=include_user_glossary,
+        use_env_file=glossary_path is None,
+        strict=False,
+    )
+    if layered.pack.entries:
+        term_map.update(pack_to_exact_map(layered.pack))
+        pack = layered.pack
+    elif glossary_path is not None:
+        term_map = load_term_glossary(glossary_path)
+        pack = load_glossary_pack(glossary_path)
+
+    if participants_pack is not None and participants_pack.entries:
+        term_map.update(pack_to_exact_map(participants_pack))
+        pack = (
+            merge_packs([pack, participants_pack])
+            if pack is not None
+            else participants_pack
+        )
+
     return PolishOptions(
         enabled=enabled,
         numbers=True,

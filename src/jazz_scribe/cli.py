@@ -112,6 +112,30 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         ),
     )
     p.add_argument(
+        "--glossary-file",
+        type=Path,
+        default=None,
+        help=(
+            "Alias for --asr-glossary-file; also reads "
+            "JAZZ_SCRIBE_GLOSSARY_FILE / JAZZ_GLOSSARY_FILE"
+        ),
+    )
+    p.add_argument(
+        "--participants",
+        action="append",
+        default=[],
+        help=(
+            "Meeting participant name for dynamic glossary "
+            "(repeatable; Name|alias or comma-separated)"
+        ),
+    )
+    p.add_argument(
+        "--participants-file",
+        type=Path,
+        default=None,
+        help="participants.json or text list for dynamic name glossary",
+    )
+    p.add_argument(
         "--asr-glossary-fuzzy",
         action="store_true",
         default=False,
@@ -122,7 +146,33 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
     )
 
 
+def _resolved_glossary_path(args: argparse.Namespace) -> Path | None:
+    from jazz_scribe.asr.glossary_resolve import resolve_cli_glossary_path
+
+    return resolve_cli_glossary_path(
+        glossary_file=getattr(args, "glossary_file", None),
+        asr_glossary_file=getattr(args, "asr_glossary_file", None),
+    )
+
+
+def _participants_pack_from_args(args: argparse.Namespace):
+    from jazz_scribe.asr.glossary_names import (
+        load_participants_file,
+        parse_participants_arg,
+        participants_to_pack,
+    )
+
+    people = parse_participants_arg(getattr(args, "participants", None))
+    path = getattr(args, "participants_file", None)
+    if path is not None:
+        people.extend(load_participants_file(Path(path)))
+    if not people:
+        return None
+    return participants_to_pack(people)
+
+
 def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
+    gloss = _resolved_glossary_path(args)
     return AsrConfig(
         engine=args.asr,
         profile=args.asr_profile,
@@ -133,24 +183,36 @@ def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
         initial_prompt=args.asr_initial_prompt,
         low_memory=bool(getattr(args, "asr_low_memory", False)),
         polish=not bool(getattr(args, "no_asr_polish", False)),
-        polish_glossary_path=(
-            str(args.asr_glossary_file) if getattr(args, "asr_glossary_file", None) else None
-        ),
+        polish_glossary_path=str(gloss) if gloss else None,
     )
 
 
-def _polish_from_asr_config(cfg: AsrConfig, *, fuzzy: bool = False):
-    from jazz_scribe.asr.polish import default_polish_options
+def _polish_from_asr_config(
+    cfg: AsrConfig,
+    *,
+    fuzzy: bool = False,
+    args: argparse.Namespace | None = None,
+):
+    from jazz_scribe.asr.polish import PolishOptions, default_polish_options
 
     path = Path(cfg.polish_glossary_path) if cfg.polish_glossary_path else None
+    participants_pack = _participants_pack_from_args(args) if args is not None else None
+    project_dir = None
+    meeting_dir = None
+    if args is not None:
+        meeting_dir = getattr(args, "meeting_dir", None) or getattr(args, "out_dir", None)
+        app_home = getattr(args, "app_home", None)
+        if app_home is not None:
+            project_dir = Path(app_home)
     opts = default_polish_options(
         enabled=bool(cfg.polish),
         glossary_path=path,
         fuzzy=fuzzy,
+        project_dir=Path(project_dir) if project_dir else None,
+        meeting_dir=Path(meeting_dir) if meeting_dir else None,
+        participants_pack=participants_pack,
     )
     # Preserve granular number/glossary toggles from AsrConfig.
-    from jazz_scribe.asr.polish import PolishOptions
-
     return PolishOptions(
         enabled=opts.enabled,
         numbers=bool(cfg.polish_numbers),
@@ -658,6 +720,34 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         default=None,
         help="Write suggestions to file (default: stdout)",
     )
+    g_explain = gloss_sub.add_parser(
+        "explain",
+        help="Show which glossary/number rules fire on sample text",
+    )
+    g_explain.add_argument("text", nargs="+", help="Sample transcript text to explain")
+    g_explain.add_argument(
+        "--asr-glossary-file",
+        type=Path,
+        default=None,
+        help="Glossary/manifest to apply",
+    )
+    g_explain.add_argument(
+        "--glossary-file",
+        type=Path,
+        default=None,
+        help="Alias for --asr-glossary-file",
+    )
+    g_explain.add_argument(
+        "--asr-glossary-fuzzy",
+        action="store_true",
+        default=False,
+        help="Include fuzzy pack stage",
+    )
+    g_explain.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+    )
 
     live = sub.add_parser(
         "live",
@@ -952,6 +1042,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             polish=_polish_from_asr_config(
                 _asr_config_from_args(args),
                 fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                args=args,
             ),
         )
         server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
@@ -1045,6 +1136,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             polish=_polish_from_asr_config(
                 asr_cfg,
                 fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                args=args,
             ),
         )
         print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
@@ -1168,6 +1260,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
                 polish=_polish_from_asr_config(
                     asr_cfg,
                     fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                    args=args,
                 ),
             )
             print(
@@ -1227,6 +1320,37 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
                 print(f"Wrote {len(cands)} suggestions to {args.out}", flush=True)
             else:
                 print(body, end="" if body.endswith("\n") else "\n")
+            return EXIT_OK
+        if args.glossary_cmd == "explain":
+            from jazz_scribe.asr.glossary_explain import (
+                explain_polish,
+                format_explain_json,
+                format_explain_text,
+            )
+            from jazz_scribe.asr.glossary_resolve import resolve_cli_glossary_path
+
+            sample = " ".join(args.text)
+            gloss = resolve_cli_glossary_path(
+                glossary_file=getattr(args, "glossary_file", None),
+                asr_glossary_file=getattr(args, "asr_glossary_file", None),
+            )
+            try:
+                final, hits = explain_polish(
+                    sample,
+                    glossary_path=gloss,
+                    fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                )
+            except Exception as exc:  # noqa: BLE001 — user-facing explain path
+                emit_cli_error(
+                    cli_usage(str(exc), hint="Проверьте --glossary-file и формат TOML/JSON.")
+                )
+                return EXIT_USAGE
+            body = (
+                format_explain_json(sample, final, hits)
+                if args.format == "json"
+                else format_explain_text(sample, final, hits)
+            )
+            print(body, end="" if body.endswith("\n") else "\n")
             return EXIT_OK
         return EXIT_USAGE
 

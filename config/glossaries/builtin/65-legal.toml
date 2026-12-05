@@ -28,10 +28,11 @@ whole_word = true
 
 [[entries]]
 canon = "договор"
-variants = ["договор", "договора", "договору", "договоре", "договоры"]
+variants = ["дагговор", "даговор"]
 category = "legal"
 weight = 1.0
 whole_word = true
+notes = "ASR misspellings only — do not lemma-strip native case forms"
 
 [[entries]]
 canon = "допсоглашение"

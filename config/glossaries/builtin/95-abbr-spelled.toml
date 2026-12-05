@@ -8,7 +8,7 @@ notes = "Letter-by-letter spoken abbreviations"
 
 [[entries]]
 canon = "CI"
-variants = ["си ай"]
+variants = ["си ай", "си-ай"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -16,15 +16,23 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "CD"
-variants = ["си ди"]
+variants = ["си ди", "си-ди"]
 category = "abbr"
 weight = 1.0
 whole_word = true
 notes = "spelled-out letters → acronym"
 
 [[entries]]
+canon = "CI/CD"
+variants = ["си ай си ди", "си-ай-си-ди", "сиайсиди"]
+category = "abbr"
+weight = 1.1
+whole_word = true
+notes = "spoken CI/CD compound → acronym"
+
+[[entries]]
 canon = "QA"
-variants = ["кью эй", "ку эй"]
+variants = ["кью эй", "ку эй", "ку-эй", "кью-эй"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -384,7 +392,7 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "API"
-variants = ["эй пи ай", "эйпиай"]
+variants = ["эй пи ай", "эйпиай", "эй-пи-ай"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -392,7 +400,7 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "SDK"
-variants = ["эс ди кей", "эсдикей"]
+variants = ["эс ди кей", "эсдикей", "эс-ди-кей"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -496,7 +504,7 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "SLA"
-variants = ["эс эл эй"]
+variants = ["эс эл эй", "эс-эл-эй", "эсэлэй"]
 category = "abbr"
 weight = 1.0
 whole_word = true
@@ -504,7 +512,7 @@ notes = "spelled-out letters → acronym"
 
 [[entries]]
 canon = "SLO"
-variants = ["эс эл оу"]
+variants = ["эс эл оу", "эс-эл-оу"]
 category = "abbr"
 weight = 1.0
 whole_word = true

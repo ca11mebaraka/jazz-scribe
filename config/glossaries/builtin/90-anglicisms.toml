@@ -73,10 +73,11 @@ category = "anglicisms"
 weight = 1.0
 
 [[entries]]
-canon = "рейт лимит"
-variants = ["rate limit", "rate-limit"]
+canon = "rate-limit"
+variants = ["рейт лимит", "рейтлимит", "rate limit"]
 category = "anglicisms"
 weight = 1.0
+notes = "Prefer Latin product spelling; spoken RU → rate-limit"
 
 [[entries]]
 canon = "троттлинг"
