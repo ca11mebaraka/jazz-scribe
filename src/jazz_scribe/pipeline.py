@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from jazz_scribe.asr.base import AsrEngine
+from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.roster import Roster
@@ -20,6 +21,15 @@ from jazz_scribe.transport import decode_message, decode_pcm_payload
 from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
 
 _LOG = logging.getLogger(__name__)
+
+_CHAT_EVENT_TYPES = frozenset(
+    {
+        EventType.CHAT_MESSAGE.value,
+        EventType.CHAT_MESSAGE_EDITED.value,
+        EventType.CHAT_MESSAGE_DELETED.value,
+        EventType.SCRIBE_REPLY.value,
+    }
+)
 
 
 def _utc_now() -> str:
@@ -112,8 +122,22 @@ class MeetingPipeline:
             self.roster.handle_event(event)
         else:
             self.store.append_event(event)
+        if event.type in _CHAT_EVENT_TYPES:
+            self._handle_chat_event(event)
         if event.type == EventType.MEETING_ENDED.value:
             self.finish()
+
+    def _handle_chat_event(self, event: MeetingEvent) -> None:
+        record = chat_record_from_event_detail(
+            ts=event.ts,
+            participant_id=event.participant_id,
+            participant_name=event.participant_name,
+            detail=event.detail,
+            event_type=event.type,
+        )
+        if record is None:
+            return
+        self.store.append_chat(record)
 
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
         if self._ended:

@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from jazz_scribe.chat_store import ChatRecord, ensure_chat_md_header
 from jazz_scribe.fs_security import restrict_dir, restrict_file
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
 
@@ -23,16 +24,22 @@ class MeetingStore:
         self.events_path = self.path / "events.jsonl"
         self.transcript_jsonl_path = self.path / "transcript.jsonl"
         self.transcript_md_path = self.path / "transcript.md"
+        self.chat_jsonl_path = self.path / "chat.jsonl"
+        self.chat_md_path = self.path / "chat.md"
         self.protocol_json_path = self.path / "protocol.json"
         self.protocol_md_path = self.path / "protocol.md"
         self.meta_path = self.path / "run_meta.json"
         # Serialize writers: async ASR worker + ingest thread share JSONL files.
         self._io_lock = threading.Lock()
+        self._seen_chat_ids: set[str] = set()
         if not self.participants_path.exists():
             self._write_json(self.participants_path, [])
         if not self.transcript_md_path.exists():
             self.transcript_md_path.write_text("", encoding="utf-8")
             restrict_file(self.transcript_md_path)
+        if not self.chat_md_path.exists():
+            ensure_chat_md_header(self.chat_md_path, meeting_id)
+            restrict_file(self.chat_md_path)
 
     def write_meta(self, meta: dict[str, Any]) -> None:
         with self._io_lock:
@@ -62,6 +69,22 @@ class MeetingStore:
             with self.transcript_md_path.open("a", encoding="utf-8") as fh:
                 fh.write(segment.markdown_line() + "\n")
                 fh.flush()
+
+    def append_chat(self, record: ChatRecord, *, dedupe: bool = True) -> bool:
+        """Append chat.jsonl + chat.md. Returns False if skipped (dedupe)."""
+        with self._io_lock:
+            if dedupe and record.kind == "message" and record.message_id in self._seen_chat_ids:
+                return False
+            if record.kind == "message":
+                self._seen_chat_ids.add(record.message_id)
+            ensure_chat_md_header(self.chat_md_path, self.meeting_id)
+            self._append_jsonl(self.chat_jsonl_path, record.to_dict())
+            with self.chat_md_path.open("a", encoding="utf-8") as fh:
+                fh.write(record.markdown_line() + "\n")
+                fh.flush()
+            restrict_file(self.chat_jsonl_path)
+            restrict_file(self.chat_md_path)
+            return True
 
     def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
         with self._io_lock:
