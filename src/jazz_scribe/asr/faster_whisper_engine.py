@@ -12,6 +12,7 @@ from jazz_scribe.asr.config import (
     warn_high_memory_model,
 )
 from jazz_scribe.asr.postprocess import clean_asr_text
+from jazz_scribe.asr.whisper_store import apply_hf_token_alias, ensure_whisper_model_dir
 from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
 
@@ -27,6 +28,7 @@ class FasterWhisperEngine:
 
             raise ImportError(portable_install_hint()) from exc
 
+        apply_hf_token_alias()
         chosen, reason = select_whisper_model(config)
         self.model = chosen
         self._selection_reason = reason
@@ -61,15 +63,19 @@ class FasterWhisperEngine:
         root.mkdir(parents=True, exist_ok=True)
         self.download_root = str(root)
         print(
-            f"jazz-scribe: loading Whisper model {chosen!r} "
-            f"(download_root={self.download_root}; first run may download from HuggingFace)...",
+            f"jazz-scribe: preparing Whisper model {chosen!r} under {self.download_root}...",
+            flush=True,
+        )
+        model_dir = ensure_whisper_model_dir(chosen, root)
+        self.model_path = str(model_dir)
+        print(
+            f"jazz-scribe: loading WhisperModel from {self.model_path}...",
             flush=True,
         )
         self._whisper = WhisperModel(
-            self.model,
+            self.model_path,
             device=config.device,
             compute_type=config.compute_type,
-            download_root=self.download_root,
         )
         print(f"jazz-scribe: Whisper model {chosen!r} ready", flush=True)
 

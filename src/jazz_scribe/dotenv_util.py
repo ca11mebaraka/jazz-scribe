@@ -30,4 +30,11 @@ def load_dotenv(path: Path, *, override: bool = False) -> list[str]:
             continue
         os.environ[key] = value
         loaded.append(key)
+    # HF_API_KEY is accepted as an alias for HF_TOKEN (never log values).
+    if "HF_TOKEN" not in os.environ or not os.environ.get("HF_TOKEN", "").strip():
+        alias = os.environ.get("HF_API_KEY", "").strip()
+        if alias:
+            os.environ["HF_TOKEN"] = alias
+            if "HF_TOKEN" not in loaded:
+                loaded.append("HF_TOKEN")
     return loaded

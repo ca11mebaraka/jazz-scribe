@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-05
+
+### Fixed
+
+- Whisper weights: download via `huggingface_hub.snapshot_download` into flat `models/faster-whisper/<name>/` (no Windows HF symlink cache); integrity check (`model.bin`, `config.json`, `tokenizer.json`, `vocabulary.*`) with auto re-download after interrupted/partial fetch.
+- Accept `HF_API_KEY` as alias for `HF_TOKEN` from `.env`.
+
 ## [0.1.5] - 2026-12-05
 
 ### Fixed
