@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-05
+
+### Fixed
+
+- Portable zip now installs `jazz-scribe[asr-whisper]` into embeddable Python (faster-whisper + deps) so `live --asr faster_whisper` works without manual pip.
+- `self-check` reports `asr-whisper faster_whisper=…` and **fails** on portable layouts missing it; CI/release verify `import faster_whisper` via extracted zip + cmd.exe exit code.
+- `live` / `--fetch-models` fail-fast (or auto-pip on portable) with a one-line Windows install hint; Whisper load prints HuggingFace download progress path under `models/faster-whisper`.
+
 ## [0.1.3] - 2026-12-05
 
 ### Added

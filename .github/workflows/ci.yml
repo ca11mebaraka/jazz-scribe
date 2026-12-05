@@ -100,9 +100,35 @@ jobs:
           Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
           $launcher = Join-Path $extractDir "jazz-scribe.cmd"
           if (-not (Test-Path $launcher)) { throw "jazz-scribe.cmd missing in zip" }
+          $py = Join-Path $extractDir "runtime\python\python.exe"
+          if (-not (Test-Path $py)) { throw "portable python.exe missing in zip" }
+          & $py -c "import faster_whisper, ctranslate2; print('ASR OK', faster_whisper.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "import faster_whisper failed in zip runtime" }
+          $bundle = Join-Path $extractDir "bridge\browser\join_host.bundle.js"
+          if (-not (Test-Path $bundle)) { throw "join_host.bundle.js missing in zip" }
           # cmd /c propagates .cmd ERRORLEVEL into $LASTEXITCODE (unlike bare & .cmd).
-          cmd.exe /c "`"$launcher`" --self-check"
+          $log = Join-Path $env:RUNNER_TEMP "jazz-scribe-self-check.txt"
+          cmd.exe /c "`"$launcher`" --self-check" | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw "portable self-check failed (exit=$LASTEXITCODE)" }
+          $out = Get-Content -Raw $log
+          if ($out -notmatch "asr-whisper faster_whisper=") {
+            throw "self-check did not report asr-whisper faster_whisper"
+          }
+          # live reaches ASR import before secrets/Chromium (no .env in CI).
+          $liveLog = Join-Path $env:RUNNER_TEMP "jazz-scribe-live-smoke.txt"
+          cmd.exe /c "`"$launcher`" live --asr faster_whisper --asr-profile balanced" | Tee-Object -FilePath $liveLog
+          if ($LASTEXITCODE -ne 2) {
+            throw "live without secrets should exit 2 (got $LASTEXITCODE)"
+          }
+          $liveOut = Get-Content -Raw $liveLog
+          if ($liveOut -notmatch "ASR dependency OK: faster-whisper") {
+            throw "live did not confirm faster-whisper before secrets check"
+          }
+          if ($liveOut -notmatch "Missing required secrets") {
+            throw "live did not report missing secrets after ASR OK"
+          }
+          cmd.exe /c "`"$launcher`" --fetch-models --profile balanced" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "fetch-models.txt")
+          if ($LASTEXITCODE -ne 0) { throw "fetch-models failed (exit=$LASTEXITCODE)" }
 
       - name: Upload portable zip
         uses: actions/upload-artifact@v4

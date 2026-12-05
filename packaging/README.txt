@@ -6,21 +6,26 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
    Не используйте Program Files и не запускайте установщик с UAC.
 
 2. Скопируйте .env.example → .env рядом с jazz-scribe.cmd и задайте
-   JAZZ_SDK_KEY (и при необходимости JAZZ_ROOM_ID / JAZZ_ROOM_PASSWORD)
+   JAZZ_SDK_KEY и JAZZ_ROOM_URL (или ROOM_ID + ROOM_PASSWORD)
    только локально. Секреты не коммитьте и не присылайте в чат.
 
 3. Проверка установки:
      jazz-scribe.cmd --self-check
+   В отчёте должно быть: asr-whisper faster_whisper=…
 
-4. (Опционально) модели ASR в models\:
+4. Модели ASR (метаданные + кэш при первом live):
      jazz-scribe.cmd --fetch-models --profile balanced
-   Или положите offline model-pack zip вручную в models\.
 
-5. Запуск (мок без живой комнаты):
+5. Живая запись (одна команда):
+     jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+   Ctrl+C → meetings\live\protocol.md
+   Лог bridge: logs\bridge-live.log
+   Первая загрузка модели Whisper идёт с HuggingFace в models\faster-whisper\
+   (~1.7 ГБ диск / ~5 ГБ RAM для large-v3-turbo). При нехватке RAM:
+     jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
+
+6. Мок без комнаты:
      jazz-scribe.cmd simulate --asr mock
-   Нагрузка: jazz-scribe.cmd load-sim --speakers 4
-   Очистка: jazz-scribe.cmd meetings purge --older-than-days 30 --yes
-   Живой join: Python serve-ingest + bridge (см. docs\runbook\).
-   После встречи смотрите meetings\<id>\transcript.md и protocol.md.
+     jazz-scribe.cmd live --mock --asr mock
 
-Подробности: docs\runbook\README.md  ·  docs\runbook\user-guide-ru.md  ·  ADR-0004  ·  jazz-scribe 0.1.0
+Подробности: docs\runbook\user-guide-ru.md

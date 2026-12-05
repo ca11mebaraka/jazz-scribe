@@ -153,6 +153,21 @@ def run_live(
             flush=True,
         )
 
+    os.environ.setdefault("JAZZ_SCRIBE_HOME", str(paths.home))
+
+    # Fail fast on ASR deps before secrets/Chromium (broken zip → clear pip hint).
+    if asr_config.engine in {"faster_whisper", "auto"}:
+        from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
+
+        try:
+            ver = ensure_faster_whisper(
+                auto_install=looks_like_portable_home(paths.home),
+            )
+            print(f"ASR dependency OK: faster-whisper {ver}", flush=True)
+        except Exception as exc:  # noqa: BLE001 — surface install/import errors
+            print(f"ASR dependency error:\n{exc}", flush=True)
+            return 2
+
     missing = check_live_secrets(mock=mock)
     if missing:
         print("Missing required secrets/env (set in .env, values never logged):", flush=True)
@@ -167,7 +182,11 @@ def run_live(
     from jazz_scribe import __version__
     from jazz_scribe.meeting_store import MeetingStore
 
-    asr = build_asr_engine(asr_config)
+    try:
+        asr = build_asr_engine(asr_config)
+    except ImportError as exc:
+        print(f"ASR engine import failed:\n{exc}", flush=True)
+        return 2
     store = MeetingStore(paths.meetings_root, meeting_id)
     store.write_meta(
         {
