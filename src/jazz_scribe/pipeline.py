@@ -521,13 +521,23 @@ class MeetingPipeline:
         if not pcm:
             # Empty remote track / zero-length frame — ignore without ASR work.
             return
-        if sample_rate > 0 and sample_rate not in {8000, 16000, 22050, 24000, 32000, 44100, 48000}:
-            # One-shot console hint; do not drop the frame.
-            if not getattr(self, "_warned_unusual_rate", False):
-                from jazz_scribe.errors_ru import sample_rate_unusual
+        from jazz_scribe.audio_io import PREFERRED_SAMPLE_RATE
+        from jazz_scribe.audio_path import PREFERRED_ASR_RATE
 
-                self._warned_unusual_rate = True
-                _console(f"[scribe] {sample_rate_unusual(rate=sample_rate).format()}")
+        expected = PREFERRED_ASR_RATE or PREFERRED_SAMPLE_RATE
+        if sample_rate > 0 and int(sample_rate) != int(expected):
+            # One-shot live warning — even accepted rates (48 kHz WebRTC) mismatch ASR.
+            if not getattr(self, "_warned_rate_mismatch", False):
+                from jazz_scribe.errors_ru import sample_rate_mismatch, sample_rate_unusual
+
+                self._warned_rate_mismatch = True
+                accepted = {8000, 16000, 22050, 24000, 32000, 44100, 48000}
+                err = (
+                    sample_rate_mismatch(rate=sample_rate, expected=expected)
+                    if sample_rate in accepted
+                    else sample_rate_unusual(rate=sample_rate)
+                )
+                _console(f"[scribe] {err.format()}")
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
             self._enqueue_segment(segment)
 
@@ -566,9 +576,9 @@ class MeetingPipeline:
     def _buffer_deferred_segment(self, segment: AudioSegment) -> None:
         """Persist PCM for post-session decode; recording continues without live ASR."""
         from jazz_scribe.audio_io import StreamingWavWriter, write_pcm16_wav
-        from jazz_scribe.audio_path import ensure_asr_rate
+        from jazz_scribe.audio_path import prepare_pcm_for_asr
 
-        pcm, rate = ensure_asr_rate(segment.pcm16_le, segment.sample_rate)
+        pcm, rate = prepare_pcm_for_asr(segment.pcm16_le, segment.sample_rate)
         prepared = AudioSegment(
             participant_id=segment.participant_id,
             seq_start=segment.seq_start,

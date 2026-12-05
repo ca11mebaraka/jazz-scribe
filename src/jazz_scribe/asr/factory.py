@@ -45,10 +45,12 @@ class GatedAsrEngine:
         self.cpu_threads = getattr(self._inner, "cpu_threads", self.cpu_threads)
 
     def transcribe(self, segment: AudioSegment) -> str:
-        from jazz_scribe.audio_path import ensure_asr_rate, peak_normalize
+        from jazz_scribe.audio_path import prepare_pcm_for_asr
 
-        pcm, rate = ensure_asr_rate(segment.pcm16_le, segment.sample_rate)
-        pcm = peak_normalize(pcm)
+        channels = int(getattr(segment, "channels", 1) or 1)
+        pcm, rate = prepare_pcm_for_asr(
+            segment.pcm16_le, segment.sample_rate, channels=channels
+        )
         prepared = AudioSegment(
             participant_id=segment.participant_id,
             seq_start=segment.seq_start,

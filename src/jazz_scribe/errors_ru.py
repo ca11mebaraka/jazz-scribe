@@ -233,8 +233,27 @@ def sample_rate_unusual(*, rate: int, path: str | None = None) -> RuError:
     return RuError(
         code="sample_rate_unusual",
         message=f"Нестандартная частота дискретизации {rate} Гц{where}.",
-        hint="Пайплайн примет кадр как есть; для selftest предпочтителен 16 кГц mono. "
-        "При сбоях ASR пересемплируйте WAV до 16000.",
+        hint="Кадр принят; перед ASR автоматически ресемплируется в 16 кГц mono. "
+        "Ожидаемая частота IPC — 16000 (bridge должен ресемплить WebRTC/Opus 48 кГц).",
+    )
+
+
+def sample_rate_mismatch(
+    *,
+    rate: int,
+    expected: int = 16_000,
+    path: str | None = None,
+) -> RuError:
+    """Frame rate differs from the ASR contract (common: Chromium 48 kHz)."""
+    where = f" ({path})" if path else ""
+    return RuError(
+        code="sample_rate_mismatch",
+        message=(
+            f"Частота кадра {rate} Гц ≠ ожидаемым {expected} Гц{where} "
+            "(типично WebRTC/Opus 48 кГц при AudioContext 16 кГц)."
+        ),
+        hint="Bridge и ASR-gate ресемплируют в 16 кГц; без ресемпла речь звучит "
+        "ускоренной и WER резко растёт. Проверьте pcm_stats.ctxSampleRate.",
     )
 
 

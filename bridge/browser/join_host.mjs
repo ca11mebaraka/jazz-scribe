@@ -41,12 +41,14 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     } catch (_) {}
   }
 
-  const ctx = new AudioContext({ sampleRate: 16000 });
+  const ctx = new AudioContext({ sampleRate: TARGET_ASR_RATE });
   if (ctx.state === "suspended") {
     try {
       await ctx.resume();
     } catch (_) {}
   }
+  // Chromium/WebRTC often ignores the requested rate and stays at 48 kHz.
+  let rateMismatchLogged = false;
 
   // Keep a playing HTMLAudioElement attached so Chromium continues decoding
   // remote WebRTC audio into the MediaStream (volume 0 — no local speakers).
@@ -73,6 +75,19 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     const input = e.inputBuffer.getChannelData(0);
     // Chromium often keeps hardware rate (48 kHz) despite AudioContext({16000}).
     const srcRate = ctx.sampleRate || TARGET_ASR_RATE;
+    if (!rateMismatchLogged && srcRate !== TARGET_ASR_RATE) {
+      rateMismatchLogged = true;
+      onStats?.({
+        frames: 0,
+        maxRms: 0,
+        sampleRate: TARGET_ASR_RATE,
+        ctxSampleRate: srcRate,
+        rateMismatch: true,
+        phase: "sample_rate_mismatch",
+        ctxState: ctx.state,
+        trackInfo,
+      });
+    }
     const forAsr =
       srcRate === TARGET_ASR_RATE
         ? input

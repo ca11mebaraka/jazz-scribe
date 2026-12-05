@@ -127,6 +127,37 @@ def ensure_asr_rate(
     return resample_pcm16(pcm16_le, sample_rate, target), int(target)
 
 
+def stereo_to_mono_pcm16(pcm16_le: bytes, *, channels: int = 2) -> bytes:
+    """Average interleaved multi-channel PCM16 down to mono."""
+    ch = max(1, int(channels))
+    if ch == 1:
+        return bytes(pcm16_le)
+    samples = array.array("h")
+    samples.frombytes(pcm16_le[: len(pcm16_le) - (len(pcm16_le) % (2 * ch))])
+    if not samples:
+        return b""
+    out = array.array("h")
+    for i in range(0, len(samples) - ch + 1, ch):
+        acc = 0
+        for c in range(ch):
+            acc += samples[i + c]
+        out.append(int(acc / ch))
+    return out.tobytes()
+
+
+def prepare_pcm_for_asr(
+    pcm16_le: bytes,
+    sample_rate: int,
+    *,
+    channels: int = 1,
+    target_rate: int = PREFERRED_ASR_RATE,
+) -> tuple[bytes, int]:
+    """Canonical live→ASR prep: mono downmix → resample → soft peak-normalize."""
+    mono = stereo_to_mono_pcm16(pcm16_le, channels=channels)
+    pcm, rate = ensure_asr_rate(mono, sample_rate, target=target_rate)
+    return peak_normalize(pcm), rate
+
+
 def simulate_packet_loss(
     pcm16_le: bytes,
     sample_rate: int,
