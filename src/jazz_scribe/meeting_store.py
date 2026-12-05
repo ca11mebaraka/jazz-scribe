@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,8 @@ class MeetingStore:
         self.protocol_json_path = self.path / "protocol.json"
         self.protocol_md_path = self.path / "protocol.md"
         self.meta_path = self.path / "run_meta.json"
+        # Serialize writers: async ASR worker + ingest thread share JSONL files.
+        self._io_lock = threading.Lock()
         if not self.participants_path.exists():
             self._write_json(self.participants_path, [])
         if not self.transcript_md_path.exists():
@@ -32,7 +35,8 @@ class MeetingStore:
             restrict_file(self.transcript_md_path)
 
     def write_meta(self, meta: dict[str, Any]) -> None:
-        self._write_json(self.meta_path, meta)
+        with self._io_lock:
+            self._write_json(self.meta_path, meta)
 
     def save_participants(self, participants: list[ParticipantRecord]) -> None:
         payload = [
@@ -45,21 +49,25 @@ class MeetingStore:
             }
             for p in participants
         ]
-        self._write_json(self.participants_path, payload)
+        with self._io_lock:
+            self._write_json(self.participants_path, payload)
 
     def append_event(self, event: MeetingEvent) -> None:
-        self._append_jsonl(self.events_path, event.to_dict())
+        with self._io_lock:
+            self._append_jsonl(self.events_path, event.to_dict())
 
     def append_transcript_segment(self, segment: TranscriptSegment) -> None:
-        self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
-        with self.transcript_md_path.open("a", encoding="utf-8") as fh:
-            fh.write(segment.markdown_line() + "\n")
-            fh.flush()
+        with self._io_lock:
+            self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
+            with self.transcript_md_path.open("a", encoding="utf-8") as fh:
+                fh.write(segment.markdown_line() + "\n")
+                fh.flush()
 
     def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
-        self._write_json(self.protocol_json_path, protocol_dict)
-        self.protocol_md_path.write_text(markdown, encoding="utf-8")
-        restrict_file(self.protocol_md_path)
+        with self._io_lock:
+            self._write_json(self.protocol_json_path, protocol_dict)
+            self.protocol_md_path.write_text(markdown, encoding="utf-8")
+            restrict_file(self.protocol_md_path)
 
     def read_transcript_lines(self) -> list[str]:
         if not self.transcript_md_path.exists():

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-05
+
+### Fixed
+
+- Live ASR: VAD utterance chunks (≈0.8–20 s) instead of fixed 2 s windows; async backlog queue so PCM is not silently lost while Whisper is busy.
+- `WhisperModel(cpu_threads=physical_cores)`; lag downgrade `balanced→fast` now reloads **small** (not a label-only change on turbo).
+- Bridge: `track_subscribed` logging + late-joiner attach/poll so second speakers (e.g. Anton) get an audio track when published.
+- Thread-safe `MeetingStore` JSONL writers; ASR profile reload only on the worker thread; release previous Whisper weights before loading the next profile.
+- Bridge attach: reserve capturer before await (no double AudioContext); purge local/bot from pending poll; `trackAdded` requires audio evidence.
+- `finish()` stops new PCM before the ASR sentinel (late frames → `lost_audio_seconds`); async idle gaps no longer inflate `max_queue_lag`.
+- Windows `physical_cpu_count` uses Win32 `NumberOfCores` (no SMT half-heuristic).
+
+### Added
+
+- `run_meta.json`: `median_rtf`, `max_queue_lag_seconds`, `lost_audio_seconds`, `cpu_threads` (#52).
+
 ## [0.1.8] - 2026-12-05
 
 ### Fixed

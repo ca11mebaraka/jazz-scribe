@@ -244,6 +244,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
 
   const seenParticipants = new Set();
   let localParticipantId = null;
+  const capturers = new Map();
+  const pendingRemoteIds = new Set();
+
   const emitJoined = (p, extra = {}) => {
     if (!p?.id || seenParticipants.has(p.id)) return;
     const isLocal =
@@ -258,12 +261,115 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     });
   };
 
+  const ATTACH_PENDING = Symbol("attach_pending");
+
+  const attachAudio = async (pid, stream, { local = false, source = "unknown" } = {}) => {
+    if (!pid || capturers.has(pid)) return;
+    // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
+    if (local || (localParticipantId && pid === localParticipantId)) {
+      pendingRemoteIds.delete(pid);
+      report("bridge_status", {
+        participant_id: pid,
+        detail: { phase: "audio_track_skipped_local", source },
+      });
+      return;
+    }
+    const okStream =
+      typeof MediaStream !== "undefined" &&
+      stream instanceof MediaStream &&
+      stream.getAudioTracks().length > 0;
+    report("bridge_status", {
+      participant_id: pid,
+      detail: {
+        phase: "track_subscribed",
+        source,
+        hasStream: okStream,
+        trackCount: okStream ? stream.getAudioTracks().length : 0,
+        streamType: stream == null ? "null" : typeof stream,
+      },
+    });
+    report("bridge_status", {
+      participant_id: pid,
+      detail: {
+        phase: "audio_track",
+        source,
+        hasStream: okStream,
+        trackCount: okStream ? stream.getAudioTracks().length : 0,
+        streamType: stream == null ? "null" : typeof stream,
+      },
+    });
+    if (!okStream) {
+      pendingRemoteIds.add(pid);
+      return;
+    }
+    // Reserve before await so overlapping addTrack/poll callers do not double-attach.
+    capturers.set(pid, ATTACH_PENDING);
+    try {
+      const cap = await capturePcm(
+        stream,
+        pid,
+        (participant_id, sample_rate, pcm_b64) => {
+          send({ type: "pcm", participant_id, sample_rate, pcm_b64 });
+        },
+        (stats) => {
+          report("bridge_status", {
+            participant_id: pid,
+            detail: { phase: "pcm_stats", ...stats },
+          });
+        },
+      );
+      capturers.set(pid, cap);
+      pendingRemoteIds.delete(pid);
+    } catch (e) {
+      if (capturers.get(pid) === ATTACH_PENDING) capturers.delete(pid);
+      pendingRemoteIds.add(pid);
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "audio_track_error",
+          source,
+          message: String(e?.message || e).slice(0, 200),
+        },
+      });
+    }
+  };
+
+  const tryAttachExisting = async (pid, { source = "poll" } = {}) => {
+    if (!pid || capturers.has(pid)) return;
+    const isLocal = Boolean(localParticipantId && pid === localParticipantId);
+    if (isLocal) {
+      pendingRemoteIds.delete(pid);
+      await attachAudio(pid, null, { local: true, source });
+      return;
+    }
+    const existing = existingAudioStream(room, pid);
+    await attachAudio(pid, existing, { local: false, source });
+  };
+
   const unsubJoin = handleEvent(room.event$, "participantJoined", ({ payload }) => {
-    emitJoined(payload.participant);
+    const p = payload.participant;
+    emitJoined(p);
+    // Late joiners: try attach immediately + keep pending for poll retries.
+    // Before localParticipantId is known, only queue — do not attach (local stream
+    // may look remote and would reserve a capturer we cannot undo).
+    if (p?.id) {
+      const isLocal = Boolean(localParticipantId && p.id === localParticipantId);
+      if (isLocal) {
+        pendingRemoteIds.delete(p.id);
+        return;
+      }
+      pendingRemoteIds.add(p.id);
+      if (localParticipantId) {
+        void tryAttachExisting(p.id, { source: "participantJoined" });
+      }
+    }
   });
   const unsubLeft = handleEvent(room.event$, "participantLeft", ({ payload }) => {
     const p = payload.participant;
-    if (p?.id) seenParticipants.delete(p.id);
+    if (p?.id) {
+      seenParticipants.delete(p.id);
+      pendingRemoteIds.delete(p.id);
+    }
     const isLocal = Boolean(localParticipantId && p?.id === localParticipantId);
     report("participant_left", {
       participant_id: p.id,
@@ -285,60 +391,50 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     },
   );
 
-  const capturers = new Map();
-
-  const attachAudio = async (pid, stream, { local = false } = {}) => {
-    if (!pid || capturers.has(pid)) return;
-    // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
-    if (local) {
-      report("bridge_status", {
-        participant_id: pid,
-        detail: { phase: "audio_track_skipped_local" },
-      });
-      return;
-    }
-    const okStream =
-      typeof MediaStream !== "undefined" && stream instanceof MediaStream;
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "audio_track",
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream,
-      },
-    });
-    if (!okStream) return;
-    try {
-      const cap = await capturePcm(
-        stream,
-        pid,
-        (participant_id, sample_rate, pcm_b64) => {
-          send({ type: "pcm", participant_id, sample_rate, pcm_b64 });
-        },
-        (stats) => {
-          report("bridge_status", {
-            participant_id: pid,
-            detail: { phase: "pcm_stats", ...stats },
-          });
-        },
-      );
-      capturers.set(pid, cap);
-    } catch (e) {
-      report("bridge_status", {
-        participant_id: pid,
-        detail: {
-          phase: "audio_track_error",
-          message: String(e?.message || e).slice(0, 200),
-        },
-      });
-    }
-  };
-
   const unsubTrack = handleEvent(room.event$, "addTrack", async ({ payload }) => {
     if (!isAudioMediaType(payload.mediaType)) return;
-    await attachAudio(payload.participantId, payload.stream);
+    report("bridge_status", {
+      participant_id: payload.participantId,
+      detail: {
+        phase: "track_subscribed",
+        source: "addTrack",
+        mediaType: payload.mediaType,
+        hasStream:
+          typeof MediaStream !== "undefined" &&
+          payload.stream instanceof MediaStream,
+      },
+    });
+    await attachAudio(payload.participantId, payload.stream, {
+      source: "addTrack",
+    });
   });
+
+  // Some SDK builds emit trackAdded / userMediaAdded instead of / in addition to addTrack.
+  const unsubTrackAlt = handleEvent(
+    room.event$,
+    "trackAdded",
+    async ({ payload }) => {
+      const mediaType = payload?.mediaType || payload?.type;
+      const pid = payload?.participantId || payload?.participant?.id;
+      const stream = payload?.stream;
+      const hasAudioTracks =
+        typeof MediaStream !== "undefined" &&
+        stream instanceof MediaStream &&
+        stream.getAudioTracks().length > 0;
+      // Require explicit audio mediaType, or a MediaStream that already has audio tracks.
+      // Missing type + non-audio stream must not reserve capturers and block later audio.
+      if (mediaType) {
+        if (!isAudioMediaType(mediaType)) return;
+      } else if (!hasAudioTracks) {
+        return;
+      }
+      report("bridge_status", {
+        participant_id: pid,
+        detail: { phase: "track_subscribed", source: "trackAdded", mediaType },
+      });
+      if (pid) await attachAudio(pid, stream, { source: "trackAdded" });
+    },
+  );
 
   try {
     await room.ready("connected");
@@ -360,6 +456,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     }
     const localId = local?.id || null;
     localParticipantId = localId;
+    if (localId) pendingRemoteIds.delete(localId);
 
     for (const p of roster) {
       if (!p?.id) continue;
@@ -375,12 +472,31 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
             detail: participantSnapshot(p, { local: true }),
           });
         }
+        pendingRemoteIds.delete(p.id);
         await attachAudio(p.id, null, { local: true });
         continue;
       }
       const existing = existingAudioStream(room, p.id);
-      if (existing) await attachAudio(p.id, existing);
+      if (existing) await attachAudio(p.id, existing, { source: "roster_sync" });
+      else pendingRemoteIds.add(p.id);
     }
+
+    // Retry attach for remotes whose tracks arrive after join (e.g. unmuted later).
+    const attachPoll = setInterval(() => {
+      for (const pid of [...pendingRemoteIds]) {
+        if (localParticipantId && pid === localParticipantId) {
+          pendingRemoteIds.delete(pid);
+          continue;
+        }
+        if (capturers.has(pid) && capturers.get(pid) !== ATTACH_PENDING) {
+          pendingRemoteIds.delete(pid);
+          continue;
+        }
+        if (capturers.get(pid) === ATTACH_PENDING) continue;
+        void tryAttachExisting(pid, { source: "poll" });
+      }
+    }, 2000);
+    window.__jazzScribeAttachPoll = attachPoll;
 
     if (local && !roster.some((p) => p?.id === local.id)) {
       emitJoined(
@@ -425,6 +541,12 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   window.__jazzScribeRoom = room;
   window.__jazzScribeCleanup = () => {
     try {
+      if (window.__jazzScribeAttachPoll) {
+        clearInterval(window.__jazzScribeAttachPoll);
+        window.__jazzScribeAttachPoll = null;
+      }
+    } catch (_) {}
+    try {
       unsubJoin();
     } catch (_) {}
     try {
@@ -436,7 +558,11 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     try {
       unsubTrack();
     } catch (_) {}
+    try {
+      unsubTrackAlt();
+    } catch (_) {}
     for (const [pid, c] of capturers.entries()) {
+      if (c === ATTACH_PENDING) continue;
       report("bridge_status", {
         participant_id: pid,
         detail: {

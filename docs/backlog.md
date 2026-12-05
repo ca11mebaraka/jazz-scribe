@@ -46,12 +46,12 @@
 | [#66](https://github.com/ca11mebaraka/jazz-scribe/issues/66) | Pause/resume: PCM gate + ASR queue | Depends #63 #65 |
 | [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies | **Live go:** `chatPlugin` / `getChatService` |
 | [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide | + chatPlugin / ESM note |
-| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Deferred from v0.1.8 |
+| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
 | [#55](https://github.com/ca11mebaraka/jazz-scribe/issues/55) | Real ASR latency measurements on Windows | Field metrics |
 | [#56](https://github.com/ca11mebaraka/jazz-scribe/issues/56) | Replace ScriptProcessor with AudioWorklet | Bridge browser capture |
-| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag RTF~4.8 / fast≠small / missing track | Live bug after v0.1.8 |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag RTF~4.8 / fast≠small / missing track | Fixed in v0.1.9 PR |
 | — | RU WER / multi-speaker live with 2 remote ids | Optional follow-up after synthetic baseline |
 
 ### Backlog

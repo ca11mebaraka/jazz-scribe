@@ -47,7 +47,10 @@ def test_engine_skips_short_chunk_before_decode(monkeypatch: pytest.MonkeyPatch)
     import sys
 
     class FakeModel:
+        last_kwargs: dict | None = None
+
         def __init__(self, *args, **kwargs) -> None:
+            FakeModel.last_kwargs = kwargs
             self.calls = 0
 
         def transcribe(self, *args, **kwargs):
@@ -66,9 +69,43 @@ def test_engine_skips_short_chunk_before_decode(monkeypatch: pytest.MonkeyPatch)
     engine = FasterWhisperEngine(
         AsrConfig(engine="faster_whisper", profile="balanced", model="large-v3-turbo")
     )
+    assert FakeModel.last_kwargs is not None
+    assert FakeModel.last_kwargs.get("cpu_threads", 0) >= 1
+    assert FakeModel.last_kwargs.get("num_workers") == 1
     short = AudioSegment("alice", 0, 0, 16000, _pcm_tone(seconds=0.4))
     assert engine.transcribe(short) == ""
     assert engine._whisper.calls == 0
+
+
+def test_engine_set_profile_fast_reloads_small(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    class FakeModel:
+        inits: list[str] = []
+
+        def __init__(self, path, *args, **kwargs) -> None:
+            FakeModel.inits.append(str(path))
+
+        def transcribe(self, *args, **kwargs):
+            return iter([]), None
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
+    monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+    monkeypatch.setattr(
+        "jazz_scribe.asr.faster_whisper_engine.ensure_whisper_model_dir",
+        lambda model, root, **kw: root / model,
+    )
+
+    from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
+
+    FakeModel.inits.clear()
+    engine = FasterWhisperEngine(
+        AsrConfig(engine="faster_whisper", profile="balanced", model="large-v3-turbo")
+    )
+    assert engine.model == "large-v3-turbo"
+    engine.set_profile("fast")
+    assert engine.model == "small"
+    assert any("small" in p for p in FakeModel.inits)
 
 
 def test_engine_postfilters_hallucination_when_numpy_available(

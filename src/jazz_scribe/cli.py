@@ -152,7 +152,12 @@ def main(argv: list[str] | None = None) -> int:
     ingest.add_argument("--port", type=int, default=8765)
     ingest.add_argument("--meetings-root", type=Path, default=Path("meetings"))
     ingest.add_argument("--meeting-id", default="live")
-    ingest.add_argument("--window-seconds", type=float, default=2.0)
+    ingest.add_argument(
+        "--window-seconds",
+        type=float,
+        default=20.0,
+        help="Max utterance length for VAD segmenter (default 20s)",
+    )
     _add_asr_args(ingest)
 
     load = sub.add_parser("load-sim", help="N-speaker load simulation with RTF proxy metrics (M5)")
@@ -192,7 +197,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     live.add_argument("--host", default="127.0.0.1")
     live.add_argument("--port", type=int, default=8765)
-    live.add_argument("--window-seconds", type=float, default=2.0)
+    live.add_argument(
+        "--window-seconds",
+        type=float,
+        default=20.0,
+        help="Max utterance length for VAD segmenter (default 20s)",
+    )
     live.add_argument(
         "--mock",
         action="store_true",
@@ -378,6 +388,8 @@ def main(argv: list[str] | None = None) -> int:
             asr,
             window_seconds=args.window_seconds,
             asr_profile=args.asr_profile,
+            segment_mode="vad",
+            async_asr=True,
         )
         server, _thread = serve_ingest(
             pipeline.handle_line, host=args.host, port=args.port

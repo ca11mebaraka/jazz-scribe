@@ -131,7 +131,7 @@ def run_live(
     meeting_id: str | None = None,
     host: str = "127.0.0.1",
     port: int = 8765,
-    window_seconds: float = 2.0,
+    window_seconds: float = 20.0,
     app_home: Path | None = None,
     mock: bool = False,
     headed: bool = False,
@@ -194,21 +194,27 @@ def run_live(
     session_id = resolve_meeting_id(meeting_id)
     store = MeetingStore(paths.meetings_root, session_id)
     write_latest_pointer(paths.meetings_root, session_id)
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=window_seconds,
+        asr_profile=asr_config.profile,
+        segment_mode="vad",
+        async_asr=True,
+    )
+    # Seed meta early (finish() refreshes RTF / lag metrics).
     store.write_meta(
         {
             "source": "live",
             "app_version": __version__,
             "asr": asr_config.engine,
             "asr_profile": asr_config.profile,
+            "asr_model": getattr(asr, "model", None),
             "mock_bridge": mock,
             "meeting_id": session_id,
+            "segment_mode": "vad",
+            "cpu_threads": getattr(asr, "cpu_threads", None),
         }
-    )
-    pipeline = MeetingPipeline(
-        store,
-        asr,
-        window_seconds=window_seconds,
-        asr_profile=asr_config.profile,
     )
     server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
     print(
