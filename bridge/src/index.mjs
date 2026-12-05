@@ -2,6 +2,7 @@
 import { parseArgs } from "node:util";
 import { connectTcpWithRetry, writeLine } from "./tcp_client.mjs";
 import { encodeEvent } from "./ipc.mjs";
+import { attachControlReader } from "./control_channel.mjs";
 import { runMockSession } from "./mock_session.mjs";
 import { liveConfigStatus, runSdkSession } from "./sdk_session.mjs";
 
@@ -46,12 +47,54 @@ const socket = await connectTcpWithRetry(values.host, port, {
 });
 socket.setNoDelay(true);
 
+/** Shared mutable session hooks filled by mock/sdk runners in later PRs. */
+const sessionHooks = {
+  pcmCaptureEnabled: true,
+  leaveRequested: false,
+  onChatSend: null,
+  onLeaveRoom: null,
+  onSetPcmCapture: null,
+};
+
+const controlReader = attachControlReader(socket, {
+  onControl: async (action, fields) => {
+    if (action === "set_pcm_capture") {
+      sessionHooks.pcmCaptureEnabled = Boolean(fields.enabled);
+      if (typeof sessionHooks.onSetPcmCapture === "function") {
+        await sessionHooks.onSetPcmCapture(sessionHooks.pcmCaptureEnabled);
+      }
+      return;
+    }
+    if (action === "chat_send") {
+      if (typeof sessionHooks.onChatSend === "function") {
+        await sessionHooks.onChatSend(String(fields.text ?? ""));
+      } else {
+        console.error(`[control] chat_send (no handler yet): ${(fields.text || "").slice(0, 80)}`);
+      }
+      return;
+    }
+    if (action === "leave_room") {
+      sessionHooks.leaveRequested = true;
+      if (typeof sessionHooks.onLeaveRoom === "function") {
+        await sessionHooks.onLeaveRoom(Boolean(fields.end_conference));
+      } else {
+        console.error("[control] leave_room received (no handler yet)");
+      }
+      return;
+    }
+    if (action === "ack") {
+      return;
+    }
+  },
+});
+
 try {
   if (values.mock) {
-    await runMockSession(socket);
+    await runMockSession(socket, { sessionHooks });
   } else {
-    await runSdkSession(socket, { headless: !values.headed });
+    await runSdkSession(socket, { headless: !values.headed, sessionHooks });
   }
 } finally {
+  controlReader.close();
   socket.end();
 }

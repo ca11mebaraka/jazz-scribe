@@ -82,8 +82,12 @@ class MeetingPipeline:
             self.handle_pcm_payload(payload)
         elif msg_type == "shutdown":
             self.finish()
+        elif msg_type == "control":
+            # control is python→bridge; ignore if echoed/misdirected.
+            return
         else:
-            raise ValueError(f"unknown message type: {msg_type}")
+            # Forward-compat: unknown envelope types must not crash ingest.
+            return
 
     def handle_event_payload(self, payload: dict[str, Any]) -> None:
         event = MeetingEvent(

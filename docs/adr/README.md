@@ -15,6 +15,7 @@
 | [0003](0003-llm-provider-layer.md) | LLM provider abstraction + protocol JSON (local default; cloud optional) | **accepted** |
 | [0004](0004-windows-portable-packaging.md) | No-admin portable Windows packaging | **accepted** |
 | [0005](0005-implementation-language.md) | Python pipeline + JS/Chromium bridge | **accepted** |
+| [0006](0006-ipc-v1.1-control-channel.md) | IPC v1.1 duplex control channel (chat / scribe) | **accepted** |
 
 ## Notes
 

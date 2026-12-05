@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeEvent, encodePcmFrame, PROTOCOL_VERSION } from "../src/ipc.mjs";
+import {
+  PROTOCOL_VERSION,
+  encodeEvent,
+  encodePcmFrame,
+  encodeControl,
+  encodeChatMessageEvent,
+  decodeMessage,
+  decodeControlPayload,
+  MSG_CONTROL,
+  CONTROL_CHAT_SEND,
+  KNOWN_CONTROL_ACTIONS,
+} from "../src/ipc.mjs";
 
 test("event frame is protocol v1 json line", () => {
   const line = encodeEvent({ type: "meeting_started" });
@@ -23,4 +34,33 @@ test("pcm frame carries base64 payload", () => {
   assert.equal(obj.type, "pcm_frame");
   assert.equal(obj.payload.encoding, "pcm_s16le");
   assert.equal(Buffer.from(obj.payload.data_b64, "base64").equals(pcm), true);
+});
+
+test("control chat_send roundtrip", () => {
+  const line = encodeControl(CONTROL_CHAT_SEND, { text: "status ok" });
+  const { type, payload } = decodeMessage(line);
+  assert.equal(type, MSG_CONTROL);
+  const { action, rest } = decodeControlPayload(payload);
+  assert.equal(action, CONTROL_CHAT_SEND);
+  assert.equal(rest.text, "status ok");
+  assert.equal(KNOWN_CONTROL_ACTIONS.has(action), true);
+});
+
+test("chat_message event helper", () => {
+  const line = encodeChatMessageEvent({
+    message_id: "m1",
+    text: "hi",
+    created_at: "2026-12-05T10:00:00Z",
+    participant_id: "alice",
+    participant_name: "Алиса",
+    source: "mock",
+  });
+  const { type, payload } = decodeMessage(line);
+  assert.equal(type, "event");
+  assert.equal(payload.type, "chat_message");
+  assert.equal(payload.detail.message_id, "m1");
+});
+
+test("decode rejects bad version", () => {
+  assert.throws(() => decodeMessage('{"v":99,"type":"event","payload":{}}\n'));
 });

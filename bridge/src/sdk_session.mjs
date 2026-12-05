@@ -134,6 +134,10 @@ async function startBundleServer(bundleJs) {
 }
 
 export async function runSdkSession(socket, options = {}) {
+  // sessionHooks reserved for chat control (#67): onChatSend / onLeaveRoom / pcmCapture.
+  const _sessionHooks = options.sessionHooks || null;
+  void _sessionHooks;
+
   const status = liveConfigStatus();
   if (!status.JAZZ_SDK_KEY || !status.JAZZ_ROOM_ID) {
     const missing = [
