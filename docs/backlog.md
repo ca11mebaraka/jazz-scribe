@@ -31,22 +31,22 @@
 | Portable ASR zip / cp1252 / launcher trail | #45 / #46 / #44 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 | [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike SDK text chat — **go** via `chatPlugin`; report [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
+| [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike selftest audio publish — **go** via `MediaStreamDestination` → `setUserAudioInput`; report [`selftest-spike-result-ru.md`](design/selftest-spike-result-ru.md) |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
 | [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн + spike go: [`chat-and-control-ru.md`](design/chat-and-control-ru.md), [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
-| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | [`selftest-ru.md`](design/selftest-ru.md); шаги #72–#80 |
+| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | [`selftest-ru.md`](design/selftest-ru.md); spike #72 **go**; шаги #73–#80 |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike: публикация аудио спикера в комнату | **Первый шаг #71**; MediaStreamDestination → `setUserAudioInput` |
-| [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness | createRoom + два контекста + имена |
-| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS local-first + WAV fixtures | Cloud TTS opt-in |
+| [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness | **Unblocked (#72)**; createRoom + два контекста + имена |
+| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS local-first + WAV fixtures | Path C confirmed; cloud TTS opt-in |
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER + align | CI без секретов |
-| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | Depends #72–#75 |
-| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | Связь #52/#55 |
+| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | Unblocked; depends #73–#75 |
+| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | Связь #52/#55; latency от `tPlayStart` |
 | [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | 2 спикера |
 | [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook | Offline always / live manual |
 | [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure | Имена ролей |
@@ -87,3 +87,4 @@
 | Release tag `v0.1.1` | After merge of #27 (turbo profiles), green CI on `main`, then tag + release workflow |
 | SDK text chat API | **Go** — `chatPlugin`/`getChatService` (#62); customer UI-room secrets optional for retest |
 | Selftest room | Временная через SDK `createRoom` (#71/#72); UI-room заказчика не требуется |
+| Selftest audio publish | **Go** — MediaStreamDestination → `setUserAudioInput` (#72); fake-device не нужен |

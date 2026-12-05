@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Spike #72: selftest speaker audio publish via WebAudio `MediaStreamDestination` → `setUserAudioInput` (go); probe scripts + [`docs/design/selftest-spike-result-ru.md`](docs/design/selftest-spike-result-ru.md).
+
 ## [0.1.9] - 2026-12-05
 
 ### Fixed
