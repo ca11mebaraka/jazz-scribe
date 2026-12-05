@@ -45,3 +45,5 @@ model = "~typesafe/jev-latest"
 timeout_seconds = 60
 cases_dir = "evals/jev"
 uncertain_band = 0.05
+# Measured channel latency budget (p95). Not a flake: report within_tolerance separately.
+latency_tolerance_p95_ms = 180000

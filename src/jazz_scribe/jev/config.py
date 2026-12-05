@@ -27,6 +27,8 @@ class JevConfig:
     timeout_seconds: float = 60.0
     cases_dir: str = "evals/jev"
     uncertain_band: float = 0.05
+    # Channel latency budget (ms). Exceeding is a measured signal, not a flake fail.
+    latency_tolerance_p95_ms: float = 180_000.0
 
     @property
     def decisions_url(self) -> str:
@@ -56,4 +58,7 @@ def load_jev_config(path: Path | None = None) -> JevConfig:
         timeout_seconds=float(raw.get("timeout_seconds") or 60.0),
         cases_dir=str(raw.get("cases_dir") or "evals/jev"),
         uncertain_band=float(raw.get("uncertain_band") or 0.05),
+        latency_tolerance_p95_ms=float(
+            raw.get("latency_tolerance_p95_ms") or JevConfig.latency_tolerance_p95_ms
+        ),
     )

@@ -32,6 +32,50 @@ class JevCaseResult:
 
 
 @dataclass
+class JevLatencyStats:
+    """Measured channel latency — not a flake gate; compare against tolerance."""
+
+    n: int = 0
+    p50_ms: float | None = None
+    p95_ms: float | None = None
+    max_ms: float | None = None
+    mean_ms: float | None = None
+    within_tolerance: bool | None = None
+    tolerance_p95_ms: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def compute_latency_stats(
+    latencies_ms: list[int],
+    *,
+    tolerance_p95_ms: float = 180_000.0,
+) -> JevLatencyStats:
+    if not latencies_ms:
+        return JevLatencyStats(tolerance_p95_ms=tolerance_p95_ms)
+    vals = sorted(int(x) for x in latencies_ms)
+    n = len(vals)
+
+    def _pct(p: float) -> float:
+        if n == 1:
+            return float(vals[0])
+        idx = min(n - 1, max(0, int(round((p / 100.0) * (n - 1)))))
+        return float(vals[idx])
+
+    p95 = _pct(95)
+    return JevLatencyStats(
+        n=n,
+        p50_ms=_pct(50),
+        p95_ms=p95,
+        max_ms=float(vals[-1]),
+        mean_ms=sum(vals) / n,
+        within_tolerance=p95 <= tolerance_p95_ms,
+        tolerance_p95_ms=tolerance_p95_ms,
+    )
+
+
+@dataclass
 class JevJudgeResult:
     enabled: bool
     skipped: bool
@@ -39,6 +83,7 @@ class JevJudgeResult:
     pass_: bool
     cases: list[JevCaseResult] = field(default_factory=list)
     model: str | None = None
+    latency: JevLatencyStats | None = None
 
     def to_dict(self) -> dict[str, Any]:
         raw = {
@@ -47,6 +92,7 @@ class JevJudgeResult:
             "skip_reason": self.skip_reason,
             "pass": self.pass_,
             "model": self.model,
+            "latency": self.latency.to_dict() if self.latency else None,
             "cases": [c.to_dict() for c in self.cases],
         }
         return scrub_secrets(raw)
@@ -154,6 +200,7 @@ def run_protocol_judge(
     hard_fail = any(c.status in {"fail", "error"} for c in results)
     uncertain_only = (not hard_fail) and any(c.status == "uncertain" for c in results)
     overall_pass = (not hard_fail) and (not uncertain_only)
+    latencies = [int(c.latency_ms) for c in results if c.latency_ms is not None]
     return JevJudgeResult(
         enabled=True,
         skipped=False,
@@ -161,4 +208,7 @@ def run_protocol_judge(
         pass_=overall_pass,
         cases=results,
         model=resolved_model,
+        latency=compute_latency_stats(
+            latencies, tolerance_p95_ms=cfg.latency_tolerance_p95_ms
+        ),
     )
