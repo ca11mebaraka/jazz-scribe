@@ -184,7 +184,12 @@ def main(argv: list[str] | None = None) -> int:
         help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
     )
     live.add_argument("--app-home", type=Path, default=None)
-    live.add_argument("--meeting-id", default="live")
+    live.add_argument(
+        "--meeting-id",
+        default=None,
+        help="Meeting folder id (default: auto YYYY-MM-DD_HH-MM-SS_<room>; "
+        "'live' also allocates a new session)",
+    )
     live.add_argument("--host", default="127.0.0.1")
     live.add_argument("--port", type=int, default=8765)
     live.add_argument("--window-seconds", type=float, default=2.0)
@@ -312,10 +317,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "meetings":
         if args.meetings_cmd == "list":
+            from jazz_scribe.session_id import read_latest_pointer
+
+            latest = read_latest_pointer(args.meetings_root)
+            if latest:
+                print(f"LATEST\t{latest}")
             for info in list_meetings(args.meetings_root):
+                mark = "\t[latest]" if latest and info.meeting_id == latest else ""
                 print(
                     f"{info.meeting_id}\tage_days={info.age_days:.1f}\t"
-                    f"size_bytes={info.size_bytes}\t{info.path}"
+                    f"size_bytes={info.size_bytes}\t{info.path}{mark}"
                 )
             return 0
         if not args.dry_run and not args.yes:
@@ -324,12 +335,29 @@ def main(argv: list[str] | None = None) -> int:
         if args.older_than_days is None and not args.meeting_id:
             print("Specify --older-than-days and/or --meeting-id", flush=True)
             return 2
+        from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
+
+        latest_before = read_latest_pointer(args.meetings_root)
         removed = purge_meetings(
             args.meetings_root,
             older_than_days=args.older_than_days,
             meeting_ids=args.meeting_id or None,
             dry_run=args.dry_run,
         )
+        if (
+            not args.dry_run
+            and latest_before
+            and latest_before in removed
+        ):
+            remaining = list_meetings(args.meetings_root)
+            if remaining:
+                # Point LATEST at the newest remaining folder by mtime (list is name-sorted).
+                newest = max(remaining, key=lambda m: m.path.stat().st_mtime)
+                write_latest_pointer(args.meetings_root, newest.meeting_id)
+            else:
+                ptr = args.meetings_root / "LATEST"
+                if ptr.is_file():
+                    ptr.unlink(missing_ok=True)
         prefix = "Would remove" if args.dry_run else "Removed"
         print(f"{prefix}: {', '.join(removed) if removed else '(none)'}")
         return 0

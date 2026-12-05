@@ -184,9 +184,10 @@ jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
 jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
 
-- Остановка: **Ctrl+C** — flush transcript + запись `meetings\live\protocol.md`.
-- Артефакты: `meetings\live\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `protocol.md`).
-- Лог bridge: `logs\bridge-live.log`.
+- Остановка: **Ctrl+C** — flush transcript + запись протокола в новую папку сессии.
+- Артефакты: `meetings\<YYYY-MM-DD_HH-MM-SS>_<комната>\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `protocol.md`).
+- Указатель на последнюю сессию: `meetings\LATEST` (см. `jazz-scribe.cmd meetings list`).
+- Лог bridge: `logs\bridge-<session-id>.log`.
 - Первый live может скачать Chromium в `runtime\browser\` (нужна сеть).
 - Веса turbo подтягиваются при первом ASR (или уже лежат в кэше моделей).
 

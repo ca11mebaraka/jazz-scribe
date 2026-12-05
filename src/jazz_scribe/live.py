@@ -128,7 +128,7 @@ def ensure_chromium(paths: LivePaths) -> None:
 def run_live(
     *,
     asr_config: AsrConfig,
-    meeting_id: str = "live",
+    meeting_id: str | None = None,
     host: str = "127.0.0.1",
     port: int = 8765,
     window_seconds: float = 2.0,
@@ -184,13 +184,16 @@ def run_live(
 
     from jazz_scribe import __version__
     from jazz_scribe.meeting_store import MeetingStore
+    from jazz_scribe.session_id import resolve_meeting_id, write_latest_pointer
 
     try:
         asr = build_asr_engine(asr_config)
     except ImportError as exc:
         print(f"ASR engine import failed:\n{exc}", flush=True)
         return 2
-    store = MeetingStore(paths.meetings_root, meeting_id)
+    session_id = resolve_meeting_id(meeting_id)
+    store = MeetingStore(paths.meetings_root, session_id)
+    write_latest_pointer(paths.meetings_root, session_id)
     store.write_meta(
         {
             "source": "live",
@@ -198,6 +201,7 @@ def run_live(
             "asr": asr_config.engine,
             "asr_profile": asr_config.profile,
             "mock_bridge": mock,
+            "meeting_id": session_id,
         }
     )
     pipeline = MeetingPipeline(
@@ -210,6 +214,7 @@ def run_live(
     print(
         f"Ingest listening on {host}:{port}\n"
         f"  meeting -> {store.path}\n"
+        f"  latest pointer -> {paths.meetings_root / 'LATEST'}\n"
         f"  logs dir -> {paths.logs_dir}\n"
         f"  asr={asr_config.engine} profile={asr_config.profile}\n"
         f"  Stop with Ctrl+C (writes protocol.md)",
@@ -238,7 +243,7 @@ def run_live(
     node_dir = str(paths.home / "runtime" / "node")
     env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
 
-    bridge_log = paths.logs_dir / f"bridge-{meeting_id}.log"
+    bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
     log_fh = bridge_log.open("w", encoding="utf-8")
     bridge = subprocess.Popen(
