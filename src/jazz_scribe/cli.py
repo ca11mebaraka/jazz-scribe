@@ -211,9 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--baseline", type=Path, default=None, help="Prior selftest-report.json")
     st.add_argument(
         "--tts",
-        default="silence",
+        default=None,
         choices=["silence", "fixture", "espeak-ng", "espeak", "piper"],
-        help="TTS for offline wav→ASR path (default silence)",
+        help="TTS: offline default silence; live default fixture (packaged WAV)",
     )
     st.add_argument("--require-audio", action="store_true", default=False)
     st.add_argument("--app-home", type=Path, default=None)
@@ -476,18 +476,26 @@ def main(argv: list[str] | None = None) -> int:
             from jazz_scribe.selftest.live import run_live_selftest
 
             out_dir = args.out_dir or Path("meetings") / f"selftest-live-{int(time.time())}"
+            live_tts = args.tts or "fixture"
+            live_asr = getattr(args, "asr", "faster_whisper") or "faster_whisper"
+            if live_asr in {"mock", "auto"}:
+                live_asr = "faster_whisper"
             report, code = run_live_selftest(
                 corpus_id=args.corpus,
                 fixtures_dir=args.fixtures_dir,
                 asr_profile=args.asr_profile,
                 out_dir=out_dir,
                 app_home=getattr(args, "app_home", None),
-                score_text=bool(args.perfect_hyp),
+                score_text=True,
+                tts_provider_name=live_tts,
+                asr_engine_name=live_asr,
             )
             print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
+            stages = (report.metrics or {}).get("stage_timings_ms") or {}
             print(
-                f"pass={report.pass_} rms={report.metrics.get('remote_max_rms')} "
-                f"failed={report.failed_checks}",
+                f"pass={report.pass_} wer={report.metrics.get('wer')} "
+                f"rms={report.metrics.get('remote_max_rms')} "
+                f"wall_ms={stages.get('total_wall_ms')} failed={report.failed_checks}",
                 flush=True,
             )
             return code
@@ -510,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
                 if asr_engine
                 else ("fixture" if args.hyp_jsonl else "perfect")
             ),
-            tts_provider_name=args.tts,
+            tts_provider_name=args.tts or "silence",
             out_dir=out_dir,
             hyp_jsonl=args.hyp_jsonl,
             use_perfect_hyp=bool(args.perfect_hyp)

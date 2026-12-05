@@ -138,7 +138,8 @@ async function main() {
   const out = {
     ok,
     mode: "dual-join",
-    hypothesis: "C_MediaStreamDestination_setUserAudioInput",
+    hypothesis:
+      spike?.hypothesis || "C_MediaStreamDestination_setUserAudioInput",
     room_created: roomCreated,
     participants,
     rosterHasSpeaker: hasSpeaker,
@@ -147,6 +148,10 @@ async function main() {
     leaveEndConference: true,
     spikeOk: Boolean(spike?.ok),
     metrics: spike?.metrics || null,
+    utteranceMarkers: spike?.utteranceMarkers || null,
+    captureWavPath: spike?.captureWavPath || null,
+    speaker: spike?.speaker || null,
+    scribe: spike?.scribe || null,
     env: {
       JAZZ_SDK_KEY: true,
       JAZZ_SDK_KEY_length: process.env.JAZZ_SDK_KEY.length,

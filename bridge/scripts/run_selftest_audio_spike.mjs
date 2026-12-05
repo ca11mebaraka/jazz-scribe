@@ -10,7 +10,8 @@
  *   node scripts/run_selftest_audio_spike.mjs
  */
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { chromium } from "playwright-core";
 import { chromiumLaunchOptions } from "../src/browser_launch.mjs";
 import { parseRoomUrl, resolveRoomPassword } from "../src/psw_codec.mjs";
@@ -65,11 +66,31 @@ function scrub(obj) {
   return out;
 }
 
+async function loadPlaylist(origin) {
+  const raw = process.env.SELFTEST_PLAYLIST_JSON || "";
+  if (!raw) return null;
+  let items;
+  try {
+    items = JSON.parse(raw);
+  } catch {
+    const text = await readFile(raw, "utf8");
+    items = JSON.parse(text);
+  }
+  if (!Array.isArray(items) || !items.length) return null;
+  return items.map((it) => ({
+    id: String(it.id),
+    speaker: it.speaker || null,
+    pauseMsAfter: Number(it.pause_ms_after || it.pauseMsAfter || 0),
+    url: `${origin}/audio/${encodeURIComponent(it.file || `${it.id}.wav`)}`,
+  }));
+}
+
 async function startServer(bundleJs) {
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>selftest-audio-spike</title></head>
 <body><p id="s">loading</p>
 <script type="module" src="/bundle.js"></script>
 </body></html>`;
+  const audioDir = process.env.SELFTEST_AUDIO_DIR || "";
   const server = createServer((req, res) => {
     if (req.url === "/" || req.url === "/index.html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -81,6 +102,26 @@ async function startServer(bundleJs) {
         "content-type": "application/javascript; charset=utf-8",
       });
       res.end(bundleJs);
+      return;
+    }
+    if (audioDir && req.url?.startsWith("/audio/")) {
+      const name = decodeURIComponent(req.url.slice("/audio/".length));
+      const root = path.resolve(audioDir);
+      const filePath = path.resolve(root, name);
+      if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+        res.writeHead(403);
+        res.end("forbidden");
+        return;
+      }
+      readFile(filePath)
+        .then((buf) => {
+          res.writeHead(200, { "content-type": "audio/wav" });
+          res.end(buf);
+        })
+        .catch(() => {
+          res.writeHead(404);
+          res.end("missing wav");
+        });
       return;
     }
     res.writeHead(404);
@@ -131,6 +172,7 @@ async function main() {
     "/tmp/selftest_audio_spike_host.esm.js";
   const bundleJs = await readFile(bundlePath, "utf8");
   const { server, origin } = await startServer(bundleJs);
+  const playlist = await loadPlaylist(origin);
 
   const launch = chromiumLaunchOptions({ headless: true });
   if (!process.env.PLAYWRIGHT_CHROMIUM) {
@@ -184,21 +226,36 @@ async function main() {
     }
 
     const publishMs = Number(process.env.SELFTEST_PUBLISH_MS || 12000);
-    const captureMs = Number(process.env.SELFTEST_CAPTURE_MS || 16000);
+    // Capture window must cover join + full playlist (or tone publish).
+    const playlistMs = Number(process.env.SELFTEST_PLAYLIST_MS || 0);
+    const captureMs = Number(
+      process.env.SELFTEST_CAPTURE_MS ||
+        (playlistMs > 0 ? playlistMs + 15000 : 16000),
+    );
 
-    // Start speaker: createRoom (if needed) + publish tone.
+    // Start speaker: createRoom (if needed) + publish tone or corpus playlist.
     const speakerPromise = speakerPage.evaluate(
-      async ({ serverUrl, conferenceId, password, publishMs }) => {
+      async ({
+        serverUrl,
+        conferenceId,
+        password,
+        publishMs,
+        playlist,
+        displayName,
+        prePlaySettleMs,
+      }) => {
         const sdkKey = await window.selftestGetSdkKey();
         return window.__selftestSpeakerRun({
           serverUrl,
           conferenceId,
           password,
           sdkKey,
-          displayName: "Спикер (самотест)",
+          displayName: displayName || "Спикер (самотест)",
           publishMs,
           frequency: 440,
           gainValue: 0.35,
+          playlist,
+          prePlaySettleMs,
         });
       },
       {
@@ -206,6 +263,9 @@ async function main() {
         conferenceId: roomHint.conferenceId,
         password: roomHint.password,
         publishMs,
+        playlist,
+        displayName: process.env.SELFTEST_SPEAKER_NAME || "Спикер (самотест)",
+        prePlaySettleMs: Number(process.env.SELFTEST_PRE_PLAY_SETTLE_MS || 5000),
       },
     );
 
@@ -327,12 +387,30 @@ async function main() {
       Boolean(scribeResult?.remoteEnergyOk) &&
       remoteMax > 0.01;
 
+    // Persist remote capture WAV outside JSON (base64 is huge).
+    let captureWavPath = null;
+    const wavB64 = scribeResult?.captureWavBase64 || null;
+    if (wavB64 && process.env.SELFTEST_CAPTURE_WAV) {
+      captureWavPath = process.env.SELFTEST_CAPTURE_WAV;
+      await writeFile(captureWavPath, Buffer.from(wavB64, "base64"));
+    }
+    if (scribeResult) {
+      delete scribeResult.captureWavBase64;
+      for (const r of scribeResult.remote || []) {
+        delete r.wavBase64;
+      }
+    }
+
     result = {
       ok: go,
       verdict: go ? "yes" : speakerResult?.ok && scribeResult?.ok ? "partial" : "no",
-      hypothesis: "C_MediaStreamDestination_setUserAudioInput",
+      hypothesis: playlist?.length
+        ? "C_MediaStreamDestination_playlist_setUserAudioInput"
+        : "C_MediaStreamDestination_setUserAudioInput",
       speaker: scrub(speakerResult),
       scribe: scrub(scribeResult),
+      captureWavPath,
+      utteranceMarkers: speakerResult?.publish?.utteranceMarkers || null,
       metrics: {
         speakerLocalMaxRms: speakerResult?.publish?.localMaxRms ?? null,
         remoteMaxRms: remoteMax || null,
@@ -340,8 +418,10 @@ async function main() {
         latencyToFirstEnergyMs: latencySamples[0] ?? null,
         rosterSpeakerSeen: Boolean(scribeResult?.rosterHasSpeaker),
         echoLocalMuted: scribeResult?.echo?.localAudioMuted ?? null,
-        publishMs,
+        publishMs: speakerResult?.publish?.publishMs ?? publishMs,
         captureMs,
+        playlistItems: playlist?.length || 0,
+        captureSampleCount: scribeResult?.captureSampleCount || 0,
       },
       env: {
         JAZZ_SDK_KEY: true,

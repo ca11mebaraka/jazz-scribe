@@ -235,7 +235,9 @@ jazz-scribe.cmd selftest --mode offline --perfect-hyp --corpus smoke_ru --asr-pr
 Живой dual-join (нужен `JAZZ_SDK_KEY` в `.env` / Cursor Secrets; комната через `createRoom`):
 
 ```bat
-jazz-scribe.cmd selftest --mode live --corpus smoke_ru --asr-profile balanced
+jazz-scribe.cmd selftest --mode live --corpus smoke_ru --asr-profile balanced --tts fixture
+REM другие корпуса: --corpus meeting_ru | multi_speaker_ru
+REM отчёт: WER/CER + stage_timings_ms (chromium/tts/room/asr/score/total_wall_ms)
 ```
 
 Отчёты: `meetings\selftest-*-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (`fast` / `balanced` / `quality`). Baseline: `--baseline path\to\selftest-report.json`. Атрибуция двух спикеров: корпус `multi_speaker_ru`.

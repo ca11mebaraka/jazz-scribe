@@ -205,6 +205,46 @@ async function createToneStream({
   };
 }
 
+function floatToWavBase64(floatChunks, sampleRate) {
+  let total = 0;
+  for (const c of floatChunks) total += c.length;
+  const pcm = new Int16Array(total);
+  let o = 0;
+  for (const c of floatChunks) {
+    for (let i = 0; i < c.length; i++) {
+      const s = Math.max(-1, Math.min(1, c[i]));
+      pcm[o++] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+  }
+  const dataBytes = pcm.length * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+  new Int16Array(buf, 44).set(pcm);
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 async function captureRemotePcm(stream, onStats) {
   const tracks = stream.getAudioTracks();
   const trackInfo = tracks.map((t) => ({
@@ -241,9 +281,11 @@ async function captureRemotePcm(stream, onStats) {
   let frames = 0;
   let maxRms = 0;
   let firstEnergyAt = null;
+  const pcmChunks = [];
   const t0 = Date.now();
   processor.onaudioprocess = (e) => {
     const input = e.inputBuffer.getChannelData(0);
+    pcmChunks.push(new Float32Array(input));
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
     const rms = Math.sqrt(sum / Math.max(input.length, 1));
@@ -273,6 +315,8 @@ async function captureRemotePcm(stream, onStats) {
     getMaxRms: () => maxRms,
     getFirstEnergyAt: () => firstEnergyAt,
     getT0: () => t0,
+    getWavBase64: () => floatToWavBase64(pcmChunks, ctx.sampleRate || 16000),
+    getSampleCount: () => pcmChunks.reduce((n, c) => n + c.length, 0),
     stop: async () => {
       try {
         processor.disconnect();
@@ -283,6 +327,87 @@ async function captureRemotePcm(stream, onStats) {
       try {
         audioEl.pause();
         audioEl.srcObject = null;
+      } catch (_) {}
+      try {
+        await ctx.close();
+      } catch (_) {}
+    },
+  };
+}
+
+/**
+ * Path C playlist: decode WAV URLs → MediaStreamDestination → setUserAudioInput.
+ */
+async function createPlaylistStream(items) {
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  if (ctx.state === "suspended") await ctx.resume();
+  const dest = ctx.createMediaStreamDestination();
+  const gain = ctx.createGain();
+  gain.gain.value = 1.0;
+  gain.connect(dest);
+
+  let localMaxRms = 0;
+  let localFrames = 0;
+  const probeSrc = ctx.createMediaStreamSource(dest.stream);
+  const processor = ctx.createScriptProcessor(4096, 1, 1);
+  const silence = ctx.createGain();
+  silence.gain.value = 0;
+  processor.onaudioprocess = (e) => {
+    const input = e.inputBuffer.getChannelData(0);
+    let sum = 0;
+    for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+    const rms = Math.sqrt(sum / Math.max(input.length, 1));
+    if (rms > localMaxRms) localMaxRms = rms;
+    localFrames += 1;
+  };
+  probeSrc.connect(processor);
+  processor.connect(silence);
+  silence.connect(ctx.destination);
+
+  return {
+    stream: dest.stream,
+    sampleRate: ctx.sampleRate,
+    getLocalMaxRms: () => localMaxRms,
+    getLocalFrames: () => localFrames,
+    play: async () => {
+      const markers = [];
+      const tPlayStart = Date.now();
+      for (const item of items || []) {
+        const res = await fetch(item.url);
+        if (!res.ok) throw new Error(`fetch wav ${item.id}: ${res.status}`);
+        const ab = await res.arrayBuffer();
+        const audioBuf = await ctx.decodeAudioData(ab.slice(0));
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(gain);
+        const t0 = Date.now();
+        src.start();
+        await new Promise((r) => {
+          src.onended = () => r();
+          // Fallback if onended misses.
+          setTimeout(r, Math.ceil(audioBuf.duration * 1000) + 50);
+        });
+        const t1 = Date.now();
+        markers.push({
+          id: item.id,
+          speaker: item.speaker || null,
+          t0,
+          t1,
+          durationMs: t1 - t0,
+          pauseMsAfter: item.pauseMsAfter || 0,
+        });
+        if (item.pauseMsAfter > 0) {
+          await new Promise((r) => setTimeout(r, item.pauseMsAfter));
+        }
+      }
+      return { markers, tPlayStart, tPlayEnd: Date.now() };
+    },
+    stop: async () => {
+      try {
+        processor.disconnect();
+      } catch (_) {}
+      try {
+        probeSrc.disconnect();
       } catch (_) {}
       try {
         await ctx.close();
@@ -349,15 +474,25 @@ window.__selftestSpeakerRun = async function selftestSpeakerRun(cfg) {
     const local = readAtom(room.localParticipant);
     out.localParticipant = participantBrief(local);
 
-    tone = await createToneStream({
-      frequency: cfg.frequency || 440,
-      gainValue: cfg.gainValue ?? 0.35,
-    });
-    phase("tone_ready", {
-      sampleRate: tone.sampleRate,
-      trackCount: tone.stream.getAudioTracks().length,
-      trackReady: tone.stream.getAudioTracks()[0]?.readyState || null,
-    });
+    const playlist = Array.isArray(cfg.playlist) ? cfg.playlist : null;
+    if (playlist && playlist.length > 0) {
+      tone = await createPlaylistStream(playlist);
+      phase("playlist_ready", {
+        sampleRate: tone.sampleRate,
+        items: playlist.length,
+        trackCount: tone.stream.getAudioTracks().length,
+      });
+    } else {
+      tone = await createToneStream({
+        frequency: cfg.frequency || 440,
+        gainValue: cfg.gainValue ?? 0.35,
+      });
+      phase("tone_ready", {
+        sampleRate: tone.sampleRate,
+        trackCount: tone.stream.getAudioTracks().length,
+        trackReady: tone.stream.getAudioTracks()[0]?.readyState || null,
+      });
+    }
 
     if (!out.api.hasSetUserAudioInput) {
       throw new Error("room.setUserAudioInput missing");
@@ -374,26 +509,44 @@ window.__selftestSpeakerRun = async function selftestSpeakerRun(cfg) {
       localMaxRmsEarly: Number(tone.getLocalMaxRms().toFixed(5)),
     });
 
-    const publishMs = cfg.publishMs || 12000;
-    const tPlayStart = Date.now();
-    await new Promise((r) => setTimeout(r, publishMs));
-    const tPlayEnd = Date.now();
+    let tPlayStart;
+    let tPlayEnd;
+    let utteranceMarkers = null;
+    if (playlist && playlist.length > 0 && typeof tone.play === "function") {
+      // Let scribe attach remote capturer before first utterance.
+      phase("pre_play_settle");
+      await new Promise((r) => setTimeout(r, cfg.prePlaySettleMs || 8000));
+      phase("playlist_play");
+      const played = await tone.play();
+      tPlayStart = played.tPlayStart;
+      tPlayEnd = played.tPlayEnd;
+      utteranceMarkers = played.markers;
+    } else {
+      const publishMs = cfg.publishMs || 12000;
+      tPlayStart = Date.now();
+      await new Promise((r) => setTimeout(r, publishMs));
+      tPlayEnd = Date.now();
+    }
 
     out.publish = {
-      method: "MediaStreamDestination+setUserAudioInput",
-      frequency: cfg.frequency || 440,
-      publishMs,
+      method: playlist?.length
+        ? "MediaStreamDestination+playlist+setUserAudioInput"
+        : "MediaStreamDestination+setUserAudioInput",
+      frequency: playlist?.length ? null : cfg.frequency || 440,
+      publishMs: tPlayEnd - tPlayStart,
       tPlayStart,
       tPlayEnd,
       localMaxRms: Number(tone.getLocalMaxRms().toFixed(5)),
       localFrames: tone.getLocalFrames(),
       isAudioInputMuted: readAtom(room.isAudioInputMuted) ?? null,
+      utteranceMarkers,
     };
 
     out.participants = listParticipants(room).map(participantBrief);
     phase("publish_done", {
       localMaxRms: out.publish.localMaxRms,
       rosterSize: out.participants.length,
+      utterances: utteranceMarkers?.length || 0,
     });
 
     out.ok = true;
@@ -555,6 +708,7 @@ window.__selftestScribeRun = async function selftestScribeRun(cfg) {
       source,
       attachedAt,
       frames: cap.getFrames(),
+      sampleCount: typeof cap.getSampleCount === "function" ? cap.getSampleCount() : null,
       maxRms: Number(cap.getMaxRms().toFixed(5)),
       firstEnergyAt: cap.getFirstEnergyAt(),
       captureT0: cap.getT0(),
@@ -562,6 +716,8 @@ window.__selftestScribeRun = async function selftestScribeRun(cfg) {
         cap.getFirstEnergyAt() != null
           ? cap.getFirstEnergyAt() - cap.getT0()
           : null,
+      wavBase64:
+        typeof cap.getWavBase64 === "function" ? cap.getWavBase64() : null,
     }));
     out.statsSamples = statsLog.slice(-20);
     out.remoteEnergyOk = out.remote.some((r) => r.maxRms > 0.01);
@@ -571,6 +727,12 @@ window.__selftestScribeRun = async function selftestScribeRun(cfg) {
         p.id !== localId &&
         /спикер|speaker/i.test(String(p.name || "")),
     );
+    // Prefer the strongest remote track as the ASR capture.
+    const best = [...out.remote].sort(
+      (a, b) => (b.maxRms || 0) - (a.maxRms || 0),
+    )[0];
+    out.captureWavBase64 = best?.wavBase64 || null;
+    out.captureSampleCount = best?.sampleCount || 0;
 
     // Echo heuristic: scribe must not publish; if local muted and we never
     // attach local, echo should be absent. Record local mute state.

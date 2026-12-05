@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-05T12:50:11Z",
+  "ended_at": "2026-12-05T12:51:28Z",
+  "mode": "live",
+  "room_created": true,
+  "participants": [
+    "Спикер (самотест)",
+    "Протоколист (запись)"
+  ],
+  "corpus": "smoke_ru",
+  "asr_profile": "balanced",
+  "asr_engine": "faster_whisper/balanced",
+  "tts_provider": "fixture",
+  "metrics": {
+    "wer": 0.060606,
+    "cer": 0.055814,
+    "attribution_accuracy": 1.0,
+    "remote_max_rms": 0.21044,
+    "audio_loss_ratio": 0.0,
+    "latency_to_first_token_ms_present": true,
+    "latency_to_final_ms": {
+      "p50": 6149.0,
+      "p95": 6149.0
+    },
+    "speaker_local_max_rms": 0.33564,
+    "remote_tracks": 1,
+    "roster_speaker_seen": true,
+    "stage_timings_ms": {
+      "chromium_ms": 2,
+      "tts_ms": 0,
+      "playlist_audio_ms": 24624,
+      "room_publish_capture_ms": 73687,
+      "asr_ms": 2553,
+      "score_ms": 8,
+      "total_wall_ms": 76252
+    },
+    "timeout_s": 120.0,
+    "playlist_audio_ms": 27124,
+    "total_wall_ms": 76252,
+    "speaker_confusion_count": 0,
+    "utterance_wer_mean": 0.53,
+    "capture_wav_rms": 0.849854,
+    "capture_wav_seconds": 61.696
+  },
+  "utterances": [
+    {
+      "ref_id": "s1",
+      "ref_text": "Добрый день, коллеги. Начинаем встречу.",
+      "hyp_text": "добрый день коллеги начинаем встречу сегодня обсуждаем",
+      "wer": 0.4,
+      "cer": 0.5,
+      "attribution_ok": true
+    },
+    {
+      "ref_id": "s2",
+      "ref_text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+      "hyp_text": "сроки релиза и бюджет проекта альфа пожалуйста зафиксируйте решение по",
+      "wer": 0.75,
+      "cer": 1.0217391304347827,
+      "attribution_ok": true
+    },
+    {
+      "ref_id": "s3",
+      "ref_text": "Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+      "hyp_text": "",
+      "wer": 1.0,
+      "cer": 1.0,
+      "attribution_ok": false
+    },
+    {
+      "ref_id": "s4",
+      "ref_text": "Ответственный — Иван Петров, срок — пятнадцатое декабря.",
+      "hyp_text": "салют жаз ответственный иван петров срок 15 декабря",
+      "wer": 0.5,
+      "cer": 0.4222222222222222,
+      "attribution_ok": true
+    },
+    {
+      "ref_id": "s5",
+      "ref_text": "Вопросы по качеству распознавания русской речи?",
+      "hyp_text": "вопросы по качеству распознавания русской речи",
+      "wer": 0.0,
+      "cer": 0.0,
+      "attribution_ok": true
+    }
+  ],
+  "failed_checks": [],
+  "baseline_compare": null,
+  "app_version": "0.1.11",
+  "notes": [
+    "live: fixture/local TTS → path C playlist → remote PCM → Whisper ASR → WER/CER",
+    "timeout_s=120.0; playlist_audio_ms=27124",
+    "total_wall_ms=76252 (measured this run)"
+  ],
+  "pass": true
+}

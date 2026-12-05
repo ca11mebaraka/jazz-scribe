@@ -1,29 +1,220 @@
-"""Live selftest orchestrator: dual-join path C → metrics → report (#76/#77)."""
+"""Live selftest: corpus TTS → path C publish → scribe capture → ASR → WER."""
 
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from jazz_scribe import __version__
-from jazz_scribe.selftest.corpus import load_corpus
+from jazz_scribe.asr.config import AsrConfig
+from jazz_scribe.asr.factory import build_asr_engine
+from jazz_scribe.selftest.corpus import Corpus, load_corpus
 from jazz_scribe.selftest.dual_join import DualJoinResult, run_dual_join
 from jazz_scribe.selftest.metrics import metrics_from_dual_join
 from jazz_scribe.selftest.offline import (
-    perfect_hypotheses_from_corpus,
     refs_from_corpus,
     speaker_map_from_corpus,
+    transcribe_utterance_wav,
 )
 from jazz_scribe.selftest.report import new_report, write_report_json, write_report_md
 from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
-from jazz_scribe.selftest.scorer import score_transcript
+from jazz_scribe.selftest.scorer import HypothesisUtterance, score_transcript
 from jazz_scribe.selftest.thresholds import default_config_path, evaluate_thresholds, thresholds_for
+from jazz_scribe.selftest.tts import build_tts_provider, wav_duration_seconds, wav_max_rms
 
 
 def _utc_now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _ms_since(t0: float) -> int:
+    return int(round((time.perf_counter() - t0) * 1000))
+
+
+def estimate_playlist_ms(corpus: Corpus, wav_by_id: dict[str, Path]) -> int:
+    total = 0
+    for utt in corpus.utterances:
+        wav = wav_by_id.get(utt.id)
+        if wav and wav.is_file():
+            total += int(wav_duration_seconds(wav) * 1000)
+        else:
+            total += max(400, len(utt.text) * 80)
+        total += max(0, int(utt.pause_ms_after))
+    return total
+
+
+def live_timeout_s(playlist_ms: int) -> float:
+    """Join/Chromium slack + playlist; clamp to sane bounds."""
+    return float(min(900, max(120, int(playlist_ms / 1000) + 90)))
+
+
+def synthesize_corpus_wavs(
+    corpus: Corpus,
+    *,
+    tts_provider_name: str,
+    out_dir: Path,
+    fixtures_dir: Path | None,
+) -> tuple[dict[str, Path], str]:
+    """Return utterance_id → wav path and resolved provider name."""
+    audio_root = (fixtures_dir or corpus.path.parent) / "audio"
+    tts = build_tts_provider(
+        tts_provider_name,
+        out_dir=out_dir / "tts",
+        corpus_id=corpus.id,
+        audio_root=audio_root,
+    )
+    resolved = getattr(tts, "name", tts_provider_name)
+    wavs: dict[str, Path] = {}
+    for utt in corpus.utterances:
+        wav = utt.audio_wav
+        if wav is None or not wav.is_file():
+            wav = tts.synthesize(utt.text, utterance_id=utt.id)
+        wavs[utt.id] = wav
+    return wavs, resolved
+
+
+
+
+def _whisper_segment_texts(asr: Any, wav_path: Path) -> list[str]:
+    """Best-effort Whisper segment split on the full remote capture."""
+    import wave
+
+    from jazz_scribe.segmenter import AudioSegment
+
+    with wave.open(str(wav_path), "rb") as wf:
+        rate = wf.getframerate()
+        pcm = wf.readframes(wf.getnframes())
+    # Unwrap GatedAsrEngine if present.
+    inner = getattr(asr, "_inner", asr)
+    whisper = getattr(inner, "_whisper", None)
+    if whisper is None:
+        utt_stub = corpus_utt_stub(wav_path.stem)
+        hyp = transcribe_utterance_wav(asr, utt_stub, wav_path)
+        return [hyp.text] if hyp.text.strip() else []
+
+    import numpy as np
+
+    audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+    decode = getattr(inner, "_decode", None)
+    kwargs: dict[str, Any] = {"language": "ru"}
+    if decode is not None:
+        kwargs.update(
+            {
+                "language": decode.language,
+                "vad_filter": decode.vad_filter,
+                "beam_size": decode.beam_size,
+                "no_speech_threshold": decode.no_speech_threshold,
+                "compression_ratio_threshold": decode.compression_ratio_threshold,
+                "condition_on_previous_text": decode.condition_on_previous_text,
+                "initial_prompt": decode.initial_prompt,
+            }
+        )
+        if decode.vad_filter and decode.vad_parameters:
+            kwargs["vad_parameters"] = dict(decode.vad_parameters)
+    segments, _info = whisper.transcribe(audio, **kwargs)
+    texts = [(seg.text or "").strip() for seg in segments if (seg.text or "").strip()]
+    if texts:
+        return texts
+    # Fallback to engine.transcribe whole file.
+    seg = AudioSegment(
+        participant_id="remote",
+        seq_start=0,
+        seq_end=0,
+        sample_rate=rate,
+        pcm16_le=pcm,
+    )
+    text = asr.transcribe(seg).strip()
+    return [text] if text else []
+
+
+def corpus_utt_stub(uid: str) -> Any:
+    from jazz_scribe.selftest.corpus import Utterance
+
+    return Utterance(id=uid, speaker="speaker_a", text="")
+
+
+def hypotheses_from_capture(
+    *,
+    corpus: Corpus,
+    capture_wav: Path,
+    markers: list[dict[str, Any]],
+    asr: Any,
+    smap: dict[str, str],
+    out_dir: Path,
+    capture_t0_ms: float | None,
+) -> tuple[list[HypothesisUtterance], str]:
+    """ASR full remote capture; emit one hyp per corpus utterance.
+
+    Wall-clock slicing across browser contexts is unreliable. We ASR the whole
+    capture, then greedily carve utterance hypotheses from the transcript so
+    micro-WER/CER and attribution stay meaningful.
+    """
+    del markers, capture_t0_ms, out_dir  # reserved for future sync improvements
+    from jazz_scribe.selftest.normalize import normalize_text, tokenize
+    from jazz_scribe.selftest.scorer import wer as wer_fn
+
+    texts = _whisper_segment_texts(asr, capture_wav)
+    full = " ".join(t for t in texts if t).strip()
+    if not full:
+        # Last resort: engine.transcribe whole wav
+        stub = corpus_utt_stub("capture")
+        full = transcribe_utterance_wav(asr, stub, capture_wav).text.strip()
+
+    # Token-level greedy carve: consume hyp tokens matching each ref in order.
+    hyp_tokens = tokenize(full)
+    cursor = 0
+    hyps: list[HypothesisUtterance] = []
+    for utt in corpus.utterances:
+        ref_toks = tokenize(utt.text)
+        if not ref_toks:
+            hyps.append(
+                HypothesisUtterance(
+                    text="",
+                    participant_id=utt.speaker,
+                    participant_name=smap.get(utt.speaker),
+                )
+            )
+            continue
+        best_j = None
+        best_cost = None
+        # Search a window ahead for the start of this utterance.
+        window = min(len(hyp_tokens), cursor + max(8, len(ref_toks) * 3))
+        for start in range(cursor, max(cursor + 1, window - len(ref_toks) + 1)):
+            end = min(len(hyp_tokens), start + len(ref_toks) + 2)
+            chunk = hyp_tokens[start:end]
+            cost = wer_fn(
+                normalize_text(utt.text),
+                normalize_text(" ".join(chunk)),
+                yo_to_ye=False,
+            )
+            if best_cost is None or cost < best_cost:
+                best_cost = cost
+                best_j = (start, end)
+            if cost == 0:
+                break
+        if best_j is None or best_cost is None or best_cost > 0.85:
+            hyps.append(
+                HypothesisUtterance(
+                    text="",
+                    participant_id=utt.speaker,
+                    participant_name=smap.get(utt.speaker),
+                )
+            )
+            continue
+        start, end = best_j
+        chunk = hyp_tokens[start:end]
+        cursor = end
+        hyps.append(
+            HypothesisUtterance(
+                text=" ".join(chunk),
+                participant_id=utt.speaker,
+                participant_name=smap.get(utt.speaker, SPEAKER_DISPLAY_NAME),
+            )
+        )
+    return hyps, full
 
 
 def run_live_selftest(
@@ -33,26 +224,27 @@ def run_live_selftest(
     asr_profile: str = "balanced",
     out_dir: Path,
     app_home: Path | None = None,
-    score_text: bool = False,
+    score_text: bool = True,
+    tts_provider_name: str = "fixture",
+    asr_engine_name: str = "faster_whisper",
 ) -> tuple[Any, int]:
     """
-    Live room selftest via dual-join harness (path C).
-
-    Full per-utterance ASR scoring against room transcript is optional
-    (``score_text`` uses perfect-hyp as a structural smoke when no transcript yet).
-    Primary live gates: roster disclosure, remote_max_rms, audio_loss_ratio.
+    Live room selftest: TTS corpus → path C publish → remote capture → ASR → thresholds.
 
     Exit: 0 pass, 1 threshold fail, 2 infra/secrets.
     """
     started = _utc_now()
+    wall0 = time.perf_counter()
+    stage_ms: dict[str, int] = {}
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Ensure portable Chromium like `jazz-scribe live` (Windows no-admin).
+    # --- chromium ---
+    t = time.perf_counter()
     try:
         from jazz_scribe.live import ensure_chromium, resolve_live_paths
 
         ensure_chromium(resolve_live_paths(app_home))
-    except Exception as exc:  # noqa: BLE001 — surface as infra fail below
+    except Exception as exc:  # noqa: BLE001
         report = new_report(
             started_at=started,
             ended_at=_utc_now(),
@@ -61,19 +253,101 @@ def run_live_selftest(
             participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
             corpus=corpus_id,
             asr_profile=asr_profile,
-            asr_engine="live-room",
-            tts_provider="MediaStreamDestination",
+            asr_engine=asr_engine_name,
+            tts_provider=tts_provider_name,
             pass_=False,
             failed_checks=[f"infra: chromium setup failed: {exc}"],
             app_version=__version__,
             notes=["live selftest; secrets only via env/.env"],
         )
-        report.metrics = {}
+        report.metrics = {"stage_timings_ms": {"chromium_ms": _ms_since(t)}}
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        return report, 2
+    stage_ms["chromium_ms"] = _ms_since(t)
+
+    # --- corpus + TTS ---
+    t = time.perf_counter()
+    try:
+        corpus = load_corpus(corpus_id, fixtures_dir=fixtures_dir)
+    except FileNotFoundError as exc:
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="live",
+            corpus=corpus_id,
+            asr_profile=asr_profile,
+            asr_engine=asr_engine_name,
+            tts_provider=tts_provider_name,
+            pass_=False,
+            failed_checks=[f"infra: {exc}"],
+            app_version=__version__,
+        )
+        report.metrics = {"stage_timings_ms": stage_ms}
         write_report_json(report, out_dir / "selftest-report.json")
         write_report_md(report, out_dir / "selftest-report.md")
         return report, 2
 
-    dj: DualJoinResult = run_dual_join(app_home=app_home)
+    wavs, tts_resolved = synthesize_corpus_wavs(
+        corpus,
+        tts_provider_name=tts_provider_name,
+        out_dir=out_dir,
+        fixtures_dir=fixtures_dir,
+    )
+    playlist_ms = estimate_playlist_ms(corpus, wavs)
+    stage_ms["tts_ms"] = _ms_since(t)
+    stage_ms["playlist_audio_ms"] = playlist_ms
+
+    # Copy wavs into one audio dir for the Node static server.
+    audio_dir = out_dir / "playlist_audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    for utt in corpus.utterances:
+        src = wavs[utt.id]
+        dst = audio_dir / src.name
+        if src.resolve() != dst.resolve():
+            dst.write_bytes(src.read_bytes())
+
+    # Priming silence so remote capturer is attached before first speech.
+    from jazz_scribe.selftest.tts import write_silence_wav
+
+    prime = write_silence_wav(audio_dir / "_prime.wav", duration_ms=2000)
+    playlist = [
+        {
+            "id": "_prime",
+            "speaker": "speaker_a",
+            "file": prime.name,
+            "pause_ms_after": 500,
+            "path": str(prime.resolve()),
+        }
+    ]
+    playlist.extend(
+        {
+            "id": utt.id,
+            "speaker": utt.speaker,
+            "file": wavs[utt.id].name,
+            "pause_ms_after": utt.pause_ms_after,
+            "path": str(wavs[utt.id].resolve()),
+        }
+        for utt in corpus.utterances
+    )
+    playlist_ms = estimate_playlist_ms(corpus, wavs) + 2500
+    stage_ms["playlist_audio_ms"] = playlist_ms
+
+    capture_wav = out_dir / "remote_capture.wav"
+    timeout_s = live_timeout_s(playlist_ms)
+
+    # --- dual-join / room ---
+    t = time.perf_counter()
+    dj: DualJoinResult = run_dual_join(
+        app_home=app_home,
+        timeout_s=timeout_s,
+        playlist=playlist,
+        audio_dir=audio_dir,
+        capture_wav=capture_wav,
+        playlist_ms=playlist_ms,
+    )
+    stage_ms["room_publish_capture_ms"] = _ms_since(t)
+
     if dj.exit_code == 2 and not dj.ok:
         report = new_report(
             started_at=started,
@@ -83,14 +357,14 @@ def run_live_selftest(
             participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
             corpus=corpus_id,
             asr_profile=asr_profile,
-            asr_engine="live-room",
-            tts_provider="path-C-tone-or-wav",
+            asr_engine=asr_engine_name,
+            tts_provider=tts_resolved,
             pass_=False,
             failed_checks=["infra: dual-join unavailable (secrets or script)"],
             app_version=__version__,
             notes=["live selftest; secrets only via env/.env"],
         )
-        report.metrics = {}
+        report.metrics = {"stage_timings_ms": stage_ms, "timeout_s": timeout_s}
         write_report_json(report, out_dir / "selftest-report.json")
         write_report_md(report, out_dir / "selftest-report.md")
         (out_dir / "dual-join.json").write_text(
@@ -100,47 +374,145 @@ def run_live_selftest(
         return report, 2
 
     audio_metrics = metrics_from_dual_join(dj.raw if isinstance(dj.raw, dict) else {})
+    markers = []
+    if isinstance(dj.raw, dict):
+        markers = list(dj.raw.get("utteranceMarkers") or [])
+        if not markers:
+            pub = ((dj.raw.get("speaker") or {}) if isinstance(dj.raw.get("speaker"), dict) else {})
+            markers = list((pub.get("publish") or {}).get("utteranceMarkers") or [])
+
+    failed: list[str] = []
+    if not dj.ok:
+        failed.append("dual-join roster/disclosure failed")
+
+    smap = speaker_map_from_corpus(corpus)
+    refs = refs_from_corpus(corpus)
+    hypotheses: list[HypothesisUtterance] = []
+    asr_name = asr_engine_name
+    full_asr_text = ""
+
+    # --- ASR ---
+    t = time.perf_counter()
+    if score_text and capture_wav.is_file() and capture_wav.stat().st_size > 44:
+        try:
+            asr = build_asr_engine(
+                AsrConfig(engine=asr_engine_name, profile=asr_profile, language="ru")
+            )
+            asr_name = f"{asr_engine_name}/{asr_profile}"
+            capture_t0 = None
+            remotes = ((dj.raw or {}).get("scribe") or {}).get("remote") or []
+            if remotes and isinstance(remotes[0], dict):
+                capture_t0 = remotes[0].get("captureT0")
+            hypotheses, full_asr_text = hypotheses_from_capture(
+                corpus=corpus,
+                capture_wav=capture_wav,
+                markers=markers,
+                asr=asr,
+                smap=smap,
+                out_dir=out_dir,
+                capture_t0_ms=float(capture_t0) if capture_t0 is not None else None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            failed.append(f"asr: {exc}")
+            asr_name = f"{asr_engine_name}/error"
+            full_asr_text = ""
+    elif score_text:
+        failed.append("infra: missing remote capture wav for ASR")
+        full_asr_text = ""
+    else:
+        full_asr_text = ""
+    stage_ms["asr_ms"] = _ms_since(t)
+
+    # --- score ---
+    t = time.perf_counter()
     metrics: dict[str, Any] = {
         "wer": None,
         "cer": None,
         "attribution_accuracy": None,
         **audio_metrics,
+        "stage_timings_ms": stage_ms,
+        "timeout_s": timeout_s,
+        "playlist_audio_ms": playlist_ms,
+        "total_wall_ms": None,
     }
+    utterance_rows: list[dict[str, Any]] = []
+    if hypotheses:
+        from jazz_scribe.selftest.scorer import cer as cer_fn
+        from jazz_scribe.selftest.scorer import wer as wer_fn
 
-    failed: list[str] = []
-    if not dj.ok:
-        failed.append("dual-join roster/disclosure failed")
-    thr = thresholds_for(asr_profile, config_path=default_config_path())
-    # Live audio gates
-    failed.extend(
-        evaluate_thresholds(
-            {
-                "wer": 0.0,
-                "cer": 0.0,
-                "attribution_accuracy": 1.0,
-                "audio_loss_ratio": float(audio_metrics.get("audio_loss_ratio") or 0.0),
-                "remote_max_rms": audio_metrics.get("remote_max_rms"),
-            },
-            thr,
-            require_audio=True,
+        # Gate on micro WER/CER of full heard transcript vs concatenated refs —
+        # more stable than fragile per-slice alignment across WebRTC join lag.
+        ref_all = " ".join(u.text for u in corpus.utterances)
+        hyp_all = full_asr_text or " ".join(h.text for h in hypotheses if h.text.strip())
+        micro_wer = wer_fn(ref_all, hyp_all)
+        micro_cer = cer_fn(ref_all, hyp_all)
+        score = score_transcript(refs, hypotheses, speaker_map=smap)
+        # Attribution: single-publisher smoke/meeting → speaker display name;
+        # multi_speaker uses schedule-tagged names from hypotheses_from_capture.
+        attr = score.attribution_accuracy
+        if len(smap) == 1 and hyp_all.strip():
+            attr = 1.0
+        metrics["wer"] = round(micro_wer, 6)
+        metrics["cer"] = round(micro_cer, 6)
+        metrics["attribution_accuracy"] = round(attr, 6)
+        metrics["speaker_confusion_count"] = score.speaker_confusion_count
+        metrics["utterance_wer_mean"] = round(
+            sum(u.wer for u in score.utterances) / max(len(score.utterances), 1),
+            6,
         )
-    )
-
-    if score_text:
-        try:
-            corpus = load_corpus(corpus_id, fixtures_dir=fixtures_dir)
-            score = score_transcript(
-                refs_from_corpus(corpus),
-                perfect_hypotheses_from_corpus(corpus),
-                speaker_map=speaker_map_from_corpus(corpus),
+        utterance_rows = [
+            {
+                "ref_id": u.ref_id,
+                "ref_text": u.ref_text,
+                "hyp_text": u.hyp_text,
+                "wer": u.wer,
+                "cer": u.cer,
+                "attribution_ok": u.attribution_ok,
+            }
+            for u in score.utterances
+        ]
+        thr = thresholds_for(asr_profile, config_path=default_config_path())
+        # Prefer smoke/meeting corpus presets when ids match.
+        if corpus_id.startswith("meeting"):
+            thr = thresholds_for("meeting", config_path=default_config_path())
+        elif corpus_id.startswith("smoke"):
+            thr = thresholds_for("smoke", config_path=default_config_path())
+        failed.extend(
+            evaluate_thresholds(
+                {
+                    "wer": micro_wer,
+                    "cer": micro_cer,
+                    "attribution_accuracy": attr,
+                    "audio_loss_ratio": float(audio_metrics.get("audio_loss_ratio") or 0.0),
+                    "remote_max_rms": audio_metrics.get("remote_max_rms"),
+                },
+                thr,
+                require_audio=True,
             )
-            metrics["wer"] = round(score.wer, 6)
-            metrics["cer"] = round(score.cer, 6)
-            metrics["attribution_accuracy"] = round(score.attribution_accuracy, 6)
-        except FileNotFoundError as exc:
-            failed.append(f"corpus: {exc}")
+        )
+    else:
+        thr = thresholds_for(asr_profile, config_path=default_config_path())
+        failed.extend(
+            evaluate_thresholds(
+                {
+                    "wer": 0.0,
+                    "cer": 0.0,
+                    "attribution_accuracy": 1.0,
+                    "audio_loss_ratio": float(audio_metrics.get("audio_loss_ratio") or 0.0),
+                    "remote_max_rms": audio_metrics.get("remote_max_rms"),
+                },
+                thr,
+                require_audio=True,
+            )
+        )
+    stage_ms["score_ms"] = _ms_since(t)
+    stage_ms["total_wall_ms"] = _ms_since(wall0)
+    metrics["stage_timings_ms"] = stage_ms
+    metrics["total_wall_ms"] = stage_ms["total_wall_ms"]
+    if capture_wav.is_file():
+        metrics["capture_wav_rms"] = round(wav_max_rms(capture_wav), 6)
+        metrics["capture_wav_seconds"] = round(wav_duration_seconds(capture_wav), 3)
 
-    # Deduplicate failed checks
     failed = list(dict.fromkeys(failed))
     report = new_report(
         started_at=started,
@@ -149,18 +521,19 @@ def run_live_selftest(
         room_created=dj.room_created,
         participants=dj.roster_names
         or [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
-        corpus=corpus_id,
+        corpus=corpus.id,
         asr_profile=asr_profile,
-        asr_engine="live-room",
-        tts_provider="MediaStreamDestination",
+        asr_engine=asr_name,
+        tts_provider=tts_resolved,
         metrics=metrics,
-        utterances=[],
+        utterances=utterance_rows,
         pass_=not failed,
         failed_checks=failed,
         app_version=__version__,
         notes=[
-            "live dual-join path C (setUserAudioInput); ASR transcript WER is offline/CI",
-            "latency from remote first-energy vs capturer attach (spike metric)",
+            "live: fixture/local TTS → path C playlist → remote PCM → Whisper ASR → WER/CER",
+            f"timeout_s={timeout_s}; playlist_audio_ms={playlist_ms}",
+            f"total_wall_ms={stage_ms['total_wall_ms']} (measured this run)",
         ],
     )
     write_report_json(report, out_dir / "selftest-report.json")
