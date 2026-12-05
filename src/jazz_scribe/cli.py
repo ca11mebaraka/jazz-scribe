@@ -9,6 +9,21 @@ from pathlib import Path
 
 from jazz_scribe import __version__
 from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.errors_ru import (
+    EXIT_ERROR,
+    EXIT_OK,
+    EXIT_USAGE,
+    asr_deps_error,
+    cli_unexpected,
+    cli_usage,
+    emit_cli_error,
+    evals_fetch_failed,
+    evals_unknown_command,
+    evals_unsupported_corpus,
+    protocol_write_skipped,
+    purge_needs_filter,
+    purge_needs_yes,
+)
 from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
@@ -158,11 +173,44 @@ def _normalize_argv(argv: list[str] | None) -> list[str]:
     return args
 
 
+def _extract_debug_flag(argv: list[str]) -> tuple[list[str], bool]:
+    """Allow ``--debug`` anywhere; strip it before argparse."""
+    debug = False
+    out: list[str] = []
+    for a in argv:
+        if a == "--debug":
+            debug = True
+            continue
+        out.append(a)
+    return out, debug
+
+
 def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdio()
     argv = _normalize_argv(argv)
+    argv, debug = _extract_debug_flag(argv)
+    try:
+        return _main_impl(argv, debug=debug)
+    except SystemExit as exc:
+        code = exc.code
+        if code is None:
+            return EXIT_OK
+        if isinstance(code, int):
+            return code
+        return EXIT_ERROR
+    except Exception as exc:  # noqa: BLE001 — CLI boundary: RU message, optional traceback
+        emit_cli_error(cli_unexpected(exc), debug=debug, exc=exc)
+        return EXIT_ERROR
+
+
+def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     parser = argparse.ArgumentParser(prog="jazz-scribe", description="jazz-scribe meeting pipeline")
     parser.add_argument("--version", action="version", version=f"jazz-scribe {__version__}")
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Показать traceback при неожиданных ошибках (по умолчанию скрыт)",
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sc = sub.add_parser("self-check", help="Portable install smoke check (M4)")
@@ -559,9 +607,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ASR Python deps OK (faster-whisper {ver})", flush=True)
         except Exception as exc:  # noqa: BLE001
             if portable:
-                print(f"ASR dependency error:\n{exc}", flush=True)
-                return 2
-            print(f"ASR dependency warning: {exc}", flush=True)
+                emit_cli_error(asr_deps_error(exc), debug=debug, exc=exc)
+                return EXIT_USAGE
+            print(f"Предупреждение ASR: {exc}", flush=True)
         models_dir = args.models_dir or (home / "models")
         manifest = args.manifest or default_manifest_path(home)
         paths = fetch_models(
@@ -699,11 +747,11 @@ def main(argv: list[str] | None = None) -> int:
                 )
             return 0
         if not args.dry_run and not args.yes:
-            print("Refusing purge without --yes (or pass --dry-run)", flush=True)
-            return 2
+            emit_cli_error(purge_needs_yes())
+            return EXIT_USAGE
         if args.older_than_days is None and not args.meeting_id:
-            print("Specify --older-than-days and/or --meeting-id", flush=True)
-            return 2
+            emit_cli_error(purge_needs_filter())
+            return EXIT_USAGE
         from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
 
         latest_before = read_latest_pointer(args.meetings_root)
@@ -775,8 +823,8 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
             except Exception as exc:  # noqa: BLE001 — best-effort after live ingest
-                print(f"Protocol write skipped: {exc}", flush=True)
-            print("Ingest stopped", flush=True)
+                emit_cli_error(protocol_write_skipped(exc), debug=debug, exc=exc)
+            print("Ingest остановлен", flush=True)
         return 0
 
     if args.cmd == "selftest":
@@ -876,11 +924,15 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 spec = resolve_sova_alias(args.name)
             except KeyError as exc:
-                print(f"evals fetch-corpus: {exc}", flush=True)
-                return 2
+                emit_cli_error(
+                    cli_usage(str(exc), hint="Укажите sova или sova_rudevices."),
+                    debug=debug,
+                    exc=exc,
+                )
+                return EXIT_USAGE
             if spec.corpus_id != "sova_rudevices":
-                print(f"evals fetch-corpus: unsupported corpus {spec.corpus_id}", flush=True)
-                return 2
+                emit_cli_error(evals_unsupported_corpus(spec.corpus_id))
+                return EXIT_USAGE
             try:
                 result = fetch_sova_corpus(
                     app_home=args.app_home,
@@ -890,8 +942,8 @@ def main(argv: list[str] | None = None) -> int:
                     write_repo_artifacts=bool(args.write_repo_artifacts),
                 )
             except Exception as exc:  # noqa: BLE001 — surface network/deps clearly
-                print(f"evals fetch-corpus failed: {exc}", flush=True)
-                return 2
+                emit_cli_error(evals_fetch_failed(exc), debug=debug, exc=exc)
+                return EXIT_USAGE
             print(
                 f"evals fetch-corpus {result.corpus_id} status={result.status} "
                 f"n_audio={result.n_audio} cache={result.cache_dir}",
@@ -994,8 +1046,8 @@ def main(argv: list[str] | None = None) -> int:
                     flush=True,
                 )
             return code
-        print(f"Unknown evals command: {args.evals_cmd}", flush=True)
-        return 2
+        emit_cli_error(evals_unknown_command(args.evals_cmd))
+        return EXIT_USAGE
 
     if args.cmd == "selftest-dual-join":
         import json

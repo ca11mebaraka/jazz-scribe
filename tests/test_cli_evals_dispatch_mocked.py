@@ -159,7 +159,12 @@ def test_serve_ingest_protocol_write_failure(tmp_path: Path, capsys) -> None:
             ]
         )
     assert rc == 0
-    assert "Protocol write skipped" in capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert (
+        "protocol_write_skipped" in captured.err
+        or "Protocol write skipped" in captured.out
+        or "Протокол не записан" in captured.err
+    )
 
 
 def test_live_invokes_write_protocol_callback(tmp_path: Path) -> None:

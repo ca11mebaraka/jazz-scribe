@@ -1,8 +1,16 @@
-"""Понятные русские сообщения об ошибках с подсказкой действия (live/selftest/QA)."""
+"""Понятные русские сообщения об ошибках с подсказкой действия (live/selftest/QA/CLI)."""
 
 from __future__ import annotations
 
+import sys
+import traceback
 from dataclasses import dataclass
+from typing import TextIO
+
+# Единые коды выхода CLI (документированы в docs/cli-reference-ru.md).
+EXIT_OK = 0
+EXIT_ERROR = 1  # логический fail / неожиданная ошибка
+EXIT_USAGE = 2  # аргументы, отказ, нет секретов, неверная команда
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +23,92 @@ class RuError:
 
     def format(self) -> str:
         return f"{self.message}\n  → {self.hint}"
+
+
+def emit_cli_error(
+    err: RuError,
+    *,
+    stream: TextIO | None = None,
+    debug: bool = False,
+    exc: BaseException | None = None,
+) -> None:
+    """Печать ошибки в stderr; traceback только при --debug."""
+    out = stream if stream is not None else sys.stderr
+    print(f"ОШИБКА [{err.code}]: {err.format()}", file=out, flush=True)
+    if debug and exc is not None:
+        traceback.print_exception(type(exc), exc, exc.__traceback__, file=out)
+
+
+def cli_unexpected(exc: BaseException) -> RuError:
+    return RuError(
+        code="cli_unexpected",
+        message=f"Неожиданная ошибка: {exc}",
+        hint="Повторите с --debug для traceback. Если падает стабильно — "
+        "сохраните вывод и откройте issue / смотрите logs/.",
+    )
+
+
+def cli_usage(message: str, *, hint: str) -> RuError:
+    return RuError(code="cli_usage", message=message, hint=hint)
+
+
+def asr_deps_error(exc: BaseException) -> RuError:
+    return RuError(
+        code="asr_deps",
+        message=f"Зависимости ASR недоступны: {exc}",
+        hint="На portable: проверьте runtime\\python и переустановите zip. "
+        "Из исходников: pip install -e '.[asr]' или '.[dev]'.",
+    )
+
+
+def purge_needs_yes() -> RuError:
+    return RuError(
+        code="purge_needs_yes",
+        message="Отказ: purge без подтверждения.",
+        hint="Добавьте --yes для удаления или --dry-run для просмотра списка.",
+    )
+
+
+def purge_needs_filter() -> RuError:
+    return RuError(
+        code="purge_needs_filter",
+        message="Не задан фильтр для purge.",
+        hint="Укажите --older-than-days и/или --meeting-id.",
+    )
+
+
+def evals_unknown_command(cmd: str | None) -> RuError:
+    return RuError(
+        code="evals_unknown_cmd",
+        message=f"Неизвестная подкоманда evals: {cmd!r}.",
+        hint="Доступно: loop, status, fetch-corpus, hillclimb. См. jazz-scribe evals -h.",
+    )
+
+
+def evals_fetch_failed(exc: BaseException) -> RuError:
+    return RuError(
+        code="evals_fetch_failed",
+        message=f"Не удалось скачать корпус: {exc}",
+        hint="Проверьте сеть и место на диске. Повторите с --force или смотрите "
+        "docs/design/autonomous-eval-loop-ru.md.",
+    )
+
+
+def evals_unsupported_corpus(corpus_id: str) -> RuError:
+    return RuError(
+        code="evals_unsupported_corpus",
+        message=f"Корпус «{corpus_id}» пока не поддерживается fetch-corpus.",
+        hint="Используйте sova / sova_rudevices.",
+    )
+
+
+def protocol_write_skipped(exc: BaseException) -> RuError:
+    return RuError(
+        code="protocol_write_skipped",
+        message=f"Протокол не записан: {exc}",
+        hint="Транскрипт в meetings/ сохранён. Проверьте --protocol-provider и "
+        "доступность LLM; повторите: jazz-scribe protocol --meeting-id …",
+    )
 
 
 def asr_worker_crash(exc: BaseException) -> RuError:

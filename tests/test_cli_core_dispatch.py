@@ -110,7 +110,8 @@ def test_meetings_purge_refuses_without_yes(tmp_path: Path, capsys) -> None:
         ]
     )
     assert rc == 2
-    assert "Refusing purge" in capsys.readouterr().out
+    err = capsys.readouterr().err
+    assert "purge_needs_yes" in err or "Отказ: purge" in err
 
 
 def test_protocol_from_empty_meeting(tmp_path: Path) -> None:

@@ -86,7 +86,7 @@ def test_serve_ingest_keyboard_interrupt(tmp_path: Path, capsys) -> None:
     assert rc == 0
     server.shutdown.assert_called()
     out = capsys.readouterr().out
-    assert "Ingest stopped" in out
+    assert "Ingest остановлен" in out or "Ingest stopped" in out
     assert (root / "ingest-1" / "protocol.md").exists() or "protocol" in out.lower()
 
 

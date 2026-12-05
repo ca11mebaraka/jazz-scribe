@@ -159,7 +159,7 @@ def test_fetch_models_soft_warns_without_whisper_in_source_tree(
     )
     assert code == 0
     out = capsys.readouterr().out
-    assert "ASR dependency warning" in out
+    assert "Предупреждение ASR" in out or "ASR dependency warning" in out
 
 
 def test_fetch_models_fails_on_portable_without_whisper(
@@ -180,7 +180,8 @@ def test_fetch_models_fails_on_portable_without_whisper(
     )
     code = main(["fetch-models", "--app-home", str(tmp_path), "--profile", "smoke"])
     assert code == 2
-    assert "ASR dependency error" in capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert "asr_deps" in captured.err or "ASR dependency error" in captured.out
 
 
 def test_live_checks_asr_before_secrets(tmp_path: Path, monkeypatch, capsys) -> None:
