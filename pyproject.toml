@@ -32,6 +32,7 @@ dev = [
   "pytest>=8.0",
   "ruff>=0.6",
   "hypothesis>=6.100",
+  "pytest-cov>=5.0",
 ]
 asr-whisper = [
   "faster-whisper>=1.0",
@@ -63,6 +64,47 @@ jazz_scribe = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.coverage.run]
+branch = false
+source = ["jazz_scribe"]
+omit = [
+  "*/jazz_scribe/selftest/evals_analyze.py",
+  "*/jazz_scribe/selftest/evals_hillclimb.py",
+  "*/jazz_scribe/selftest/evals_loop.py",
+  "*/jazz_scribe/selftest/tts_cli.py",
+]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = false
+precision = 1
+
+[tool.mutmut]
+source_paths = [
+  "src/jazz_scribe/asr/polish.py",
+  "src/jazz_scribe/asr/factory.py",
+  "src/jazz_scribe/asr/config.py",
+  "src/jazz_scribe/dotenv_util.py",
+]
+pytest_add_cli_args_test_selection = [
+  "tests/test_asr_polish.py",
+  "tests/test_asr_polish_hypothesis.py",
+  "tests/test_asr_polish_load.py",
+  "tests/test_asr_factory_auto_edges.py",
+  "tests/test_asr_auto_decode_vad.py",
+  "tests/test_gigaam_defaults.py",
+  "tests/test_asr_profiles.py",
+  "tests/test_dotenv_util.py",
+  "tests/test_dotenv_bom.py",
+  "tests/test_dotenv_fuzz.py",
+  "tests/test_paths_profiles_edges.py",
+  "tests/test_mutmut_killers.py",
+  "tests/test_asr_factory_vad.py",
+]
+also_copy = ["src/", "config/", "prompts/"]
+mutants_dir = "mutants"
 
 [tool.ruff]
 line-length = 100
