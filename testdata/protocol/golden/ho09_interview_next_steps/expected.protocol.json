@@ -1,0 +1,47 @@
+{
+  "id": "ho09_interview_next_steps",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "interview",
+  "topic_must_include": [
+    "интервью"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "take-home"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "слот"
+      ],
+      "owner": "HR Оля",
+      "deadline_must_include": [
+        "четверг"
+      ]
+    },
+    {
+      "must_include": [
+        "задани"
+      ],
+      "owner": "Тимлид Ира",
+      "deadline_must_include": [
+        "недел"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "обратн"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "оффер подписан",
+    "зарплата"
+  ]
+}

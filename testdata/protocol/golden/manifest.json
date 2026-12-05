@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "count": 30,
+  "version": 3,
+  "count": 44,
   "privacy": "synthetic-only",
   "splits": {
     "dev": [
@@ -27,7 +27,9 @@
       "h05_multi_owners",
       "h06_relative_deadlines",
       "h07_long_one_hour",
-      "h08_neg_tempting_language"
+      "h08_neg_tempting_language",
+      "h09_number_words",
+      "h10_theme_markers"
     ],
     "heldout": [
       "ho01_asr_whisperish",
@@ -35,7 +37,19 @@
       "ho03_unresolved_vendors",
       "ho04_pair_owners_relative",
       "ho05_neg_no_commitments",
-      "ho06_long_two_hour_hard"
+      "ho06_long_two_hour_hard",
+      "ho07_standup_late_actions",
+      "ho08_retro_keep_drop",
+      "ho09_interview_next_steps",
+      "ho10_brainstorm_no_commit",
+      "ho11_incident_sev1",
+      "ho12_ru_en_mix",
+      "ho13_debate_then_retract",
+      "ho14_multi_theme_long",
+      "ho15_wrong_diarization",
+      "ho16_numbers_words_mix",
+      "ho17_implicit_pair",
+      "ho18_unresolved_priority"
     ]
   },
   "cases": [
@@ -184,6 +198,18 @@
       "style": "negative_hallucination"
     },
     {
+      "id": "h09_number_words",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "numbers"
+    },
+    {
+      "id": "h10_theme_markers",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "themes"
+    },
+    {
       "id": "ho01_asr_whisperish",
       "split": "heldout",
       "difficulty": "hard",
@@ -218,6 +244,78 @@
       "split": "heldout",
       "difficulty": "hard",
       "style": "long_2h"
+    },
+    {
+      "id": "ho07_standup_late_actions",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "standup"
+    },
+    {
+      "id": "ho08_retro_keep_drop",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "retro"
+    },
+    {
+      "id": "ho09_interview_next_steps",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "interview"
+    },
+    {
+      "id": "ho10_brainstorm_no_commit",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "brainstorm"
+    },
+    {
+      "id": "ho11_incident_sev1",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "incident"
+    },
+    {
+      "id": "ho12_ru_en_mix",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "ru_en"
+    },
+    {
+      "id": "ho13_debate_then_retract",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "retract"
+    },
+    {
+      "id": "ho14_multi_theme_long",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "long_2h_themes"
+    },
+    {
+      "id": "ho15_wrong_diarization",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "asr_diarization"
+    },
+    {
+      "id": "ho16_numbers_words_mix",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "numbers"
+    },
+    {
+      "id": "ho17_implicit_pair",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "implicit"
+    },
+    {
+      "id": "ho18_unresolved_priority",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "unresolved_debate"
     }
   ],
   "policy": {

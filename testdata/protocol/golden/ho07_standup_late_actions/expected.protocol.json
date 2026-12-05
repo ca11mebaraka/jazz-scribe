@@ -1,0 +1,43 @@
+{
+  "id": "ho07_standup_late_actions",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "standup",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "ревью"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "мониторинг"
+      ],
+      "owner": "Саша",
+      "deadline_must_include": [
+        "вечер"
+      ]
+    },
+    {
+      "must_include": [
+        "чеклист"
+      ],
+      "owner": "Лена",
+      "deadline_must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "freeze"
+      ]
+    }
+  ]
+}

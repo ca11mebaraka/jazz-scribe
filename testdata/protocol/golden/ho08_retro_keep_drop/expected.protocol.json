@@ -1,0 +1,38 @@
+{
+  "id": "ho08_retro_keep_drop",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "retro",
+  "topic_must_include": [
+    "ретро"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "таймер",
+        "25"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "повестк"
+      ],
+      "owner": "Глеб",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "онлайн"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "штраф"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ho18_unresolved_priority",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "unresolved_debate",
+  "topic_must_include": [
+    "приоритет"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [
+    {
+      "must_include": [
+        "фасилит"
+      ]
+    }
+  ],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "решили скорость",
+    "решили безопасность"
+  ]
+}

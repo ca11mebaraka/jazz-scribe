@@ -1,0 +1,44 @@
+{
+  "id": "h09_number_words",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "numbers",
+  "topic_must_include": [
+    "пилот"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "3000"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выборк"
+      ],
+      "owner": "Тимур",
+      "deadline_must_include": [
+        "17.12"
+      ]
+    },
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Оля",
+      "deadline_must_include": [
+        "20"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "1%"
+      ],
+      "optional": true
+    }
+  ]
+}

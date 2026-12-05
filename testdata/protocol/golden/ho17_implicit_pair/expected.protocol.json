@@ -1,0 +1,38 @@
+{
+  "id": "ho17_implicit_pair",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "implicit",
+  "topic_must_include": [
+    "FAQ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "FAQ",
+        "релиз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owners_any": [
+        "Вера",
+        "Илья"
+      ],
+      "deadline_must_include": [
+        "завтра"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "скриншот"
+      ]
+    }
+  ]
+}

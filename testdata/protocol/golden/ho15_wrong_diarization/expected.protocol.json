@@ -1,0 +1,47 @@
+{
+  "id": "ho15_wrong_diarization",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "asr_diarization",
+  "topic_must_include": [
+    "hotfix"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "вечер"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "changelog"
+      ],
+      "owner": "Антон",
+      "deadline_must_include": [
+        "18:00"
+      ]
+    },
+    {
+      "must_include": [
+        "smoke"
+      ],
+      "owner": "Пётр",
+      "deadline_must_include": [
+        "19:00"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "чат"
+      ]
+    }
+  ],
+  "forbidden_owners": [
+    "Вася"
+  ]
+}

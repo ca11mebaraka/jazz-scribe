@@ -1,0 +1,39 @@
+{
+  "id": "h10_theme_markers",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "themes",
+  "topic_must_include": [
+    "платформ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "черновик"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "макет"
+      ],
+      "owner": "Алина",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "квот"
+      ]
+    }
+  ],
+  "expect_themes": [
+    "Тема A",
+    "Тема B",
+    "Тема C"
+  ]
+}

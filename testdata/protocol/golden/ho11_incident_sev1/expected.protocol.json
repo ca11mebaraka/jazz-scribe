@@ -1,0 +1,50 @@
+{
+  "id": "ho11_incident_sev1",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "incident",
+  "topic_must_include": [
+    "SEV"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "откатить"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "rollback"
+      ],
+      "owner": "Олег"
+    },
+    {
+      "must_include": [
+        "постмортем"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "завтра"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "timeline"
+      ],
+      "owner": "Дежурный Ник",
+      "deadline_must_include": [
+        "09:00"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "feature flag"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "ho10_brainstorm_no_commit",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "brainstorm",
+  "topic_must_include": [
+    "назван"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "Aurora",
+    "логотип"
+  ]
+}
