@@ -29,3 +29,22 @@ test("connectTcpWithRetry succeeds after initial refusals", async () => {
   clearTimeout(listenLater);
   await new Promise((resolve) => server.close(resolve));
 });
+
+test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () => {
+  const port = 18766;
+  await assert.rejects(
+    () =>
+      connectTcpWithRetry("127.0.0.1", port, {
+        attempts: 2,
+        initialDelayMs: 20,
+        maxDelayMs: 40,
+      }),
+    (err) => {
+      const msg = String(err?.message || err);
+      assert.match(msg, /ingest/i);
+      assert.match(msg, /→/);
+      assert.match(msg, /антивирус|localhost/i);
+      return true;
+    },
+  );
+});

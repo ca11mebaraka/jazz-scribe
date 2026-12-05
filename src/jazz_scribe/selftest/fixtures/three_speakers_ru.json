@@ -1,0 +1,68 @@
+{
+  "id": "three_speakers_ru",
+  "language": "ru",
+  "description": "T4: три спикера с чередованием и коротким перекрытием тем",
+  "tier": 4,
+  "golden": false,
+  "tags": ["three_spk", "names", "overlap"],
+  "max_wer": 0.50,
+  "max_cer": 0.30,
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Анна (самотест)",
+      "role": "speaker"
+    },
+    "speaker_b": {
+      "display_name": "Борис (самотест)",
+      "role": "speaker"
+    },
+    "speaker_c": {
+      "display_name": "Кира (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "t1",
+      "speaker": "speaker_a",
+      "text": "Это говорит Анна: открываем обсуждение статуса.",
+      "pause_ms_after": 350,
+      "tags": ["three_spk", "names"]
+    },
+    {
+      "id": "t2",
+      "speaker": "speaker_b",
+      "text": "Борис на связи: блокер по интеграциям снят.",
+      "pause_ms_after": 350,
+      "tags": ["three_spk", "names"]
+    },
+    {
+      "id": "t3",
+      "speaker": "speaker_c",
+      "text": "Кира добавляет: тест план готов к ревью.",
+      "pause_ms_after": 350,
+      "tags": ["three_spk", "names"]
+    },
+    {
+      "id": "t4",
+      "speaker": "speaker_a",
+      "text": "Принимаем решение зафиксировать статус зелёным.",
+      "pause_ms_after": 300,
+      "tags": ["three_spk", "decision"]
+    },
+    {
+      "id": "t5",
+      "speaker": "speaker_b",
+      "text": "Поручение на Киру — обновить протокол до пятницы.",
+      "pause_ms_after": 250,
+      "tags": ["three_spk", "action"]
+    },
+    {
+      "id": "t6",
+      "speaker": "speaker_c",
+      "text": "Приняла, сделаю.",
+      "pause_ms_after": 200,
+      "tags": ["three_spk", "short"]
+    }
+  ]
+}

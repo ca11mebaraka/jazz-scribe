@@ -1,0 +1,39 @@
+{
+  "id": "noise_ru",
+  "language": "ru",
+  "description": "T4: речь на фоне шума / помех (устойчивость selftest; TTS или silence)",
+  "tier": 4,
+  "golden": false,
+  "tags": ["noise", "robustness"],
+  "max_wer": 0.55,
+  "max_cer": 0.35,
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер Шум (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "n1",
+      "speaker": "speaker_a",
+      "text": "Проверка устойчивости при фоновом шуме в комнате.",
+      "pause_ms_after": 400,
+      "tags": ["noise"]
+    },
+    {
+      "id": "n2",
+      "speaker": "speaker_a",
+      "text": "Пожалуйста, повторите решение по срокам проекта.",
+      "pause_ms_after": 400,
+      "tags": ["noise", "decision"]
+    },
+    {
+      "id": "n3",
+      "speaker": "speaker_a",
+      "text": "Фиксируем поручение несмотря на помехи в канале.",
+      "pause_ms_after": 300,
+      "tags": ["noise", "action"]
+    }
+  ]
+}

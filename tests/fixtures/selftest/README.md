@@ -13,6 +13,9 @@
 | `hard_terms_ru.json` | 2 | нет | ИТ / джаз / аббревиатуры / EN |
 | `fast_speech_ru.json` | 3 | нет | Плотные длинные реплики |
 | `multi_speaker_ru.json` | 4 | нет | Два спикера для атрибуции |
+| `noise_ru.json` | 4 | нет | Речь при фоновом шуме / помехах |
+| `interruptions_ru.json` | 4 | нет | Перебивания и короткие реплики |
+| `three_speakers_ru.json` | 4 | нет | Три спикера, чередование |
 
 Метаданные JSON: `tier`, `tags`, `max_wer` / `max_cer`, `golden`.  
 Пороги tier по умолчанию: `config/evals.toml`.

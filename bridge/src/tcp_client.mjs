@@ -34,7 +34,15 @@ export async function connectTcpWithRetry(host, port, opts = {}) {
       delay = Math.min(maxDelayMs, delay * 2);
     }
   }
-  throw lastErr ?? new Error(`connectTcpWithRetry failed after ${attempts} attempts`);
+  const base = lastErr ?? new Error(`connectTcpWithRetry failed after ${attempts} attempts`);
+  const hint =
+    "Проверьте, что Python ingest слушает порт и антивирус/файрвол не блокирует localhost. " +
+    "Перезапустите jazz-scribe live.";
+  const wrapped = new Error(
+    `Bridge не смог подключиться к ingest после ${attempts} попыток: ${base.message || base}. → ${hint}`,
+  );
+  wrapped.cause = base;
+  throw wrapped;
 }
 
 export function writeLine(socket, line) {

@@ -751,12 +751,18 @@ def run_dual_join(
     except FileNotFoundError as exc:
         return _infra_fail(
             f"failed to launch dual-join ({node_path}): {exc}",
-            hint="Check runtime\\node\\node.exe exists and is not blocked by antivirus.",
+            hint=(
+                "Проверьте runtime\\node\\node.exe: файл на месте и не в карантине антивируса. "
+                "Права admin не нужны."
+            ),
         )
     except OSError as exc:
         return _infra_fail(
             f"OS error launching dual-join: {exc}",
-            hint="Check Node binary architecture (win-x64) matches this machine.",
+            hint=(
+                "Архитектура Node должна быть win-x64. "
+                "Путь с кириллицей/пробелами допустим; проверьте права записи в logs/."
+            ),
         )
 
     stdout_path = art / "dual-join-stdout.txt"

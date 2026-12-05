@@ -1,0 +1,57 @@
+{
+  "id": "interruptions_ru",
+  "language": "ru",
+  "description": "T4: перебивания и короткие реплики с перекрытием пауз",
+  "tier": 4,
+  "golden": false,
+  "tags": ["interrupt", "overlap", "two_spk"],
+  "max_wer": 0.50,
+  "max_cer": 0.30,
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер А (перебивания)",
+      "role": "speaker"
+    },
+    "speaker_b": {
+      "display_name": "Спикер Б (перебивания)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "i1",
+      "speaker": "speaker_a",
+      "text": "Я хотел сказать, что дедлайн нужно перенести на",
+      "pause_ms_after": 80,
+      "tags": ["interrupt"]
+    },
+    {
+      "id": "i2",
+      "speaker": "speaker_b",
+      "text": "Подождите, сначала про бюджет.",
+      "pause_ms_after": 120,
+      "tags": ["interrupt", "overlap"]
+    },
+    {
+      "id": "i3",
+      "speaker": "speaker_a",
+      "text": "Хорошо, бюджет оставляем без изменений.",
+      "pause_ms_after": 200,
+      "tags": ["interrupt"]
+    },
+    {
+      "id": "i4",
+      "speaker": "speaker_b",
+      "text": "Тогда срок — пятнадцатое января, согласны?",
+      "pause_ms_after": 150,
+      "tags": ["interrupt", "dates"]
+    },
+    {
+      "id": "i5",
+      "speaker": "speaker_a",
+      "text": "Согласен.",
+      "pause_ms_after": 100,
+      "tags": ["interrupt", "short"]
+    }
+  ]
+}
