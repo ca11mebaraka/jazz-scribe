@@ -179,6 +179,12 @@ Copy-Item (Join-Path $Root "LICENSE") (Join-Path $OutDir "LICENSE") -Force
 Copy-Item (Join-Path $Root ".env.example") (Join-Path $OutDir ".env.example") -Force
 Copy-Item (Join-Path $Root "packaging/README.txt") (Join-Path $OutDir "README.txt") -Force
 Copy-Item (Join-Path $Root "packaging/models.manifest.json") (Join-Path $OutDir "models/manifest.json") -Force
+# Version marker for scripts/update-jazz-scribe.ps1
+Set-Content -Path (Join-Path $OutDir "VERSION") -Value $Version -Encoding ASCII -NoNewline
+# Portable self-update helpers (no admin)
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "scripts") | Out-Null
+Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.ps1") (Join-Path $OutDir "scripts/update-jazz-scribe.ps1") -Force
+Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.cmd") (Join-Path $OutDir "scripts/update-jazz-scribe.cmd") -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "docs/runbook") | Out-Null
 Copy-Item (Join-Path $Root "docs/runbook/*") (Join-Path $OutDir "docs/runbook") -Recurse -Force
 if (Test-Path (Join-Path $Root "prompts")) {

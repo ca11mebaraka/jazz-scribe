@@ -5,6 +5,8 @@
 ```text
 jazz-scribe.cmd            # основной лаунчер (без admin / без Bypass)
 jazz-scribe.ps1            # опционально
+VERSION                    # версия сборки (для update-скрипта)
+scripts/update-jazz-scribe.cmd  # обновление с GitHub Releases
 README.txt                 # 5 шагов
 runtime/python/            # embeddable CPython + site-packages
 runtime/node/              # portable Node
@@ -53,6 +55,15 @@ Portable zip **включает** Python-пакеты Whisper + GigaAM (CPU torc
 6. **Офлайн после fetch**: `--self-check` и `simulate --asr mock` не требуют сети; реальные движки нуждаются в весах в `models/` или кэше движка.
 7. **Retention**: `jazz-scribe meetings list|purge` — см. privacy.md.
 8. **Нагрузка**: `jazz-scribe load-sim --speakers 6 --rounds 8 --asr mock` пишет метрики (`rtf_proxy`) в `run_meta.json`.
+
+## Обновление с GitHub Releases
+
+```bat
+scripts\update-jazz-scribe.cmd
+scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -DryRun
+```
+
+Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `.env`; поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md).
 
 ## Чистая учётка (чеклист)
 

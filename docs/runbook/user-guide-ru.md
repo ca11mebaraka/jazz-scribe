@@ -20,6 +20,14 @@
 
 После распаковки рядом с `jazz-scribe.cmd` должны быть каталоги `runtime\python`, `runtime\node`, `bridge`, `models`, `meetings`, `logs`.
 
+Чтобы обновить уже установленную portable-сборку без ручного скачивания zip:
+
+```bat
+scripts\update-jazz-scribe.cmd
+```
+
+Подробности и параметры: [`update-windows-ru.md`](update-windows-ru.md).
+
 ## 3. Первичная настройка
 
 1. Скопируйте `.env.example` в `.env`.

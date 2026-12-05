@@ -132,12 +132,23 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Секреты допускаются только через локальный `.env`, переменные окружения или Cursor Secrets.
 - История встреч и локальные логи остаются на диске пользователя, пока он не очистит их вручную или через `meetings purge`.
 
+## Обновление portable-сборки
+
+Скрипт без admin-прав: [`scripts/update-jazz-scribe.cmd`](scripts/update-jazz-scribe.cmd) (логика в `.ps1`). Скачивает `jazz-scribe-*-win-x64.zip` из GitHub Releases, проверяет размер/SHA256 при наличии, сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `.env`. Подробности: [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md).
+
+```bat
+scripts\update-jazz-scribe.cmd
+scripts\update-jazz-scribe.cmd -DryRun
+scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
+```
+
 ## Документация
 
 | Раздел | Содержание |
 |--------|------------|
 | [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md) | Пользовательское руководство на русском |
 | [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md) | Портативная упаковка и эксплуатация на Windows |
+| [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md) | Обновление portable zip с GitHub Releases |
 | [`docs/privacy.md`](docs/privacy.md) | Приватность, retention, правила обращения с секретами |
 | [`docs/config/README.md`](docs/config/README.md) | Настройка комнаты, ASR, LLM и хранения |
 | [`docs/backlog.md`](docs/backlog.md) | Текущее состояние задач и блокеров релиза |

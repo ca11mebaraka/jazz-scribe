@@ -11,6 +11,7 @@
 5. Дымовая проверка: `jazz-scribe.cmd --self-check`.
 
 Полная раскладка, профили скорости и reconnect: [`portable-windows.md`](portable-windows.md). ADR-0004.
+Обновление portable zip с Releases: [`update-windows-ru.md`](update-windows-ru.md) (`scripts/update-jazz-scribe.cmd`).
 Пользовательское руководство: [`user-guide-ru.md`](user-guide-ru.md) (включая команды `/scribe` из чата).
 
 Чат комнаты и IPC control: [`../architecture/ipc.md`](../architecture/ipc.md), дизайн [`../design/chat-and-control-ru.md`](../design/chat-and-control-ru.md). Bridge browser bundle — **ESM** (нужно для `chatPlugin`).

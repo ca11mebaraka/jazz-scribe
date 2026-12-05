@@ -44,4 +44,9 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
      jazz-scribe.cmd simulate --asr mock
      jazz-scribe.cmd live --mock --asr mock
 
+8. Обновление с GitHub Releases (без admin):
+     scripts\update-jazz-scribe.cmd
+   Сохраняет models/, meetings/, logs/, runtime/browser, .env.
+   Подробности: docs\runbook\update-windows-ru.md
+
 Подробности: docs\runbook\user-guide-ru.md
