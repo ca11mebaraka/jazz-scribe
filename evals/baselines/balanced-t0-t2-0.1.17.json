@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-05T17:21:44Z",
+  "app_version": "0.1.17",
+  "run_id": "evals-1796491258",
+  "asr_profile": "balanced",
+  "asr_engine": "faster_whisper",
+  "asr_model_note": "profile balanced + --asr-low-memory → medium on this VM",
+  "perfect_hyp": false,
+  "max_tier": 2,
+  "host": "linux cloud agent CPU",
+  "corpora": [
+    {
+      "corpus_id": "hard_terms_ru",
+      "tier": 2,
+      "golden": false,
+      "tags": [
+        "it",
+        "jazz",
+        "abbr",
+        "code_switch"
+      ],
+      "pass": false,
+      "wer": 1.0,
+      "cer": 1.0,
+      "metrics": {
+        "wer": 1.0,
+        "cer": 1.0,
+        "attribution_accuracy": 0.0,
+        "speaker_confusion_count": 0,
+        "latency_to_final_ms": {
+          "p50": 3.71,
+          "p95": 4.69
+        },
+        "audio_loss_ratio": 1.0,
+        "remote_max_rms": 0.0,
+        "rtf": 0.0007,
+        "audio_seconds": 28.0,
+        "asr_seconds": 0.019,
+        "peak_rss_mb": 1618.3
+      },
+      "asr_engine": "faster_whisper/balanced",
+      "failed_checks": [
+        "wer>0.35 (got 1.0000)",
+        "cer>0.2 (got 1.0000)",
+        "attribution_accuracy<0.95 (got 0.0000)",
+        "audio_loss_ratio>0.05 (got 1.0000)"
+      ]
+    },
+    {
+      "corpus_id": "meeting_ru",
+      "tier": 1,
+      "golden": true,
+      "tags": [
+        "numbers",
+        "names",
+        "dates"
+      ],
+      "pass": false,
+      "wer": 0.467742,
+      "cer": 0.39312,
+      "metrics": {
+        "wer": 0.467742,
+        "cer": 0.39312,
+        "attribution_accuracy": 0.857143,
+        "speaker_confusion_count": 0,
+        "latency_to_final_ms": {
+          "p50": 2487.77,
+          "p95": 3248.91
+        },
+        "audio_loss_ratio": 0.0,
+        "remote_max_rms": 0.643219,
+        "rtf": 0.3884,
+        "audio_seconds": 46.416,
+        "asr_seconds": 18.028,
+        "peak_rss_mb": 2068.9
+      },
+      "asr_engine": "faster_whisper/balanced",
+      "failed_checks": [
+        "wer>0.25 (got 0.4677)",
+        "cer>0.15 (got 0.3931)",
+        "attribution_accuracy<0.98 (got 0.8571)"
+      ]
+    },
+    {
+      "corpus_id": "smoke_ru",
+      "tier": 0,
+      "golden": true,
+      "tags": [
+        "clean",
+        "short"
+      ],
+      "pass": false,
+      "wer": 0.212121,
+      "cer": 0.209302,
+      "metrics": {
+        "wer": 0.212121,
+        "cer": 0.209302,
+        "attribution_accuracy": 1.0,
+        "speaker_confusion_count": 0,
+        "latency_to_final_ms": {
+          "p50": 2369.91,
+          "p95": 2522.92
+        },
+        "audio_loss_ratio": 0.0,
+        "remote_max_rms": 0.909576,
+        "rtf": 0.5034,
+        "audio_seconds": 22.824,
+        "asr_seconds": 11.49,
+        "peak_rss_mb": 2068.9
+      },
+      "asr_engine": "faster_whisper/balanced",
+      "failed_checks": [
+        "cer>0.2 (got 0.2093)"
+      ]
+    }
+  ],
+  "notes": [
+    "hard_terms_ru has no packaged WAVs under fixtures/audio; fixture TTS yields silence → WER/CER=1.0 (infra gap, not model regression).",
+    "Hillclimb glossary_hotwords: no significant winner (noisy WER ~0.032, golden ok only for baseline lever)."
+  ]
+}
