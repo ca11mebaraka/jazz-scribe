@@ -261,10 +261,13 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     });
   };
 
+  const ATTACH_PENDING = Symbol("attach_pending");
+
   const attachAudio = async (pid, stream, { local = false, source = "unknown" } = {}) => {
     if (!pid || capturers.has(pid)) return;
     // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
-    if (local) {
+    if (local || (localParticipantId && pid === localParticipantId)) {
+      pendingRemoteIds.delete(pid);
       report("bridge_status", {
         participant_id: pid,
         detail: { phase: "audio_track_skipped_local", source },
@@ -272,7 +275,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       return;
     }
     const okStream =
-      typeof MediaStream !== "undefined" && stream instanceof MediaStream;
+      typeof MediaStream !== "undefined" &&
+      stream instanceof MediaStream &&
+      stream.getAudioTracks().length > 0;
     report("bridge_status", {
       participant_id: pid,
       detail: {
@@ -297,6 +302,8 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       pendingRemoteIds.add(pid);
       return;
     }
+    // Reserve before await so overlapping addTrack/poll callers do not double-attach.
+    capturers.set(pid, ATTACH_PENDING);
     try {
       const cap = await capturePcm(
         stream,
@@ -314,6 +321,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       capturers.set(pid, cap);
       pendingRemoteIds.delete(pid);
     } catch (e) {
+      if (capturers.get(pid) === ATTACH_PENDING) capturers.delete(pid);
       pendingRemoteIds.add(pid);
       report("bridge_status", {
         participant_id: pid,
@@ -330,6 +338,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     if (!pid || capturers.has(pid)) return;
     const isLocal = Boolean(localParticipantId && pid === localParticipantId);
     if (isLocal) {
+      pendingRemoteIds.delete(pid);
       await attachAudio(pid, null, { local: true, source });
       return;
     }
@@ -341,11 +350,14 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     const p = payload.participant;
     emitJoined(p);
     // Late joiners: try attach immediately + keep pending for poll retries.
+    // Before localParticipantId is known, still queue — roster_sync / poll purge local.
     if (p?.id) {
       const isLocal = Boolean(localParticipantId && p.id === localParticipantId);
       if (!isLocal) {
         pendingRemoteIds.add(p.id);
         void tryAttachExisting(p.id, { source: "participantJoined" });
+      } else {
+        pendingRemoteIds.delete(p.id);
       }
     }
   });
@@ -400,9 +412,19 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     "trackAdded",
     async ({ payload }) => {
       const mediaType = payload?.mediaType || payload?.type;
-      if (mediaType && !isAudioMediaType(mediaType)) return;
       const pid = payload?.participantId || payload?.participant?.id;
       const stream = payload?.stream;
+      const hasAudioTracks =
+        typeof MediaStream !== "undefined" &&
+        stream instanceof MediaStream &&
+        stream.getAudioTracks().length > 0;
+      // Require explicit audio mediaType, or a MediaStream that already has audio tracks.
+      // Missing type + non-audio stream must not reserve capturers and block later audio.
+      if (mediaType) {
+        if (!isAudioMediaType(mediaType)) return;
+      } else if (!hasAudioTracks) {
+        return;
+      }
       report("bridge_status", {
         participant_id: pid,
         detail: { phase: "track_subscribed", source: "trackAdded", mediaType },
@@ -431,6 +453,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     }
     const localId = local?.id || null;
     localParticipantId = localId;
+    if (localId) pendingRemoteIds.delete(localId);
 
     for (const p of roster) {
       if (!p?.id) continue;
@@ -446,6 +469,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
             detail: participantSnapshot(p, { local: true }),
           });
         }
+        pendingRemoteIds.delete(p.id);
         await attachAudio(p.id, null, { local: true });
         continue;
       }
@@ -457,10 +481,15 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     // Retry attach for remotes whose tracks arrive after join (e.g. unmuted later).
     const attachPoll = setInterval(() => {
       for (const pid of [...pendingRemoteIds]) {
-        if (capturers.has(pid)) {
+        if (localParticipantId && pid === localParticipantId) {
           pendingRemoteIds.delete(pid);
           continue;
         }
+        if (capturers.has(pid) && capturers.get(pid) !== ATTACH_PENDING) {
+          pendingRemoteIds.delete(pid);
+          continue;
+        }
+        if (capturers.get(pid) === ATTACH_PENDING) continue;
         void tryAttachExisting(pid, { source: "poll" });
       }
     }, 2000);
@@ -530,6 +559,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       unsubTrackAlt();
     } catch (_) {}
     for (const [pid, c] of capturers.entries()) {
+      if (c === ATTACH_PENDING) continue;
       report("bridge_status", {
         participant_id: pid,
         detail: {

@@ -92,6 +92,17 @@ class FasterWhisperEngine:
         )
         model_dir = ensure_whisper_model_dir(chosen, root)
         self.model_path = str(model_dir)
+        # Drop previous weights before loading the next profile model (RAM spike).
+        previous = getattr(self, "_whisper", None)
+        if previous is not None:
+            self._whisper = None
+            try:
+                del previous
+            except Exception:
+                pass
+            import gc
+
+            gc.collect()
         print(
             f"jazz-scribe: loading WhisperModel from {self.model_path}...",
             flush=True,

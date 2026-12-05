@@ -107,6 +107,13 @@ class MeetingPipeline:
             self.finish()
 
     def handle_pcm_payload(self, payload: dict[str, Any]) -> None:
+        if self._ended:
+            # Late frames after finish/sentinel would otherwise be lost silently.
+            _, _, sample_rate, pcm = decode_pcm_payload(payload)
+            audio_seconds = len(pcm) / (2 * max(1, sample_rate))
+            with self._lock:
+                self._lost_audio_seconds += audio_seconds
+            return
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
             self._enqueue_segment(segment)
@@ -114,13 +121,14 @@ class MeetingPipeline:
     def finish(self) -> None:
         if self._ended:
             return
+        # Stop accepting new PCM before flushing/sentinel so late frames are counted.
+        self._ended = True
         for segment in self.segmenter.flush():
             self._enqueue_segment(segment)
         if self._async:
             self._q.put(None)
             if self._worker is not None:
                 self._worker.join(timeout=600)
-        self._ended = True
         self._write_run_metrics()
 
     def note_queue_lag(self, lag_seconds: float) -> None:
@@ -209,7 +217,10 @@ class MeetingPipeline:
     def _transcribe_and_flush(self, segment: Any) -> None:
         started = time.monotonic()
         cpu0 = time.process_time()
-        if self._last_flush_mono is not None:
+        # Sync/fixed path: inter-flush gap approximates backlog. Async VAD already
+        # records true queue wait via note_queue_lag; idle gaps between utterances
+        # must not inflate max_queue_lag.
+        if not self._async and self._last_flush_mono is not None:
             inter = started - self._last_flush_mono
             with self._lock:
                 self._max_queue_lag = max(self._max_queue_lag, inter)

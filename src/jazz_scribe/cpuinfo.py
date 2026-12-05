@@ -3,7 +3,48 @@
 from __future__ import annotations
 
 import os
+import sys
 from functools import lru_cache
+
+
+def _windows_physical_cores() -> int | None:
+    """Query Win32_Processor.NumberOfCores (sum across sockets)."""
+    import subprocess
+
+    # Prefer PowerShell CIM — works on modern Windows without wmic.
+    ps = (
+        "(Get-CimInstance -ClassName Win32_Processor "
+        "| Measure-Object -Property NumberOfCores -Sum).Sum"
+    )
+    try:
+        out = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", ps],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+        n = int(float(out))
+        if n > 0:
+            return n
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    try:
+        out = subprocess.check_output(
+            ["wmic", "cpu", "get", "NumberOfCores"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        total = 0
+        for line in out.splitlines():
+            line = line.strip()
+            if line.isdigit():
+                total += int(line)
+        if total > 0:
+            return total
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -48,8 +89,15 @@ def physical_cpu_count() -> int:
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
 
+    # Windows portable target: do not assume SMT (4c/4t would become 2).
+    if sys.platform == "win32":
+        win = _windows_physical_cores()
+        if win is not None:
+            return max(1, win)
+        return max(1, os.cpu_count() or 2)
+
     logical = os.cpu_count() or 2
-    # Heuristic: assume SMT when even and > 2.
+    # Heuristic: assume SMT when even and > 2 (Linux/mac fallback only).
     if logical > 2 and logical % 2 == 0:
         return max(1, logical // 2)
     return max(1, logical)
