@@ -57,19 +57,22 @@ class EvalsState:
             return cls()
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError):
             return cls()
         if not isinstance(raw, dict):
             return cls()
-        return cls(
-            schema=int(raw.get("schema") or 1),
-            target_tier=int(raw.get("target_tier") or 0),
-            streak_pass=int(raw.get("streak_pass") or 0),
-            promote_after_n=int(raw.get("promote_after_n") or 3),
-            asr_profile=str(raw.get("asr_profile") or "balanced"),
-            last_run_id=raw.get("last_run_id"),
-            notes=str(raw.get("notes") or ""),
-        )
+        try:
+            return cls(
+                schema=int(raw.get("schema") or 1),
+                target_tier=int(raw.get("target_tier") or 0),
+                streak_pass=int(raw.get("streak_pass") or 0),
+                promote_after_n=int(raw.get("promote_after_n") or 3),
+                asr_profile=str(raw.get("asr_profile") or "balanced"),
+                last_run_id=raw.get("last_run_id"),
+                notes=str(raw.get("notes") or ""),
+            )
+        except (TypeError, ValueError):
+            return cls()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

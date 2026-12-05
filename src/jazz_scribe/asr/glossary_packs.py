@@ -153,11 +153,15 @@ def _parse_entry(raw: Mapping[str, Any], *, layer: str, category: str) -> Glossa
         variants = tuple(str(v).strip() for v in variants_raw if str(v).strip())
     if not variants:
         return None
+    try:
+        weight = float(raw.get("weight") or 1.0)
+    except (TypeError, ValueError):
+        weight = 1.0
     return GlossaryEntry(
         canon=canon,
         variants=variants,
         category=str(raw.get("category") or category or "general"),
-        weight=float(raw.get("weight") or 1.0),
+        weight=weight,
         layer=str(raw.get("layer") or layer or "builtin"),
         whole_word=bool(raw.get("whole_word") or raw.get("whole-word") or False),
         fuzzy=bool(raw.get("fuzzy") or False),
@@ -192,18 +196,33 @@ def _entries_from_flat_glossary(
 
 
 def load_pack_file(path: Path, *, default_layer: str = "builtin") -> GlossaryPack:
-    """Load one TOML/JSON pack (rich ``[[entries]]`` or flat ``[glossary]``)."""
-    text = path.read_text(encoding="utf-8")
+    """Load one TOML/JSON pack (rich ``[[entries]]`` or flat ``[glossary]``).
+
+    Corrupt / truncated files yield an empty pack (name=stem) instead of crashing
+    the CLI; callers can detect emptiness via ``entries``.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
     data: dict[str, Any]
     if path.suffix.lower() == ".json":
         import json
 
-        loaded = json.loads(text)
+        try:
+            loaded = json.loads(text)
+        except json.JSONDecodeError:
+            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
         data = loaded if isinstance(loaded, dict) else {"entries": loaded}
     else:
         import tomllib
 
-        data = tomllib.loads(text)
+        try:
+            data = tomllib.loads(text)
+        except tomllib.TOMLDecodeError:
+            return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
+    if not isinstance(data, dict):
+        return GlossaryPack(name=path.stem, layer=default_layer, entries=[], source=path)
 
     meta = data.get("pack") if isinstance(data.get("pack"), dict) else {}
     name = str(meta.get("name") or path.stem)
@@ -234,7 +253,12 @@ def load_manifest(path: Path) -> GlossaryPack:
     """Load ``manifest.toml`` listing relative pack files."""
     import tomllib
 
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    try:
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+        return GlossaryPack(name="manifest", layer="builtin", entries=[], source=path)
+    if not isinstance(raw, dict):
+        return GlossaryPack(name="manifest", layer="builtin", entries=[], source=path)
     root = path.parent
     meta = raw.get("manifest") if isinstance(raw.get("manifest"), dict) else {}
     layer_default = str(meta.get("layer") or "builtin")

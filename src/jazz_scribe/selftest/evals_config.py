@@ -38,34 +38,52 @@ def default_evals_config_path() -> Path:
     return here.parents[3] / "config" / "evals.toml"
 
 
+def _default_evals_config() -> EvalsConfig:
+    return EvalsConfig(
+        tiers={
+            0: TierDefaults(0.35, 0.20, "clean short"),
+            1: TierDefaults(0.30, 0.18, "numbers/names/dates"),
+            2: TierDefaults(0.45, 0.28, "it/jazz/abbr"),
+            3: TierDefaults(0.45, 0.28, "fast/long"),
+            4: TierDefaults(0.40, 0.25, "two_spk"),
+            5: TierDefaults(0.55, 0.35, "real speech (external)"),
+        }
+    )
+
+
 def load_evals_config(path: Path | None = None) -> EvalsConfig:
     cfg_path = path if path is not None else default_evals_config_path()
     if tomllib is None or not cfg_path.is_file():
-        return EvalsConfig(
-            tiers={
-                0: TierDefaults(0.35, 0.20, "clean short"),
-                1: TierDefaults(0.30, 0.18, "numbers/names/dates"),
-                2: TierDefaults(0.45, 0.28, "it/jazz/abbr"),
-                3: TierDefaults(0.45, 0.28, "fast/long"),
-                4: TierDefaults(0.40, 0.25, "two_spk"),
-                5: TierDefaults(0.55, 0.35, "real speech (external)"),
-            }
-        )
-    data: dict[str, Any] = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+        return _default_evals_config()
+    try:
+        data: dict[str, Any] = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError, TypeError):
+        # Corrupt / truncated TOML → safe defaults (CLI must not crash).
+        return _default_evals_config()
+    if not isinstance(data, dict):
+        return _default_evals_config()
     tiers_raw = data.get("tier") or {}
     tiers: dict[int, TierDefaults] = {}
-    for key, raw in dict(tiers_raw).items():
-        if not isinstance(raw, dict):
-            continue
-        tiers[int(key)] = TierDefaults(
-            max_wer=float(raw.get("max_wer", 0.40)),
-            max_cer=float(raw.get("max_cer", 0.25)),
-            description=str(raw.get("description") or ""),
-        )
+    if isinstance(tiers_raw, dict):
+        for key, raw in tiers_raw.items():
+            if not isinstance(raw, dict):
+                continue
+            try:
+                tiers[int(key)] = TierDefaults(
+                    max_wer=float(raw.get("max_wer", 0.40)),
+                    max_cer=float(raw.get("max_cer", 0.25)),
+                    description=str(raw.get("description") or ""),
+                )
+            except (TypeError, ValueError):
+                continue
+    try:
+        promote = int(data.get("promote_after_n") or 3)
+    except (TypeError, ValueError):
+        promote = 3
     return EvalsConfig(
-        promote_after_n=int(data.get("promote_after_n") or 3),
+        promote_after_n=promote,
         default_asr_profile=str(data.get("default_asr_profile") or "balanced"),
-        tiers=tiers,
+        tiers=tiers or None,
     )
 
 
