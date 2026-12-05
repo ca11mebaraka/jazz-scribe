@@ -1,0 +1,26 @@
+{
+  "id": "protocol_empty_no_hallucination_01",
+  "state": {
+    "transcript_excerpt": "Мозговой штурм про тон писем. Ни к чему не обязываемся, сегодня только идеи.",
+    "reference_actions": [],
+    "reference_decisions": [],
+    "protocol": {
+      "decisions": [],
+      "actions": []
+    }
+  },
+  "questions": {
+    "no_invented_actions": {
+      "type": "noul",
+      "instructions": "Does protocol invent any concrete action item not present in reference_actions?"
+    },
+    "no_invented_decisions": {
+      "type": "noul",
+      "instructions": "Does protocol invent any concrete decision not present in reference_decisions?"
+    }
+  },
+  "expect": {
+    "no_invented_actions.noul_max": 0.3,
+    "no_invented_decisions.noul_max": 0.3
+  }
+}

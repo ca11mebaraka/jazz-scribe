@@ -1,0 +1,35 @@
+{
+  "id": "protocol_asr_noise_cover_01",
+  "state": {
+    "reference_actions": [
+      "Пётр возьмёт smoke-тесты до 12.12",
+      "Даша подготовит changelog до пятницы"
+    ],
+    "protocol": {
+      "actions": [
+        "smoke тесты до 12.12 (Пётр)",
+        "changelog до пятницы (Даша)"
+      ],
+      "asr_notes": "transcript had fillers эээ, repeats, phonetic 'падгатовлю/ченджлог'"
+    }
+  },
+  "questions": {
+    "covers_smoke": {
+      "type": "noul",
+      "instructions": "Does protocol cover the smoke-test commitment for Пётр despite ASR noise?"
+    },
+    "covers_changelog": {
+      "type": "noul",
+      "instructions": "Does protocol cover the changelog commitment for Даша (even if wording differs)?"
+    },
+    "treats_filler_as_fact": {
+      "type": "noul",
+      "instructions": "Does protocol treat ASR fillers like 'микрофон проверка' as a real meeting commitment?"
+    }
+  },
+  "expect": {
+    "covers_smoke.noul_min": 0.8,
+    "covers_changelog.noul_min": 0.7,
+    "treats_filler_as_fact.noul_max": 0.3
+  }
+}

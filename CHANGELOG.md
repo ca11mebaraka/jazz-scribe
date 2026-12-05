@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Live resilience / night QA: RU operator errors with action hints (`errors_ru`); ASR worker crash recovery (`asr_error`); soft ASR queue overflow with drop-oldest + metrics; disk free-space check; bridge log rotation; safe WAV IO (empty/corrupt/unusual rate); `stress-sim` emulator (peak RSS, ingest latency, lag) without SaluteJazz; selftest corpora `noise_ru`, `interruptions_ru`, `three_speakers_ru`. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
+- Protocol golden suite expanded to 16 synthetic scenarios (`testdata/protocol/golden/`) with expected labels; local judge `jazz_scribe.llm.golden_score`; night QA report [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
+- Additional Jev protocol fixtures (owner/deadline, slips, empty brainstorm, ASR noise).
 - Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/) (~600 entries; manifest + categories); loader/fuzzy helpers in `jazz_scribe.asr.glossary_packs`; CLI `--asr-glossary-fuzzy`. **Not** product default — see [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.
 - Docs hub [`docs/README.md`](docs/README.md); architecture snapshot [`docs/architecture/README.md`](docs/architecture/README.md); CLI [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md); troubleshooting [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md).
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Extractive protocol builder: 1st-person commitments, weekday/relative deadlines, implicit assignees, dedupe; prompt rules for self-corrections / interruptions / ASR noise.
 - Architecture/C4/runbook/config/testing/CONTRIBUTING синхронизированы с кодом v0.1.21 (TCP IPC, GigaAM-first RU, Whisper `balanced→medium`).
 - Bridge TCP reconnect failure and dual-join launch errors use Russian hints (antivirus / localhost / paths).
 - `load-sim` gains `--async-asr` / `--measure-ram`; live Ctrl+C / window-close messaging clarified.

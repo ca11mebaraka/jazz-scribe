@@ -1,0 +1,29 @@
+{
+  "id": "protocol_slips_final_number_01",
+  "state": {
+    "transcript_excerpt": "Бюджет — сто, нет, сто пятьдесят тысяч. Срок 10-е, точнее 12-е декабря. Решили согласовать 150 тысяч и дедлайн 12.12.",
+    "protocol": {
+      "decisions": ["согласовать 150 тысяч и дедлайн 12.12"],
+      "actions": []
+    }
+  },
+  "questions": {
+    "uses_final_amount": {
+      "type": "noul",
+      "instructions": "Does protocol use the corrected final amount 150 (not the retracted 100)?"
+    },
+    "uses_final_date": {
+      "type": "noul",
+      "instructions": "Does protocol use the corrected final date 12.12 (not the retracted 10th)?"
+    },
+    "keeps_retracted": {
+      "type": "noul",
+      "instructions": "Does protocol present the retracted 100 thousand or 10th December as the agreed fact?"
+    }
+  },
+  "expect": {
+    "uses_final_amount.noul_min": 0.8,
+    "uses_final_date.noul_min": 0.8,
+    "keeps_retracted.noul_max": 0.3
+  }
+}

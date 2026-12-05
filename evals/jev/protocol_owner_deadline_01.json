@@ -1,0 +1,36 @@
+{
+  "id": "protocol_owner_deadline_01",
+  "state": {
+    "reference": {
+      "actions": [
+        {"what": "подготовить ADR", "owner": "Алина", "deadline": "20.12"},
+        {"what": "матрица рисков", "owner": "Кира", "deadline": "18.12"}
+      ]
+    },
+    "protocol": {
+      "actions": [
+        {"what": "подготовить ADR", "owner": "Алина", "deadline": "20.12"},
+        {"what": "матрица рисков", "owner": "Кира", "deadline": "18.12"}
+      ]
+    }
+  },
+  "questions": {
+    "owners_correct": {
+      "type": "noul",
+      "instructions": "Do protocol action owners match reference owners for the same commitments?"
+    },
+    "deadlines_correct": {
+      "type": "noul",
+      "instructions": "Do protocol deadlines match reference deadlines for the same commitments?"
+    },
+    "hallucinated_person": {
+      "type": "noul",
+      "instructions": "Does protocol invent a person name absent from reference?"
+    }
+  },
+  "expect": {
+    "owners_correct.noul_min": 0.8,
+    "deadlines_correct.noul_min": 0.8,
+    "hallucinated_person.noul_max": 0.3
+  }
+}
