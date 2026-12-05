@@ -2,15 +2,32 @@
 
 from __future__ import annotations
 
+import sys
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
 from jazz_scribe.asr.config import AsrConfig, resolve_model
 from jazz_scribe.asr.factory import _is_ru_language, build_asr_engine
-from jazz_scribe.asr.gigaam_engine import _LONGFORM_SAMPLES, stitch_chunk_texts
+from jazz_scribe.asr.gigaam_engine import (
+    _CHUNK_SAMPLES,
+    _LONGFORM_SAMPLES,
+    _merge_overlap_text,
+    GigaAMEngine,
+    stitch_chunk_texts,
+)
 
 
 def test_gigaam_profile_model_ids() -> None:
     assert resolve_model(AsrConfig(engine="gigaam", profile="fast")) == "v2_ctc"
     assert resolve_model(AsrConfig(engine="gigaam", profile="balanced")) == "v2_rnnt"
     assert resolve_model(AsrConfig(engine="gigaam", profile="quality")) == "v2_rnnt"
+
+
+def test_chunk_samples_match_default_20s_window() -> None:
+    assert _CHUNK_SAMPLES == 320_000
+    assert abs(_CHUNK_SAMPLES / 16_000 - 20.0) < 1e-6
 
 
 def test_stitch_chunk_texts_dedupes_overlap() -> None:
@@ -25,6 +42,58 @@ def test_stitch_chunk_texts_dedupes_overlap() -> None:
     )
     assert stitch_chunk_texts(["привет", ""]) == "привет"
     assert stitch_chunk_texts([]) == ""
+
+
+def test_merge_overlap_text_empty_sides() -> None:
+    assert _merge_overlap_text("", "справа") == "справа"
+    assert _merge_overlap_text("слева", "") == "слева"
+    assert _merge_overlap_text("а б в", "г д") == "а б в г д"
+
+
+def test_gigaam_init_applies_chunk_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = SimpleNamespace(load_model=MagicMock(return_value=MagicMock(name="model")))
+    monkeypatch.setitem(sys.modules, "gigaam", fake)
+    eng = GigaAMEngine(
+        AsrConfig(
+            engine="gigaam",
+            profile="fast",
+            gigaam_chunk_s=25.0,
+            gigaam_chunk_overlap_s=2.5,
+        )
+    )
+    assert eng.model == "v2_ctc"
+    assert eng._chunk_s == 25.0
+    assert eng._overlap_s == 2.5
+    fake.load_model.assert_called_once_with("v2_ctc")
+
+
+@pytest.mark.parametrize(
+    ("chunk_s", "overlap_s", "match"),
+    [
+        (0.0, 0.0, "gigaam_chunk_s must be > 0"),
+        (-1.0, 0.0, "gigaam_chunk_s must be > 0"),
+        (20.0, -0.1, "gigaam_chunk_overlap_s must be >= 0"),
+        (20.0, 20.0, "must be <"),
+        (10.0, 12.0, "must be <"),
+    ],
+)
+def test_gigaam_init_rejects_bad_chunk_window(
+    monkeypatch: pytest.MonkeyPatch,
+    chunk_s: float,
+    overlap_s: float,
+    match: str,
+) -> None:
+    fake = SimpleNamespace(load_model=MagicMock(return_value=MagicMock()))
+    monkeypatch.setitem(sys.modules, "gigaam", fake)
+    with pytest.raises(ValueError, match=match):
+        GigaAMEngine(
+            AsrConfig(
+                engine="gigaam",
+                profile="fast",
+                gigaam_chunk_s=chunk_s,
+                gigaam_chunk_overlap_s=overlap_s,
+            )
+        )
 
 
 def test_ru_language_helper() -> None:

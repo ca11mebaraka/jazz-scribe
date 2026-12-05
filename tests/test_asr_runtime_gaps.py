@@ -107,6 +107,38 @@ def test_gigaam_transcribe_short_string_result() -> None:
     assert text == "привет"
 
 
+def test_gigaam_wav_write_oserror_surfaces() -> None:
+    eng = GigaAMEngine.__new__(GigaAMEngine)
+    eng.model = "v2_ctc"
+    eng._model = MagicMock()
+    pcm = struct.pack("<h", 500) * 1600
+    with patch("wave.open", side_effect=OSError("ENOSPC")):
+        with pytest.raises(OSError, match="gigaam wav write failed"):
+            eng._transcribe_wav_bytes(pcm, 16000)
+
+
+def test_gigaam_transcribe_oserror_surfaces() -> None:
+    fake_model = MagicMock()
+    fake_model.transcribe.side_effect = OSError("read fail")
+    eng = GigaAMEngine.__new__(GigaAMEngine)
+    eng.model = "v2_ctc"
+    eng._model = fake_model
+    pcm = struct.pack("<h", 500) * 1600
+    with pytest.raises(OSError, match="gigaam wav read/transcribe failed"):
+        eng._transcribe_wav_bytes(pcm, 16000)
+
+
+def test_gigaam_unlink_oserror_is_swallowed() -> None:
+    fake_model = MagicMock()
+    fake_model.transcribe.return_value = "ok"
+    eng = GigaAMEngine.__new__(GigaAMEngine)
+    eng.model = "v2_ctc"
+    eng._model = fake_model
+    pcm = struct.pack("<h", 500) * 1600
+    with patch("os.unlink", side_effect=OSError("busy")):
+        assert eng._transcribe_wav_bytes(pcm, 16000) == "ok"
+
+
 def test_silero_falls_back_to_energy_without_torch() -> None:
     with patch.dict("sys.modules", {"torch": None}):
         vad = SileroVad()

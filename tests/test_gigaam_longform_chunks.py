@@ -71,3 +71,29 @@ def test_gigaam_engine_import_contract() -> None:
     except Exception:
         # Real model load may fail offline; import succeeded — OK for this contract.
         pass
+
+
+def test_overlap_step_advances_and_skips_tiny_tail() -> None:
+    eng = _FakeGigaAMEngine()
+    eng._chunk_s = 20.0
+    eng._overlap_s = 5.0
+    # Just over longform: two 20 s windows with 5 s overlap, then a tiny remainder.
+    seconds = 26.0 + 0.05  # 416_000 + 800 samples
+    pcm = b"\x00\x00" * int(16_000 * seconds)
+    text = eng.transcribe(AudioSegment("p0", 0, 0, 16_000, pcm))
+    assert text
+    assert len(eng.chunk_sample_counts) >= 2
+    # Overlap means step=15 s; second chunk starts earlier than a no-overlap split.
+    assert eng.chunk_sample_counts[0] == 16_000 * 20
+
+
+def test_tiny_trailing_chunk_is_dropped() -> None:
+    eng = _FakeGigaAMEngine()
+    # 25 s windows: one full longform-sized chunk + 100-sample stub (<0.5 s).
+    eng._chunk_s = 25.0
+    eng._overlap_s = 0.0
+    n = _LONGFORM_SAMPLES + 100
+    pcm = b"\x00\x00" * n
+    text = eng.transcribe(AudioSegment("p0", 0, 0, 16_000, pcm))
+    assert text == "часть1"
+    assert eng.chunk_sample_counts == [_LONGFORM_SAMPLES]

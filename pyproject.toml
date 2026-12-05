@@ -22,7 +22,10 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Topic :: Multimedia :: Sound/Audio :: Speech",
 ]
-dependencies = []
+dependencies = [
+  # Windows images ship without IANA zoneinfo; deadlines use Europe/Moscow.
+  "tzdata>=2024.1; platform_system=='Windows'",
+]
 
 [project.scripts]
 jazz-scribe = "jazz_scribe.cli:main"
