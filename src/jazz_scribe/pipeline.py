@@ -101,6 +101,8 @@ class MeetingPipeline:
         self._cpu_threads = getattr(asr, "cpu_threads", None) or physical_cpu_count()
         self._queued_audio_seconds = 0.0
         self._pending_profile: str | None = None
+        # Dedupe SDK echo: messageSent + messageReceived share the same message_id.
+        self._seen_chat_message_ids: set[str] = set()
         self._lock = threading.Lock()
         self._async = async_asr
         # Queue items: (segment, enqueued_mono) or None sentinel.
@@ -151,6 +153,16 @@ class MeetingPipeline:
         )
         if event.participant_id and event.participant_name:
             self._names[event.participant_id] = event.participant_name
+        self._maybe_learn_bot_id(event)
+        if event.type == EventType.CHAT_MESSAGE.value:
+            event = self._normalize_chat_message_event(event)
+            mid = str(event.detail.get("message_id") or "")
+            if mid and mid in self._seen_chat_message_ids:
+                # SDK often emits messageSent (name=null) then messageReceived (named)
+                # for the bot's own reply — keep the first enriched event only.
+                return
+            if mid:
+                self._seen_chat_message_ids.add(mid)
         if event.type in {
             EventType.PARTICIPANT_JOINED.value,
             EventType.PARTICIPANT_LEFT.value,
@@ -165,6 +177,37 @@ class MeetingPipeline:
             self._maybe_handle_scribe_command(event)
         if event.type == EventType.MEETING_ENDED.value:
             self.finish()
+
+    def _maybe_learn_bot_id(self, event: MeetingEvent) -> None:
+        if self.commands.bot_id or not event.participant_id:
+            return
+        detail = event.detail or {}
+        if detail.get("scribeLocal") or detail.get("local"):
+            self.commands.bot_id = event.participant_id
+            return
+        from jazz_scribe.scribe_commands import normalize_display_name
+
+        if normalize_display_name(event.participant_name) == normalize_display_name(
+            self.commands.config.bot_display_name
+        ):
+            self.commands.bot_id = event.participant_id
+
+    def _normalize_chat_message_event(self, event: MeetingEvent) -> MeetingEvent:
+        """Fill missing participant_name from roster / bot display name."""
+        name = event.participant_name
+        if not name and event.participant_id:
+            name = self._names.get(event.participant_id)
+        if not name and event.participant_id and event.participant_id == self.commands.bot_id:
+            name = self.commands.config.bot_display_name
+        if name and name != event.participant_name:
+            return MeetingEvent(
+                ts=event.ts,
+                type=event.type,
+                participant_id=event.participant_id,
+                participant_name=name,
+                detail=dict(event.detail),
+            )
+        return event
 
     def _handle_chat_event(self, event: MeetingEvent) -> None:
         record = chat_record_from_event_detail(
@@ -337,7 +380,10 @@ class MeetingPipeline:
         with self._lock:
             self._max_queue_lag = max(self._max_queue_lag, float(lag_seconds))
             current = self.asr_profile
-        if lag_seconds < self.lag_downgrade_seconds:
+            ended = self._ended or self.recording_state in {"leaving", "left"}
+        # Always keep max lag for run_meta; do not reload models after Ctrl+C/leave
+        # while the ASR queue is draining — that caused balanced→fast after left.
+        if ended or lag_seconds < self.lag_downgrade_seconds:
             return
         suggested = suggest_profile_downgrade(current, queue_lag_seconds=lag_seconds)
         if suggested == current:
@@ -352,6 +398,9 @@ class MeetingPipeline:
     def _apply_pending_profile(self) -> None:
         """Reload ASR weights on the worker thread only (avoid races with transcribe)."""
         with self._lock:
+            if self._ended or self.recording_state in {"leaving", "left"}:
+                self._pending_profile = None
+                return
             pending = self._pending_profile
             self._pending_profile = None
             if pending is None or pending == self.asr_profile:

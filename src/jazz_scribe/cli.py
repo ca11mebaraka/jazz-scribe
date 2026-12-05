@@ -430,6 +430,8 @@ def main(argv: list[str] | None = None) -> int:
                 "asr_profile": args.asr_profile,
             }
         )
+        from jazz_scribe.scribe_commands import ChatCommandsConfig
+
         pipeline = MeetingPipeline(
             store,
             asr,
@@ -437,6 +439,7 @@ def main(argv: list[str] | None = None) -> int:
             asr_profile=args.asr_profile,
             segment_mode="vad",
             async_asr=True,
+            chat_commands=ChatCommandsConfig.resolve(),
         )
         server, _thread = serve_ingest(
             pipeline.handle_line, host=args.host, port=args.port

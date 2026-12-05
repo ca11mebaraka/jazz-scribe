@@ -143,15 +143,31 @@ meetings\<meeting-id>\
 | `/scribe leave` | Запрос подтверждения выхода |
 | `/scribe leave confirm` | Выйти из комнаты (TTL подтверждения 60 с) |
 
-Права (конфиг `[chat.commands]`, default `whitelist`): только имена/id из whitelist, либо `owner` / `any` для тестов. См. [`docs/config/README.md`](../config/README.md) и [`docs/design/chat-and-control-ru.md`](../design/chat-and-control-ru.md).
+### Кто может слать команды (права)
 
-Пример whitelist в `config/*.toml`:
+По умолчанию режим **whitelist** с **пустым** списком: из коробки команды отклоняются у всех (включая гостя с `role=member`), ответ в чате: «Команда отклонена: нет прав…».
+
+**Как разрешить оператору «Николай» (рекомендуемый способ, portable):** в `.env` рядом с `jazz-scribe.cmd` добавьте строку и перезапустите `live`:
+
+```env
+JAZZ_SCRIBE_OPERATORS=Николай
+```
+
+Несколько имён — через запятую: `JAZZ_SCRIBE_OPERATORS=Николай,Антон`.  
+Опционально id участника: `JAZZ_SCRIBE_OPERATOR_IDS=WqHQtDyn`.  
+Режим: `JAZZ_SCRIBE_COMMAND_ALLOW=whitelist` (по умолчанию) | `owner` | `any` (`any` — только тестовые комнаты).
+
+Сравнение имён: без учёта регистра, лишние пробелы сжимаются. Имя должно совпадать с отображаемым в SaluteJazz (как в чате / roster).
+
+Альтернатива — TOML (если подключаете mapping в своих сценариях):
 
 ```toml
 [chat.commands]
 allow = "whitelist"
 whitelist_names = ["Николай"]
 ```
+
+Подробнее: [`docs/config/README.md`](../config/README.md), [`docs/design/chat-and-control-ru.md`](../design/chat-and-control-ru.md).
 
 ## 8. Очистка и retention
 

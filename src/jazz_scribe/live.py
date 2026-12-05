@@ -194,6 +194,9 @@ def run_live(
     session_id = resolve_meeting_id(meeting_id)
     store = MeetingStore(paths.meetings_root, session_id)
     write_latest_pointer(paths.meetings_root, session_id)
+    from jazz_scribe.scribe_commands import ChatCommandsConfig
+
+    chat_commands = ChatCommandsConfig.resolve()
     pipeline = MeetingPipeline(
         store,
         asr,
@@ -202,6 +205,7 @@ def run_live(
         segment_mode="vad",
         async_asr=True,
         chat_source="mock" if mock else "sdk",
+        chat_commands=chat_commands,
     )
     # Seed meta early (finish() refreshes RTF / lag metrics).
     store.write_meta(
