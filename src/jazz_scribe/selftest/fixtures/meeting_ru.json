@@ -1,0 +1,55 @@
+{
+  "id": "meeting_ru",
+  "language": "ru",
+  "description": "Реплики ближе к протоколу: решение, поручение, срок, термины",
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "m1",
+      "speaker": "speaker_a",
+      "text": "Открываем повестку: статус поставки модуля протоколов.",
+      "pause_ms_after": 500
+    },
+    {
+      "id": "m2",
+      "speaker": "speaker_a",
+      "text": "Решение: принять профиль balanced для faster-whisper на CPU.",
+      "pause_ms_after": 500
+    },
+    {
+      "id": "m3",
+      "speaker": "speaker_a",
+      "text": "Поручение: Анна Сидорова готовит отчёт WER до двадцать второго декабря.",
+      "pause_ms_after": 500
+    },
+    {
+      "id": "m4",
+      "speaker": "speaker_a",
+      "text": "Срок поставки артефактов — тридцать первого декабря две тысячи двадцать шестого года.",
+      "pause_ms_after": 500
+    },
+    {
+      "id": "m5",
+      "speaker": "speaker_a",
+      "text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
+      "pause_ms_after": 500
+    },
+    {
+      "id": "m6",
+      "speaker": "speaker_a",
+      "text": "Числа на проверку: сорок два участника, девятьсот восемьдесят семь минут, версия ноль один девять.",
+      "pause_ms_after": 300
+    },
+    {
+      "id": "m7",
+      "speaker": "speaker_a",
+      "text": "Итог: протокол отправить команде после верификации.",
+      "pause_ms_after": 200
+    }
+  ]
+}

@@ -47,7 +47,7 @@ asr = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-jazz_scribe = ["prompts/ru/*.txt"]
+jazz_scribe = ["prompts/ru/*.txt", "selftest/fixtures/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

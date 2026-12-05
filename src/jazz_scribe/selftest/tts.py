@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import array
 import shutil
 import struct
 import subprocess
@@ -109,7 +110,7 @@ class EspeakNgProvider(_BaseProvider):
             check=True,
             capture_output=True,
         )
-        return _resample_wav_ffmpeg(raw, out) if shutil.which("ffmpeg") else _copy_as_wav(raw, out)
+        return ensure_wav_16k_mono(raw, out)
 
 
 class PiperProvider(_BaseProvider):
@@ -135,18 +136,15 @@ class PiperProvider(_BaseProvider):
 
     def synthesize(self, text: str, *, utterance_id: str) -> Path:
         out = self.out_dir / f"{utterance_id}.wav"
-        proc = subprocess.run(
+        subprocess.run(
             [self.binary, "--model", str(self.model_path), "--output_file", str(out)],
             input=text.encode("utf-8"),
             check=True,
             capture_output=True,
         )
-        _ = proc
-        if shutil.which("ffmpeg"):
-            tmp = out.with_suffix(".raw16k.wav")
-            out.replace(tmp)
-            return _resample_wav_ffmpeg(tmp, out)
-        return out
+        tmp = out.with_suffix(".raw.wav")
+        out.replace(tmp)
+        return ensure_wav_16k_mono(tmp, out)
 
 
 class CloudTtsProvider(_BaseProvider):
@@ -199,6 +197,13 @@ def build_tts_provider(
     raise ValueError(f"unknown TTS provider: {name!r}")
 
 
+def ensure_wav_16k_mono(src: Path, dst: Path) -> Path:
+    """Force 16 kHz mono PCM16 WAV (ffmpeg if present, else pure Python)."""
+    if shutil.which("ffmpeg"):
+        return _resample_wav_ffmpeg(src, dst)
+    return _resample_wav_python(src, dst)
+
+
 def _resample_wav_ffmpeg(src: Path, dst: Path) -> Path:
     subprocess.run(
         [
@@ -216,13 +221,52 @@ def _resample_wav_ffmpeg(src: Path, dst: Path) -> Path:
         ],
         check=True,
     )
-    src.unlink(missing_ok=True)
+    if src.resolve() != dst.resolve():
+        src.unlink(missing_ok=True)
     return dst
 
 
-def _copy_as_wav(src: Path, dst: Path) -> Path:
-    dst.write_bytes(src.read_bytes())
-    src.unlink(missing_ok=True)
+def _resample_wav_python(src: Path, dst: Path) -> Path:
+    """Linear resample / downmix to 16 kHz mono PCM16 without ffmpeg."""
+    with wave.open(str(src), "rb") as wf:
+        channels = wf.getnchannels()
+        width = wf.getsampwidth()
+        rate = wf.getframerate()
+        n_frames = wf.getnframes()
+        frames = wf.readframes(n_frames)
+    if width != 2:
+        raise ValueError(f"unsupported sample width {width}; need 16-bit PCM")
+    # Interleaved int16 → mono
+    samples = array.array("h")
+    samples.frombytes(frames)
+    if channels > 1:
+        mono = array.array("h")
+        for i in range(0, len(samples), channels):
+            chunk = samples[i : i + channels]
+            mono.append(int(sum(chunk) / len(chunk)))
+        samples = mono
+    if rate != SAMPLE_RATE and samples:
+        # Linear interpolation
+        duration = len(samples) / float(rate)
+        out_n = max(1, int(round(duration * SAMPLE_RATE)))
+        resampled = array.array("h")
+        last = len(samples) - 1
+        for i in range(out_n):
+            pos = i * (len(samples) - 1) / max(1, out_n - 1)
+            i0 = int(pos)
+            i1 = min(last, i0 + 1)
+            frac = pos - i0
+            val = samples[i0] * (1.0 - frac) + samples[i1] * frac
+            resampled.append(int(max(-32768, min(32767, round(val)))))
+        samples = resampled
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(dst), "wb") as out_wf:
+        out_wf.setnchannels(1)
+        out_wf.setsampwidth(2)
+        out_wf.setframerate(SAMPLE_RATE)
+        out_wf.writeframes(samples.tobytes())
+    if src.resolve() != dst.resolve():
+        src.unlink(missing_ok=True)
     return dst
 
 

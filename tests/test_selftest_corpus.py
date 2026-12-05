@@ -11,9 +11,23 @@ from jazz_scribe.selftest.corpus import Corpus, default_fixtures_dir, load_corpu
 FIX = Path(__file__).resolve().parent / "fixtures" / "selftest"
 
 
-def test_default_fixtures_dir_points_at_repo_fixtures() -> None:
-    assert default_fixtures_dir() == FIX
-    assert (default_fixtures_dir() / "smoke_ru.json").is_file()
+def test_default_fixtures_dir_has_smoke_corpus() -> None:
+    # Prefer packaged fixtures (portable); checkout tests/fixtures still works via load_corpus.
+    root = default_fixtures_dir()
+    assert (root / "smoke_ru.json").is_file()
+
+
+def test_pause_ms_after_zero_is_preserved(tmp_path: Path) -> None:
+    path = tmp_path / "z.json"
+    path.write_text(
+        '{"id":"z","language":"ru","speakers":{"a":{"display_name":"A"}},'
+        '"utterances":[{"id":"u1","speaker":"a","text":"привет","pause_ms_after":0}]}',
+        encoding="utf-8",
+    )
+    # load via fixtures_dir pointing at tmp with renamed file
+    (tmp_path / "z.json").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    corpus = load_corpus("z", fixtures_dir=tmp_path)
+    assert corpus.utterances[0].pause_ms_after == 0
 
 
 def test_load_smoke_ru_corpus() -> None:

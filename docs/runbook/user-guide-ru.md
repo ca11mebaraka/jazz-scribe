@@ -163,10 +163,10 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - корпусы в `tests\fixtures\selftest\` (без ПДн);
 - локальный TTS: `espeak-ng` / `piper` / предгенерированные WAV; облачный TTS только по явному opt-in.
 
-Генерация WAV (если установлен локальный TTS):
+Генерация WAV (если установлен локальный TTS). Корпусы входят в пакет (`jazz_scribe.selftest.fixtures`); опционально `--fixtures-dir` или `%JAZZ_SELFTEST_FIXTURES%`:
 
 ```bat
-runtime\python\python.exe -m jazz_scribe.selftest.tts_cli --corpus smoke_ru --provider espeak-ng
+runtime\python\python.exe -m jazz_scribe.selftest.tts_cli --corpus smoke_ru --provider espeak-ng --out-dir meetings\selftest-tts\smoke_ru
 ```
 
 Живой dual-join (нужен `JAZZ_SDK_KEY`, комната через SDK `createRoom`):
