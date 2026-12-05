@@ -14,7 +14,8 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 
 ## 2. Mutation testing (mutmut)
 
-`scripts/run-mutmut-core.sh` — 362 killed / 286 survived (эквивалентные в основном).
+- `scripts/run-mutmut-core.sh` — polish/factory/config/dotenv (+vad/memory в source_paths).
+- Раунд 5 focused: `scripts/run-mutmut-vad-memory.sh` → **123 killed / 102 survived** (~55%); остаток в основном Win32 `ctypes` / Silero `torch.hub` / эквивалентные мутанты.
 
 ## 3. Раунд 3 — evals runner / PowerShell / CLI UX
 
@@ -35,11 +36,27 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 | Perf budgets | `tests/test_perf_budgets.py` — cold `--help` (<1s local / <2.5s CI), lazy import (no torch/whisper), offline socket ban on mock simulate/protocol |
 | Privacy | `tests/test_privacy_scrub.py` — scrub_secrets, run_meta/events без env secrets, no traceback dump without `--debug` |
 
-## 5. Совместимость / tooling
+## 5. Раунд 5 — Windows / durability / fuzz / mutmut / compat
 
-- Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu.  
-- Dev deps: `pytest-randomly`, `pytest-xdist` in `requirements/ci.txt` + `pyproject`.
+| Тема | Что сделано |
+|------|-------------|
+| Windows | CI уже `windows-latest` (lint+test 3.11/3.12). Тесты: пути с пробелами/кириллицей/длинные, CRLF jsonl, cp866/cp1251/cp1252 `_console`, forbidden chars из названий встреч, RU `disk_full`/`path_not_writable`. |
+| Durability | Atomic `*.tmp`+`os.replace` в `MeetingStore`; soft readers для meta/jsonl; SIGKILL mid-append (fork); ENOSPC; corrupt/empty wav; empty/0s meeting; duplicate id reopen. Soft-load glossary/evals.toml/EvalsState. |
+| Fuzz | Hypothesis: evals.toml, glossary packs, transcript/events jsonl, CLI argv, evals state. |
+| Mutmut | Модули `vad.py` + `asr/memory.py` (низкое coverage); killers + focused script. |
+| Compat 0.1.x | Фикстуры `tests/fixtures/compat_0_1/` — run_meta 0.1.0/0.1.12, transcript без `raw_text`, events, participants, evals state без `schema`; protocol CLI читает legacy folder. |
+| CI fix | `test_cold_help_under_budget` — UTF-8 capture (`PYTHONUTF8` + `encoding=utf-8`) после jargon help с RU/стрелками на Windows cp1252. |
 
-## 6. Коммиты
+Локально: **663 passed, 1 skipped** до docs-коммита.
 
-Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: см. git log на `main` после пуша.
+## 6. Совместимость / tooling
+
+- Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu; **Test/Lint на windows-latest**.  
+- Dev deps: `pytest-randomly`, `pytest-xdist`, `hypothesis` in `requirements/ci.txt` + `pyproject`.
+
+## 7. Коммиты
+
+Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: `c70d418`…`735b62f`.  
+Раунд 5: `c30c818`…(docs pin после пуша).
+
+Примечание: CI на `735b62f` был superseded concurrency'ей merge jargon (`24b8f2b`); база раунда 5 — `origin/main` после jargon + фикс Windows `--help`.
