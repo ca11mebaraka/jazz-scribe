@@ -285,11 +285,34 @@ pytest tests/test_preflight_wave10.py → 7 passed
 jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если нет комнаты)
 ```
 
-## Итог ночи (live/resilience, волны 1–10)
+## Волна 11: backlog + bridge coverage + live re-verify
+
+| Пункт | Сделано |
+|-------|---------|
+| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | `peak_rss_mb` + `p50_latency_ms`/`max_latency_ms` в live/`long-sim`/`resilience` `run_meta`; тесты; user-guide |
+| [#55](https://github.com/ca11mebaraka/jazz-scribe/issues/55) | Процедура замера Windows (без полевых цифр): `docs/verification/windows-asr-latency-procedure-ru.md` |
+| UX | `--asr none` → «только запись WAV…»; docs |
+| Bridge c8 | `display_name_rename.mjs` 67%→**99.5%**; все src ≥70% (exclude index/sdk_session) |
+
+Крупное / не трогали (рекомендация): #53 GigaChat Windows field; #54 SDK bot flag (вендор); #56 AudioWorklet (инвазивно); jargon promote; Electron/Authenticode.
+
+### Re-verify (после волн 6–10), mock/ускоренно
+
+| Прогон | Результат |
+|--------|-----------|
+| selftest offline smoke_ru `--perfect-hyp` | pass, WER=0 |
+| selftest live smoke_ru (dual-join, ASR→GigaAM auto) | **pass**, WER=**0.031**, CER≈0.005, wall≈85 с, failed=[] |
+| long-meeting-sim 30 м / budget 1 м / mock sync | overflow=0, lost=0, lag≈0.06 с, asr_errors=0, plateauΔ≈**2.4** МиБ, p50_latency≈147 мс |
+| resilience-load 32 speakers mock | rejoin_total=9, overflow=0, lost=0, asr_errors=0, lag≈0.8 с |
+
+Регрессий относительно волн 6–10 по этим воротам нет (WER live ~3% на fixture; long-sim/resilience стабильны). Protocol golden CI — зона воркера протокола (не дублировали).
+
+## Итог ночи (live/resilience, волны 1–11)
 
 - Аудио: 48 кГц WebRTC без ресемпла = WER cliff → bridge+Python 16 кГц, warn `sample_rate_mismatch`.
 - Security: scrub секретов, scanner артефактов, meetings `0700`.
 - Concurrent meetings + shared ASR pool; record-only WAV recover.
 - Deferred/overload под нагрузкой; 4 параллельных ASR + protocol.
 - Preflight перед встречей + RTF probe.
-- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-10}-*.md`.
+- Backlog #52 закрыт по коду/docs; bridge coverage; live path re-verify.
+- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-11}-*.md`.

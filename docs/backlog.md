@@ -37,15 +37,15 @@
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop A–E + history/state; релиз **v0.1.17**–**v0.1.19**; nightly `evals-nightly.yml` |
 | [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev design + решения заказчика + wave 1 protocol judge (`evals loop --jev`); в **v0.1.17** |
 | Housekeeping probes | [#1](https://github.com/ca11mebaraka/jazz-scribe/issues/1) `test-permissions`; [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42)/[#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43) perm-check; [#115](https://github.com/ca11mebaraka/jazz-scribe/issues/115)/[#116](https://github.com/ca11mebaraka/jazz-scribe/issues/116) accidental probes — **владельцу закрыть** |
+| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta latency + peak RAM | **Done wave 11:** `peak_rss_mb` / `p50_latency_ms` / `max_latency_ms` в live `run_meta` + per-chunk `latency_ms` в events; тесты + user-guide. Закрыть issue вручную (агент 403 на PATCH). |
 
 ### Ready (актуальный backlog)
 | ID | Task | Notes |
 |----|------|-------|
-| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM | **Partial** v0.1.9: `median_rtf` / `max_queue_lag_seconds` / `lost_audio_seconds` / `cpu_threads` + per-chunk `latency_ms` в events. **Peak RSS в live `run_meta` ещё нет** (есть в offline selftest). |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama + GigaChat | Ollama no-admin задокументирован и smoke (`docs/verification/llm-protocol-report-2026-12-05.md`, `docs/runbook/llm-local.md`). **GigaChat на Windows live/portable — не верифицирован** (код+моки есть). |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Limitation SDK; disclosure + local `bot: true`. Ждём флаг вендора. |
-| [#55](https://github.com/ca11mebaraka/jazz-scribe/issues/55) | Real ASR latency measurements on Windows | Есть Linux/VM метрики и live-отчёты; **формальной процедуры + цифр fast/balanced на reference Windows laptop под `docs/verification/` нет**. |
-| [#56](https://github.com/ca11mebaraka/jazz-scribe/issues/56) | Replace ScriptProcessor with AudioWorklet | `join_host.mjs` всё ещё `createScriptProcessor`. |
+| [#55](https://github.com/ca11mebaraka/jazz-scribe/issues/55) | Real ASR latency measurements on Windows | **Partial (wave 11):** процедура [`docs/verification/windows-asr-latency-procedure-ru.md`](verification/windows-asr-latency-procedure-ru.md). **Цифры fast/balanced на reference Windows laptop — ещё нет** (нужен полевой прогон). |
+| [#56](https://github.com/ca11mebaraka/jazz-scribe/issues/56) | Replace ScriptProcessor with AudioWorklet | `join_host.mjs` всё ещё `createScriptProcessor`. Крупное / SDK-зависимое — не трогать без решения заказчика. |
 
 ### Backlog (вне issues / UX)
 | ID | Task |

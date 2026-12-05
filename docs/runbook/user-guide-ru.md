@@ -159,7 +159,19 @@ meetings\<meeting-id>\
 - `chat.jsonl` / `chat.md` — лента чата комнаты (если chat доступен)
 - `protocol.json`
 - `protocol.md`
-- `run_meta.json`
+- `run_meta.json` — сводка прогона (см. ниже)
+
+Ключевые поля `run_meta.json` после live/finish (issue #52):
+
+| Поле | Смысл |
+|------|--------|
+| `median_rtf` | медиана real-time factor по ASR-чанкам |
+| `p50_latency_ms` / `max_latency_ms` | задержка распознавания utterance |
+| `peak_rss_mb` / `rss_mb` | пик и текущий RSS процесса |
+| `max_queue_lag_seconds` / `lost_audio_seconds` | отставание очереди / потерянное аудио |
+| `asr_chunks` / `cpu_threads` | число чанков и потоки ASR |
+
+Пер-чанковая `latency_ms` также пишется в `events.jsonl` (`asr_chunk`).
 
 Логи лежат в `logs\`.
 
@@ -347,6 +359,14 @@ jazz-scribe.cmd live
 ```bat
 jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
 ```
+
+Только запись WAV без ASR (потом offline):
+
+```bat
+jazz-scribe.cmd live --asr none
+```
+
+В консоли будет пометка «только запись WAV, без распознавания».
 
 - Остановка: **Ctrl+C** — flush transcript + запись протокола в новую папку сессии.
 - Артефакты: `meetings\<YYYY-MM-DD_HH-MM-SS>_<комната>\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `chat.md`, `protocol.md`).

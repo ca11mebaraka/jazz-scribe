@@ -25,11 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wave 8: path audit + boundary regressions; live vs offline WER gate; deferred/load still forces 16 кГц on catch-up.
 - Wave 9: overload→deferred under async backlog; 4 concurrent ASR workers with per-meeting protocol/recording; night docs/runbook sync.
 - Wave 10: `jazz-scribe preflight` (disk→WAV hours, RAM, models, SaluteJazz DNS/TLS without secrets, env presence, Windows sleep, ASR RTF self-probe); live runs lightweight preflight (warnings only).
+- Wave 11: live `run_meta` aggregates `p50_latency_ms`/`max_latency_ms`/`peak_rss_mb` (#52); Windows ASR latency procedure doc (#55 partial); `--asr none` UX line; bridge `display_name_rename` coverage >98%.
 
 ### Live / bridge
 
 - Mid-session reconnect + track-ended re-attach; bridge crash resume; `/scribe` rate-limit + chat sanitize; live alerts (`JAZZ_ALERT_*`); SIGTERM/Ctrl+C → protocol; `resilience-load`; transcript dedupe; RU operator errors with hints; mock-SFU leave/join races; Node c8/lint/process guards (wave 5); live `--glossary-file`/`--participants` + dynamic roster polish; deferred stitch E2E (wave 6).
 - Wave 7: browser resample to 16 kHz; soft overdrive clip; process_guards scrub secrets in logs/argv; artifact secret scanner; meetings root `0700`; concurrent meeting helpers.
+- Wave 11: Node display-name rename edge tests; record-only console hint.
 
 ### Протокол
 

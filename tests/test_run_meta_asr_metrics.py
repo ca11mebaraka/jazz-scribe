@@ -43,3 +43,11 @@ def test_finish_writes_median_rtf_and_cpu_threads(tmp_path: Path) -> None:
     assert meta["lost_audio_seconds"] == 0.0
     assert meta["cpu_threads"] >= 1
     assert meta["asr_chunks"] == 3
+    # Issue #52: peak RAM + utterance latency aggregates in live run_meta.
+    assert isinstance(meta.get("peak_rss_mb"), (int, float))
+    assert meta["peak_rss_mb"] > 0
+    assert isinstance(meta.get("p50_latency_ms"), (int, float))
+    assert isinstance(meta.get("max_latency_ms"), (int, float))
+    assert meta["latency_sample_count"] >= 1
+    events = store.meta_path.parent.joinpath("events.jsonl").read_text(encoding="utf-8")
+    assert "latency_ms" in events

@@ -30,6 +30,14 @@ class LivePaths:
     bundle: Path
 
 
+def format_live_asr_line(engine: str, profile: str) -> str:
+    """Console line for live ingest banner (RU hint for record-only)."""
+    line = f"  asr={engine} profile={profile}"
+    if str(engine).lower() in {"none", "record", "record_only"}:
+        line += " (только запись WAV, без распознавания)"
+    return line
+
+
 def resolve_live_paths(app_home: Path | None = None) -> LivePaths:
     home = resolve_app_home(app_home)
     node = home / "runtime" / "node" / "node.exe"
@@ -433,12 +441,13 @@ def _prepare_live_session(
     )
     server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
     pipeline.set_control_sender(server.send_line)
+    asr_line = format_live_asr_line(asr_config.engine, asr_config.profile)
     print(
         f"Ingest listening on {host}:{port}\n"
         f"  meeting -> {store.path}\n"
         f"  latest pointer -> {paths.meetings_root / 'LATEST'}\n"
         f"  logs dir -> {paths.logs_dir}\n"
-        f"  asr={asr_config.engine} profile={asr_config.profile}\n"
+        f"{asr_line}\n"
         f"  Stop with Ctrl+C (writes protocol.md)",
         flush=True,
     )

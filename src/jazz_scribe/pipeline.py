@@ -167,6 +167,7 @@ class MeetingPipeline:
         self._last_flush_mono: float | None = None
         # Bounded: unbounded RTF history was a steady RSS leak on long meetings.
         self._rtf_samples = capped_deque(RTF_SAMPLE_CAP)
+        self._latency_ms_samples = capped_deque(RTF_SAMPLE_CAP)
         self._max_queue_lag = 0.0
         self._lost_audio_seconds = 0.0  # post-finish PCM + overflow drops
         self._overflow_drop_count = 0
@@ -1001,6 +1002,10 @@ class MeetingPipeline:
         if audio_seconds >= 0.5 and rtf > 0:
             with self._lock:
                 self._rtf_samples.append(rtf)
+                self._latency_ms_samples.append(latency_ms)
+        elif latency_ms > 0:
+            with self._lock:
+                self._latency_ms_samples.append(latency_ms)
         cpu_seconds = max(0.0, cpu1 - cpu0)
         name = self._names.get(segment.participant_id, segment.participant_id)
         model = getattr(self.asr, "model", None)
@@ -1064,6 +1069,7 @@ class MeetingPipeline:
     def metrics_snapshot(self) -> dict[str, Any]:
         with self._lock:
             samples = list(self._rtf_samples)
+            latency_samples = list(self._latency_ms_samples)
             max_lag = self._max_queue_lag
             lost = self._lost_audio_seconds
             depth = self._queue_depth
@@ -1075,9 +1081,13 @@ class MeetingPipeline:
             asr_timeouts = self._asr_timeout_count
             deferred_n = len(self._deferred_segments)
         median_rtf = statistics.median(samples) if samples else None
+        p50_latency = statistics.median(latency_samples) if latency_samples else None
+        max_latency = max(latency_samples) if latency_samples else None
         now_rss = rss_mb()
         return {
             "median_rtf": round(median_rtf, 3) if median_rtf is not None else None,
+            "p50_latency_ms": round(p50_latency, 1) if p50_latency is not None else None,
+            "max_latency_ms": round(max_latency, 1) if max_latency is not None else None,
             "max_queue_lag_seconds": round(max_lag, 3),
             "lost_audio_seconds": round(lost, 3),
             "cpu_threads": self._cpu_threads,
@@ -1095,6 +1105,7 @@ class MeetingPipeline:
             "rss_mb": round(now_rss, 2) if now_rss is not None else None,
             "peak_rss_mb": round(peak_rss, 2) if peak_rss is not None else None,
             "rtf_sample_count": len(samples),
+            "latency_sample_count": len(latency_samples),
             "asr_timeout_seconds": self.asr_timeout_seconds,
         }
 
