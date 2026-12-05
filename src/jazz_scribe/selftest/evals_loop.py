@@ -55,7 +55,12 @@ class EvalsState:
     def load(cls, path: Path) -> EvalsState:
         if not path.is_file():
             return cls()
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return cls()
+        if not isinstance(raw, dict):
+            return cls()
         return cls(
             schema=int(raw.get("schema") or 1),
             target_tier=int(raw.get("target_tier") or 0),
