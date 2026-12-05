@@ -94,6 +94,7 @@ def test_example_run_sh_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 def test_protocol_accepts_meeting_path(tmp_path: Path) -> None:
     root = tmp_path / "meetings"
-    assert main(["simulate", "--asr", "mock", "--meetings-root", str(root), "--meeting-id", "p1"]) == 0
+    sim = ["simulate", "--asr", "mock", "--meetings-root", str(root), "--meeting-id", "p1"]
+    assert main(sim) == 0
     assert main(["protocol", str(root / "p1")]) == 0
     assert (root / "p1" / "protocol.md").is_file()
