@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from jazz_scribe import __version__
+from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.selftest.corpus import (
     effective_utterance_thresholds,
     load_corpora_up_to_tier,
@@ -244,6 +245,8 @@ def run_evals_loop(
     max_tier: int | None = None,
     smoke: bool = False,
     perfect_hyp: bool = True,
+    asr: AsrEngine | None = None,
+    asr_engine_name: str | None = None,
     asr_profile: str | None = None,
     include_live: bool = False,
     include_jev: bool = False,
@@ -259,6 +262,7 @@ def run_evals_loop(
     Optional ``analyze`` runs baseline/history diff + promote/rollback (PR D).
     Optional ``include_jev`` runs synthetic protocol judge (skipped without key).
     Local ASR/offline decisions remain primary; Jev is an additive gate.
+    When ``perfect_hyp`` is False, pass a real ``asr`` engine (fixture WAV path).
     """
     root = repo_root()
     ed = evals_dir or default_evals_dir(root)
@@ -280,6 +284,16 @@ def run_evals_loop(
         # Smoke: only golden T0 (smoke_ru) even if other T0 appear later.
         corpora = [c for c in corpora if c.tier == 0 and c.golden] or corpora[:1]
 
+    if not perfect_hyp and asr is None:
+        raise ValueError("real ASR evals loop requires an AsrEngine (pass asr=...)")
+
+    engine_label = (
+        "perfect"
+        if perfect_hyp
+        else (asr_engine_name or getattr(asr, "name", None) or "asr")
+    )
+    tts_name = "n/a" if perfect_hyp else "fixture"
+
     corpus_results: list[CorpusRunResult] = []
     worst_code = 0
 
@@ -288,10 +302,10 @@ def run_evals_loop(
         report, code = run_offline_eval(
             corpus_id=corpus.id,
             fixtures_dir=fixtures_dir,
-            asr=None,
+            asr=None if perfect_hyp else asr,
             asr_profile=profile,
-            asr_engine_name="perfect" if perfect_hyp else "mock",
-            tts_provider_name="silence",
+            asr_engine_name=engine_label if perfect_hyp else f"{engine_label}/{profile}",
+            tts_provider_name=tts_name if perfect_hyp else "fixture",
             out_dir=corp_out,
             use_perfect_hyp=perfect_hyp,
             require_audio=False,

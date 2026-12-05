@@ -254,10 +254,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     ev_loop.add_argument("--out-dir", type=Path, default=None)
     ev_loop.add_argument(
-        "--asr-profile",
-        choices=["fast", "balanced", "quality"],
-        default=None,
+        "--no-perfect-hyp",
+        action="store_true",
+        help="Use real ASR on fixture WAVs instead of perfect-hyp (needs --asr)",
     )
+    _add_asr_args(ev_loop)
     ev_loop.add_argument(
         "--include-live",
         action="store_true",
@@ -668,12 +669,28 @@ def main(argv: list[str] | None = None) -> int:
                 )
             return 0 if hc.golden_ok else 1
         if args.evals_cmd == "loop":
+            use_perfect = not bool(getattr(args, "no_perfect_hyp", False))
+            if bool(args.smoke):
+                use_perfect = True
+            asr_engine = None
+            asr_name = None
+            if not use_perfect:
+                from jazz_scribe.asr_deps import ensure_faster_whisper
+
+                asr_name = getattr(args, "asr", "faster_whisper") or "faster_whisper"
+                if asr_name in {"mock", "auto", "perfect"}:
+                    asr_name = "faster_whisper"
+                if asr_name == "faster_whisper":
+                    ensure_faster_whisper()
+                asr_engine = build_asr_engine(_asr_config_from_args(args))
             result, code, analysis = run_evals_loop(
                 evals_dir=args.evals_dir,
                 fixtures_dir=args.fixtures_dir,
                 max_tier=args.max_tier,
                 smoke=bool(args.smoke),
-                perfect_hyp=True,
+                perfect_hyp=use_perfect,
+                asr=asr_engine,
+                asr_engine_name=asr_name,
                 asr_profile=args.asr_profile,
                 include_live=bool(args.include_live),
                 include_jev=bool(args.jev),

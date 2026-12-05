@@ -165,6 +165,8 @@ def run_offline_eval(
     audio_loss_ratio = 0.0
     remote_max_rms: float | None = None
     latency_samples: list[float] = []
+    audio_seconds = 0.0
+    asr_seconds = 0.0
 
     if hypotheses is None and hyp_jsonl is not None:
         hypotheses = load_hypotheses_jsonl(hyp_jsonl)
@@ -203,8 +205,10 @@ def run_offline_eval(
                 t_asr_final=hyp.t_asr_final,
             )
             if hyp.t_asr_first is not None and hyp.t_asr_final is not None:
-                latency_samples.append((hyp.t_asr_final - hyp.t_asr_first) * 1000.0)
-            _ = wav_duration_seconds(wav)
+                dt = float(hyp.t_asr_final - hyp.t_asr_first)
+                latency_samples.append(dt * 1000.0)
+                asr_seconds += dt
+            audio_seconds += float(wav_duration_seconds(wav) or 0.0)
             hypotheses.append(hyp)
         audio_loss_ratio = (lost / total) if total else 0.0
     elif hypotheses is None:
@@ -223,6 +227,23 @@ def run_offline_eval(
             None if remote_max_rms is None else round(float(remote_max_rms), 6)
         ),
     }
+    if audio_seconds > 0 and asr_seconds > 0:
+        metrics["rtf"] = round(asr_seconds / audio_seconds, 4)
+        metrics["audio_seconds"] = round(audio_seconds, 3)
+        metrics["asr_seconds"] = round(asr_seconds, 3)
+    try:
+        import resource
+
+        # Linux: ru_maxrss is KiB; macOS: bytes. Detect via platform.
+        import sys
+
+        rss = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        if sys.platform == "darwin":
+            metrics["peak_rss_mb"] = round(rss / (1024.0 * 1024.0), 1)
+        else:
+            metrics["peak_rss_mb"] = round(rss / 1024.0, 1)
+    except Exception:
+        metrics["peak_rss_mb"] = None
     # Pure text scoring: audio gates N/A unless caller forces --require-audio with ASR.
     measured_audio = remote_max_rms is not None
     thr_profile = asr_profile

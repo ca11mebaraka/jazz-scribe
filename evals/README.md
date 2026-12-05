@@ -32,6 +32,9 @@ REM Артефакты: evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.
 
 REM Opt-in Jev protocol judge (синтетика; нужен TYPESAFE_API_KEY, иначе skip):
 jazz-scribe.cmd evals loop --jev --no-update-state
+
+REM Offline с реальным ASR (fixture WAV, не perfect-hyp):
+jazz-scribe.cmd evals loop --max-tier 2 --no-perfect-hyp --asr faster_whisper --asr-profile balanced
 ```
 
 Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`; `--jev` при наличии `TYPESAFE_API_KEY`).  

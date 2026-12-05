@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-05
+
+### Added
+
+- Автономный цикл evals (эпик #108, PR A–E): дизайн, фикстуры tiers T0–T4, `evals loop` / `status` / `hillclimb`, history/report, анализ baseline + promote/rollback, one-lever hillclimb (offline).
+- Опциональный Jev protocol judge на синтетических golden (`evals loop --jev`, Selectel `/aig/v1/decisions`, секрет `TYPESAFE_API_KEY`); CI smoke без облака.
+- `evals loop --no-perfect-hyp` для offline-прогона с реальным ASR (fixture WAV + faster-whisper).
+
+### Fixed (накоплено с 0.1.13–0.1.16, в релизе для операторов)
+
+- Portable Windows: WinError 2 на pruned `esbuild`/`npx` — prebuilt host bundle + portable Node (0.1.13).
+- Rename display name через ditox/`updateParticipantName` + префиксы в чате (0.1.14).
+- Dual-join timeout / Chromium / dwell / configurable wall timeout (0.1.15).
+- UTF-8 pipe drain + early result file при hang на leave (0.1.16).
+
 ## [0.1.16] - 2026-12-05
 
 ### Fixed

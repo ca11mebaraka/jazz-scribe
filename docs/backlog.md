@@ -42,18 +42,18 @@
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER scorer — merged #88 |
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness — merged #90 |
 | [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76)–[#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Live selftest + latency/loss + attribution + CI/privacy — merged [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94) |
+| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop A–E + Jev wave 1; релиз **v0.1.17**; baseline T0–T2 offline (`docs/verification/evals-baseline-0.1.17-ru.md`) |
+| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev design + protocol judge (`evals loop --jev`) |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop dashboard + автономный цикл ASR | A–D на main (#109–#112); **PR E** hillclimb; релиз **≥ v0.1.17** (согласовать) |
 | [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Шаги #63–#68 + ACL `.env` / `OPERATORS=*` — релиз **v0.1.11** |
 | [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | Шаги #73–#80 на main [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94); общий релиз с #61 |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev (TypeSafe) в тестировании | Design + wave 1 protocol judge (`evals loop --jev`, Selectel `/decisions`, mock tests). См. [`design/jev-testing-ru.md`](design/jev-testing-ru.md) |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
