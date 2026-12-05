@@ -7,6 +7,9 @@
 | Layer | What | When |
 |-------|------|------|
 | Unit | Сегментация, writers, ASR/VAD/polish, LLM, Jev client mocks, … | Каждый push/PR на `main` |
+| Coverage floors | Global `fail_under=70`; critical cli/asr/protocol/postprocess/config ≥85% (`scripts/check-critical-coverage.py`) | Test job (py3.11 + 3.12) |
+| Clean install | `scripts/verify_clean_install.py` (CI light; full pytest локально / `JAZZ_CLEAN_INSTALL_PYTEST=1`) | Test job (3.12) |
+| Mutation (local) | `scripts/run-mutmut-core.sh` — polish / factory / asr config / dotenv | Manual / night QA |
 | Fixtures | PCM/события/эталонные транскрипты без ПДн | ASR/NLP regressions |
 | Room simulator | Synthetic roster + PCM → pipeline | Integration CI |
 | Windows CI | `windows-latest`: ruff, pytest, package zip + self-check | CI workflow |

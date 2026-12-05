@@ -3,58 +3,57 @@
 Репозиторий: `ca11mebaraka/jazz-scribe` @ `main` (база **v0.1.21**, версию/теги не трогали).  
 Область: тестовое покрытие и регрессии Python-ядра + CLI. **Не трогали** `bridge/` и evals-логику (другие смены).
 
-Локально перед пушами: **pytest green** (итог **509** тестов на финальном HEAD смены), **ruff check src tests** green, **bridge `npm test`** 28 pass / 1 skip.
+Локально перед пушами раунда 2: **558 pytest**, **ruff**, **bridge npm** (28 pass / 1 skip), coverage gate green.
 
 ## 1. Покрытие (coverage)
 
-| Срез | Старт смены | После |
-|------|-------------|-------|
-| TOTAL (без evals_* modules в прогоне) | ~73% | **~76%** |
-| `cli.py` | ~59% | **~70%** |
-| `asr/factory.py` | 92% (дыры auto EN / unknown) | **100%** (в skip-covered) |
-| `asr/polish.py` | ~82% | **~89%** |
-| `meeting_store` / `dotenv_util` | дыры read/BOM | **полный** |
-| `roster` / `retention` | средне | **~98%** |
+| Срез | Старт ночи | После раунда 1 | После раунда 2 |
+|------|------------|----------------|----------------|
+| TOTAL (omit evals_*/tts_cli) | ~73% | ~76% | **~84.5%** |
+| `cli` | ~59% | ~70% | **94.1%** |
+| `asr` (пакет) | — | — | **90.5%** |
+| `protocol` (`llm/`) | — | — | **90.1%** |
+| `postprocess` | ~82% | ~85% | **94.6%** |
+| `config` (asr+llm) | — | — | **100%** |
 
-Критичные модули добраны тестами: ASR `auto`, polish чисел/глоссария, протокол/schema, каталоги встреч, конфиг/профили, CLI `--help`/dispatch.
+### CI floors (не ломают зелёный CI)
 
-## 2. Что добавлено (тесты)
+- `tool.coverage.report.fail_under = 70` + `--cov-fail-under=70` в Test job  
+- `scripts/check-critical-coverage.py`: cli/asr/protocol_llm/postprocess/config **≥ 85%**  
+- omit: `selftest/evals_{analyze,hillclimb,loop}.py`, `tts_cli.py`
 
-- ASR factory: auto RU/EN порядок, unknown engine, gated `set_profile`, ImportError helpers  
-- Polish: hypothesis на `normalize_ru_numbers`, загрузка JSON/TOML glossary, fuzzy opt-in path  
-- Postprocess: пустой/odd PCM, тишина, галлюцинации, turbo, длинные реплики  
-- CLI: `--help` всех подкоманд, version, simulate/protocol/load-sim/replay с unicode путями  
-- MeetingStore / session_id: unicode имена, Windows-forbidden chars  
-- dotenv fuzz + BOM; LLM config validation; protocol schema edges (hypothesis)  
-- Segmenter: empty PCM, ~1h окон; audio_io corrupt/empty WAV; transport framing fuzz  
-- Retention OSError; roster edges  
-- CLI `selftest --mode offline --perfect-hyp`, `self-check`, meetings purge `--dry-run`  
-- fs_security chmod OSError / Win noop; secrets file missing/empty  
+## 2. Mutation testing (mutmut)
 
-Hypothesis добавлен в `dev` extras и `requirements/ci.txt`.
+Фокус: `polish.py`, `factory.py`, `asr/config.py`, `dotenv_util.py` (`scripts/run-mutmut-core.sh`).
 
-## 3. Баги, исправленные с тестами
+| Прогон | Killed 🎉 | Survived 🙁 | Timeout |
+|--------|-----------|-------------|---------|
+| До killer-тестов | 332 | 309 | 9 |
+| После `tests/test_mutmut_killers.py` | **362** | **286** | 9 |
 
-| Баг | Фикс |
-|-----|------|
-| `engine=auto` → `resolve_model` падал в `small` (нет профиля) → VAD/turbo thresholds неверные | `resolve_model(auto)` по языку + VAD после выбора движка |
-| UTF-8 BOM в `.env` отравлял первый ключ (`\ufeffKEY`) | `utf-8-sig` + strip BOM |
-| `--meeting-id` с `<>:\"/\\|?*` ломал бы Win32 пути | `sanitize_meeting_folder_name` в store + `resolve_meeting_id` |
-| Roster `assert` на `participant_id=None` ронял ingest | early-return |
+Оставшиеся survivors в основном эквивалентны (`find(…, None)`≈`0`, `or "XXXX"` при непустом text, косметика строк) или на слабо используемых ветках load_term_glossary. Killer-тесты закрыли: disk_mb unknown→0, preferred engine None/ru-/ru_, token `_` boundary, disabled+empty polish, repeated number phrases, dotenv quotes.
 
-## 4. CLI-справочник
+## 3. Follow-ups backlog (ядро/CLI, без решений заказчика)
 
-Сверка `--help` всех команд с `docs/cli-reference-ru.md`. Дописаны: `--asr-glossary-fuzzy`, `--dry-run`, `load-sim` speakers/rounds/chunk, `fetch-models` profile **smoke**, evals extras (`--write-repo-artifacts`, `--no-update-state`, `--min-improvement`), `serve-ingest`.
+| Follow-up | Статус |
+|-----------|--------|
+| MockAsrEngine `set_profile` vs `PROFILE_MODELS` | **Закрыто** — balanced→medium, quality→turbo |
+| Silero VAD без torch | **Закрыто** — fallback EnergyVad + build_vad min_speech |
+| gigaam без extras в CI | **Закрыто** — mocked chunk/longform + ImportError |
+| cli live/serve-ingest/evals dispatch | **Закрыто** — mocked CLI wiring |
+| Peak RSS live (#52) / GigaChat Win (#53) / SDK bot (#54) / AudioWorklet (#56) | **Не трогали** (заказчик / другая зона) |
+| Jargon promote / Electron | **Не трогали** (заказчик) |
 
-## 5. Backlog (не закрывали issues)
+## 4. Совместимость
 
-Остаётся вне этой смены / низкий приоритет — см. также `docs/backlog.md`:
+- CI Test matrix: **Python 3.11 + 3.12** (Package job по-прежнему только 3.12, без удлинения package).  
+- **3.10** не в матрице: `requires-python = ">=3.11"`.  
+- Clean install: `scripts/verify_clean_install.py` (кроссплатформенно; в CI — light: ruff+import; полный pytest через `JAZZ_CLEAN_INSTALL_PYTEST=1` / локально).
 
-- `cli.py` ещё ~30% (live/serve-ingest/evals dispatch — частично чужая зона / нужны моки сети)  
-- `vad.SileroVad` / `gigaam_engine` без установленных extras  
-- Mock profile→model (`balanced`→turbo) расходится с `PROFILE_MODELS` (тестовый mock)  
-- Peak RSS в live `run_meta` (#52) — не трогали  
+## 5. CLI-справочник
 
-## 6. Коммиты смены (ядро/CLI)
+Ранее сверен с `--help` (раунд 1). Раунд 2: без новых флагов в доке.
 
-`555570c` … `3e7369c` — серия `test(asr|cli|core)` / `fix(asr|dotenv|meetings|roster)` / `chore(dev): hypothesis` + sync CLI doc. Пуш прямо в `main` после локальных green pytest/ruff/bridge; PR не создавались.
+## 6. Коммиты
+
+Раунд 1: `555570c`…`fee9fbe`. Раунд 2: coverage floors + mutmut + matrix 3.11/3.12 + follow-up fixes/tests (см. git log на `main`).
