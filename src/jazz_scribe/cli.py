@@ -268,6 +268,22 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Do not rewrite evals/state.json last_run_id",
     )
+    ev_loop.add_argument(
+        "--analyze",
+        action="store_true",
+        help="After run: baseline/history diff, worst corpora, promote/rollback",
+    )
+    ev_loop.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Optional selftest-report.json baseline for regression diff",
+    )
+    ev_status = ev_sub.add_parser(
+        "status",
+        help="Show evals/state.json (target_tier, streak, last_run)",
+    )
+    ev_status.add_argument("--evals-dir", type=Path, default=None)
 
     dj = sub.add_parser(
         "selftest-dual-join",
@@ -584,10 +600,20 @@ def main(argv: list[str] | None = None) -> int:
         return code
 
     if args.cmd == "evals":
-        from jazz_scribe.selftest.evals_loop import run_evals_loop
+        from jazz_scribe.selftest.evals_loop import EvalsState, default_evals_dir, run_evals_loop
 
+        if args.evals_cmd == "status":
+            ed = args.evals_dir or default_evals_dir()
+            st = EvalsState.load(ed / "state.json")
+            print(
+                f"evals status dir={ed} target_tier={st.target_tier} "
+                f"streak={st.streak_pass}/{st.promote_after_n} "
+                f"profile={st.asr_profile} last_run={st.last_run_id}",
+                flush=True,
+            )
+            return 0
         if args.evals_cmd == "loop":
-            result, code = run_evals_loop(
+            result, code, analysis = run_evals_loop(
                 evals_dir=args.evals_dir,
                 fixtures_dir=args.fixtures_dir,
                 max_tier=args.max_tier,
@@ -597,6 +623,8 @@ def main(argv: list[str] | None = None) -> int:
                 include_live=bool(args.include_live),
                 out_dir=args.out_dir,
                 update_state=not bool(args.no_update_state),
+                analyze=bool(args.analyze),
+                baseline_path=args.baseline,
             )
             print(
                 f"evals loop run_id={result.run_id} pass={result.pass_} "
@@ -607,6 +635,13 @@ def main(argv: list[str] | None = None) -> int:
             for c in result.corpora:
                 print(
                     f"  {c.corpus_id} tier={c.tier} wer={c.wer} cer={c.cer} pass={c.pass_}",
+                    flush=True,
+                )
+            if analysis:
+                print(
+                    f"analysis ok={analysis.get('ok')} "
+                    f"event={analysis.get('promote_event')} "
+                    f"regressions={analysis.get('regressions')}",
                     flush=True,
                 )
             return code

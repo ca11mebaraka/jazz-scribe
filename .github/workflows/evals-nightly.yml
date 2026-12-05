@@ -40,7 +40,7 @@ jobs:
         env:
           JAZZ_SDK_KEY: ${{ secrets.JAZZ_SDK_KEY }}
         run: |
-          $cli = @("evals", "loop")
+          $cli = @("evals", "loop", "--analyze")
           $tier = "${{ github.event.inputs.max_tier }}"
           if ($tier -ne "") {
             $cli += @("--max-tier", $tier)

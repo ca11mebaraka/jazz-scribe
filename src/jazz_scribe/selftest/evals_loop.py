@@ -221,11 +221,14 @@ def run_evals_loop(
     include_live: bool = False,
     out_dir: Path | None = None,
     update_state: bool = True,
-) -> tuple[EvalsLoopResult, int]:
+    analyze: bool = False,
+    baseline_path: Path | None = None,
+) -> tuple[EvalsLoopResult, int, dict[str, Any] | None]:
     """
     Run offline eval across corpora ≤ target tier.
 
     Exit: 0 all pass, 1 quality fail, 2 infra.
+    Optional ``analyze`` runs baseline/history diff + promote/rollback (PR D).
     """
     root = repo_root()
     ed = evals_dir or default_evals_dir(root)
@@ -333,13 +336,34 @@ def run_evals_loop(
     result.history_path = str(history_path)
     result.report_path = str(report_path)
 
-    if update_state:
+    analysis_dict: dict[str, Any] | None = None
+    if analyze:
+        from jazz_scribe.selftest.evals_analyze import (
+            analyze_loop_result,
+            write_analysis_md,
+        )
+
+        analysis = analyze_loop_result(
+            result,
+            state=state,
+            evals_dir=ed,
+            baseline_path=baseline_path,
+            apply_state=update_state,
+        )
+        analysis_path = ed / "reports" / f"{run_id}-analysis.md"
+        write_analysis_md(analysis, analysis_path)
+        (work / "evals-analysis.json").write_text(
+            json.dumps(analysis.to_dict(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        analysis_dict = analysis.to_dict()
+        analysis_dict["report_path"] = str(analysis_path)
+    elif update_state:
         state.last_run_id = run_id
-        # streak updates belong to PR D (promote/rollback); only stamp last_run here.
         state.save(state_path)
 
     exit_code = 0 if overall else (2 if worst_code == 2 else 1)
-    return result, exit_code
+    return result, exit_code, analysis_dict
 
 
 def smoke_perfect_ok(fixtures_dir: Path | None = None) -> bool:

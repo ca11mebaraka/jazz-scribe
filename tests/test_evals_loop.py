@@ -24,7 +24,7 @@ def test_evals_loop_smoke_writes_history_and_report(tmp_path: Path) -> None:
     state = EvalsState(target_tier=0, asr_profile="balanced")
     state.save(ed / "state.json")
 
-    result, code = run_evals_loop(
+    result, code, _analysis = run_evals_loop(
         evals_dir=ed,
         fixtures_dir=FIX,
         smoke=True,
@@ -49,7 +49,7 @@ def test_evals_loop_smoke_writes_history_and_report(tmp_path: Path) -> None:
 
 def test_evals_loop_max_tier_includes_meeting(tmp_path: Path) -> None:
     ed = tmp_path / "evals"
-    result, code = run_evals_loop(
+    result, code, _analysis = run_evals_loop(
         evals_dir=ed,
         fixtures_dir=FIX,
         max_tier=1,
