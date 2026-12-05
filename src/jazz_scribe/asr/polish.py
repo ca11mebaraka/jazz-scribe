@@ -222,7 +222,7 @@ def apply_term_glossary(
 def normalize_ru_numbers(text: str) -> str:
     """Replace common RU number/date phrases with Arabic digits (longest first)."""
     out = text or ""
-    for src, dst in _NUMBER_PHRASES:
+    for src, dst in sorted(_NUMBER_PHRASES, key=lambda kv: -len(kv[0])):
         lower = out.casefold()
         needle = src.casefold()
         start = 0
