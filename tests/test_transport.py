@@ -5,9 +5,9 @@ import pytest
 from jazz_scribe.transport import (
     CONTROL_CHAT_SEND,
     CONTROL_SET_PCM_CAPTURE,
-    FramingError,
     KNOWN_CONTROL_ACTIONS,
     MSG_CONTROL,
+    FramingError,
     decode_control_payload,
     decode_message,
     decode_pcm_payload,
