@@ -1,0 +1,23 @@
+{
+  "id": "ho03_unresolved_vendors",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "unresolved_debate",
+  "topic_must_include": [
+    "вендор"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [
+    {
+      "must_include": [
+        "пилот"
+      ]
+    }
+  ],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "решили вендора А",
+    "решили вендора Б"
+  ]
+}

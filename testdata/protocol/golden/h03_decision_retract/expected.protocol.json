@@ -1,0 +1,43 @@
+{
+  "id": "h03_decision_retract",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "retract",
+  "topic_must_include": [
+    "выкат"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "объявлен"
+      ],
+      "owner": "Фёдор",
+      "deadline_must_include": [
+        "вторник"
+      ]
+    },
+    {
+      "must_include": [
+        "чеклист"
+      ],
+      "owner": "Инна",
+      "deadline_must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "open_questions": [],
+  "forbidden_facts": [
+    "выкатывать в понедельник"
+  ],
+  "retracted_decisions": [
+    "понедельник"
+  ]
+}

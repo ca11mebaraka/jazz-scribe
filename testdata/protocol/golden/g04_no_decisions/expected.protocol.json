@@ -11,5 +11,7 @@
     "утвердили шаблон",
     "Оля подготовит"
   ],
-  "allow_empty_structured": true
+  "allow_empty_structured": true,
+  "split": "dev",
+  "difficulty": "easy"
 }

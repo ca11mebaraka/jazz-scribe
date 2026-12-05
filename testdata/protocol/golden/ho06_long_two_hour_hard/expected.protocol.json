@@ -1,0 +1,58 @@
+{
+  "id": "ho06_long_two_hour_hard",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "long_2h",
+  "topic_must_include": [
+    "сесс"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "релиз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "матриц"
+      ],
+      "owners_any": [
+        "Денис",
+        "Кира"
+      ],
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owner": "Алина",
+      "deadline_must_include": [
+        "недел"
+      ]
+    },
+    {
+      "must_include": [
+        "лиценз"
+      ],
+      "owner": null,
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "квот"
+      ]
+    }
+  ],
+  "long_meeting": true,
+  "min_transcript_lines": 30,
+  "forbidden_owners": [
+    "Вася"
+  ]
+}

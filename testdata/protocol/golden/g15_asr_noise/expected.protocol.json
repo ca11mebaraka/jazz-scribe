@@ -42,5 +42,7 @@
   "forbidden_facts": [
     "увольнение"
   ],
-  "asr_artifacts_ok": true
+  "asr_artifacts_ok": true,
+  "split": "dev",
+  "difficulty": "easy"
 }

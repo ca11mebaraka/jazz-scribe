@@ -40,5 +40,7 @@
   ],
   "forbidden_facts": [
     "утвердили монолитный релиз"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

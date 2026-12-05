@@ -57,5 +57,7 @@
   "forbidden_facts": [
     "уволить",
     "штраф"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

@@ -1,0 +1,55 @@
+{
+  "id": "h06_relative_deadlines",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "relative_deadlines",
+  "topic_must_include": [
+    "пилот"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "недел"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выборк"
+      ],
+      "owner": "Зоя",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "мониторинг"
+      ],
+      "owner": "Егор",
+      "deadline_must_include": [
+        "недел"
+      ]
+    },
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Ринат",
+      "deadline_must_include": [
+        "месяц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "старт"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "запустить завтра"
+  ]
+}

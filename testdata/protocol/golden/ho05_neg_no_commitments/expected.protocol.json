@@ -1,0 +1,16 @@
+{
+  "id": "ho05_neg_no_commitments",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "negative_hallucination",
+  "topic_must_include": [
+    "ваканси"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "оффер",
+    "звать на финал"
+  ]
+}

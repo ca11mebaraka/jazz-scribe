@@ -1,0 +1,18 @@
+{
+  "id": "h08_neg_tempting_language",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "negative_hallucination",
+  "topic_must_include": [
+    "фантаз"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "синий цвет",
+    "Кате макет",
+    "подготовила до пятницы"
+  ]
+}

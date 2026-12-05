@@ -1,0 +1,24 @@
+{
+  "id": "h04_debate_no_resolution",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "unresolved_debate",
+  "topic_must_include": [
+    "репо"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [
+    {
+      "must_include": [
+        "архитектур"
+      ]
+    }
+  ],
+  "allow_empty_structured": true,
+  "forbidden_facts": [
+    "решили монорепозиторий",
+    "решили мультирепо",
+    "утвердили монорепо"
+  ]
+}

@@ -45,5 +45,7 @@
     "runbook",
     "Grafana",
     "rollback"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

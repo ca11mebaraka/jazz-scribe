@@ -1,23 +1,227 @@
 {
-  "version": 1,
-  "count": 16,
+  "version": 2,
+  "count": 30,
+  "privacy": "synthetic-only",
+  "splits": {
+    "dev": [
+      "g01_standup",
+      "g02_planning",
+      "g03_long_ru",
+      "g04_no_decisions",
+      "g05_unclear_owners",
+      "g06_anglicisms",
+      "g07_retro",
+      "g08_interview",
+      "g09_incident",
+      "g10_debate",
+      "g11_interruptions",
+      "g12_slips",
+      "g13_numbers_deadlines",
+      "g14_implicit_actions",
+      "g15_asr_noise",
+      "g16_two_hour",
+      "h01_asr_glue_split",
+      "h02_vague_someone",
+      "h03_decision_retract",
+      "h04_debate_no_resolution",
+      "h05_multi_owners",
+      "h06_relative_deadlines",
+      "h07_long_one_hour",
+      "h08_neg_tempting_language"
+    ],
+    "heldout": [
+      "ho01_asr_whisperish",
+      "ho02_retract_and_replace",
+      "ho03_unresolved_vendors",
+      "ho04_pair_owners_relative",
+      "ho05_neg_no_commitments",
+      "ho06_long_two_hour_hard"
+    ]
+  },
   "cases": [
-    "g01_standup",
-    "g02_planning",
-    "g03_long_ru",
-    "g04_no_decisions",
-    "g05_unclear_owners",
-    "g06_anglicisms",
-    "g07_retro",
-    "g08_interview",
-    "g09_incident",
-    "g10_debate",
-    "g11_interruptions",
-    "g12_slips",
-    "g13_numbers_deadlines",
-    "g14_implicit_actions",
-    "g15_asr_noise",
-    "g16_two_hour"
+    {
+      "id": "g01_standup",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "standup"
+    },
+    {
+      "id": "g02_planning",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "planning"
+    },
+    {
+      "id": "g03_long_ru",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "long_mix"
+    },
+    {
+      "id": "g04_no_decisions",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "brainstorm"
+    },
+    {
+      "id": "g05_unclear_owners",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "unclear_owners"
+    },
+    {
+      "id": "g06_anglicisms",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "anglicisms"
+    },
+    {
+      "id": "g07_retro",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "retro"
+    },
+    {
+      "id": "g08_interview",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "interview"
+    },
+    {
+      "id": "g09_incident",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "incident"
+    },
+    {
+      "id": "g10_debate",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "debate"
+    },
+    {
+      "id": "g11_interruptions",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "interruptions"
+    },
+    {
+      "id": "g12_slips",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "slips"
+    },
+    {
+      "id": "g13_numbers_deadlines",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "numbers"
+    },
+    {
+      "id": "g14_implicit_actions",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "implicit"
+    },
+    {
+      "id": "g15_asr_noise",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "asr_noise"
+    },
+    {
+      "id": "g16_two_hour",
+      "split": "dev",
+      "difficulty": "easy",
+      "style": "two_hour"
+    },
+    {
+      "id": "h01_asr_glue_split",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "asr_noise"
+    },
+    {
+      "id": "h02_vague_someone",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "vague"
+    },
+    {
+      "id": "h03_decision_retract",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "retract"
+    },
+    {
+      "id": "h04_debate_no_resolution",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "unresolved_debate"
+    },
+    {
+      "id": "h05_multi_owners",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "multi_owner"
+    },
+    {
+      "id": "h06_relative_deadlines",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "relative_deadlines"
+    },
+    {
+      "id": "h07_long_one_hour",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "long_1h"
+    },
+    {
+      "id": "h08_neg_tempting_language",
+      "split": "dev",
+      "difficulty": "hard",
+      "style": "negative_hallucination"
+    },
+    {
+      "id": "ho01_asr_whisperish",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "asr_noise"
+    },
+    {
+      "id": "ho02_retract_and_replace",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "retract"
+    },
+    {
+      "id": "ho03_unresolved_vendors",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "unresolved_debate"
+    },
+    {
+      "id": "ho04_pair_owners_relative",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "multi_owner"
+    },
+    {
+      "id": "ho05_neg_no_commitments",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "negative_hallucination"
+    },
+    {
+      "id": "ho06_long_two_hour_hard",
+      "split": "heldout",
+      "difficulty": "hard",
+      "style": "long_2h"
+    }
   ],
-  "privacy": "synthetic-only"
+  "policy": {
+    "heldout": "Do not tune extractive/prompt rules against held-out cases.",
+    "dev_hard": "Hard-dev may be used for one-lever improvements."
+  }
 }

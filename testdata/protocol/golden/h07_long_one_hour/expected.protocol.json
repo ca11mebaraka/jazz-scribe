@@ -1,0 +1,49 @@
+{
+  "id": "h07_long_one_hour",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "long_1h",
+  "topic_must_include": [
+    "сесс"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "миграц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ADR"
+      ],
+      "owner": "Алина",
+      "deadline_must_include": [
+        "недел"
+      ]
+    },
+    {
+      "must_include": [
+        "стенд"
+      ],
+      "owner": "Богдан",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "квот"
+      ],
+      "owner": null,
+      "optional": true
+    }
+  ],
+  "open_questions": [],
+  "long_meeting": true,
+  "min_transcript_lines": 15,
+  "forbidden_owners": [
+    "Вася"
+  ]
+}

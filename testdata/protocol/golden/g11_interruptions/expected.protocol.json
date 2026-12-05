@@ -34,5 +34,7 @@
   ],
   "forbidden_facts": [
     "миграция сегодня ночью"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

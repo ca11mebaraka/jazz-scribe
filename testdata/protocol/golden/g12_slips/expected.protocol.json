@@ -44,5 +44,7 @@
   "forbidden_facts": [
     "100 тысяч",
     "срок 10.12"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

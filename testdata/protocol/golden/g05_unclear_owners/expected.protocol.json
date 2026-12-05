@@ -39,5 +39,7 @@
     "Вася",
     "Unknown"
   ],
-  "owner_null_ok": true
+  "owner_null_ok": true,
+  "split": "dev",
+  "difficulty": "easy"
 }

@@ -1,0 +1,52 @@
+{
+  "id": "h05_multi_owners",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "multi_owner",
+  "topic_must_include": [
+    "демо"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "демо"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "сценари"
+      ],
+      "owners_any": [
+        "Рома",
+        "Света"
+      ],
+      "deadline_must_include": [
+        "четверг"
+      ]
+    },
+    {
+      "must_include": [
+        "слайд"
+      ],
+      "owners_any": [
+        "Кирилл",
+        "Настя"
+      ],
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "backup"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение"
+  ]
+}

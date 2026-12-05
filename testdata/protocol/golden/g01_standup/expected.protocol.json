@@ -42,5 +42,7 @@
   "forbidden_facts": [
     "увольнение",
     "бюджет 50"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

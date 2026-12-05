@@ -48,5 +48,7 @@
   ],
   "forbidden_facts": [
     "уволили дежурного"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

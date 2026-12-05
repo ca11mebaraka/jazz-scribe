@@ -1,0 +1,44 @@
+{
+  "id": "h02_vague_someone",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "vague",
+  "topic_must_include": [
+    "алерт"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "риск"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "алерт"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "пятниц"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "владел"
+      ]
+    }
+  ],
+  "forbidden_owners": [
+    "Вася",
+    "Unknown",
+    "дежурный Иван"
+  ],
+  "forbidden_facts": [
+    "Тимур назначен владельцем"
+  ],
+  "owner_null_ok": true
+}

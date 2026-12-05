@@ -1,0 +1,49 @@
+{
+  "id": "ho04_pair_owners_relative",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "multi_owner",
+  "topic_must_include": [
+    "онбординг"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "месяц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "текст"
+      ],
+      "owners_any": [
+        "Света",
+        "Павел"
+      ],
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "скрин"
+      ],
+      "owners_any": [
+        "Павел",
+        "Света"
+      ],
+      "deadline_must_include": [
+        "недел"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "юрист"
+      ]
+    }
+  ]
+}

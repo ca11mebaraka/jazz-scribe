@@ -1,0 +1,48 @@
+{
+  "id": "ho01_asr_whisperish",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "asr_noise",
+  "topic_must_include": [
+    "кабинет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "релизн"
+      ],
+      "owner": "Юля",
+      "deadline_must_include": [
+        "пятниц"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "смок"
+      ],
+      "owner": "Глеб",
+      "deadline_must_include": [
+        "15"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "rollback"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение"
+  ]
+}

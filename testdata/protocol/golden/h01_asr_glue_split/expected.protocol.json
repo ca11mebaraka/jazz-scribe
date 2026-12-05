@@ -1,0 +1,51 @@
+{
+  "id": "h01_asr_glue_split",
+  "split": "dev",
+  "difficulty": "hard",
+  "style": "asr_noise",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "changelog"
+      ],
+      "owner": "Даша",
+      "deadline_must_include": [
+        "пятниц"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "smoke"
+      ],
+      "owner": "Пётр",
+      "deadline_must_include": [
+        "12"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "хотфикс"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение",
+    "бюджет миллион"
+  ],
+  "asr_artifacts_ok": true
+}

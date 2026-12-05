@@ -42,5 +42,7 @@
   "forbidden_facts": [
     "оффер подписан",
     "зарплата 500"
-  ]
+  ],
+  "split": "dev",
+  "difficulty": "easy"
 }

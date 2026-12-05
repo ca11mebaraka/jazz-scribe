@@ -1,0 +1,42 @@
+{
+  "id": "ho02_retract_and_replace",
+  "split": "heldout",
+  "difficulty": "hard",
+  "style": "retract",
+  "topic_must_include": [
+    "бюджет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "пятьдесят"
+      ],
+      "must_not_include": [
+        "бюджет сто тысяч"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "смет"
+      ],
+      "owner": "Варя",
+      "deadline_must_include": [
+        "недел"
+      ]
+    },
+    {
+      "must_include": [
+        "согласован"
+      ],
+      "owner": "Костя",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "бюджет сто тысяч"
+  ]
+}
