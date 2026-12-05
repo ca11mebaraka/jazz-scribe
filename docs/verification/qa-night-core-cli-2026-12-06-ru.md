@@ -56,4 +56,4 @@
 
 ## 6. Коммиты
 
-Раунд 1: `555570c`…`fee9fbe`. Раунд 2 (на `main`): `47a5ad1`…`cfc68dd` — coverage floors + mutmut + matrix 3.11/3.12 + follow-up fixes/tests.
+Раунд 1: `555570c`…`fee9fbe`. Раунд 2 (на `main`): `47a5ad1`…`913d515` — coverage floors + mutmut + matrix 3.11/3.12 + follow-up fixes/tests.
