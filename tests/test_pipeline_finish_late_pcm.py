@@ -33,3 +33,7 @@ def test_late_pcm_after_finish_counts_lost_audio(tmp_path: Path) -> None:
     snap = pipe.metrics_snapshot()
     assert snap["lost_audio_seconds"] == 0.5
     assert snap["asr_chunks"] == 0
+    import json
+
+    meta = json.loads(store.meta_path.read_text(encoding="utf-8"))
+    assert meta["lost_audio_seconds"] == 0.5

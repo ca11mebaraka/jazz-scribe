@@ -350,14 +350,17 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     const p = payload.participant;
     emitJoined(p);
     // Late joiners: try attach immediately + keep pending for poll retries.
-    // Before localParticipantId is known, still queue — roster_sync / poll purge local.
+    // Before localParticipantId is known, only queue — do not attach (local stream
+    // may look remote and would reserve a capturer we cannot undo).
     if (p?.id) {
       const isLocal = Boolean(localParticipantId && p.id === localParticipantId);
-      if (!isLocal) {
-        pendingRemoteIds.add(p.id);
-        void tryAttachExisting(p.id, { source: "participantJoined" });
-      } else {
+      if (isLocal) {
         pendingRemoteIds.delete(p.id);
+        return;
+      }
+      pendingRemoteIds.add(p.id);
+      if (localParticipantId) {
+        void tryAttachExisting(p.id, { source: "participantJoined" });
       }
     }
   });

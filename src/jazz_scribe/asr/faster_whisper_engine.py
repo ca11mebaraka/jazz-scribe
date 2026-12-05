@@ -59,9 +59,6 @@ class FasterWhisperEngine:
             low_memory=self._config.low_memory,
         )
         chosen, reason = select_whisper_model(cfg)
-        self.model = chosen
-        self._selection_reason = reason
-        self._profile = profile
         # Rebuild decode options against the *effective* model (after RAM fallback).
         effective = AsrConfig(
             engine="faster_whisper",
@@ -75,7 +72,7 @@ class FasterWhisperEngine:
             initial_prompt=cfg.initial_prompt,
             low_memory=cfg.low_memory,
         )
-        self._decode = resolve_decode_options(effective)
+        decode = resolve_decode_options(effective)
         warn_high_memory_model(chosen)
         if reason.startswith("ram_fallback") or reason == "low_memory":
             print(
@@ -91,11 +88,28 @@ class FasterWhisperEngine:
             flush=True,
         )
         model_dir = ensure_whisper_model_dir(chosen, root)
-        self.model_path = str(model_dir)
-        # Drop previous weights before loading the next profile model (RAM spike).
+        model_path = str(model_dir)
+        print(
+            f"jazz-scribe: loading WhisperModel from {model_path}...",
+            flush=True,
+        )
+        # Keep the previous model until the new load succeeds so a failed
+        # profile switch does not brick the session (_whisper=None + stuck profile).
         previous = getattr(self, "_whisper", None)
-        if previous is not None:
-            self._whisper = None
+        loaded = self._WhisperModel(
+            model_path,
+            device=cfg.device,
+            compute_type=cfg.compute_type,
+            cpu_threads=self.cpu_threads,
+            num_workers=1,
+        )
+        self._whisper = loaded
+        self.model = chosen
+        self._selection_reason = reason
+        self._profile = profile
+        self._decode = decode
+        self.model_path = model_path
+        if previous is not None and previous is not loaded:
             try:
                 del previous
             except Exception:
@@ -103,17 +117,6 @@ class FasterWhisperEngine:
             import gc
 
             gc.collect()
-        print(
-            f"jazz-scribe: loading WhisperModel from {self.model_path}...",
-            flush=True,
-        )
-        self._whisper = self._WhisperModel(
-            self.model_path,
-            device=cfg.device,
-            compute_type=cfg.compute_type,
-            cpu_threads=self.cpu_threads,
-            num_workers=1,
-        )
         print(
             f"jazz-scribe: Whisper model {chosen!r} ready "
             f"(profile={profile}, cpu_threads={self.cpu_threads})",

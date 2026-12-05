@@ -2,7 +2,7 @@
 
 > Issues + этот файл. Без Projects/Labels.
 
-Эпики: #2 M0 ✓ · #3 M1 · #4 live join (report) · #6 M2 ✓ · #8 M3 ✓ · #10 ASR+bridge ✓ · #11 M4 ✓ · #14 M5 ✓
+Эпики: #2 M0 ✓ · #3 M1 · #4 live join (report) · #6 M2 ✓ · #8 M3 ✓ · #10 ASR+bridge ✓ · #11 M4 ✓ · #14 M5 ✓ · **#61 чат+команды**
 
 ## Board
 
@@ -30,29 +30,37 @@
 | Field test Windows v0.1.7 (Николай/Антон) | #51 (captions OK; hallucination + session mix → v0.1.8) |
 | Portable ASR zip / cp1252 / launcher trail | #45 / #46 / #44 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
+| [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike SDK text chat — **go** via `chatPlugin`; report [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| — | — | — |
+| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн + spike go: [`chat-and-control-ru.md`](design/chat-and-control-ru.md), [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| #52 | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
-| #59 | ASR lag RTF~4.8 / fast≠small / missing Anton track | Fixed in v0.1.9 PR |
-| #53 | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
-| #54 | SDK local participant bot flag still null | Follow-up to #18 |
-| #55 | Real ASR latency measurements on Windows | Field metrics |
-| #56 | Replace ScriptProcessor with AudioWorklet | Bridge browser capture |
+| [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Unblocked; edit/delete optional |
+| [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | v1: create-only (SDK без edit/delete) |
+| [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | Парсер `/scribe` + ACL + leave confirm | Unit-first |
+| [#66](https://github.com/ca11mebaraka/jazz-scribe/issues/66) | Pause/resume: PCM gate + ASR queue | Depends #63 #65 |
+| [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies | **Live go:** `chatPlugin` / `getChatService` |
+| [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide | + chatPlugin / ESM note |
+| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
+| [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
+| [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
+| [#55](https://github.com/ca11mebaraka/jazz-scribe/issues/55) | Real ASR latency measurements on Windows | Field metrics |
+| [#56](https://github.com/ca11mebaraka/jazz-scribe/issues/56) | Replace ScriptProcessor with AudioWorklet | Bridge browser capture |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag RTF~4.8 / fast≠small / missing track | Fixed in v0.1.9 PR |
 | — | RU WER / multi-speaker live with 2 remote ids | Optional follow-up after synthetic baseline |
 
 ### Backlog
 | ID | Task |
 |----|------|
 | — | Electron UX / Authenticode (needs customer cert) |
-| #1 | Housekeeping: stale placeholder issue `test-permissions` — triage/close separately |
-| #42 #43 | Permission probes (create OK; close/comment 403) — owner please close |
+| [#1](https://github.com/ca11mebaraka/jazz-scribe/issues/1) | Housekeeping: stale placeholder issue `test-permissions` — triage/close separately |
+| [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42) [#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43) | Permission probes (create OK; close/comment 403) — owner please close |
+| [#58](https://github.com/ca11mebaraka/jazz-scribe/issues/58) | Sync backlog.md with Issues #44–#56 — superseded by later backlog PRs; owner may close |
 
 ### Tracker process
 - Tracker = **GitHub Issues** + this file.
@@ -68,3 +76,4 @@
 | Real ASR live transcript | Done (#21) |
 | Release tag `v0.1.0` | Ready after merge of #24, green CI on `main`, and successful release workflow |
 | Release tag `v0.1.1` | After merge of #27 (turbo profiles), green CI on `main`, then tag + release workflow |
+| SDK text chat API | **Go** — `chatPlugin`/`getChatService` (#62); customer UI-room secrets optional for retest |

@@ -113,6 +113,8 @@ class MeetingPipeline:
             audio_seconds = len(pcm) / (2 * max(1, sample_rate))
             with self._lock:
                 self._lost_audio_seconds += audio_seconds
+            # Refresh run_meta so disk reflects post-finish drops.
+            self._write_run_metrics()
             return
         participant_id, seq, sample_rate, pcm = decode_pcm_payload(payload)
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
