@@ -2,21 +2,68 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
+# Exact / substring phrases (normalized lowercase).
 _HALLUCINATION_BLOCKLIST = {
     "продолжение следует",
     "субтитры создавал",
     "субтитры сделал",
+    "субтитры сделал dima",
     "thanks for watching",
+    "thank you for watching",
     "подписывайтесь на канал",
     "подпишитесь на канал",
+    "подписывайтесь",
     "редактор субтитров",
+    "корректор а.",
     "аплодисменты",
     "[музыка]",
     "музыка",
     "♪",
     "комментарии к видео",
+    "dimatorzok",
+    "dima torzok",
+    "субтитры добавил",
+    "субтитры добавил dima",
+    "спасибо за просмотр",
+    "конец фильма",
+}
+
+# Regex patterns for typical RU/EN Whisper silence hallucinations.
+_HALLUCINATION_REGEXES = [
+    re.compile(r"редактор\s+субтитров", re.IGNORECASE),
+    re.compile(r"корректор\s+[аa]\.?\s*\S*", re.IGNORECASE),
+    re.compile(r"субтитры\s+(создавал|сделал|добавил|делал)\b", re.IGNORECASE),
+    re.compile(r"\bdima\s*torzok\b", re.IGNORECASE),
+    re.compile(r"\bdimatorzok\b", re.IGNORECASE),
+    re.compile(r"продолжение\s+следует", re.IGNORECASE),
+    re.compile(r"спасибо\s+за\s+просмотр", re.IGNORECASE),
+    re.compile(r"подписывайтесь\s+на\s+канал", re.IGNORECASE),
+    re.compile(r"подпишитесь\s+на\s+канал", re.IGNORECASE),
+    re.compile(r"thanks?\s+for\s+watching", re.IGNORECASE),
+    re.compile(r"please\s+subscribe", re.IGNORECASE),
+    re.compile(r"\[?\s*музыка\s*\]?", re.IGNORECASE),
+    re.compile(r"аплодисменты", re.IGNORECASE),
+    re.compile(r"комментарии\s+к\s+видео", re.IGNORECASE),
+]
+
+# Short meaningful backchannels that must survive filters.
+_KEEP_SHORT = {
+    "угу",
+    "ага",
+    "да",
+    "нет",
+    "ок",
+    "окей",
+    "хорошо",
+    "ладно",
+    "понял",
+    "поняла",
+    "ясно",
+    "мм",
+    "мгм",
 }
 
 
@@ -24,14 +71,59 @@ def _normalize(text: str) -> str:
     return " ".join((text or "").strip().lower().split())
 
 
+def pcm_rms(pcm16_le: bytes) -> float:
+    """RMS of int16 LE PCM in ~[-1, 1]. Pure Python (no numpy required)."""
+    if len(pcm16_le) < 2:
+        return 0.0
+    import array
+    import math
+
+    samples = array.array("h")
+    samples.frombytes(pcm16_le[: len(pcm16_le) - (len(pcm16_le) % 2)])
+    if not samples:
+        return 0.0
+    acc = 0.0
+    for s in samples:
+        acc += (s / 32768.0) ** 2
+    return math.sqrt(acc / len(samples))
+
+
+def _is_keep_short(text: str) -> bool:
+    return _normalize(text).strip(".,!?…") in _KEEP_SHORT
+
+
+def _regex_is_near_exact_dump(lowered: str, matched: str) -> bool:
+    """Drop only near-exact dumps — not real speech that mentions a keyword."""
+    if not matched:
+        return False
+    # Same slack as the historical substring blocklist (+24).
+    if len(lowered) <= len(matched) + 24:
+        return True
+    # Short caption-credit dumps where the hit dominates the utterance.
+    if len(lowered) <= 72 and len(matched) / max(len(lowered), 1) >= 0.4:
+        return True
+    return False
+
+
 def _is_blocklisted(text: str) -> bool:
     lowered = _normalize(text)
     if not lowered:
         return True
+    if _is_keep_short(lowered):
+        return False
     if lowered in _HALLUCINATION_BLOCKLIST:
         return True
     for phrase in _HALLUCINATION_BLOCKLIST:
         if phrase and phrase in lowered and len(lowered) <= len(phrase) + 24:
+            return True
+    for pattern in _HALLUCINATION_REGEXES:
+        match = pattern.search(text)
+        if not match:
+            continue
+        if _is_keep_short(lowered):
+            return False
+        matched = _normalize(match.group(0))
+        if _regex_is_near_exact_dump(lowered, matched):
             return True
     return False
 
@@ -60,14 +152,41 @@ def clean_asr_text(
     profile: str,
     segment_duration_s: float,
     model: str | None = None,
+    pcm_rms_value: float | None = None,
+    avg_logprob: float | None = None,
+    no_speech_prob: float | None = None,
 ) -> str:
     cleaned = (text or "").strip()
     if not cleaned:
         return ""
+
+    # Whisper segment confidence: drop low-confidence / likely-silence dumps.
+    # avg_logprob uses a word-count floor (same idea as the engine segment gate)
+    # so short real phrases outside _KEEP_SHORT are not wiped.
+    if no_speech_prob is not None and no_speech_prob >= 0.65 and not _is_keep_short(cleaned):
+        return ""
+    if (
+        avg_logprob is not None
+        and avg_logprob <= -1.05
+        and len(cleaned.split()) >= 4
+        and not _is_keep_short(cleaned)
+    ):
+        return ""
+
     if _is_blocklisted(cleaned):
         return ""
 
     is_turbo = bool(model and ("turbo" in model or model == "large-v3-turbo"))
+
+    # Low-energy audio + long/complex text → typical silence hallucination.
+    if (
+        pcm_rms_value is not None
+        and pcm_rms_value < 0.012
+        and not _is_keep_short(cleaned)
+        and (len(cleaned.split()) >= 4 or len(cleaned) >= 24)
+    ):
+        return ""
+
     # Extremely long text on very short audio often indicates hallucination.
     # Turbo short chunks are stricter (chars/sec).
     max_cps = 40 if is_turbo and segment_duration_s < 1.5 else 60
