@@ -17,12 +17,15 @@ Dashboard: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 REM CI smoke (T0 golden, perfect-hyp):
 jazz-scribe.cmd evals loop --smoke --no-update-state
 
-REM Offline до target_tier из state.json:
-jazz-scribe.cmd evals loop
+REM Offline до target_tier + анализ / promote:
+jazz-scribe.cmd evals loop --analyze
 
 REM Явный потолок tier:
-jazz-scribe.cmd evals loop --max-tier 2
+jazz-scribe.cmd evals loop --max-tier 2 --analyze
+
+REM Состояние:
+jazz-scribe.cmd evals status
 ```
 
 Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`).
-Promote/rollback и hillclimb — PR D/E.
+Hillclimb — PR E.
