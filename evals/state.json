@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "target_tier": 0,
+  "streak_pass": 0,
+  "promote_after_n": 3,
+  "asr_profile": "balanced",
+  "last_run_id": null,
+  "notes": "Initial state after design PR; promote/rollback logic lands in later PR."
+}
