@@ -45,6 +45,10 @@ class ScoreResult:
     utterances: list[UtteranceScore] = field(default_factory=list)
     ref_token_count: int = 0
     hyp_token_count: int = 0
+    # Share of reference words whose utterance was attributed to the correct speaker.
+    word_attribution_accuracy: float = 1.0
+    attributed_word_count: int = 0
+    total_attr_word_count: int = 0
 
 
 def _levenshtein(a: list[str] | str, b: list[str] | str) -> int:
@@ -138,6 +142,8 @@ def score_transcript(
     attr_ok = 0
     attr_total = 0
     confusion = 0
+    word_attr_ok = 0
+    word_attr_total = 0
 
     for ref, hyp, aligned in pairs:
         expected_name = speaker_map.get(ref.speaker)
@@ -163,6 +169,11 @@ def score_transcript(
                 attr_ok += 1
             elif aligned:
                 confusion += 1
+            # Word-level: every ref token inherits utterance attribution.
+            n_words = len(ref_toks)
+            word_attr_total += n_words
+            if ok_attr:
+                word_attr_ok += n_words
         utterance_scores.append(
             UtteranceScore(
                 ref_id=ref.id,
@@ -186,6 +197,7 @@ def score_transcript(
     micro_wer = edit_token_total / ref_token_total if ref_token_total else 0.0
     micro_cer = edit_char_total / ref_char_total if ref_char_total else 0.0
     attribution = (attr_ok / attr_total) if attr_total else 1.0
+    word_attribution = (word_attr_ok / word_attr_total) if word_attr_total else 1.0
 
     return ScoreResult(
         wer=micro_wer,
@@ -195,4 +207,7 @@ def score_transcript(
         utterances=utterance_scores,
         ref_token_count=ref_token_total,
         hyp_token_count=hyp_token_total,
+        word_attribution_accuracy=word_attribution,
+        attributed_word_count=word_attr_ok,
+        total_attr_word_count=word_attr_total,
     )

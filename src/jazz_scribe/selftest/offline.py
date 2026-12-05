@@ -257,6 +257,7 @@ def run_offline_eval(
         "wer": round(score.wer, 6),
         "cer": round(score.cer, 6),
         "attribution_accuracy": round(score.attribution_accuracy, 6),
+        "word_attribution_accuracy": round(score.word_attribution_accuracy, 6),
         "speaker_confusion_count": score.speaker_confusion_count,
         "latency_to_final_ms": latency,
         "audio_loss_ratio": round(audio_loss_ratio, 6),

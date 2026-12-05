@@ -17,6 +17,8 @@ class Thresholds:
     max_wer: float = 0.35
     max_cer: float = 0.20
     min_attribution_accuracy: float = 0.95
+    # Word-level attribution (share of correctly attributed ref words); defaults to utterance floor.
+    min_word_attribution_accuracy: float | None = None
     max_audio_loss_ratio: float = 0.05
     min_remote_max_rms: float = 0.01
     # Latency inform-only in v1 (no fail).
@@ -100,6 +102,17 @@ def evaluate_thresholds(
         failed.append(
             f"attribution_accuracy<{thresholds.min_attribution_accuracy} (got {attr:.4f})"
         )
+    word_floor = (
+        thresholds.min_word_attribution_accuracy
+        if thresholds.min_word_attribution_accuracy is not None
+        else thresholds.min_attribution_accuracy
+    )
+    if "word_attribution_accuracy" in metrics:
+        wattr = float(metrics.get("word_attribution_accuracy", 0.0))
+        if wattr < word_floor:
+            failed.append(
+                f"word_attribution_accuracy<{word_floor} (got {wattr:.4f})"
+            )
     if loss > thresholds.max_audio_loss_ratio:
         failed.append(
             f"audio_loss_ratio>{thresholds.max_audio_loss_ratio} (got {loss:.4f})"
