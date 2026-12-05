@@ -16,7 +16,9 @@ def test_profile_models_resolve() -> None:
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="fast")) == "small"
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="quality")) == "large-v3-turbo"
     assert resolve_model(AsrConfig(engine="faster_whisper", profile="balanced")) == "large-v3-turbo"
-    assert resolve_model(AsrConfig(engine="gigaam", profile="quality")) == "e2e_rnnt"
+    assert resolve_model(AsrConfig(engine="gigaam", profile="fast")) == "v2_ctc"
+    assert resolve_model(AsrConfig(engine="gigaam", profile="balanced")) == "v2_rnnt"
+    assert resolve_model(AsrConfig(engine="gigaam", profile="quality")) == "v2_rnnt"
 
 
 def test_profile_specs_cover_all() -> None:

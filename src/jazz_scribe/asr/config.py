@@ -66,9 +66,11 @@ class AsrConfig:
 
 PROFILE_MODELS: dict[str, dict[str, str]] = {
     "gigaam": {
-        "fast": "e2e_ctc",
-        "balanced": "e2e_rnnt",
-        "quality": "e2e_rnnt",
+        # Official gigaam package ids (aliases: ctc→v2_ctc, rnnt→v2_rnnt).
+        # Legacy e2e_* names are invalid and raise at load_model.
+        "fast": "v2_ctc",
+        "balanced": "v2_rnnt",
+        "quality": "v2_rnnt",
     },
     "faster_whisper": {
         # Keep fast on small: ~1.5 GB RSS and better N-speaker headroom; turbo needs ~5 GB.

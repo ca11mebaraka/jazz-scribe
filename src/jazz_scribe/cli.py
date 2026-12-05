@@ -670,7 +670,8 @@ def main(argv: list[str] | None = None) -> int:
             and args.hyp_jsonl is None
             and getattr(args, "asr", "mock") != "mock"
         )
-        asr_engine = build_asr_engine(_asr_config_from_args(args)) if use_asr else None
+        asr_cfg = _asr_config_from_args(args)
+        asr_engine = build_asr_engine(asr_cfg) if use_asr else None
         report, code = run_offline_eval(
             corpus_id=args.corpus,
             fixtures_dir=args.fixtures_dir,
@@ -686,6 +687,7 @@ def main(argv: list[str] | None = None) -> int:
             or (asr_engine is None and args.hyp_jsonl is None),
             baseline_path=args.baseline,
             require_audio=bool(args.require_audio),
+            polish=_polish_from_asr_config(asr_cfg),
         )
         print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
         print(
