@@ -213,6 +213,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "fetch-models":
         home = resolve_app_home(args.app_home)
+        from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
+
+        try:
+            ver = ensure_faster_whisper(auto_install=looks_like_portable_home(home))
+            print(f"ASR Python deps OK (faster-whisper {ver})", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"ASR dependency error:\n{exc}", flush=True)
+            return 2
         models_dir = args.models_dir or (home / "models")
         manifest = args.manifest or default_manifest_path(home)
         paths = fetch_models(
@@ -232,7 +240,8 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"Profile {args.profile!r}{extra}: no remote weights in manifest "
                 f"(copied metadata to {models_dir}). Place offline packs under models/ "
-                "or let faster-whisper download on first use. "
+                "or let faster-whisper download on first use into "
+                f"{models_dir / 'faster-whisper'}. "
                 "balanced/quality ≈ large-v3-turbo (~1.7 GB disk, ~5 GB RAM); "
                 "use --asr-low-memory on smaller machines."
             )

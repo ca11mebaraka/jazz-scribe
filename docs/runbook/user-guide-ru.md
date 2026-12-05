@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.2-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.4-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -45,9 +45,16 @@ jazz-scribe.cmd --self-check
 Команда должна подтвердить:
 
 - наличие рабочей Python runtime;
-- наличие bridge/package.json;
+- строку `asr-whisper faster_whisper=…` (зависимости ASR в runtime);
+- наличие bridge/package.json и browser bundle;
 - доступность записи в `meetings\`, `logs\`, `models\`;
 - наличие manifest для моделей или заготовки под него.
+
+Если `self-check` пишет FAIL про faster-whisper (старый zip 0.1.3), из папки приложения:
+
+```bat
+runtime\python\python.exe -m pip install "faster-whisper>=1.0" --no-warn-script-location
+```
 
 ## 5. Профили ASR
 
@@ -145,7 +152,8 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.3` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Релизный тег `v0.1.4` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
 
 ## 11. Минимальный сценарий проверки
 

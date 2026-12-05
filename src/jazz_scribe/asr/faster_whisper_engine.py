@@ -23,10 +23,9 @@ class FasterWhisperEngine:
         try:
             from faster_whisper import WhisperModel  # type: ignore
         except ImportError as exc:
-            raise ImportError(
-                "faster-whisper is not installed. Install with: "
-                'pip install "jazz-scribe[asr-whisper]"'
-            ) from exc
+            from jazz_scribe.asr_deps import portable_install_hint
+
+            raise ImportError(portable_install_hint()) from exc
 
         chosen, reason = select_whisper_model(config)
         self.model = chosen
@@ -61,12 +60,18 @@ class FasterWhisperEngine:
         )
         root.mkdir(parents=True, exist_ok=True)
         self.download_root = str(root)
+        print(
+            f"jazz-scribe: loading Whisper model {chosen!r} "
+            f"(download_root={self.download_root}; first run may download from HuggingFace)…",
+            flush=True,
+        )
         self._whisper = WhisperModel(
             self.model,
             device=config.device,
             compute_type=config.compute_type,
             download_root=self.download_root,
         )
+        print(f"jazz-scribe: Whisper model {chosen!r} ready", flush=True)
 
     def transcribe(self, segment: AudioSegment) -> str:
         # Duration / empty checks must not require numpy (CI [dev] has no ASR extras).

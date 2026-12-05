@@ -46,7 +46,36 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
     except Exception as exc:  # noqa: BLE001 — surface any bootstrap failure
         result.failures.append(f"asr mock failed: {exc}")
 
-    bridge_pkg = home / "bridge" / "package.json"
+    from jazz_scribe.asr_deps import (
+        faster_whisper_status,
+        looks_like_portable_home,
+        portable_install_hint,
+    )
+
+    fw_ok, fw_info = faster_whisper_status()
+    if fw_ok:
+        result.checks.append(f"asr-whisper faster_whisper={fw_info}")
+    elif looks_like_portable_home(home):
+        result.failures.append(
+            "faster-whisper missing in portable runtime — live ASR will fail. "
+            + portable_install_hint()
+        )
+    else:
+        result.warnings.append(
+            "faster-whisper not installed (optional in source checkout; "
+            "portable zip must ship it)"
+        )
+
+    bridge = home / "bridge"
+    bridge_pkg = bridge / "package.json"
+    bundle = bridge / "browser" / "join_host.bundle.js"
+    if bundle.is_file():
+        result.checks.append("bridge browser bundle present")
+    elif looks_like_portable_home(home):
+        result.warnings.append(
+            "bridge/browser/join_host.bundle.js missing (live needs npm run build:browser)"
+        )
+
     if bridge_pkg.is_file():
         result.checks.append("bridge/package.json present")
     else:

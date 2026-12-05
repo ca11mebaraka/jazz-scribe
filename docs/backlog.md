@@ -21,12 +21,13 @@
 | #23 LLM protocol quality | Merged #25 |
 | #27 turbo ASR profiles | Merged #28; tag v0.1.1 |
 | #29 cmd trailing-slash | Merged #30; tag v0.1.2 |
+| #31 live one-command | Merged #32; tag v0.1.3 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| #31 | `live` one-command + v0.1.3 | Windows zip UX after v0.1.2 field test |
+| #33 | portable faster-whisper in zip + v0.1.4 | ImportError on v0.1.3 live |
 
 ### Ready
 | ID | Task | Notes |
