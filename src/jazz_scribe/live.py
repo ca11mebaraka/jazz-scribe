@@ -201,6 +201,7 @@ def run_live(
         asr_profile=asr_config.profile,
         segment_mode="vad",
         async_asr=True,
+        chat_source="mock" if mock else "sdk",
     )
     # Seed meta early (finish() refreshes RTF / lag metrics).
     store.write_meta(
@@ -214,9 +215,11 @@ def run_live(
             "meeting_id": session_id,
             "segment_mode": "vad",
             "cpu_threads": getattr(asr, "cpu_threads", None),
+            "recording_state": pipeline.recording_state,
         }
     )
     server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    pipeline.set_control_sender(server.send_line)
     print(
         f"Ingest listening on {host}:{port}\n"
         f"  meeting -> {store.path}\n"
