@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Whisper silence hallucinations: expanded RU block-list/regex (субтитры, корректор, DimaTorzok, «Продолжение следует», …); low-energy / no_speech / avg_logprob gates; keep short real speech (e.g. «Угу»).
+
 ## [0.1.7] - 2026-12-05
 
 ### Fixed
