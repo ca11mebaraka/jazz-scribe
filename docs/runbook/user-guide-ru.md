@@ -255,6 +255,25 @@ REM отчёт: WER/CER + stage_timings_ms (chromium/tts/room/asr/score/total_wa
 
 Отчёты: `meetings\selftest-*-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (`fast` / `balanced` / `quality`). Baseline: `--baseline path\to\selftest-report.json`. Атрибуция двух спикеров: корпус `multi_speaker_ru`.
 
+### Eval loop (автономный цикл ASR)
+
+Дизайн: [`docs/design/autonomous-eval-loop-ru.md`](../design/autonomous-eval-loop-ru.md). Состояние: `evals\state.json`.
+
+```bat
+REM CI smoke (T0 golden):
+jazz-scribe.cmd evals loop --smoke --no-update-state
+
+REM Nightly-подобный прогон + анализ / promote-rollback:
+jazz-scribe.cmd evals loop --analyze
+jazz-scribe.cmd evals status
+
+REM One-lever hillclimb (offline; пишет черновик PR, без auto-merge):
+jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
+REM → evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.md
+```
+
+Рычаги: `glossary_hotwords`, `yo_to_ye`. Победитель с флагом «меняет дефолт заказчика» требует явного апрува. Облако не default.
+
 ## 12. Минимальный сценарий проверки
 
 ### Без живой комнаты
