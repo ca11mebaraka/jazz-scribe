@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import queue
 import statistics
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -40,6 +41,18 @@ from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
 _LOG = logging.getLogger(__name__)
 
 RecordingState = str  # recording | paused | leaving | left
+
+
+def _console(msg: str) -> None:
+    """Print without crashing on Windows cp1252 consoles (emoji in names)."""
+    stream = sys.stdout
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    enc = encoding.casefold().replace("-", "")
+    if enc.startswith("utf"):
+        print(msg, flush=True)
+        return
+    safe = msg.encode(encoding, errors="replace").decode(encoding, errors="replace")
+    print(safe, flush=True)
 
 _CHAT_EVENT_TYPES = frozenset(
     {
@@ -184,10 +197,7 @@ class MeetingPipeline:
                 reason = (event.detail or {}).get("reason") or (
                     event.detail or {}
                 ).get("message")
-                print(
-                    f"[scribe] display_name {phase}: ok={ok} reason={reason}",
-                    flush=True,
-                )
+                _console(f"[scribe] display_name {phase}: ok={ok} reason={reason}")
         if event.type in {
             EventType.PARTICIPANT_JOINED.value,
             EventType.PARTICIPANT_LEFT.value,
@@ -252,7 +262,7 @@ class MeetingPipeline:
                 "recording_state": target,
             },
         )
-        print(f"[scribe] display_name request: {name}", flush=True)
+        _console(f"[scribe] display_name request: {name}")
         self.send_control(encode_control(CONTROL_SET_DISPLAY_NAME, name=name))
 
     def _handle_chat_event(self, event: MeetingEvent) -> None:

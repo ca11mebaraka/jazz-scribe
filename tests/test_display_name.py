@@ -79,6 +79,24 @@ def test_prefix_chat_text_mode_marker() -> None:
     assert prefix_chat_text("текст", "recording", enabled=False) == "текст"
 
 
+def test_console_survives_emoji_on_legacy_stdout(monkeypatch) -> None:
+    """Windows CI uses cp1252 — emoji must not crash finish()/sync_display_name."""
+    from jazz_scribe import pipeline as pipe_mod
+
+    class _Cp1252:
+        encoding = "cp1252"
+
+        def write(self, s: str) -> int:
+            s.encode("cp1252")  # raises on emoji if not replaced upstream
+            return len(s)
+
+        def flush(self) -> None:
+            return None
+
+    monkeypatch.setattr(pipe_mod.sys, "stdout", _Cp1252())
+    pipe_mod._console(f"[scribe] display_name request: {PREFIX_PAUSED} test")
+
+
 def test_pipeline_syncs_display_name_on_pause(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("JAZZ_SCRIBE_MODE_IN_NAME", "1")
     controls: list[bytes] = []
