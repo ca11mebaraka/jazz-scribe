@@ -76,8 +76,6 @@ def _try_faster_whisper(cfg: AsrConfig) -> AsrEngine | None:
 
 def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
     cfg = config or AsrConfig()
-    decode = resolve_decode_options(cfg)
-    vad = build_vad(cfg.vad, min_speech_ms=decode.min_speech_ms)
     engine = cfg.engine.lower()
     if engine == "mock":
         inner: AsrEngine = MockAsrEngine()
@@ -104,4 +102,8 @@ def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
         inner = picked if picked is not None else MockAsrEngine()
     else:
         raise ValueError(f"unknown asr engine: {cfg.engine}")
+    # VAD min_speech follows the engine that actually loaded (auto may fall back).
+    effective = inner.name if inner.name in {"gigaam", "faster_whisper"} else cfg.engine
+    decode = resolve_decode_options(_cfg_copy(cfg, engine=effective))
+    vad = build_vad(cfg.vad, min_speech_ms=decode.min_speech_ms)
     return GatedAsrEngine(inner, vad)

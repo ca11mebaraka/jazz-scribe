@@ -92,10 +92,23 @@ def estimate_profile_disk_mb(profile: str) -> int:
     return PROFILE_DISK_MB.get(profile, 0)
 
 
+def _preferred_engine_for_auto(language: str | None) -> str:
+    """Mirror factory auto order: RU → gigaam profiles; else Whisper."""
+    lang = (language or "ru").strip().lower()
+    if lang == "ru" or lang.startswith("ru-") or lang.startswith("ru_"):
+        return "gigaam"
+    return "faster_whisper"
+
+
 def resolve_model(config: AsrConfig) -> str:
     if config.model:
         return config.model
-    by_engine = PROFILE_MODELS.get(config.engine, {})
+    engine = config.engine
+    if engine == "auto":
+        # Decode/VAD thresholds must follow the preferred real engine, not the
+        # missing ``PROFILE_MODELS["auto"]`` key (which previously fell to ``small``).
+        engine = _preferred_engine_for_auto(config.language)
+    by_engine = PROFILE_MODELS.get(engine, {})
     return by_engine.get(config.profile, "small")
 
 
