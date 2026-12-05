@@ -117,6 +117,8 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
     else:
         result.warnings.append("no models manifest yet (ok for source checkout before package)")
 
+    from jazz_scribe.errors_ru import path_not_writable
+
     for name in ("meetings", "logs", "models"):
         path = home / name
         try:
@@ -128,7 +130,10 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
             probe.unlink(missing_ok=True)
             result.checks.append(f"writable {name}/")
         except OSError as exc:
-            result.failures.append(f"not writable {path}: {exc}")
+            result.failures.append(path_not_writable(str(path), exc).format())
+
+    # Windows-oriented static probes (safe on POSIX; still validate path logic).
+    _append_windows_resilience_checks(home, result)
 
     node_path = resolve_node_exe(home)
     if node_path is not None:
@@ -168,6 +173,97 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
 
     result.ok = not result.failures
     return result
+
+
+def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> None:
+    """Static/emulator checks: Cyrillic paths, cp1252, Chromium/AV, write rights."""
+    from jazz_scribe.errors_ru import (
+        chromium_missing,
+        cp1252_console,
+        cyrillic_path_ok,
+        path_not_writable,
+    )
+
+    # 1) Cyrillic + spaces path writability under meetings/
+    cyr_root = home / "meetings" / "Встреча тест" / "сессия 1"
+    try:
+        cyr_root.mkdir(parents=True, exist_ok=True)
+        probe = cyr_root / "probe-кириллица.txt"
+        probe.write_text("ок ✓", encoding="utf-8")
+        roundtrip = probe.read_text(encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        # Best-effort cleanup of empty dirs (ignore if not empty).
+        try:
+            cyr_root.rmdir()
+            cyr_root.parent.rmdir()
+        except OSError:
+            pass
+        if "ок" not in roundtrip:
+            result.warnings.append("кириллический путь: запись прошла, но чтение неожиданно")
+        else:
+            result.checks.append(cyrillic_path_ok().message)
+    except OSError as exc:
+        result.failures.append(path_not_writable(str(cyr_root), exc).format())
+
+    # 2) Console encoding hint (cp1252 typical on stock Windows cmd).
+    enc = (getattr(sys.stdout, "encoding", None) or "").casefold().replace("-", "")
+    io_enc = os.environ.get("PYTHONIOENCODING", "").upper()
+    utf8_env = bool(os.environ.get("PYTHONUTF8") or io_enc.startswith("UTF"))
+    if enc and not enc.startswith("utf") and not utf8_env:
+        result.warnings.append(cp1252_console().format())
+    else:
+        result.checks.append(
+            f"console encoding={getattr(sys.stdout, 'encoding', None) or 'unknown'} "
+            f"(PYTHONUTF8={'1' if os.environ.get('PYTHONUTF8') else '0'})"
+        )
+
+    # 3) Chromium presence / antivirus quarantine heuristic under runtime/browser.
+    browser_dir = home / "runtime" / "browser"
+    chrome_markers: list[Path] = []
+    if browser_dir.is_dir():
+        try:
+            chrome_markers = list(browser_dir.rglob("chrome.exe"))
+            chrome_markers += list(browser_dir.rglob("chrome"))
+        except OSError as exc:
+            result.warnings.append(
+                chromium_missing(str(browser_dir)).format() + f" ({exc})"
+            )
+            chrome_markers = []
+    if chrome_markers:
+        result.checks.append(f"chromium present: {chrome_markers[0]}")
+        # Quarantine / zero-byte binary hint (AV sometimes leaves stubs).
+        try:
+            size = chrome_markers[0].stat().st_size
+            if size < 1024:
+                result.warnings.append(
+                    chromium_missing(str(chrome_markers[0])).format()
+                    + " (файл слишком маленький — проверьте карантин антивируса)"
+                )
+        except OSError as exc:
+            result.warnings.append(
+                chromium_missing(str(chrome_markers[0])).format() + f" ({exc})"
+            )
+    elif (home / "runtime").is_dir() or (
+        home / "bridge" / "node_modules" / "playwright-core"
+    ).is_dir():
+        # Portable / live layout expected Chromium; missing → warn with AV hint.
+        result.warnings.append(chromium_missing(str(browser_dir)).format())
+    else:
+        result.checks.append(
+            "chromium check skipped (no runtime/ layout; OK for source checkout)"
+        )
+
+    # 4) Non-admin expectation: refuse to treat Program Files as app home.
+    home_s = str(home).replace("/", "\\").casefold()
+    if "program files" in home_s or home_s.startswith("c:\\windows"):
+        result.failures.append(
+            path_not_writable(
+                str(home),
+                PermissionError("app home under Program Files / Windows — admin trap"),
+            ).format()
+        )
+    else:
+        result.checks.append("app home outside Program Files (no admin required)")
 
 
 def format_report(result: SelfCheckResult) -> str:

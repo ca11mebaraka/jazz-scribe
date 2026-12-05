@@ -131,3 +131,31 @@ def shutdown_incomplete(detail: str) -> RuError:
         hint="Проверьте, что transcript.md и run_meta.json обновились. "
         "При зависании bridge завершите процесс и посмотрите logs/bridge-*.log.",
     )
+
+
+def cp1252_console() -> RuError:
+    return RuError(
+        code="cp1252_console",
+        message="Консоль Windows не в UTF-8 (часто cp1252/cp866) — риск UnicodeEncodeError.",
+        hint="Запускайте через jazz-scribe.cmd (ставит PYTHONUTF8=1) или "
+        "`chcp 65001` перед live. Имена с эмодзи всё равно безопасны через _console.",
+    )
+
+
+def chromium_missing(path: str) -> RuError:
+    return RuError(
+        code="chromium_missing",
+        message=f"Chromium не найден в {path}.",
+        hint="Возможен карантин антивируса. Добавьте runtime\\browser в исключения и "
+        "переустановите: PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser + "
+        "playwright-core cli install chromium. Admin не нужен.",
+    )
+
+
+def cyrillic_path_ok() -> RuError:
+    """Informational success hint (not an error) for self-check notes."""
+    return RuError(
+        code="cyrillic_path_ok",
+        message="Запись по пути с кириллицей и пробелами работает.",
+        hint="Держите meetings/logs в профиле пользователя; не используйте Program Files.",
+    )
