@@ -35,16 +35,20 @@ jobs:
           cd bridge
           npm ci
 
-      - name: Install Playwright Chromium (user-writable cache)
+      - name: Install Playwright Chromium via playwright-core
         shell: pwsh
         run: |
-          cd bridge
-          npx --yes playwright install chromium
           $browserRoot = Join-Path $env:GITHUB_WORKSPACE "runtime\browser"
           New-Item -ItemType Directory -Force -Path $browserRoot | Out-Null
           $env:PLAYWRIGHT_BROWSERS_PATH = $browserRoot
-          # Re-install into workspace path used by dual-join / live helpers.
-          npx --yes playwright install chromium
+          $cli = Join-Path $env:GITHUB_WORKSPACE "bridge\node_modules\playwright-core\cli.js"
+          if (-not (Test-Path $cli)) {
+            Write-Error "playwright-core cli.js missing after npm ci"
+            exit 1
+          }
+          # Match ensure_chromium / dual-join: locked playwright-core revision into runtime/browser.
+          node $cli install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Live selftest (skip if no JAZZ_SDK_KEY)
         env:
@@ -56,11 +60,8 @@ jobs:
             Write-Host "JAZZ_SDK_KEY absent — skipping live selftest (exit 0)"
             exit 0
           }
+          # Exit 0 pass / 1 threshold fail / 2 infra — do not remap 2 to success when secret is set.
           python -m jazz_scribe selftest --mode live --corpus smoke_ru --asr-profile balanced --out-dir meetings/selftest-live-ci
-          if ($LASTEXITCODE -eq 2) {
-            Write-Host "Infra/secrets exit 2 — treating as skip for optional job"
-            exit 0
-          }
           exit $LASTEXITCODE
 
       - name: Upload live selftest report

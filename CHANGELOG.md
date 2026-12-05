@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Selftest live workflow: install Chromium via locked `playwright-core`; do not remap infra exit 2 to success when `JAZZ_SDK_KEY` is set.
+
 ### Added
 
 - Live selftest orchestrator (`jazz-scribe selftest --mode live`): dual-join path C → RMS/latency/loss report json/md — #76/#77.
