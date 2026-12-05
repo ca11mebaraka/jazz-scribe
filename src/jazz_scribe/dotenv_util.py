@@ -15,12 +15,13 @@ def load_dotenv(path: Path, *, override: bool = False) -> list[str]:
     if not path.is_file():
         return []
     loaded: list[str] = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    # utf-8-sig strips a leading BOM so Windows-saved .env keys stay intact.
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        key = key.strip()
+        key = key.strip().lstrip("\ufeff")
         if not key:
             continue
         value = value.strip()
