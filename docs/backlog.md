@@ -53,6 +53,7 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
+| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Применение JEV в тестировании (design) | План [`design/jev-testing-ru.md`](design/jev-testing-ru.md); **ждём ответ заказчика**, что такое JEV + имя секрета; без реализации/merge до подтверждения |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
