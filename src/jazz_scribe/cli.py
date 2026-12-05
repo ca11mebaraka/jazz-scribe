@@ -1491,8 +1491,9 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
                 prompts_dir=None,
             )
 
+        asr_cfg = _asr_config_from_args(args)
         return run_live(
-            asr_config=_asr_config_from_args(args),
+            asr_config=asr_cfg,
             meeting_id=args.meeting_id,
             host=args.host,
             port=args.port,
@@ -1502,6 +1503,11 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             headed=bool(args.headed),
             protocol_provider=args.protocol_provider,
             write_protocol_fn=_proto,
+            polish=_polish_from_asr_config(
+                asr_cfg,
+                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+                args=args,
+            ),
         )
 
     if args.cmd == "protocol":

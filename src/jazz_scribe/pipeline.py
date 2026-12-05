@@ -195,6 +195,33 @@ class MeetingPipeline:
     def set_control_sender(self, sender: Callable[[bytes], int] | None) -> None:
         self._control_sender = sender
 
+    def _merge_participant_into_polish(self, display_name: str) -> None:
+        """Keep post-ASR glossary in sync when roster grows mid-meeting."""
+        name = (display_name or "").strip()
+        if not name or not self.polish.enabled or not self.polish.glossary:
+            return
+        from dataclasses import replace
+
+        from jazz_scribe.asr.glossary_names import ParticipantName, participants_to_pack
+        from jazz_scribe.asr.glossary_packs import merge_packs, pack_to_exact_map
+
+        pack = participants_to_pack([ParticipantName(canon=name)])
+        if not pack.entries:
+            return
+        term_map = dict(self.polish.term_map or {})
+        term_map.update(pack_to_exact_map(pack))
+        gloss_pack = (
+            merge_packs([self.polish.glossary_pack, pack])
+            if self.polish.glossary_pack is not None
+            else pack
+        )
+        self.polish = replace(
+            self.polish,
+            term_map=term_map,
+            glossary_pack=gloss_pack,
+            glossary=True,
+        )
+
     def send_control(self, data: bytes) -> int:
         if self._control_sender is None:
             return 0
@@ -238,7 +265,10 @@ class MeetingPipeline:
             detail=dict(payload.get("detail") or {}),
         )
         if event.participant_id and event.participant_name:
+            prev = self._names.get(event.participant_id)
             self._names[event.participant_id] = event.participant_name
+            if event.participant_name and event.participant_name != prev:
+                self._merge_participant_into_polish(event.participant_name)
         self._maybe_learn_bot_id(event)
         if event.type == EventType.CHAT_MESSAGE.value:
             event = self._normalize_chat_message_event(event)

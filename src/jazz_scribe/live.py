@@ -143,6 +143,7 @@ def run_live(
     headed: bool = False,
     protocol_provider: str = "none",
     write_protocol_fn=None,
+    polish=None,
 ) -> int:
     """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
     paths = resolve_live_paths(app_home)
@@ -257,35 +258,60 @@ def run_live(
     chat_commands = ChatCommandsConfig.resolve()
     if chat_commands.allow == "any":
         print(LOG_ANY_WARNING, flush=True)
+    from dataclasses import replace
+
     from jazz_scribe.asr.glossary_names import load_participants_file, participants_to_pack
+    from jazz_scribe.asr.glossary_packs import merge_packs, pack_to_exact_map
     from jazz_scribe.asr.polish import PolishOptions, default_polish_options
 
     gloss_path = (
         Path(asr_config.polish_glossary_path) if asr_config.polish_glossary_path else None
     )
-    participants_pack = None
-    if store.participants_path.exists():
+    # Prefer CLI-built polish (--glossary-file / --participants); merge on-disk roster.
+    if polish is None:
+        participants_pack = None
+        if store.participants_path.exists():
+            try:
+                people = load_participants_file(store.participants_path)
+                if people:
+                    participants_pack = participants_to_pack(people)
+            except (OSError, UnicodeError, ValueError, TypeError):
+                participants_pack = None
+        base = default_polish_options(
+            enabled=bool(asr_config.polish),
+            glossary_path=gloss_path,
+            fuzzy=False,
+            meeting_dir=store.path,
+            participants_pack=participants_pack,
+        )
+        polish = PolishOptions(
+            enabled=base.enabled,
+            numbers=bool(asr_config.polish_numbers),
+            glossary=bool(asr_config.polish_glossary),
+            term_map=base.term_map,
+            fuzzy=base.fuzzy,
+            glossary_pack=base.glossary_pack,
+        )
+    elif store.participants_path.exists():
         try:
             people = load_participants_file(store.participants_path)
             if people:
-                participants_pack = participants_to_pack(people)
+                pack = participants_to_pack(people)
+                term_map = dict(polish.term_map or {})
+                term_map.update(pack_to_exact_map(pack))
+                gloss_pack = (
+                    merge_packs([polish.glossary_pack, pack])
+                    if polish.glossary_pack is not None
+                    else pack
+                )
+                polish = replace(
+                    polish,
+                    term_map=term_map,
+                    glossary_pack=gloss_pack,
+                    glossary=True,
+                )
         except (OSError, UnicodeError, ValueError, TypeError):
-            participants_pack = None
-    base = default_polish_options(
-        enabled=bool(asr_config.polish),
-        glossary_path=gloss_path,
-        fuzzy=False,
-        meeting_dir=store.path,
-        participants_pack=participants_pack,
-    )
-    polish = PolishOptions(
-        enabled=base.enabled,
-        numbers=bool(asr_config.polish_numbers),
-        glossary=bool(asr_config.polish_glossary),
-        term_map=base.term_map,
-        fuzzy=base.fuzzy,
-        glossary_pack=base.glossary_pack,
-    )
+            pass
     pipeline = MeetingPipeline(
         store,
         asr,

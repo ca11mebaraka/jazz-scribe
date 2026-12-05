@@ -741,6 +741,8 @@ def run_long_meeting_emulation(
         "asr_errors": snap.get("asr_errors"),
         "max_queue_depth": snap.get("max_queue_depth"),
         "overflow_drop_count": snap.get("overflow_drop_count"),
+        "asr_timeouts": snap.get("asr_timeouts"),
+        "asr_mode": snap.get("asr_mode"),
         "artifacts_bytes": artifacts_bytes,
         "artifacts_mb": round(artifacts_bytes / (1024 * 1024), 3),
         "transcript_bytes": store.transcript_md_path.stat().st_size
