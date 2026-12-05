@@ -46,7 +46,7 @@
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop dashboard + автономный цикл ASR | Дизайн [`autonomous-eval-loop-ru.md`](design/autonomous-eval-loop-ru.md); PR A–E; релиз **≥ v0.1.17** |
+| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop dashboard + автономный цикл ASR | Дизайн + PR A/B на main; **PR C** runner; далее D/E; релиз **≥ v0.1.17** |
 | [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Шаги #63–#68 + ACL `.env` / `OPERATORS=*` — релиз **v0.1.11** |
 | [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | Шаги #73–#80 на main [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94); общий релиз с #61 |
 

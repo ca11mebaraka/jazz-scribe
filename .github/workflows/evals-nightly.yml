@@ -1,0 +1,63 @@
+# Full offline eval loop by schedule / manual. Live smoke only if secrets present.
+
+name: Evals nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC daily
+  workflow_dispatch:
+    inputs:
+      max_tier:
+        description: "Override target tier (empty = evals/state.json)"
+        required: false
+        default: ""
+      include_live:
+        description: "Try live smoke when JAZZ_SDK_KEY is set"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals-offline:
+    name: Eval loop (offline)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package (editable) with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run evals loop
+        shell: pwsh
+        env:
+          JAZZ_SDK_KEY: ${{ secrets.JAZZ_SDK_KEY }}
+        run: |
+          $cli = @("evals", "loop")
+          $tier = "${{ github.event.inputs.max_tier }}"
+          if ($tier -ne "") {
+            $cli += @("--max-tier", $tier)
+          }
+          if ("${{ github.event.inputs.include_live }}" -eq "true") {
+            $cli += "--include-live"
+          }
+          python -m jazz_scribe @cli
+
+      - name: Upload eval artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-loop-${{ github.run_id }}
+          path: |
+            evals/history/runs.jsonl
+            evals/reports/
+            evals/runs/
+            evals/state.json
+          if-no-files-found: warn
