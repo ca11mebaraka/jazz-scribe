@@ -105,6 +105,7 @@ class EvalsLoopResult:
     app_version: str
     history_path: str | None = None
     report_path: str | None = None
+    jev: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         raw = {
@@ -118,6 +119,7 @@ class EvalsLoopResult:
             "live_skipped": self.live_skipped,
             "live_note": self.live_note,
             "pass": self.pass_,
+            "jev": self.jev,
             "app_version": self.app_version,
             "history_path": self.history_path,
             "report_path": self.report_path,
@@ -160,6 +162,15 @@ def write_loop_report_md(result: EvalsLoopResult, path: Path) -> None:
     ]
     if result.live_skipped:
         lines.append(f"- Live: skipped ({result.live_note or 'no secrets'})")
+    if result.jev is not None:
+        jev = result.jev
+        if jev.get("skipped"):
+            lines.append(f"- Jev: skipped ({jev.get('skip_reason') or 'n/a'})")
+        else:
+            lines.append(
+                f"- Jev: pass={jev.get('pass')} model=`{jev.get('model')}` "
+                f"cases={len(jev.get('cases') or [])}"
+            )
     lines.extend(
         [
             "",
@@ -181,10 +192,25 @@ def write_loop_report_md(result: EvalsLoopResult, path: Path) -> None:
         for c in fails:
             for f in c.failed_checks:
                 lines.append(f"- `{c.corpus_id}`: {f}")
+    if result.jev and not result.jev.get("skipped"):
+        lines.extend(["", "## Jev protocol judge", ""])
+        for case in result.jev.get("cases") or []:
+            lines.append(
+                f"- `{case.get('case_id')}`: {case.get('status')} "
+                f"(latency_ms={case.get('latency_ms')})"
+            )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _history_summary(result: EvalsLoopResult) -> dict[str, Any]:
+    jev_summary = None
+    if result.jev is not None:
+        jev_summary = {
+            "skipped": result.jev.get("skipped"),
+            "pass": result.jev.get("pass"),
+            "model": result.jev.get("model"),
+            "cases": len(result.jev.get("cases") or []),
+        }
     return {
         "run_id": result.run_id,
         "started_at": result.started_at,
@@ -196,6 +222,7 @@ def _history_summary(result: EvalsLoopResult) -> dict[str, Any]:
         "pass": result.pass_,
         "live_skipped": result.live_skipped,
         "app_version": result.app_version,
+        "jev": jev_summary,
         "corpora": [
             {
                 "id": c.corpus_id,
@@ -219,6 +246,7 @@ def run_evals_loop(
     perfect_hyp: bool = True,
     asr_profile: str | None = None,
     include_live: bool = False,
+    include_jev: bool = False,
     out_dir: Path | None = None,
     update_state: bool = True,
     analyze: bool = False,
@@ -229,6 +257,8 @@ def run_evals_loop(
 
     Exit: 0 all pass, 1 quality fail, 2 infra.
     Optional ``analyze`` runs baseline/history diff + promote/rollback (PR D).
+    Optional ``include_jev`` runs synthetic protocol judge (skipped without key).
+    Local ASR/offline decisions remain primary; Jev is an additive gate.
     """
     root = repo_root()
     ed = evals_dir or default_evals_dir(root)
@@ -308,8 +338,26 @@ def run_evals_loop(
             live_skipped = True
             live_note = "live smoke deferred to nightly workflow (PR C stub)"
 
+    jev_payload: dict[str, Any] | None = None
+    jev_ok = True
+    if include_jev:
+        from jazz_scribe.jev.judge import run_protocol_judge
+
+        jev_result = run_protocol_judge()
+        jev_payload = jev_result.to_dict()
+        (work / "jev-judge.json").write_text(
+            json.dumps(jev_payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        if not jev_result.skipped and not jev_result.pass_:
+            jev_ok = False
+            if worst_code == 0:
+                worst_code = 1
+
     ended = _utc_now()
-    overall = worst_code == 0 and all(c.pass_ for c in corpus_results)
+    overall = (
+        worst_code == 0 and all(c.pass_ for c in corpus_results) and jev_ok
+    )
     result = EvalsLoopResult(
         run_id=run_id,
         started_at=started,
@@ -323,6 +371,7 @@ def run_evals_loop(
         corpora=corpus_results,
         pass_=overall,
         app_version=__version__,
+        jev=jev_payload,
     )
 
     history_path = ed / "history" / "runs.jsonl"

@@ -15,6 +15,10 @@ on:
         description: "Try live smoke when JAZZ_SDK_KEY is set"
         type: boolean
         default: false
+      include_jev:
+        description: "Run Jev protocol judge when TYPESAFE_API_KEY is set"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -39,6 +43,7 @@ jobs:
         shell: pwsh
         env:
           JAZZ_SDK_KEY: ${{ secrets.JAZZ_SDK_KEY }}
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           $cli = @("evals", "loop", "--analyze")
           $tier = "${{ github.event.inputs.max_tier }}"
@@ -47,6 +52,11 @@ jobs:
           }
           if ("${{ github.event.inputs.include_live }}" -eq "true") {
             $cli += "--include-live"
+          }
+          # Default on for schedule; workflow_dispatch can turn off.
+          $jev = "${{ github.event.inputs.include_jev }}"
+          if ($jev -eq "" -or $jev -eq "true") {
+            $cli += "--jev"
           }
           python -m jazz_scribe @cli
 

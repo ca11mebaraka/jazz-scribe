@@ -264,6 +264,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Attempt live smoke when JAZZ_SDK_KEY present (else skip)",
     )
     ev_loop.add_argument(
+        "--jev",
+        action="store_true",
+        help=(
+            "Opt-in TypeSafe Jev protocol judge on synthetic goldens "
+            "(TYPESAFE_API_KEY; skipped if unset)"
+        ),
+    )
+    ev_loop.add_argument(
         "--no-update-state",
         action="store_true",
         help="Do not rewrite evals/state.json last_run_id",
@@ -668,6 +676,7 @@ def main(argv: list[str] | None = None) -> int:
                 perfect_hyp=True,
                 asr_profile=args.asr_profile,
                 include_live=bool(args.include_live),
+                include_jev=bool(args.jev),
                 out_dir=args.out_dir,
                 update_state=not bool(args.no_update_state),
                 analyze=bool(args.analyze),
@@ -684,6 +693,16 @@ def main(argv: list[str] | None = None) -> int:
                     f"  {c.corpus_id} tier={c.tier} wer={c.wer} cer={c.cer} pass={c.pass_}",
                     flush=True,
                 )
+            if result.jev is not None:
+                jev = result.jev
+                if jev.get("skipped"):
+                    print(f"  jev skipped: {jev.get('skip_reason')}", flush=True)
+                else:
+                    print(
+                        f"  jev pass={jev.get('pass')} model={jev.get('model')} "
+                        f"cases={len(jev.get('cases') or [])}",
+                        flush=True,
+                    )
             if analysis:
                 print(
                     f"analysis ok={analysis.get('ok')} "

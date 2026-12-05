@@ -28,3 +28,15 @@ description = "fast/dense speech (TTS rate at synth time)"
 max_wer = 0.40
 max_cer = 0.25
 description = "two speakers / overlap / noise tags"
+
+# Optional TypeSafe Jev protocol judge (docs/design/jev-testing-ru.md).
+# Opt-in via `evals loop --jev`. Key from env only; never commit values.
+[jev]
+enabled = false
+api_key_env = "TYPESAFE_API_KEY"
+base_url = "https://api.selectel.ru/aig/v1"
+path = "/decisions"
+model = "~typesafe/jev-latest"
+timeout_seconds = 60
+cases_dir = "evals/jev"
+uncertain_band = 0.05

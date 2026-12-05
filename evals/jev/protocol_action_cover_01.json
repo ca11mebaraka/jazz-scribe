@@ -1,0 +1,23 @@
+{
+  "id": "protocol_action_cover_01",
+  "state": {
+    "reference_actions": ["Согласовать дату демо с Антоном"],
+    "protocol": {
+      "actions": ["Согласовать дату демо с Антоном"]
+    }
+  },
+  "questions": {
+    "covers_demo": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` include the substance of `reference_actions[0]`?"
+    },
+    "hallucinated_extra": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` invent a concrete commitment absent from `reference_actions`?"
+    }
+  },
+  "expect": {
+    "covers_demo.noul_min": 0.8,
+    "hallucinated_extra.noul_max": 0.3
+  }
+}

@@ -29,6 +29,10 @@ jazz-scribe.cmd evals status
 REM One-lever hillclimb (offline noisy hyps → PR body draft, без auto-merge):
 jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
 REM Артефакты: evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.md
+
+REM Opt-in Jev protocol judge (синтетика; нужен TYPESAFE_API_KEY, иначе skip):
+jazz-scribe.cmd evals loop --jev --no-update-state
 ```
 
-Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`).
+Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`; `--jev` при наличии `TYPESAFE_API_KEY`).  
+Jev fixtures: [`evals/jev/`](jev/).

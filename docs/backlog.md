@@ -53,7 +53,7 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev (TypeSafe) в тестировании (design) | Решения: `TYPESAFE_API_KEY`; синтетика OK / реальные записи нет; model в config; волна 1 = protocol judge. План [`design/jev-testing-ru.md`](design/jev-testing-ru.md); код — после merge дизайна |
+| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev (TypeSafe) в тестировании | Design + wave 1 protocol judge (`evals loop --jev`, Selectel `/decisions`, mock tests). См. [`design/jev-testing-ru.md`](design/jev-testing-ru.md) |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |

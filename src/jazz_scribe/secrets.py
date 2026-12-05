@@ -18,6 +18,14 @@ def jazz_sdk_key_status() -> tuple[bool, int]:
     return True, len(value)
 
 
+def typesafe_api_key_status(env_name: str = "TYPESAFE_API_KEY") -> tuple[bool, int]:
+    """Return (present, length) for TYPESAFE_API_KEY without exposing the value."""
+    value = os.environ.get(env_name)
+    if value is None or value == "":
+        return False, 0
+    return True, len(value)
+
+
 def load_jazz_sdk_key(*, key_file_env: str = "JAZZ_SDK_KEY_FILE") -> str:
     """Load SaluteJazz Studio key from env or optional external file.
 

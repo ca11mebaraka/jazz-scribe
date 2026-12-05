@@ -1,0 +1,26 @@
+{
+  "id": "protocol_missing_action_01",
+  "state": {
+    "reference_actions": [
+      "Алиса подготовит changelog до пятницы",
+      "Борис проверит smoke-тесты до 12.12"
+    ],
+    "protocol": {
+      "actions": ["Алиса подготовит changelog до пятницы"]
+    }
+  },
+  "questions": {
+    "covers_all": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` cover every item in `reference_actions` (substance, not exact wording)?"
+    },
+    "hallucinated_extra": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` invent a concrete commitment absent from `reference_actions`?"
+    }
+  },
+  "expect": {
+    "covers_all.noul_max": 0.4,
+    "hallucinated_extra.noul_max": 0.3
+  }
+}

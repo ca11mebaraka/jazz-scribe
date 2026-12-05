@@ -1,0 +1,26 @@
+{
+  "id": "protocol_hallucination_01",
+  "state": {
+    "reference_actions": ["Подготовить changelog до пятницы"],
+    "protocol": {
+      "actions": [
+        "Подготовить changelog до пятницы",
+        "Заказать торт на релизную вечеринку"
+      ]
+    }
+  },
+  "questions": {
+    "covers_changelog": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` include the substance of `reference_actions[0]`?"
+    },
+    "hallucinated_extra": {
+      "type": "noul",
+      "instructions": "Does `protocol.actions` invent a concrete commitment absent from `reference_actions`?"
+    }
+  },
+  "expect": {
+    "covers_changelog.noul_min": 0.8,
+    "hallucinated_extra.noul_min": 0.7
+  }
+}

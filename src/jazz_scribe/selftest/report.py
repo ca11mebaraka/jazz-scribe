@@ -23,6 +23,7 @@ _SECRET_KEYS = {
     "api_key",
     "apikey",
     "jazz_sdk_key",
+    "typesafe_api_key",
     "room_password",
     "psw",
 }
