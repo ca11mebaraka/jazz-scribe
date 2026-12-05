@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - External eval corpus SOVA RuDevices (tier 5, real RU speech): `evals fetch-corpus sova`, manifest-only in git, audio in app-home cache; baseline + optional nightly step (HF network, non-blocking).
 
+### Fixed
+
+- Live dual-join: pass absolute `SELFTEST_RESULT_JSON` and `mkdir` parent before write (Windows ENOENT under `bridge/meetings/…` when Node cwd is `bridge/`).
+- Live utterance carve: search window lengths near ref size instead of always `n+2` (stopped empty s3 / false `attr=False` when concat WER was 0).
+
 ## [0.1.19] - 2026-12-05
 
 ### Added

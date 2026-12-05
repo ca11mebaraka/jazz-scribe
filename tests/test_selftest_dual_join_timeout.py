@@ -94,7 +94,41 @@ def test_run_dual_join_timeout_writes_artifacts_and_hint(tmp_path: Path, monkeyp
     assert (art / "dual-join-stderr.txt").is_file()
     assert seen_env.get("JAZZ_BRIDGE_DWELL_MS") == "1"
     assert seen_env.get("JAZZ_SELFTEST_MODE") == "dual-join"
-    assert seen_env.get("SELFTEST_RESULT_JSON", "").endswith("dual-join-node-result.json")
+    result_json = seen_env.get("SELFTEST_RESULT_JSON", "")
+    assert result_json.endswith("dual-join-node-result.json")
+    # Absolute path so Node (cwd=bridge/) does not write under bridge/meetings/.
+    assert Path(result_json).is_absolute()
+
+
+def test_run_dual_join_relative_artifacts_env_is_absolute(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """CLI default meetings/selftest-live-<ts> is relative; Node cwd is bridge/."""
+    monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
+    home = _portable_home(tmp_path)
+    # Mimic cli.py: Path("meetings") / f"selftest-live-…"
+    rel_art = Path("meetings") / "selftest-live-relative"
+    seen_env: dict[str, str] = {}
+
+    def _fake_run(**kwargs):  # noqa: ANN003
+        nonlocal seen_env
+        seen_env = dict(kwargs["env"])
+        return 0, json.dumps({"ok": True, "participants": []}), "", False
+
+    # Run from tmp_path so relative resolve is controlled.
+    monkeypatch.chdir(tmp_path)
+    with patch(
+        "jazz_scribe.selftest.dual_join.run_node_dual_join_process",
+        side_effect=_fake_run,
+    ):
+        run_dual_join(app_home=home, timeout_s=12, artifacts_dir=rel_art)
+
+    result_json = Path(seen_env["SELFTEST_RESULT_JSON"])
+    assert result_json.is_absolute()
+    assert result_json == (tmp_path / rel_art / "dual-join-node-result.json").resolve()
+    # Must not resolve under bridge/meetings (the Windows ENOENT failure mode).
+    bridge_wrong = (home / "bridge" / "meetings" / "selftest-live-relative").resolve()
+    assert result_json.parent != bridge_wrong
 
 
 def test_run_dual_join_timeout_recovers_early_result_file(tmp_path: Path, monkeypatch) -> None:

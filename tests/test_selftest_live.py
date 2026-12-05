@@ -159,6 +159,87 @@ def test_live_selftest_fail_silent_remote(tmp_path: Path) -> None:
     assert any("remote_max_rms" in x or "audio_loss" in x for x in report.failed_checks)
 
 
+def test_hypotheses_from_capture_no_overconsume_drift() -> None:
+    """Exact-length carve: full ASR WER 0 must not empty a middle utterance."""
+    from jazz_scribe.selftest.corpus import load_corpus
+    from jazz_scribe.selftest.live import hypotheses_from_capture
+    from jazz_scribe.selftest.offline import refs_from_corpus, speaker_map_from_corpus
+    from jazz_scribe.selftest.scorer import score_transcript, wer
+
+    corpus = load_corpus("smoke_ru")
+    smap = speaker_map_from_corpus(corpus)
+    # Customer 0.1.19 live: concat ASR matched refs, but old carve used end=n+2
+    # and emptied s3 (attr=False false-positive).
+    full = " ".join(u.text for u in corpus.utterances)
+    assert wer(full, full) == 0.0
+
+    class _FakeAsr:
+        pass
+
+    with patch(
+        "jazz_scribe.selftest.live._whisper_segment_texts",
+        return_value=[full],
+    ):
+        hyps, got_full = hypotheses_from_capture(
+            corpus=corpus,
+            capture_wav=Path("unused.wav"),
+            markers=[],
+            asr=_FakeAsr(),
+            smap=smap,
+            out_dir=Path("."),
+            capture_t0_ms=None,
+        )
+    assert got_full == full
+    assert all(h.text.strip() for h in hyps)
+    assert len(hyps) == len(corpus.utterances)
+    # s3 must not be empty / unaligned after carve.
+    score = score_transcript(refs_from_corpus(corpus), hyps, speaker_map=smap)
+    assert score.utterances[2].ref_id == "s3"
+    assert score.utterances[2].hyp_text.strip()
+    assert score.utterances[2].aligned is True
+    assert score.utterances[2].attribution_ok is True
+    assert score.wer == 0.0
+    # Top-level live gate uses concat; per-utt mean should agree when carve is exact.
+    assert sum(u.wer for u in score.utterances) / len(score.utterances) == 0.0
+
+
+def test_live_selftest_report_includes_aligned(tmp_path: Path) -> None:
+    capture = tmp_path / "out" / "remote_capture.wav"
+
+    def _dj(**kwargs):  # noqa: ANN003
+        return _ok_dual_join(kwargs.get("capture_wav") or capture)
+
+    corpus_mod = __import__("jazz_scribe.selftest.corpus", fromlist=["load_corpus"])
+    perfect = [
+        HypothesisUtterance(
+            text=u.text,
+            participant_id=u.speaker,
+            participant_name="Спикер (самотест)",
+        )
+        for u in corpus_mod.load_corpus("smoke_ru").utterances
+    ]
+    with (
+        patch("jazz_scribe.live.ensure_chromium"),
+        patch("jazz_scribe.live.resolve_live_paths"),
+        patch("jazz_scribe.selftest.live.run_dual_join", side_effect=_dj),
+        patch("jazz_scribe.selftest.live.build_asr_engine", return_value=MagicMock()),
+        patch(
+            "jazz_scribe.selftest.live.hypotheses_from_capture",
+            return_value=(perfect, " ".join(h.text for h in perfect)),
+        ),
+    ):
+        report, code = run_live_selftest(
+            corpus_id="smoke_ru",
+            out_dir=tmp_path / "out",
+            asr_profile="balanced",
+            tts_provider_name="fixture",
+        )
+    assert code == 0
+    assert report.utterances
+    assert all("aligned" in u for u in report.utterances)
+    assert all(u["aligned"] is True for u in report.utterances)
+
+
 def test_live_selftest_missing_secrets_exit_2(tmp_path: Path) -> None:
     missing = DualJoinResult(
         ok=False,

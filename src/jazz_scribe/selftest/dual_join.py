@@ -706,7 +706,10 @@ def run_dual_join(
     art.mkdir(parents=True, exist_ok=True)
     # Node writes dual-join JSON here before leave/close; on timeout Python
     # prefers this file over a pure infra-timeout envelope (v0.1.15 hang).
-    result_json = node_result_json_path(art)
+    # Must be absolute: Node children run with cwd=bridge/, so a relative
+    # meetings/... path would resolve to bridge/meetings/... (ENOENT on Win).
+    result_json = node_result_json_path(art).resolve()
+    result_json.parent.mkdir(parents=True, exist_ok=True)
     merged["SELFTEST_RESULT_JSON"] = str(result_json)
 
     if playlist and audio_dir is not None:

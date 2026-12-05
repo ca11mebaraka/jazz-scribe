@@ -73,3 +73,16 @@ def test_load_early_dual_join_result(tmp_path) -> None:
     assert loaded is not None
     assert loaded["ok"] is True
     assert loaded["mode"] == "dual-join"
+
+
+def test_node_result_json_path_resolve_absolute(tmp_path) -> None:
+    """Relative meetings/… artifacts must become absolute for Node cwd=bridge/."""
+    from pathlib import Path
+
+    from jazz_scribe.selftest.dual_join import node_result_json_path
+
+    rel = Path("meetings") / "selftest-live-demo"
+    abs_path = node_result_json_path(rel).resolve()
+    assert abs_path.is_absolute()
+    assert abs_path.name == "dual-join-node-result.json"
+    assert abs_path.parent.name == "selftest-live-demo"

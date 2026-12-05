@@ -10,7 +10,7 @@
  *   node scripts/run_selftest_audio_spike.mjs
  */
 import { createServer } from "node:http";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { chromiumLaunchOptions } from "../src/browser_launch.mjs";
@@ -74,6 +74,7 @@ async function emitSpikeResult(result) {
   if (outPath) {
     stage("result_file_write");
     try {
+      await mkdir(path.dirname(outPath), { recursive: true });
       await writeFile(outPath, `${payload}\n`, "utf8");
       stage(`result_file_ok ${outPath}`);
     } catch (e) {

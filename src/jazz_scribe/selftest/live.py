@@ -184,43 +184,59 @@ def hypotheses_from_capture(
         full = transcribe_utterance_wav(asr, stub, capture_wav).text.strip()
 
     # Token-level greedy carve: consume hyp tokens matching each ref in order.
+    # Search (start, length) near the cursor — fixed +2 end previously always
+    # over-consumed and shifted later refs (empty s3 / attr=False false positive).
     hyp_tokens = tokenize(full)
     cursor = 0
     hyps: list[HypothesisUtterance] = []
     for utt in corpus.utterances:
         ref_toks = tokenize(utt.text)
+        speaker_name = smap.get(utt.speaker, SPEAKER_DISPLAY_NAME)
         if not ref_toks:
             hyps.append(
                 HypothesisUtterance(
                     text="",
                     participant_id=utt.speaker,
-                    participant_name=smap.get(utt.speaker),
+                    participant_name=speaker_name,
                 )
             )
             continue
-        best_j = None
-        best_cost = None
-        # Search a window ahead for the start of this utterance.
-        window = min(len(hyp_tokens), cursor + max(8, len(ref_toks) * 3))
-        for start in range(cursor, max(cursor + 1, window - len(ref_toks) + 1)):
-            end = min(len(hyp_tokens), start + len(ref_toks) + 2)
-            chunk = hyp_tokens[start:end]
-            cost = wer_fn(
-                normalize_text(utt.text),
-                normalize_text(" ".join(chunk)),
-                yo_to_ye=False,
-            )
-            if best_cost is None or cost < best_cost:
-                best_cost = cost
-                best_j = (start, end)
-            if cost == 0:
+        n = len(ref_toks)
+        best_j: tuple[int, int] | None = None
+        best_cost: float | None = None
+        best_key: tuple[float, int, int] | None = None
+        # Look ahead a few tokens for join lag / filler before this utterance.
+        max_start = min(len(hyp_tokens), cursor + max(4, n))
+        for start in range(cursor, max(cursor + 1, max_start + 1)):
+            for delta in range(-1, 3):  # lengths n-1 .. n+2
+                length = n + delta
+                if length < 1:
+                    continue
+                end = start + length
+                if end > len(hyp_tokens):
+                    continue
+                chunk = hyp_tokens[start:end]
+                cost = wer_fn(
+                    normalize_text(utt.text),
+                    normalize_text(" ".join(chunk)),
+                    yo_to_ye=False,
+                )
+                # Prefer lower WER, then earlier start, then closer to ref length.
+                key = (cost, start - cursor, abs(delta))
+                if best_key is None or key < best_key:
+                    best_key = key
+                    best_cost = cost
+                    best_j = (start, end)
+                if cost == 0 and delta == 0 and start == cursor:
+                    break
+            if best_cost == 0 and best_j is not None and best_j[0] == cursor:
                 break
         if best_j is None or best_cost is None or best_cost > 0.85:
             hyps.append(
                 HypothesisUtterance(
                     text="",
                     participant_id=utt.speaker,
-                    participant_name=smap.get(utt.speaker),
+                    participant_name=speaker_name,
                 )
             )
             continue
@@ -231,7 +247,7 @@ def hypotheses_from_capture(
             HypothesisUtterance(
                 text=" ".join(chunk),
                 participant_id=utt.speaker,
-                participant_name=smap.get(utt.speaker, SPEAKER_DISPLAY_NAME),
+                participant_name=speaker_name,
             )
         )
     return hyps, full
@@ -504,6 +520,8 @@ def run_live_selftest(
             sum(u.wer for u in score.utterances) / max(len(score.utterances), 1),
             6,
         )
+        # Per-utt WER comes from carved slices; top-level wer/cer gate on the
+        # full concatenated ASR text (more stable across WebRTC join lag).
         utterance_rows = [
             {
                 "ref_id": u.ref_id,
@@ -511,6 +529,7 @@ def run_live_selftest(
                 "hyp_text": u.hyp_text,
                 "wer": u.wer,
                 "cer": u.cer,
+                "aligned": u.aligned,
                 "attribution_ok": u.attribution_ok,
             }
             for u in score.utterances

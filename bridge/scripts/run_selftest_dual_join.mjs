@@ -12,7 +12,7 @@
  * SELFTEST_RESULT_JSON so Python can finish on timeout without waiting forever.
  */
 import { spawn } from "node:child_process";
-import { access, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -127,6 +127,7 @@ async function writeResultFile(out) {
   if (!outPath) return;
   stage("result_file_write");
   try {
+    await mkdir(path.dirname(outPath), { recursive: true });
     await writeFile(outPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
     stage(`result_file_ok ${outPath}`);
   } catch (e) {
