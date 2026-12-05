@@ -12,7 +12,9 @@ import {
 } from "@salutejs/jazz-sdk-web";
 import { chatPlugin, getChatService } from "@salutejs/jazz-sdk-web-plugins";
 import { applyDisplayName } from "../src/display_name_rename.mjs";
-import { floatToPcm16, rmsFloat32 } from "../src/pcm_math.mjs";
+import { floatToPcm16, resampleFloat32, rmsFloat32 } from "../src/pcm_math.mjs";
+
+const TARGET_ASR_RATE = 16000;
 
 function b64FromInt16(int16) {
   const u8 = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
@@ -69,19 +71,26 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
   let maxRms = 0;
   processor.onaudioprocess = (e) => {
     const input = e.inputBuffer.getChannelData(0);
-    const rms = rmsFloat32(input);
+    // Chromium often keeps hardware rate (48 kHz) despite AudioContext({16000}).
+    const srcRate = ctx.sampleRate || TARGET_ASR_RATE;
+    const forAsr =
+      srcRate === TARGET_ASR_RATE
+        ? input
+        : resampleFloat32(input, srcRate, TARGET_ASR_RATE);
+    const rms = rmsFloat32(forAsr);
     if (rms > maxRms) maxRms = rms;
     frames += 1;
     if (frames === 1 || frames % 50 === 0) {
       onStats?.({
         frames,
         maxRms: Number(maxRms.toFixed(5)),
-        sampleRate: ctx.sampleRate,
+        sampleRate: TARGET_ASR_RATE,
+        ctxSampleRate: srcRate,
         ctxState: ctx.state,
         trackInfo,
       });
     }
-    onPcm(participantId, ctx.sampleRate, b64FromInt16(floatToPcm16(input)));
+    onPcm(participantId, TARGET_ASR_RATE, b64FromInt16(floatToPcm16(forAsr)));
   };
   src.connect(processor);
   const gain = ctx.createGain();
