@@ -60,6 +60,12 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      - name: Offline selftest scorer (no secrets)
+        run: >
+          python -m jazz_scribe selftest --mode offline --perfect-hyp
+          --corpus smoke_ru --asr-profile balanced
+          --out-dir meetings/selftest-ci-smoke
+
       - name: Bridge unit tests
         shell: pwsh
         run: |

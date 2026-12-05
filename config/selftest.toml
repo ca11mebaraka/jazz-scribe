@@ -1,0 +1,37 @@
+# Selftest pass/fail thresholds (docs/design/selftest-ru.md §7.2).
+# Profiles mirror ASR fast/balanced/quality; smoke/meeting are corpus presets.
+
+[fast]
+max_wer = 0.45
+max_cer = 0.28
+min_attribution_accuracy = 0.90
+max_audio_loss_ratio = 0.08
+min_remote_max_rms = 0.01
+
+[balanced]
+max_wer = 0.35
+max_cer = 0.20
+min_attribution_accuracy = 0.95
+max_audio_loss_ratio = 0.05
+min_remote_max_rms = 0.01
+
+[quality]
+max_wer = 0.25
+max_cer = 0.15
+min_attribution_accuracy = 0.98
+max_audio_loss_ratio = 0.02
+min_remote_max_rms = 0.01
+
+[smoke]
+max_wer = 0.35
+max_cer = 0.20
+min_attribution_accuracy = 0.95
+max_audio_loss_ratio = 0.05
+min_remote_max_rms = 0.01
+
+[meeting]
+max_wer = 0.25
+max_cer = 0.15
+min_attribution_accuracy = 0.98
+max_audio_loss_ratio = 0.02
+min_remote_max_rms = 0.01

@@ -32,6 +32,7 @@
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 | [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike SDK text chat — **go** via `chatPlugin`; report [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
 | [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike selftest audio publish — **go** via `MediaStreamDestination` → `setUserAudioInput`; report [`selftest-spike-result-ru.md`](design/selftest-spike-result-ru.md) |
+| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS + corpus fixtures — merged #84 |
 
 ### In progress
 | ID | Task | Notes |
@@ -43,8 +44,7 @@
 | ID | Task | Notes |
 |----|------|-------|
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness | **Unblocked (#72)**; createRoom + два контекста + имена |
-| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS local-first + WAV fixtures | **In PR #84** — corpus + local TTS; cloud opt-in |
-| [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER + align | CI без секретов |
+| [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER + align | **In PR #88** — scorer + offline CLI |
 | [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | Unblocked; depends #73–#75 |
 | [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | Связь #52/#55; latency от `tPlayStart` |
 | [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | 2 спикера |
