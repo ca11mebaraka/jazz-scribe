@@ -13,8 +13,8 @@ from jazz_scribe.asr.factory import _is_ru_language, build_asr_engine
 from jazz_scribe.asr.gigaam_engine import (
     _CHUNK_SAMPLES,
     _LONGFORM_SAMPLES,
-    _merge_overlap_text,
     GigaAMEngine,
+    _merge_overlap_text,
     stitch_chunk_texts,
 )
 

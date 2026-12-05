@@ -84,7 +84,9 @@ def test_env_release_every_parses(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_release_asr_caches_torch_and_trim(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mem.sys, "platform", "linux")
-    torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True, empty_cache=MagicMock()))
+    torch = SimpleNamespace(
+        cuda=SimpleNamespace(is_available=lambda: True, empty_cache=MagicMock())
+    )
     libc = SimpleNamespace(malloc_trim=MagicMock())
     with patch.dict(sys.modules, {"torch": torch}):
         with patch("ctypes.CDLL", return_value=libc):
