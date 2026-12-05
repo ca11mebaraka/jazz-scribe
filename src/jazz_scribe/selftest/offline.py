@@ -11,6 +11,7 @@ from typing import Any
 
 from jazz_scribe import __version__
 from jazz_scribe.asr.base import AsrEngine
+from jazz_scribe.asr.polish import PolishOptions, polish_asr_text
 from jazz_scribe.segmenter import AudioSegment
 from jazz_scribe.selftest.compare import compare_reports, load_report
 from jazz_scribe.selftest.corpus import Corpus, Utterance, load_corpus
@@ -132,6 +133,7 @@ def run_offline_eval(
     use_perfect_hyp: bool = False,
     baseline_path: Path | None = None,
     require_audio: bool = False,
+    polish: PolishOptions | None = None,
 ) -> tuple[SelftestReport, int]:
     """
     Run offline selftest.
@@ -196,9 +198,14 @@ def run_offline_eval(
                 if rms <= 1e-6:
                     lost += 1
             hyp = transcribe_utterance_wav(asr, utt, wav)
+            polished = polish_asr_text(
+                hyp.text,
+                options=polish if polish is not None else PolishOptions(enabled=True),
+            )
             # Fill expected display name for attribution when ASR path used.
+            # ``text`` is polished; raw ASR kept only in product transcript rows.
             hyp = HypothesisUtterance(
-                text=hyp.text,
+                text=polished,
                 participant_id=hyp.participant_id,
                 participant_name=smap.get(utt.speaker, utt.speaker),
                 t_asr_first=hyp.t_asr_first,

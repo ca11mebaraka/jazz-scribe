@@ -57,6 +57,11 @@ class AsrConfig:
     glossary: list[str] | None = None
     initial_prompt: str | None = None
     low_memory: bool = False
+    # Post-ASR polish (numbers + term glossary). Default on after golden eval gate.
+    polish: bool = True
+    polish_numbers: bool = True
+    polish_glossary: bool = True
+    polish_glossary_path: str | None = None
 
 
 PROFILE_MODELS: dict[str, dict[str, str]] = {

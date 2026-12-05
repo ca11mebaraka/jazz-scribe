@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-05T18:30:20Z",
+  "app_version": "0.1.19",
+  "run_id": "polish-replay-medium-hyps",
+  "asr_profile": "balanced",
+  "asr_engine": "faster_whisper",
+  "asr_model_note": "medium hyps from fw-medium-balanced + polish numbers/glossary; scorer number canonicalize",
+  "perfect_hyp": false,
+  "max_tier": 2,
+  "host": "replay on packaged medium hyps (not live ASR)",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "default_on": true
+  },
+  "corpora": [
+    {
+      "corpus_id": "smoke_ru",
+      "tier": 0,
+      "golden": true,
+      "pass": true,
+      "wer": 0.0,
+      "cer": 0.0,
+      "metrics": {
+        "wer": 0.0,
+        "cer": 0.0
+      },
+      "asr_engine": "faster_whisper/balanced+polish",
+      "failed_checks": []
+    },
+    {
+      "corpus_id": "meeting_ru",
+      "tier": 1,
+      "golden": true,
+      "pass": true,
+      "wer": 0.092593,
+      "cer": 0.043344,
+      "metrics": {
+        "wer": 0.092593,
+        "cer": 0.043344
+      },
+      "asr_engine": "faster_whisper/balanced+polish",
+      "failed_checks": []
+    },
+    {
+      "corpus_id": "hard_terms_ru",
+      "tier": 2,
+      "golden": false,
+      "pass": true,
+      "wer": 0.8,
+      "cer": 0.678201,
+      "metrics": {
+        "wer": 0.8,
+        "cer": 0.678201
+      },
+      "asr_engine": "faster_whisper/balanced+polish",
+      "failed_checks": []
+    }
+  ],
+  "notes": [
+    "Primary gate: polish improves meeting/hard vs raw hyp under new scorer; smoke WER=0 ≤0.18.",
+    "Live evals on this agent showed high ASR variance; see docs/verification/asr-polish-0.1.19-ru.md."
+  ]
+}

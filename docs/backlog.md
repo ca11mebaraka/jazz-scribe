@@ -42,7 +42,7 @@
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER scorer — merged #88 |
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness — merged #90 |
 | [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76)–[#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Live selftest + latency/loss + attribution + CI/privacy — merged [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94) |
-| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop A–E + Jev wave 1; релиз **v0.1.17**; baseline T0–T2 offline (`docs/verification/evals-baseline-0.1.17-ru.md`); roadmap качества ASR [`docs/design/asr-quality-roadmap-ru.md`](design/asr-quality-roadmap-ru.md) + candidates [`docs/verification/asr-quality-candidates-2026-12-05/`](verification/asr-quality-candidates-2026-12-05/) |
+| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop A–E + Jev wave 1; релиз **v0.1.17**; baseline T0–T2 offline; roadmap ASR; **v0.1.19** polish numbers+glossary (`docs/verification/asr-polish-0.1.19-ru.md`) |
 | [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev design + protocol judge (`evals loop --jev`) |
 
 ### In progress

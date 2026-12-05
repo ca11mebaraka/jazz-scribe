@@ -66,6 +66,18 @@ def _add_asr_args(p: argparse.ArgumentParser) -> None:
         default=None,
         help="Optional custom initial_prompt for ASR decode",
     )
+    p.add_argument(
+        "--no-asr-polish",
+        action="store_true",
+        default=False,
+        help="Disable post-ASR number/glossary polish (raw transcript text only)",
+    )
+    p.add_argument(
+        "--asr-glossary-file",
+        type=Path,
+        default=None,
+        help="TOML/JSON map of ASR variants → preferred terms (extends defaults)",
+    )
 
 
 def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
@@ -78,6 +90,22 @@ def _asr_config_from_args(args: argparse.Namespace) -> AsrConfig:
         glossary=list(args.asr_glossary or []),
         initial_prompt=args.asr_initial_prompt,
         low_memory=bool(getattr(args, "asr_low_memory", False)),
+        polish=not bool(getattr(args, "no_asr_polish", False)),
+        polish_glossary_path=(
+            str(args.asr_glossary_file) if getattr(args, "asr_glossary_file", None) else None
+        ),
+    )
+
+
+def _polish_from_asr_config(cfg: AsrConfig):
+    from jazz_scribe.asr.polish import PolishOptions, load_term_glossary
+
+    path = Path(cfg.polish_glossary_path) if cfg.polish_glossary_path else None
+    return PolishOptions(
+        enabled=bool(cfg.polish),
+        numbers=bool(cfg.polish_numbers),
+        glossary=bool(cfg.polish_glossary),
+        term_map=load_term_glossary(path),
     )
 
 
@@ -541,6 +569,7 @@ def main(argv: list[str] | None = None) -> int:
             segment_mode="vad",
             async_asr=True,
             chat_commands=ChatCommandsConfig.resolve(),
+            polish=_polish_from_asr_config(_asr_config_from_args(args)),
         )
         server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
         print(
@@ -682,7 +711,10 @@ def main(argv: list[str] | None = None) -> int:
                     asr_name = "faster_whisper"
                 if asr_name == "faster_whisper":
                     ensure_faster_whisper()
-                asr_engine = build_asr_engine(_asr_config_from_args(args))
+                asr_cfg = _asr_config_from_args(args)
+                asr_engine = build_asr_engine(asr_cfg)
+            else:
+                asr_cfg = _asr_config_from_args(args)
             result, code, analysis = run_evals_loop(
                 evals_dir=args.evals_dir,
                 fixtures_dir=args.fixtures_dir,
@@ -698,6 +730,7 @@ def main(argv: list[str] | None = None) -> int:
                 update_state=not bool(args.no_update_state),
                 analyze=bool(args.analyze),
                 baseline_path=args.baseline,
+                polish=_polish_from_asr_config(asr_cfg),
             )
             print(
                 f"evals loop run_id={result.run_id} pass={result.pass_} "

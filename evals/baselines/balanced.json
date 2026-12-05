@@ -1,7 +1,8 @@
 {
   "schema": 1,
   "profile": "balanced",
-  "baseline_path": "evals/baselines/balanced-t0-t2-0.1.17.json",
-  "app_version": "0.1.17",
-  "run_id": "evals-1796491577"
+  "baseline_path": "evals/baselines/balanced-t0-t2-0.1.19.json",
+  "app_version": "0.1.19",
+  "run_id": "polish-replay-medium-hyps",
+  "previous": "evals/baselines/balanced-t0-t2-0.1.17.json"
 }

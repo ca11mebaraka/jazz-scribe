@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from jazz_scribe.asr.polish import apply_term_glossary
 from jazz_scribe.selftest.corpus import load_corpora_up_to_tier
 from jazz_scribe.selftest.offline import (
     perfect_hypotheses_from_corpus,
@@ -23,7 +24,7 @@ from jazz_scribe.selftest.offline import (
 from jazz_scribe.selftest.report import scrub_secrets
 from jazz_scribe.selftest.scorer import HypothesisUtterance, score_transcript
 
-# Local glossary: hyp noise → preferred form (no PII).
+# Offline hillclimb noise map (subset; product defaults live in asr.polish).
 DEFAULT_GLOSSARY: dict[str, str] = {
     "салют джаз": "салютджаз",
     "salute jazz": "салютджаз",
@@ -95,27 +96,7 @@ def _utc_now() -> str:
 
 def apply_glossary(text: str, glossary: dict[str, str] | None = None) -> str:
     """Replace glossary keys in text (case-insensitive, longest keys first)."""
-    g = glossary or DEFAULT_GLOSSARY
-    out = text
-    for src, dst in sorted(g.items(), key=lambda kv: -len(kv[0])):
-        # Simple case-sensitive + casefold pass.
-        if src in out:
-            out = out.replace(src, dst)
-        # Casefold scan for mixed case (e.g. "Web RTC" / "web rtc").
-        lower = out.casefold()
-        needle = src.casefold()
-        start = 0
-        pieces: list[str] = []
-        while True:
-            idx = lower.find(needle, start)
-            if idx < 0:
-                pieces.append(out[start:])
-                break
-            pieces.append(out[start:idx])
-            pieces.append(dst)
-            start = idx + len(src)
-        out = "".join(pieces)
-    return out
+    return apply_term_glossary(text, glossary if glossary is not None else DEFAULT_GLOSSARY)
 
 
 def make_noisy_hypotheses(

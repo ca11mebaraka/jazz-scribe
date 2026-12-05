@@ -35,7 +35,13 @@ jazz-scribe.cmd evals loop --jev --no-update-state
 
 REM Offline с реальным ASR (fixture WAV, не perfect-hyp):
 jazz-scribe.cmd evals loop --max-tier 2 --no-perfect-hyp --asr faster_whisper --asr-profile balanced
+
+REM Без post-ASR polish (чистый hyp модели):
+jazz-scribe.cmd evals loop --max-tier 2 --no-perfect-hyp --asr faster_whisper --asr-model medium --no-asr-polish
 ```
+
+Baseline polish 0.1.19: [`baselines/balanced-t0-t2-0.1.19.json`](baselines/balanced-t0-t2-0.1.19.json), отчёт [`docs/verification/asr-polish-0.1.19-ru.md`](../docs/verification/asr-polish-0.1.19-ru.md).
+
 
 Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`; `--jev` при наличии `TYPESAFE_API_KEY`).  
 Jev fixtures: [`evals/jev/`](jev/).

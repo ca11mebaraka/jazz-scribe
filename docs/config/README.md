@@ -40,6 +40,7 @@
 - 16 kHz mono PCM; VAD; segment `N` seconds
 - ASR engine + model under `models/`
 - Profiles: `fast`=`small`, `balanced`/`quality`=`large-v3-turbo` int8 (ADR-0002); `--asr-low-memory` / RAM fallback
+- Post-ASR polish (default): numbers/dates + term glossary; `--no-asr-polish`, `--asr-glossary-file` (`config/asr_glossary.toml`)
 - Slim portable zip excludes weights; model pack ≈0.5 GB (`fast`) or ≈1.7 GB (`balanced`/`quality`)
 
 ### LLM / protocol (M3)

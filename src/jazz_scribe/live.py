@@ -199,6 +199,17 @@ def run_live(
     chat_commands = ChatCommandsConfig.resolve()
     if chat_commands.allow == "any":
         print(LOG_ANY_WARNING, flush=True)
+    from jazz_scribe.asr.polish import PolishOptions, load_term_glossary
+
+    gloss_path = (
+        Path(asr_config.polish_glossary_path) if asr_config.polish_glossary_path else None
+    )
+    polish = PolishOptions(
+        enabled=bool(asr_config.polish),
+        numbers=bool(asr_config.polish_numbers),
+        glossary=bool(asr_config.polish_glossary),
+        term_map=load_term_glossary(gloss_path),
+    )
     pipeline = MeetingPipeline(
         store,
         asr,
@@ -208,6 +219,7 @@ def run_live(
         async_asr=True,
         chat_source="mock" if mock else "sdk",
         chat_commands=chat_commands,
+        polish=polish,
     )
     # Seed meta early (finish() refreshes RTF / lag metrics).
     store.write_meta(

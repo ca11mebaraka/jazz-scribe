@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from jazz_scribe.asr.base import AsrEngine
+from jazz_scribe.asr.polish import PolishOptions, polish_asr_text
 from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.display_name import (
@@ -83,9 +84,11 @@ class MeetingPipeline:
         chat_commands: ChatCommandsConfig | None = None,
         control_sender: Callable[[bytes], int] | None = None,
         chat_source: str = "unavailable",
+        polish: PolishOptions | None = None,
     ) -> None:
         self.store = store
         self.asr = asr
+        self.polish = polish if polish is not None else PolishOptions(enabled=True)
         self.roster = Roster(store)
         self.segment_mode = segment_mode
         if segment_mode == "fixed":
@@ -545,7 +548,8 @@ class MeetingPipeline:
             inter = started - self._last_flush_mono
             with self._lock:
                 self._max_queue_lag = max(self._max_queue_lag, inter)
-        text = self.asr.transcribe(segment).strip()
+        raw_text = self.asr.transcribe(segment).strip()
+        text = polish_asr_text(raw_text, options=self.polish).strip()
         ended = time.monotonic()
         cpu1 = time.process_time()
         self._last_flush_mono = ended
@@ -576,11 +580,13 @@ class MeetingPipeline:
                     "cpu_threads": self._cpu_threads,
                     "queue_lag_seconds": round(self._max_queue_lag, 3),
                     "text_chars": len(text),
+                    "raw_text_chars": len(raw_text),
                     "empty": not bool(text),
+                    "polish": bool(self.polish.enabled),
                 },
             )
         )
-        if not text:
+        if not text and not raw_text:
             return
         now = _utc_now()
         self.store.append_transcript_segment(
@@ -589,9 +595,10 @@ class MeetingPipeline:
                 ts_end=now,
                 participant_id=segment.participant_id,
                 participant_name=name,
-                text=text,
+                text=text or raw_text,
                 engine=self.asr.name,
                 model=model,
+                raw_text=raw_text if raw_text != (text or raw_text) else None,
             )
         )
 

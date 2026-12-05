@@ -22,6 +22,7 @@ Decode safety defaults (Whisper path):
 
 - `language=ru`
 - `initial_prompt` with meeting context + glossary terms
+- **Post-ASR polish (default ON):** number/date phrases → digits; term glossary (`Salute Jazz`→`СалютДжаз`, …). Raw ASR kept as `raw_text` in `transcript.jsonl`. Disable: `--no-asr-polish`. Custom map: `--asr-glossary-file config/asr_glossary.toml`.
 - `condition_on_previous_text=False`
 - turbo: stricter `no_speech_threshold` / `compression_ratio_threshold`, higher `min_speech_ms`, `min_chunk_s`, Silero `vad_parameters`
 - post-filter: expanded subtitle blocklist + repetition detector (turbo short chunks)

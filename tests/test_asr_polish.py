@@ -1,0 +1,86 @@
+"""ASR transcript polish: number/date canonicalize + term glossary."""
+
+from __future__ import annotations
+
+from jazz_scribe.asr.polish import (
+    DEFAULT_TERM_GLOSSARY,
+    PolishOptions,
+    apply_term_glossary,
+    normalize_ru_numbers,
+    polish_asr_text,
+)
+from jazz_scribe.selftest.normalize import normalize_text
+from jazz_scribe.selftest.scorer import wer
+
+
+def test_normalize_ru_numbers_dates_and_counts() -> None:
+    assert "15" in normalize_ru_numbers("срок пятнадцатое декабря")
+    assert "22" in normalize_ru_numbers("до двадцать второго декабря")
+    assert "31" in normalize_ru_numbers("тридцать первого декабря")
+    out = normalize_ru_numbers(
+        "сорок два участника, девятьсот восемьдесят семь минут, "
+        "две тысячи двадцать шестого года, версия ноль один девять"
+    )
+    assert "42" in out
+    assert "987" in out
+    assert "2026" in out
+    assert "0.1.9" in out or "019" in out
+
+
+def test_normalize_ru_numbers_keeps_non_numeric_text() -> None:
+    s = "Открываем повестку: статус поставки модуля протоколов."
+    assert normalize_ru_numbers(s) == s
+
+
+def test_glossary_maps_common_asr_variants() -> None:
+    text = "интеграции с Salute Jazz и Jazz Scribe, Jigga A.M., faster whisper, web rtc"
+    out = apply_term_glossary(text, DEFAULT_TERM_GLOSSARY)
+    low = out.casefold()
+    assert "salute jazz" not in low
+    assert "салют" in low
+    assert "jazz-scribe" in low or "jazz scribe" not in low
+    assert "gigaam" in low
+    assert "faster-whisper" in low
+    assert "webrtc" in low
+
+
+def test_glossary_is_configurable_override() -> None:
+    custom = {"foo bar": "FooBar"}
+    assert apply_term_glossary("say foo bar please", custom) == "say FooBar please"
+
+
+def test_polish_combines_numbers_and_glossary() -> None:
+    raw = "Salute Jazz, срок пятнадцатое декабря, faster whisper"
+    polished = polish_asr_text(raw, options=PolishOptions(numbers=True, glossary=True))
+    low = polished.casefold()
+    assert "15" in polished
+    assert "salute jazz" not in low
+    assert "faster-whisper" in low
+
+
+def test_polish_can_disable_levers() -> None:
+    raw = "Salute Jazz, пятнадцатое декабря"
+    only_gloss = polish_asr_text(raw, options=PolishOptions(numbers=False, glossary=True))
+    assert "пятнадцатое" in only_gloss.casefold()
+    only_num = polish_asr_text(raw, options=PolishOptions(numbers=True, glossary=False))
+    assert "salute jazz" in only_num.casefold()
+    assert "15" in only_num
+
+
+def test_wer_improves_when_scorer_canonicalizes_numbers() -> None:
+    ref = "срок — пятнадцатое декабря"
+    hyp_digits = "срок 15 декабря"
+    # After shared number canonicalize in normalize_text, WER should be ~0.
+    assert wer(ref, hyp_digits) == 0.0
+
+
+def test_wer_improves_for_salute_jazz_variant() -> None:
+    ref = "интеграции с Салют Джаз"
+    hyp = polish_asr_text("интеграции с Salute Jazz")
+    assert wer(ref, hyp) == 0.0
+
+
+def test_normalize_text_collapses_salute_jazz_spacing() -> None:
+    a = normalize_text("Салют Джаз")
+    b = normalize_text("СалютДжаз")
+    assert a == b

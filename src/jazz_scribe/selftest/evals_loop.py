@@ -15,6 +15,7 @@ from typing import Any
 
 from jazz_scribe import __version__
 from jazz_scribe.asr.base import AsrEngine
+from jazz_scribe.asr.polish import PolishOptions
 from jazz_scribe.selftest.corpus import (
     effective_utterance_thresholds,
     load_corpora_up_to_tier,
@@ -254,6 +255,7 @@ def run_evals_loop(
     update_state: bool = True,
     analyze: bool = False,
     baseline_path: Path | None = None,
+    polish: PolishOptions | None = None,
 ) -> tuple[EvalsLoopResult, int, dict[str, Any] | None]:
     """
     Run offline eval across corpora ≤ target tier.
@@ -309,6 +311,7 @@ def run_evals_loop(
             out_dir=corp_out,
             use_perfect_hyp=perfect_hyp,
             require_audio=False,
+            polish=None if perfect_hyp else (polish if polish is not None else PolishOptions()),
         )
         # Soft check: utterance thresholds vs perfect hyp (should always pass).
         soft_fails: list[str] = list(report.failed_checks)

@@ -1,0 +1,15 @@
+# Post-ASR term glossary (ASR variant → preferred spelling).
+# File overrides/extends jazz_scribe.asr.polish.DEFAULT_TERM_GLOSSARY.
+# Pass via --asr-glossary-file config/asr_glossary.toml
+
+[glossary]
+"salute jazz" = "СалютДжаз"
+"салют джаз" = "СалютДжаз"
+"jazz scribe" = "jazz-scribe"
+"jigga a.m." = "GigaAM"
+"jigga am" = "GigaAM"
+"faster whisper" = "faster-whisper"
+"фаспорта" = "faster-whisper"
+"web rtc" = "WebRTC"
+"media stream destination" = "MediaStreamDestination"
+"github actions" = "GitHub Actions"

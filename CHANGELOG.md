@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-05
+
+### Added
+
+- Post-ASR polish (default ON): RU number/date canonicalize + configurable IT/Jazz term glossary; `transcript.jsonl` keeps `raw_text` when it differs from polished `text`.
+- CLI: `--no-asr-polish`, `--asr-glossary-file`; sample `config/asr_glossary.toml`.
+- Scorer number/synonym canonicalize for fair WER; baseline `evals/baselines/balanced-t0-t2-0.1.19.json`; report [`docs/verification/asr-polish-0.1.19-ru.md`](docs/verification/asr-polish-0.1.19-ru.md).
+
 ## [0.1.18] - 2026-12-05
 
 ### Added

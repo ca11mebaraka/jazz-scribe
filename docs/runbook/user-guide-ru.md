@@ -58,6 +58,8 @@ runtime\python\python.exe -m pip install "faster-whisper>=1.0" --no-warn-script-
 
 ## 5. Профили ASR
 
+После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и словарь терминов (СалютДжаз, faster-whisper, WebRTC…). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`. Свой словарь: `--asr-glossary-file …`. Отчёт: `docs/verification/asr-polish-0.1.19-ru.md`.
+
 Поддерживаются три профиля (faster-whisper, int8):
 
 | Профиль | Модель | Когда использовать | Память (ориентир) |

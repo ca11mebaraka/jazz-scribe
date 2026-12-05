@@ -68,9 +68,15 @@ class TranscriptSegment:
     engine: str
     model: str
     is_partial: bool = False
+    # Pre-polish ASR string; None means identical to ``text`` (legacy rows).
+    raw_text: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        # Omit raw_text when equal / unset to keep older consumers compact.
+        if data.get("raw_text") is None or data.get("raw_text") == data.get("text"):
+            data.pop("raw_text", None)
+        return data
 
     def markdown_line(self) -> str:
         return f"[{self.ts_start}] {self.participant_name}: {self.text}"
