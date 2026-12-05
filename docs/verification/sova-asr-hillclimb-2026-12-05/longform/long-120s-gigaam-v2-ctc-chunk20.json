@@ -1,0 +1,17 @@
+{
+  "name": "long-120s-gigaam-v2-ctc-chunk20",
+  "target_s": 120.0,
+  "audio_seconds": 121.001,
+  "n_clips": 34,
+  "engine": "gigaam",
+  "model": "v2_ctc",
+  "gigaam_chunk_s": 20.0,
+  "gigaam_chunk_overlap_s": 0.0,
+  "wer": 0.1749,
+  "cer": 0.0579,
+  "rtf": 0.0324,
+  "asr_seconds": 3.917,
+  "peak_rss_mb": 4496.6,
+  "rss_delta_mb": 64.4,
+  "ref_head": "я считаю это знамением подписывайтесь на меня ты прикинь да старик вы всё ли мы отдали просто я не помню что этот чат бе"
+}

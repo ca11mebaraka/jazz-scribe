@@ -1,0 +1,40 @@
+{
+  "name": "sova-fw-medium-beam1",
+  "lever": "whisper_beam",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "gigaam_chunk_s": 20.0,
+  "gigaam_chunk_overlap_s": 0.0,
+  "beam_size": 1,
+  "temperature": null,
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true,
+    "fuzzy": false,
+    "fuzzy_max_distance": 1,
+    "fuzzy_min_token_len": 5,
+    "glossary_pack": null
+  },
+  "wer": 0.324754,
+  "cer": 0.244832,
+  "rtf": 0.5195,
+  "audio_seconds": 581.011,
+  "asr_seconds": 301.851,
+  "peak_rss_mb": 2918.3,
+  "rss_delta_mb": 655.2,
+  "empty_hyp": 21,
+  "n": 160,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.2 (got 0.2448)",
+    "attribution_accuracy<0.95 (got 0.8688)"
+  ],
+  "exit_code": 1,
+  "wall_s": 304.65,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-asr-hillclimb-2026-12-05/sova-fw-medium-beam1/selftest-report.json"
+}

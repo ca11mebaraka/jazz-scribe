@@ -1,0 +1,40 @@
+{
+  "name": "sova-fw-medium-temp02",
+  "lever": "whisper_temperature",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "gigaam_chunk_s": 20.0,
+  "gigaam_chunk_overlap_s": 0.0,
+  "beam_size": null,
+  "temperature": 0.2,
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true,
+    "fuzzy": false,
+    "fuzzy_max_distance": 1,
+    "fuzzy_min_token_len": 5,
+    "glossary_pack": null
+  },
+  "wer": 0.311885,
+  "cer": 0.237018,
+  "rtf": 0.5435,
+  "audio_seconds": 581.011,
+  "asr_seconds": 315.795,
+  "peak_rss_mb": 2930.6,
+  "rss_delta_mb": 5.1,
+  "empty_hyp": 23,
+  "n": 160,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.2 (got 0.2370)",
+    "attribution_accuracy<0.95 (got 0.8562)"
+  ],
+  "exit_code": 1,
+  "wall_s": 318.45,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-asr-hillclimb-2026-12-05/sova-fw-medium-temp02/selftest-report.json"
+}

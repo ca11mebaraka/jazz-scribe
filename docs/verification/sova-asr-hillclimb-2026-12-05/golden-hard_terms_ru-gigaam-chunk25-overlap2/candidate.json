@@ -1,0 +1,41 @@
+{
+  "name": "golden-hard_terms_ru-gigaam-chunk25-overlap2",
+  "lever": "golden_gate_chunk",
+  "corpus_id": "hard_terms_ru",
+  "engine": "gigaam",
+  "model": "v2_rnnt",
+  "profile": "balanced",
+  "vad": "energy",
+  "gigaam_chunk_s": 25.0,
+  "gigaam_chunk_overlap_s": 2.0,
+  "beam_size": null,
+  "temperature": null,
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true,
+    "fuzzy": false,
+    "fuzzy_max_distance": 1,
+    "fuzzy_min_token_len": 5,
+    "glossary_pack": null
+  },
+  "wer": 1.0,
+  "cer": 1.0,
+  "rtf": 0.0432,
+  "audio_seconds": 39.084,
+  "asr_seconds": 1.688,
+  "peak_rss_mb": 4125.2,
+  "rss_delta_mb": 576.3,
+  "empty_hyp": 5,
+  "n": 5,
+  "pass": false,
+  "failed_checks": [
+    "wer>0.35 (got 1.0000)",
+    "cer>0.2 (got 1.0000)",
+    "attribution_accuracy<0.95 (got 0.0000)"
+  ],
+  "exit_code": 1,
+  "wall_s": 3.12,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-asr-hillclimb-2026-12-05/golden-hard_terms_ru-gigaam-chunk25-overlap2/selftest-report.json"
+}

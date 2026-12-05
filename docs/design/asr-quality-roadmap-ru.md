@@ -1,11 +1,11 @@
 # Roadmap: качество ASR (локальный CPU)
 
 Дата: 2026-12-05 (Europe/Moscow).  
-Статус: **measurements + product defaults (v0.1.21 portable GigaAM)**.  
-Релиз опоры: **v0.1.21** (0.1.20 RU-first auto + Windows zip ships `[asr-gigaam]`; Whisper balanced→medium).  
+Статус: **measurements + product defaults (v0.1.21) + night SOVA hillclimb**.  
+Релиз опоры: **v0.1.21** (RU-first GigaAM; Whisper balanced→medium; particle polish).  
 Эпик: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).  
 Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`evals-baseline-0.1.17-ru.md`](../verification/evals-baseline-0.1.17-ru.md), [`asr-polish-0.1.19-ru.md`](../verification/asr-polish-0.1.19-ru.md), [`sova-rudevices-baseline-ru.md`](../verification/sova-rudevices-baseline-ru.md).  
-Измерения: [`asr-quality-candidates-2026-12-05/`](../verification/asr-quality-candidates-2026-12-05/), [`sova-gigaam-candidates-2026-12-05/`](../verification/sova-gigaam-candidates-2026-12-05/).
+Измерения: [`asr-quality-candidates-2026-12-05/`](../verification/asr-quality-candidates-2026-12-05/), [`sova-gigaam-candidates-2026-12-05/`](../verification/sova-gigaam-candidates-2026-12-05/), [`sova-asr-hillclimb-2026-12-05/`](../verification/sova-asr-hillclimb-2026-12-05/).
 
 Оборудование заказчика: **Ryzen 7 3700X, без GPU**. Приоритет — локальные решения; облако опционально. Диаризация **вне scope** продукта (уже per-participant PCM).
 
@@ -20,23 +20,26 @@
 | `hard_terms_ru` | T2 | 0.920 → **0.800** | EN/code-switch на TTS; live empty_hyp на части VM |
 | `fast_speech_ru` | T3 | ~1.0 | VAD / truncation |
 
-### 1.2 Реальная речь — SOVA RuDevices (T5, 80 клипов)
+### 1.2 Реальная речь — SOVA RuDevices (T5, **160** клипов, schema 2)
 
 | Engine | WER | CER | RTF (4 vCPU) | empty_hyp |
 |--------|----:|----:|-------------:|----------:|
-| FW medium + polish | 0.352 | 0.281 | 0.73 | 13/80 |
-| FW turbo | 0.455 | 0.374 | 0.87 | 20/80 |
-| **GigaAM v2_rnnt** | **0.093** | **0.055** | **0.062** | **4/80** |
+| FW medium + polish | 0.298 | 0.216 | 0.52 | 19/160 |
+| **GigaAM v2_rnnt + particle polish** | **0.086** | **0.056** | **0.058** | **8/160** |
+| GigaAM v2_ctc | 0.131 | 0.065 | 0.046 | 9/160 |
 
-Вывод: на разговорной RU речи GigaAM **существенно** сильнее Whisper medium/turbo и быстрее. Старый вердикт «GigaAM только optional fast-RU» снят SOVA-данными.
+Выборка: core 80 (v1 ids) + strata numbers/fast/noisy/long. Аудио вне git.  
+Вывод: GigaAM по-прежнему ≈3.5× лучше medium по WER и ≈9× быстрее по RTF.
 
 ### 1.3 Типы ошибок (кратко)
 
-- **Термины / бренды** — пост-глоссарий (v0.1.19).
-- **Числа/даты** — нормализация слово↔цифра (v0.1.19); на SOVA polish **не ухудшает** medium (0.394→0.352).
-- **VAD / empty_hyp** — Whisper чаще «глотает» короткие реплики; GigaAM устойчивее.
-- **Жаргон EN на espeak** — оба движка слабы; не гейт для смены RU-default.
-- **Склейка live-чанков** — отдельный класс; offline не закрывает.
+- **Термины / бренды** — пост-глоссарий (v0.1.19); jargon packs opt-in (отдельный воркер).
+- **Числа/даты** — нормализация слово↔цифра; teens/тысяч расширены; ambiguous «двадцать три» не трогаем.
+- **Частицы с дефисом** — `чуть-чуть` / `что-то` / `всё-таки` / `как-то` (particle polish, SOVA −0.01 WER).
+- **VAD / empty_hyp** — 8/160 у GigaAM; Whisper чаще глотает; silero не помогает.
+- **Longform chunk joins** — 20 s/0 overlap лучше 25 s+overlap; дефолт не менять.
+- **Жаргон EN на espeak** — не гейт для RU-default.
+- **Склейка live-чанков** — отдельный класс; offline longform только частично.
 
 ## 2. Кандидаты и цена (обновлено SOVA 2026-12-05)
 
@@ -65,15 +68,20 @@
 | **D** | Реальные длинные meeting WAV заказчика | Подтвердить longform-чанки GigaAM |
 | **E** | Ollama / larger Whisper | Отложить |
 
-## 3. План цикла (после 0.1.20)
+## 3. План цикла (после night hillclimb)
 
 | Шаг | Рычаг | Promote, если |
 |-----|-------|---------------|
-| 0 | SOVA + golden regress gate в nightly | нет роста WER на SOVA GigaAM / smoke |
-| 1 | Live chunk join / attribution | live smoke без расползания сегментов |
-| 2 | hard_terms на реальном IT-аудио (не espeak) | честный EN/jargon gate |
-| 2b | Opt-in jargon packs ([`jargon-sets-ru.md`](jargon-sets-ru.md)) | SOVA не хуже; replace-pairs OK; затем решать default |
-| 3 | (opt) Ollama correction | без выдуманных поручений |
+| 0 | SOVA n=160 + golden regress в nightly | нет роста WER на SOVA GigaAM / smoke |
+| 0b | Particle polish | **сделано** (SOVA −0.01, golden OK) |
+| 1 | empty_hyp / outer VAD калибровка | empty↓ без роста WER |
+| 2 | Live chunk join / attribution | live smoke без расползания сегментов |
+| 3 | hard_terms на реальном IT-аудио (не espeak) | честный EN/jargon gate |
+| 3b | Opt-in jargon packs ([`jargon-sets-ru.md`](jargon-sets-ru.md)) | SOVA не хуже; затем решать default |
+| 4 | GigaAM v3 (когда появится в пакете) | SOVA+longform выигрыш, RSS ок |
+| 5 | (opt) Ollama correction | без выдуманных поручений |
+
+**Не promote (измерено):** chunk 25 s+overlap; Silero default; v2_ctc as balanced; Whisper beam≠3 / temp>0.
 
 ## 4. Сводка измерений SOVA/GigaAM
 
@@ -83,15 +91,17 @@ Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 /
 
 ## 5. Выводы для заказчика
 
-1. На **реальной RU** (SOVA) GigaAM v2_rnnt ≈ **3.8× лучше** medium по WER и ≈ **12× быстрее** по RTF.
-2. Polish 0.1.19 на SOVA **безопасен** (medium улучшается; GigaAM нейтрален).
-3. Turbo и beam=1 на SOVA **не** улучшают качество.
-4. Дефолт продукта: `asr=auto`, язык `ru` → GigaAM если установлен, иначе Whisper; `en` → Whisper. Portable zip без gigaam остаётся на Whisper.
-5. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X (16–32 ГБ RAM).
-6. IT-жаргон на synthetic TTS по-прежнему слабое место обоих движков; нужен реальный jargon set.
-7. Live-склейка чанков — следующий приоритет качества.
+1. На **реальной RU** (SOVA n=160) GigaAM v2_rnnt ≈ **3.5× лучше** medium по WER и ≈ **9× быстрее** по RTF.
+2. Particle polish даёт **~−0.01 WER** на SOVA без регрессии golden.
+3. Beam≠3, temp>0, Silero, chunk 25 s+overlap — **не** улучшают (longform overlap регрессит).
+4. Дефолт: `asr=auto`, `ru` → GigaAM v2_rnnt; Whisper medium fallback; chunk **20 s / overlap 0**.
+5. GigaAM v3 в текущем пакете **нет**; отдельной punct-модели нет.
+6. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X.
+7. Следующее: empty_hyp, live join, реальный IT jargon audio.
 
 ## 6. Сделано в продукте
 
 - v0.1.19: polish + raw_text.
 - v0.1.20: GigaAM profile ids `v2_ctc`/`v2_rnnt`; `auto` RU-first; live default `auto`; portable chunking >25 s без pyannote.
+- v0.1.21: portable GigaAM; Whisper balanced→medium.
+- Night 2026-12-05: SOVA schema 2 (n=160); particle polish; configurable chunk/beam/temp knobs (defaults unchanged except polish).

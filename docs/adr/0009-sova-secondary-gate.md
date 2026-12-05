@@ -33,7 +33,7 @@ Golden корпусы T0–T1 (и расширенные T2–T4) синтети
 
 **Chosen: option 2.** Status: **accepted**.
 
-- Корпус: HF `bond005/sova_rudevices`, sample n=80, seed `20261205`; manifest в git; audio в `$JAZZ_SCRIBE_HOME/corpora/…`.
+- Корпус: HF `bond005/sova_rudevices`, sample n=160 (core 80 + strata), seed `20261205`; manifest в git; audio в `$JAZZ_SCRIBE_HOME/corpora/…`.
 - CLI: `evals fetch-corpus sova`; offline selftest corpus `sova_rudevices` (tier 5, `golden=false`).
 - `evals loop` promote/rollback: **`max_tier` default 4** — SOVA вне авто-promote.
 - Nightly workflow: отдельный шаг SOVA с `continue-on-error: true` (не валит job как primary gate).

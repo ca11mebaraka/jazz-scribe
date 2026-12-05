@@ -1,0 +1,40 @@
+{
+  "name": "sova-fw-medium-silero",
+  "lever": "vad",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "silero",
+  "gigaam_chunk_s": 20.0,
+  "gigaam_chunk_overlap_s": 0.0,
+  "beam_size": null,
+  "temperature": null,
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true,
+    "fuzzy": false,
+    "fuzzy_max_distance": 1,
+    "fuzzy_min_token_len": 5,
+    "glossary_pack": null
+  },
+  "wer": 0.320212,
+  "cer": 0.250529,
+  "rtf": 0.5527,
+  "audio_seconds": 581.011,
+  "asr_seconds": 321.132,
+  "peak_rss_mb": 3232.8,
+  "rss_delta_mb": 302.2,
+  "empty_hyp": 24,
+  "n": 160,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.2 (got 0.2505)",
+    "attribution_accuracy<0.95 (got 0.8500)"
+  ],
+  "exit_code": 1,
+  "wall_s": 324.63,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-asr-hillclimb-2026-12-05/sova-fw-medium-silero/selftest-report.json"
+}

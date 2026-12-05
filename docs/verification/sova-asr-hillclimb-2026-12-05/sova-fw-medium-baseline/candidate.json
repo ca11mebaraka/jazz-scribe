@@ -1,0 +1,40 @@
+{
+  "name": "sova-fw-medium-baseline",
+  "lever": "whisper_baseline",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "gigaam_chunk_s": 20.0,
+  "gigaam_chunk_overlap_s": 0.0,
+  "beam_size": null,
+  "temperature": null,
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true,
+    "fuzzy": false,
+    "fuzzy_max_distance": 1,
+    "fuzzy_min_token_len": 5,
+    "glossary_pack": null
+  },
+  "wer": 0.297502,
+  "cer": 0.215693,
+  "rtf": 0.5187,
+  "audio_seconds": 581.011,
+  "asr_seconds": 301.375,
+  "peak_rss_mb": 2263.0,
+  "rss_delta_mb": 2246.6,
+  "empty_hyp": 19,
+  "n": 160,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.2 (got 0.2157)",
+    "attribution_accuracy<0.95 (got 0.8812)"
+  ],
+  "exit_code": 1,
+  "wall_s": 304.7,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-asr-hillclimb-2026-12-05/sova-fw-medium-baseline/selftest-report.json"
+}

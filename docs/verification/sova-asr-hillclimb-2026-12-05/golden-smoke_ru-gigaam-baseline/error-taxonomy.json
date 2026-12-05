@@ -1,0 +1,14 @@
+{
+  "corpus": "smoke_ru",
+  "asr_engine": "gigaam",
+  "asr_profile": "balanced",
+  "wer": 0.0,
+  "cer": 0.0,
+  "rtf": 0.0564,
+  "peak_rss_mb": 1924.8,
+  "n_utterances": 5,
+  "n_nonzero_wer": 0,
+  "empty_hyp": 0,
+  "class_counts": {},
+  "worst": []
+}

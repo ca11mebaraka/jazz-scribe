@@ -140,7 +140,7 @@ Jev (`jev/`): opt-in judge через Selectel `POST …/aig/v1/decisions` (`TYP
 | Dual-join smoke | `selftest-dual-join` | Node createRoom roster DoD |
 | Eval loop | `evals loop` | Promote/rollback до max_tier **4**; T5 SOVA вне promote |
 | Hillclimb | `evals hillclimb` | Один рычаг: `glossary_hotwords` \| `yo_to_ye` |
-| SOVA | `evals fetch-corpus sova` | HF `bond005/sova_rudevices`, n=80; nightly `continue-on-error` |
+| SOVA | `evals fetch-corpus sova` | HF `bond005/sova_rudevices`, n=160 stratified; nightly `continue-on-error` |
 
 Golden: `smoke_ru` (T0), `meeting_ru` (T1). SOVA — **secondary gate** (см. [ADR-0009](../adr/0009-sova-secondary-gate.md)): не блокирует CI promote.
 

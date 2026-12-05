@@ -1,0 +1,92 @@
+{
+  "corpus": "hard_terms_ru",
+  "asr_engine": "gigaam",
+  "asr_profile": "balanced",
+  "wer": 1.0,
+  "cer": 1.0,
+  "rtf": 0.0436,
+  "peak_rss_mb": 3486.1,
+  "n_utterances": 5,
+  "n_nonzero_wer": 5,
+  "empty_hyp": 5,
+  "class_counts": {
+    "empty_hyp": 5,
+    "numbers": 2,
+    "anglicisms": 5,
+    "names": 5
+  },
+  "worst": [
+    {
+      "ref_id": "h1",
+      "wer": 1.0,
+      "cer": 1.0,
+      "classes": [
+        "empty_hyp",
+        "numbers",
+        "anglicisms",
+        "names"
+      ],
+      "ref": "Поднимаем CI на GitHub Actions и публикуем portable zip для win-x64.",
+      "hyp": "",
+      "norm_ref": "поднимаем ci на github actions и публикуем portable zip для win-x64",
+      "norm_hyp": ""
+    },
+    {
+      "ref_id": "h2",
+      "wer": 1.0,
+      "cer": 1.0,
+      "classes": [
+        "empty_hyp",
+        "anglicisms",
+        "names"
+      ],
+      "ref": "В СалютДжаз включаем WebRTC и проверяем MediaStreamDestination для setUserAudioInput.",
+      "hyp": "",
+      "norm_ref": "в салютджаз включаем webrtc и проверяем mediastreamdestination для setuseraudioinput",
+      "norm_hyp": ""
+    },
+    {
+      "ref_id": "h3",
+      "wer": 1.0,
+      "cer": 1.0,
+      "classes": [
+        "empty_hyp",
+        "numbers",
+        "anglicisms",
+        "names"
+      ],
+      "ref": "Профиль ASR: faster-whisper large-v3-turbo, VAD on, RTF ниже единицы.",
+      "hyp": "",
+      "norm_ref": "профиль asr faster-whisper large-v3-turbo vad on rtf ниже единицы",
+      "norm_hyp": ""
+    },
+    {
+      "ref_id": "h4",
+      "wer": 1.0,
+      "cer": 1.0,
+      "classes": [
+        "empty_hyp",
+        "anglicisms",
+        "names"
+      ],
+      "ref": "Глоссарий: SDK, PCM, WER, CER, TTS, LLM, IPC jsonl.",
+      "hyp": "",
+      "norm_ref": "глоссарий sdk pcm wer cer tts llm ipc jsonl",
+      "norm_hyp": ""
+    },
+    {
+      "ref_id": "h5",
+      "wer": 1.0,
+      "cer": 1.0,
+      "classes": [
+        "empty_hyp",
+        "anglicisms",
+        "names"
+      ],
+      "ref": "Джазовый aside: swing feel и walking bass не должны ломать атрибуцию спикера.",
+      "hyp": "",
+      "norm_ref": "джазовый aside swing feel и walking bass не должны ломать атрибуцию спикера",
+      "norm_hyp": ""
+    }
+  ]
+}

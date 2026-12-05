@@ -1,0 +1,17 @@
+{
+  "name": "long-120s-gigaam-chunk25-overlap5",
+  "target_s": 120.0,
+  "audio_seconds": 121.001,
+  "n_clips": 34,
+  "engine": "gigaam",
+  "model": "v2_rnnt",
+  "gigaam_chunk_s": 25.0,
+  "gigaam_chunk_overlap_s": 5.0,
+  "wer": 0.3498,
+  "cer": 0.2379,
+  "rtf": 0.0487,
+  "asr_seconds": 5.897,
+  "peak_rss_mb": 4432.2,
+  "rss_delta_mb": 145.1,
+  "ref_head": "я считаю это знамением подписывайтесь на меня ты прикинь да старик вы всё ли мы отдали просто я не помню что этот чат бе"
+}

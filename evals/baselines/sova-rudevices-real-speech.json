@@ -1,7 +1,7 @@
 {
-  "schema": 1,
-  "created_at": "2026-12-05T19:15:00Z",
-  "app_version": "0.1.20",
+  "schema": 2,
+  "created_at": "2026-12-05T21:12:24Z",
+  "app_version": "0.1.21",
   "corpus_id": "sova_rudevices",
   "tier": 5,
   "golden": false,
@@ -9,85 +9,119 @@
   "license": "CC-BY-4.0",
   "selection": {
     "seed": 20261205,
-    "n": 80,
-    "total_duration_s": 262.59,
+    "n": 160,
+    "core_n": 80,
+    "schema": 2,
+    "total_duration_s": 581.013,
     "split": "test",
-    "parquet_file": "data/test-00000-of-00002-e3baf0fee2116c5f.parquet"
+    "parquet_file": "data/test-00000-of-00002-e3baf0fee2116c5f.parquet",
+    "strata_quotas": {
+      "numbers": 20,
+      "fast": 20,
+      "noisy": 20,
+      "long": 20
+    }
   },
   "host": "Linux cloud agent (CPU, 4 vCPU)",
   "runs": {
+    "gigaam_v2_rnnt_particle_polish": {
+      "engine": "gigaam",
+      "model": "v2_rnnt",
+      "polish": true,
+      "particle_hyphens": true,
+      "wer": 0.086233,
+      "cer": 0.055592,
+      "rtf": 0.0575,
+      "audio_seconds": 581.013,
+      "peak_rss_mb": 2055.9,
+      "empty_hyp": 8,
+      "n": 160
+    },
+    "gigaam_v2_rnnt_pre_particle": {
+      "engine": "gigaam",
+      "model": "v2_rnnt",
+      "polish": true,
+      "particle_hyphens": false,
+      "wer": 0.097432,
+      "cer": 0.058083,
+      "rtf": 0.0572,
+      "empty_hyp": 8,
+      "n": 160
+    },
+    "gigaam_v2_ctc": {
+      "engine": "gigaam",
+      "model": "v2_ctc",
+      "polish": true,
+      "wer": 0.13142,
+      "cer": 0.065344,
+      "rtf": 0.0459,
+      "empty_hyp": 9,
+      "n": 160
+    },
     "faster_whisper_medium_polish_on": {
       "engine": "faster_whisper",
       "model": "medium",
       "polish": true,
-      "wer": 0.352014,
-      "cer": 0.280584,
-      "rtf": 0.7311,
-      "audio_seconds": 262.59,
-      "asr_seconds": 191.975,
-      "peak_rss_mb": 3291.9,
-      "empty_hyp": 13,
-      "n": 80
+      "beam_size": 3,
+      "temperature": 0.0,
+      "wer": 0.297502,
+      "cer": 0.215693,
+      "rtf": 0.5187,
+      "peak_rss_mb": 2263.0,
+      "empty_hyp": 19,
+      "n": 160
     },
-    "faster_whisper_medium_polish_off": {
+    "faster_whisper_medium_beam1": {
       "engine": "faster_whisper",
       "model": "medium",
-      "polish": false,
-      "wer": 0.394046,
-      "cer": 0.332585,
-      "rtf": 0.654,
-      "audio_seconds": 262.59,
-      "asr_seconds": 171.741,
-      "peak_rss_mb": 3942.5,
-      "empty_hyp": 18,
-      "n": 80
+      "beam_size": 1,
+      "wer": 0.324754,
+      "cer": 0.244832,
+      "rtf": 0.5195,
+      "empty_hyp": 21,
+      "n": 160
     },
-    "faster_whisper_large_v3_turbo": {
+    "faster_whisper_medium_beam5": {
       "engine": "faster_whisper",
-      "model": "large-v3-turbo",
-      "polish": true,
-      "wer": 0.455342,
-      "cer": 0.374486,
-      "rtf": 0.8718,
-      "audio_seconds": 262.59,
-      "asr_seconds": 228.935,
-      "peak_rss_mb": 3963.7,
-      "empty_hyp": 20,
-      "n": 80
+      "model": "medium",
+      "beam_size": 5,
+      "wer": 0.33081,
+      "cer": 0.246134,
+      "rtf": 0.5127,
+      "empty_hyp": 24,
+      "n": 160
     },
-    "gigaam_v2_rnnt": {
-      "engine": "gigaam",
-      "model": "v2_rnnt",
-      "polish": true,
-      "wer": 0.09282,
-      "cer": 0.055368,
-      "rtf": 0.0619,
-      "audio_seconds": 262.59,
-      "asr_seconds": 16.256,
-      "peak_rss_mb": 1992.8,
-      "empty_hyp": 4,
-      "n": 80,
-      "note": "cold RSS ~2 GB from prior baseline; multi-run peak higher"
+    "faster_whisper_medium_temp02": {
+      "engine": "faster_whisper",
+      "model": "medium",
+      "temperature": 0.2,
+      "wer": 0.311885,
+      "cer": 0.237018,
+      "rtf": 0.5435,
+      "empty_hyp": 23,
+      "n": 160
     }
   },
   "long_concat": {
-    "approx_64s": {
-      "gigaam_wer": 0.170213,
-      "gigaam_rtf": 0.2007,
-      "fw_medium_wer": 0.368794,
-      "fw_medium_rtf": 0.2599
+    "approx_60s": {
+      "gigaam_chunk20_ov0_wer": 0.1702,
+      "gigaam_chunk25_ov2_wer": 0.2057,
+      "gigaam_chunk25_ov5_wer": 0.3333,
+      "gigaam_v2_ctc_chunk20_wer": 0.2199
     },
-    "approx_121s": {
-      "gigaam_wer": 0.148289,
-      "gigaam_rtf": 0.0479,
-      "fw_medium_wer": 0.577947,
-      "fw_medium_rtf": 0.1886
+    "approx_120s": {
+      "gigaam_chunk20_ov0_wer": 0.1407,
+      "gigaam_chunk25_ov2_wer": 0.1559,
+      "gigaam_chunk25_ov5_wer": 0.3498,
+      "gigaam_v2_ctc_chunk20_wer": 0.1749
     }
   },
   "notes": [
     "Audio cached outside git under JAZZ_SCRIBE_HOME/corpora/sova_rudevices/.",
-    "T5 caps max_wer=0.55 max_cer=0.35; selftest balanced CER<=0.2 is not the T5 gate.",
-    "GigaAM profile ids are v2_ctc/v2_rnnt (e2e_* invalid in gigaam package).",
-    "Details: docs/verification/sova-gigaam-candidates-2026-12-05/"
+    "schema 2: core 80 ids preserved from v1; +80 stratified expansion.",
+    "Particle hyphen polish shipped after SOVA win (~-0.01 WER) with golden OK.",
+    "Do not promote 25s chunk overlap — longform WER regresses.",
+    "GigaAM v3 not in gigaam==0.1.0 model list.",
+    "Details: docs/verification/sova-asr-hillclimb-2026-12-05/"
   ]
 }
