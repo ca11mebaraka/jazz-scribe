@@ -3,7 +3,7 @@
 Репозиторий: `ca11mebaraka/jazz-scribe` @ `main` (база **v0.1.21**, версию/теги не трогали).  
 Область: тестовое покрытие и регрессии Python-ядра + CLI. **Не трогали** `bridge/` и evals-логику (другие смены).
 
-Локально перед пушами: **pytest green** (итог ~502 теста на HEAD), **ruff check src tests** green, **bridge `npm test`** 28 pass / 1 skip.
+Локально перед пушами: **pytest green** (итог **509** тестов на финальном HEAD смены), **ruff check src tests** green, **bridge `npm test`** 28 pass / 1 skip.
 
 ## 1. Покрытие (coverage)
 
@@ -28,6 +28,8 @@
 - dotenv fuzz + BOM; LLM config validation; protocol schema edges (hypothesis)  
 - Segmenter: empty PCM, ~1h окон; audio_io corrupt/empty WAV; transport framing fuzz  
 - Retention OSError; roster edges  
+- CLI `selftest --mode offline --perfect-hyp`, `self-check`, meetings purge `--dry-run`  
+- fs_security chmod OSError / Win noop; secrets file missing/empty  
 
 Hypothesis добавлен в `dev` extras и `requirements/ci.txt`.
 
