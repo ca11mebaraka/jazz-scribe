@@ -2,12 +2,14 @@
 setlocal EnableExtensions
 REM Primary portable launcher (ADR-0004). No admin. No ExecutionPolicy Bypass.
 cd /d "%~dp0"
+REM Strip trailing backslash: quoted "%PATH%\" escapes the closing quote on Windows.
 set "JAZZ_SCRIBE_HOME=%~dp0"
-set "PATH=%~dp0runtime\python;%~dp0runtime\node;%~dp0runtime\node\bin;%PATH%"
+if "%JAZZ_SCRIBE_HOME:~-1%"=="\" set "JAZZ_SCRIBE_HOME=%JAZZ_SCRIBE_HOME:~0,-1%"
+set "PATH=%JAZZ_SCRIBE_HOME%\runtime\python;%JAZZ_SCRIBE_HOME%\runtime\node;%JAZZ_SCRIBE_HOME%\runtime\node\bin;%PATH%"
 
 set "PY="
-if exist "%~dp0runtime\python\python.exe" set "PY=%~dp0runtime\python\python.exe"
-if not defined PY if exist "%~dp0runtime\python\python" set "PY=%~dp0runtime\python\python"
+if exist "%JAZZ_SCRIBE_HOME%\runtime\python\python.exe" set "PY=%JAZZ_SCRIBE_HOME%\runtime\python\python.exe"
+if not defined PY if exist "%JAZZ_SCRIBE_HOME%\runtime\python\python" set "PY=%JAZZ_SCRIBE_HOME%\runtime\python\python"
 if not defined PY set "PY=python"
 
 if /I "%~1"=="--self-check" (

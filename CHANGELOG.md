@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+
+### Fixed
+
+- `jazz-scribe.cmd`: strip trailing `\` from `JAZZ_SCRIBE_HOME` so quoted `--app-home` is not corrupted on Windows (`--self-check` / `--fetch-models`).
+- CI/release portable verify: invoke launcher via `cmd /c` so a failed self-check fails the job.
+
 ## [0.1.1] - 2026-12-05
 
 ### Changed

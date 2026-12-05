@@ -98,8 +98,11 @@ jobs:
           $extractDir = Join-Path $env:RUNNER_TEMP "jazz-scribe-portable"
           if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
           Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
-          & (Join-Path $extractDir "jazz-scribe.cmd") --self-check
-          if ($LASTEXITCODE -ne 0) { throw "portable self-check failed" }
+          $launcher = Join-Path $extractDir "jazz-scribe.cmd"
+          if (-not (Test-Path $launcher)) { throw "jazz-scribe.cmd missing in zip" }
+          # cmd /c propagates .cmd ERRORLEVEL into $LASTEXITCODE (unlike bare & .cmd).
+          cmd.exe /c "`"$launcher`" --self-check"
+          if ($LASTEXITCODE -ne 0) { throw "portable self-check failed (exit=$LASTEXITCODE)" }
 
       - name: Upload portable zip
         uses: actions/upload-artifact@v4

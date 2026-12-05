@@ -19,12 +19,13 @@
 | #18 SDK bot flag | Documented limitation (disclosure + local `bot: true`); SDK `sdkBot` null |
 | #22 RU ASR quality | Merged #26 |
 | #23 LLM protocol quality | Merged #25 |
+| #27 turbo ASR profiles | Merged #28; tag v0.1.1 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| #27 | turbo profiles + RAM fallback + v0.1.1 | Customer decision after #22 bench |
+| #29 | fix cmd trailing-slash / v0.1.2 | Blocks Windows self-check on v0.1.1 zip |
 
 ### Ready
 | ID | Task | Notes |
