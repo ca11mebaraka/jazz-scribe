@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "target_tier": 0,
-  "streak_pass": 0,
+  "streak_pass": 1,
   "promote_after_n": 3,
   "asr_profile": "balanced",
-  "last_run_id": "evals-1796491258",
-  "notes": "v0.1.17 baseline T0–T2 offline (real ASR). Streak reset: golden smoke/meeting above thresholds on medium/low_memory; hard_terms missing audio."
+  "last_run_id": "evals-1796491577",
+  "notes": "Baseline after packaging hard_terms/fast_speech WAV (espeak-ng). smoke_ru pass; meeting/hard_terms above thresholds."
 }

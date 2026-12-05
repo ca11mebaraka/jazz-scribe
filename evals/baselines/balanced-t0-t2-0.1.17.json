@@ -1,14 +1,19 @@
 {
   "schema": 1,
-  "created_at": "2026-12-05T17:21:44Z",
+  "created_at": "2026-12-05T17:27:30Z",
   "app_version": "0.1.17",
-  "run_id": "evals-1796491258",
+  "run_id": "evals-1796491577",
   "asr_profile": "balanced",
   "asr_engine": "faster_whisper",
-  "asr_model_note": "profile balanced + --asr-low-memory → medium on this VM",
+  "asr_model_note": "balanced + --asr-low-memory → medium",
   "perfect_hyp": false,
   "max_tier": 2,
   "host": "linux cloud agent CPU",
+  "audio": {
+    "hard_terms_ru": "espeak-ng -v ru -s 130 (via project tts path)",
+    "fast_speech_ru": "espeak-ng -v ru -s 220 (packaged for T3; not in this run)",
+    "others": "existing packaged fixtures"
+  },
   "corpora": [
     {
       "corpus_id": "hard_terms_ru",
@@ -21,30 +26,29 @@
         "code_switch"
       ],
       "pass": false,
-      "wer": 1.0,
-      "cer": 1.0,
+      "wer": 0.94,
+      "cer": 0.930796,
       "metrics": {
-        "wer": 1.0,
-        "cer": 1.0,
-        "attribution_accuracy": 0.0,
+        "wer": 0.94,
+        "cer": 0.930796,
+        "attribution_accuracy": 0.2,
         "speaker_confusion_count": 0,
         "latency_to_final_ms": {
-          "p50": 3.71,
-          "p95": 4.69
+          "p50": 3000.5,
+          "p95": 18556.92
         },
-        "audio_loss_ratio": 1.0,
-        "remote_max_rms": 0.0,
-        "rtf": 0.0007,
-        "audio_seconds": 28.0,
-        "asr_seconds": 0.019,
-        "peak_rss_mb": 1618.3
+        "audio_loss_ratio": 0.0,
+        "remote_max_rms": 0.953888,
+        "rtf": 1.0494,
+        "audio_seconds": 39.084,
+        "asr_seconds": 41.015,
+        "peak_rss_mb": 3292.9
       },
       "asr_engine": "faster_whisper/balanced",
       "failed_checks": [
-        "wer>0.35 (got 1.0000)",
-        "cer>0.2 (got 1.0000)",
-        "attribution_accuracy<0.95 (got 0.0000)",
-        "audio_loss_ratio>0.05 (got 1.0000)"
+        "wer>0.35 (got 0.9400)",
+        "cer>0.2 (got 0.9308)",
+        "attribution_accuracy<0.95 (got 0.2000)"
       ]
     },
     {
@@ -57,28 +61,28 @@
         "dates"
       ],
       "pass": false,
-      "wer": 0.467742,
-      "cer": 0.39312,
+      "wer": 0.483871,
+      "cer": 0.420147,
       "metrics": {
-        "wer": 0.467742,
-        "cer": 0.39312,
+        "wer": 0.483871,
+        "cer": 0.420147,
         "attribution_accuracy": 0.857143,
         "speaker_confusion_count": 0,
         "latency_to_final_ms": {
-          "p50": 2487.77,
-          "p95": 3248.91
+          "p50": 2150.85,
+          "p95": 2480.79
         },
         "audio_loss_ratio": 0.0,
         "remote_max_rms": 0.643219,
-        "rtf": 0.3884,
+        "rtf": 0.3361,
         "audio_seconds": 46.416,
-        "asr_seconds": 18.028,
-        "peak_rss_mb": 2068.9
+        "asr_seconds": 15.602,
+        "peak_rss_mb": 3293.0
       },
       "asr_engine": "faster_whisper/balanced",
       "failed_checks": [
-        "wer>0.25 (got 0.4677)",
-        "cer>0.15 (got 0.3931)",
+        "wer>0.25 (got 0.4839)",
+        "cer>0.15 (got 0.4201)",
         "attribution_accuracy<0.98 (got 0.8571)"
       ]
     },
@@ -90,33 +94,32 @@
         "clean",
         "short"
       ],
-      "pass": false,
-      "wer": 0.212121,
-      "cer": 0.209302,
+      "pass": true,
+      "wer": 0.181818,
+      "cer": 0.148837,
       "metrics": {
-        "wer": 0.212121,
-        "cer": 0.209302,
+        "wer": 0.181818,
+        "cer": 0.148837,
         "attribution_accuracy": 1.0,
         "speaker_confusion_count": 0,
         "latency_to_final_ms": {
-          "p50": 2369.91,
-          "p95": 2522.92
+          "p50": 2211.24,
+          "p95": 2332.79
         },
         "audio_loss_ratio": 0.0,
         "remote_max_rms": 0.909576,
-        "rtf": 0.5034,
+        "rtf": 0.4871,
         "audio_seconds": 22.824,
-        "asr_seconds": 11.49,
-        "peak_rss_mb": 2068.9
+        "asr_seconds": 11.118,
+        "peak_rss_mb": 3293.0
       },
       "asr_engine": "faster_whisper/balanced",
-      "failed_checks": [
-        "cer>0.2 (got 0.2093)"
-      ]
+      "failed_checks": []
     }
   ],
   "notes": [
-    "hard_terms_ru has no packaged WAVs under fixtures/audio; fixture TTS yields silence → WER/CER=1.0 (infra gap, not model regression).",
-    "Hillclimb glossary_hotwords: no significant winner (noisy WER ~0.032, golden ok only for baseline lever)."
+    "Packaged WAV for hard_terms_ru and fast_speech_ru (~1.7 MiB).",
+    "hard_terms WER remains high: jargon/EN + synthetic TTS; postprocess may drop high no_speech_prob segments.",
+    "smoke_ru passes thresholds on this run."
   ]
 }
