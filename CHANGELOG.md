@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Ingest TCP: peer disconnect on Ctrl+C / bridge stop (`ConnectionResetError` / `BrokenPipeError` / `ConnectionAbortedError`, WinError 10054) is treated as normal shutdown (debug log only, no console traceback).
+
 ## [0.1.6] - 2026-12-05
 
 ### Fixed
