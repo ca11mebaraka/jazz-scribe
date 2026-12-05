@@ -35,12 +35,7 @@ jobs:
             pyproject.toml
             requirements/ci.txt
 
-      - name: Set up Node 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: bridge/package-lock.json
+      # Lint is Python-only; Node stays on the Test (py3.12) / Package jobs.
 
       - name: Install package (editable) with pinned CI extras
         run: |
@@ -68,8 +63,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Product requires-python >=3.11; Package job stays on 3.12 only.
-        python-version: ["3.11", "3.12"]
+        # Product requires-python >=3.11; heavy steps + Package stay on 3.12 only.
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -84,6 +79,7 @@ jobs:
             requirements/ci.txt
 
       - name: Set up Node 22
+        if: matrix.python-version == '3.12'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
@@ -96,7 +92,12 @@ jobs:
           python -m pip install -r requirements/ci.txt
           python -m pip install -e ".[dev]"
 
+      - name: Run tests (matrix companions, no coverage gate)
+        if: matrix.python-version != '3.12'
+        run: python -m pytest -q
+
       - name: Run tests with coverage
+        if: matrix.python-version == '3.12'
         run: >
           python -m pytest -q
           --cov=jazz_scribe
@@ -105,20 +106,24 @@ jobs:
           --cov-fail-under=70
 
       - name: Critical coverage floors (≥85% cli/asr/protocol/postprocess/config)
+        if: matrix.python-version == '3.12'
         run: python scripts/check-critical-coverage.py coverage.json
 
       - name: Offline selftest scorer (no secrets)
+        if: matrix.python-version == '3.12'
         run: >
           python -m jazz_scribe selftest --mode offline --perfect-hyp
           --corpus smoke_ru --asr-profile balanced
           --out-dir meetings/selftest-ci-smoke
 
       - name: Eval loop smoke (tier-0 golden, no secrets)
+        if: matrix.python-version == '3.12'
         run: >
           python -m jazz_scribe evals loop --smoke --no-update-state
           --evals-dir evals --out-dir meetings/evals-ci-smoke
 
       - name: Bridge unit tests
+        if: matrix.python-version == '3.12'
         shell: pwsh
         run: |
           cd bridge
@@ -126,6 +131,7 @@ jobs:
           npm test
 
       - name: Load simulator smoke
+        if: matrix.python-version == '3.12'
         run: python -m jazz_scribe load-sim --speakers 3 --rounds 2 --asr mock --meeting-id ci-load
 
       - name: Clean install verifier (3.12 only)
@@ -133,6 +139,7 @@ jobs:
         run: python scripts/verify_clean_install.py
 
       - name: README quickstart snippets
+        if: matrix.python-version == '3.12'
         run: python scripts/verify_readme_quickstart.py --snippets-only
 
       - name: Dependency audit (pip + npm, non-blocking)
@@ -180,6 +187,9 @@ jobs:
 
   package-windows:
     name: Package (portable zip smoke)
+    # Full GigaAM/torch lives in release.yml; CI uses -SkipGigaAM.
+    # Skip the zip smoke on PRs to keep PR wall-clock under the main gate.
+    if: github.event_name == 'push'
     runs-on: windows-latest
     needs: [lint, test, powershell-tests]
     steps:

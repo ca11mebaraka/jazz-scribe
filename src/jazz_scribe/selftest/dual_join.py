@@ -629,7 +629,6 @@ def run_dual_join(
     """
     home = resolve_app_home(app_home)
     load_dotenv(home / ".env")
-    os.environ.setdefault("JAZZ_SCRIBE_HOME", str(home))
 
     bridge = bridge_root(home)
     script = dual_join_script(bridge)
@@ -639,7 +638,10 @@ def run_dual_join(
             hint="Portable zip must include bridge/scripts/run_selftest_dual_join.mjs",
         )
 
+    # Prefer child env only — do not leak JAZZ_SCRIBE_HOME into the parent process
+    # (pytest-randomly + doctor/--self-check would otherwise see a stale tmp home).
     merged = dict(os.environ)
+    merged.setdefault("JAZZ_SCRIBE_HOME", str(home))
     if env:
         merged.update(env)
 

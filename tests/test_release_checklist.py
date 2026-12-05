@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -32,16 +33,20 @@ def test_release_checklist_passes_locally() -> None:
 
 
 def test_doctor_alias_runs_self_check() -> None:
+    env = os.environ.copy()
+    # Isolate from other tests that may leave a tmp JAZZ_SCRIBE_HOME in os.environ.
+    env.pop("JAZZ_SCRIBE_HOME", None)
     proc = subprocess.run(
         [sys.executable, "-m", "jazz_scribe", "doctor"],
         cwd=REPO,
+        env=env,
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
         check=False,
     )
-    assert proc.returncode == 0, proc.stderr
+    assert proc.returncode == 0, proc.stdout or proc.stderr
     assert "self-check" in proc.stdout.lower() or "PASS" in proc.stdout
 
 
