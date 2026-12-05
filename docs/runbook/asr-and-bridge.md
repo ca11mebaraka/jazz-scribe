@@ -55,13 +55,16 @@ python -m jazz_scribe long-meeting-sim --meeting-minutes 150 --audio-budget-minu
 python -m jazz_scribe long-meeting-sim --meeting-id same --resume --asr mock
 python -m jazz_scribe contention-sim --speakers 4 --rounds 8 --cpu-contention-threads 8 --asr faster_whisper --asr-model medium
 python -m jazz_scribe contention-sim --mixed-language --asr language_router --cpu-contention-threads 8
+python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 ```
 
 - `self-check`: кириллица/пробелы в путях, cp1252, Chromium/антивирус, права записи (без admin).
 - `long-meeting-sim`: ускоренные 2–3 ч (sparse PCM) + utterance >25 s для GigaAM stitch; метрики **VmRSS** / `rss_plateau_delta_mb` / lag / артефакты в `run_meta.json`. `--resume` дописывает ту же папку.
 - `contention-sim`: 4 трека + N busy CPU threads (прокси Chromium/LLM); `--mixed-language` → RU/EN router.
+- `resilience-load`: 30+ участников, churn, silence→speech, noise, network flap.
 - При переполнении очереди смотрите RU-подсказку и `lost_audio_seconds`; снизьте профиль или нагрузку.
-- Bridge crash / Ctrl+C: `finish()` + protocol из частичного транскрипта; см. troubleshooting.
+- Bridge crash / Ctrl+C / SIGTERM: `finish()` + protocol из частичного транскрипта; mid-session ingest reconnect с exponential backoff.
+- Live alerts: `JAZZ_ALERT_LAG_SECONDS` / `JAZZ_ALERT_OVERFLOW_DROPS` / `JAZZ_ALERT_RSS_MB` / `JAZZ_ALERT_RSS_GROWTH_MB`.
 
 Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
 

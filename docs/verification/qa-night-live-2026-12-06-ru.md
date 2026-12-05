@@ -8,7 +8,8 @@
 
 Пайплайн устойчивее к обрывам ASR, переполнению очереди, плохим WAV, диску и Windows-путям.  
 **CI на `946eb07` (наследник wave2 `5aa84d5`) зелёный** ([run 47568188638](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568188638)); CI на самом `5aa84d5` был cancelled следующим push.  
-**Волна 3:** рост RSS ~229 МиБ оказался в основном артефактом `ru_maxrss` (HWM). После caps + `release_asr_caches` + замера **VmRSS**: GigaAM growth ≈26 МиБ, `rss_plateau_delta_mb` ≈0…−13 (plateau). Whisper medium: growth ≈0. Сбои bridge/resume/meta/disk/Ctrl+C + protocol из partial — покрыты тестами.
+**Волна 3:** рост RSS ~229 МиБ оказался в основном артефактом `ru_maxrss` (HWM). После caps + `release_asr_caches` + замера **VmRSS**: GigaAM growth ≈26 МиБ, `rss_plateau_delta_mb` ≈0…−13 (plateau). Whisper medium: growth ≈0. Сбои bridge/resume/meta/disk/Ctrl+C + protocol из partial — покрыты тестами.  
+**Волна 4:** mid-session ingest reconnect (`runSessionWithReconnect`), track-ended re-attach, 30+ resilience-load, `/scribe` rate-limit + injection sanitize, SIGTERM→finish/protocol, live alerts (lag/overflow/RSS) с порогами и тестами.
 
 ## Что проверено и сделано
 
@@ -109,28 +110,43 @@ jazz-scribe contention-sim --mixed-language --asr language_router \
 
 Обновлены: `troubleshooting-ru.md`, `asr-and-bridge.md`, `testing.md`, `architecture/data-flows.md`, `architecture/components.md`, этот отчёт (волны 1–3).
 
+## Волна 4: сеть / нагрузка /scribe / SIGTERM / алерты
+
+| Область | Сделано |
+|---------|---------|
+| Mid-session reconnect | `runSessionWithReconnect` + exponential backoff; `bridge_reconnected` с `resumed` |
+| Track loss | `audio_track_ended` → release capturer + requeue; leave очищает capturers |
+| Transcript stitch | consecutive (pid,text) dedupe после double-fire |
+| 30+ load | `resilience-load` CLI: churn, silence→speech, loud/quiet, noise, flap |
+| Hallucination | VAD silence gate + `clean_asr_text` на `[музыка]` / thanks for watching |
+| `/scribe` | rate_limit_per_minute, parallel-safe; sanitize name/text (XSS/prompt) |
+| Shutdown | SIGTERM/SIGINT → finish + protocol; resume append |
+| Monitoring | `live_alerts` + live-log warn; пороги `JAZZ_ALERT_*`; тест порогов |
+
+```bash
+jazz-scribe resilience-load --speakers 32 --asr mock --sync-asr
+```
+
 ## Тесты
 
-**Волна 2:** `test_gigaam_longform_chunks`, `test_long_meeting_emulation`, `test_self_check_windows`, `test_attribution_multi_overlap`.
+**Волна 2–3:** longform / long-meeting / self-check / attribution / memory caps / failure-resume / language router.
 
-**Волна 3:** `test_runtime_memory_caps`, `test_failure_resume_protocol`, `test_language_router_contention` (+ resume CLI, help choices).
+**Волна 4:** `tests/test_wave4_resilience.py`, `bridge/test/reconnect.test.mjs` (+ mid-session).
 
 ## Ограничения
 
 - Dual-join к реальной комнате SaluteJazz на этой VM не гонялся (секреты комнаты вне scope).
 - 2–3 ч wall-clock ускорены через sparse PCM (`--audio-budget-minutes`); span в meta = 150 мин.
-- ASR decode-параметры / глоссарии / protocol-логика / packaging не менялись; добавлены caps памяти, router orchestration, failure UX.
+- ASR decode-параметры / глоссарии / protocol-логика / packaging не менялись; добавлены caps памяти, router orchestration, failure UX, reconnect loop, alerts.
 - Language router для live выбирает движок по `participant→language` map (симулятор); автодетект языка аудио не добавлялся.
+- Полные 30 мин тишины wall-clock не гонялись (маркер `silence_minutes` + короткий silent frame); `--silence-minutes 30` доступен.
 
-## Локальная верификация (волна 3)
+## Локальная верификация (волна 4)
 
 ```text
-CI 946eb07 (post-5aa84d5)      → success
 ruff check                     → All checks passed
-pytest wave3 tests             → green
-GigaAM VmRSS plateau           → growth≈26 MiB, plateau Δ≈0…−13
-Whisper medium long-sim        → growth≈0, plateau Δ≈−1
-contention 4×8 Whisper medium  → lag≈125s, overflow=0, growth≈0
-mixed RU+EN + 8 threads        → router map ok, lag high, errors=0
-failure/resume/protocol tests  → green
+pytest                         → 635 passed, 2 skipped
+bridge npm test                → 29 pass / 1 skip
+resilience-load 32 speakers    → rejoin_total≥1, asr_errors=0
+alerts thresholds              → lag/overflow/rss fire
 ```
