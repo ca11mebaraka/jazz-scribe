@@ -574,6 +574,56 @@ function Get-StagingRootContent {
   return $ExtractDir
 }
 
+function Expand-SafeArchive {
+  <#
+  .SYNOPSIS
+    Распаковка zip с защитой от zip-slip (пути вне Destination / абсолютные / ..).
+  #>
+  param(
+    [Parameter(Mandatory = $true)][string]$ZipPath,
+    [Parameter(Mandatory = $true)][string]$Destination
+  )
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $destFull = [System.IO.Path]::GetFullPath($Destination)
+  if (-not (Test-Path -LiteralPath $destFull)) {
+    New-Item -ItemType Directory -Force -Path $destFull | Out-Null
+  }
+  $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ZipPath).Path)
+  try {
+    foreach ($entry in $archive.Entries) {
+      $name = $entry.FullName
+      if ([string]::IsNullOrWhiteSpace($name)) { continue }
+      # Normalize separators; reject absolute / drive / parent traversal.
+      $norm = $name -replace '/', '\'
+      if ($norm.StartsWith('\') -or $norm -match '^[A-Za-z]:') {
+        throw "Небезопасный путь в архиве (абсолютный): $name"
+      }
+      $parts = $norm.Split('\') | Where-Object { $_ -ne '' }
+      if ($parts | Where-Object { $_ -eq '..' }) {
+        throw "Небезопасный путь в архиве (zip-slip ..): $name"
+      }
+      $target = [System.IO.Path]::GetFullPath((Join-Path $destFull $norm))
+      $destPrefix = $destFull.TrimEnd('\') + '\'
+      if ($target -ne $destFull -and -not $target.StartsWith($destPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Небезопасный путь в архиве (вне каталога назначения): $name"
+      }
+      if ($name.EndsWith('/') -or $name.EndsWith('\')) {
+        if (-not (Test-Path -LiteralPath $target)) {
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+        }
+        continue
+      }
+      $parent = Split-Path -Parent $target
+      if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Force -Path $parent | Out-Null
+      }
+      [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+    }
+  } finally {
+    $archive.Dispose()
+  }
+}
+
 function Invoke-SafeUpdate {
   param(
     [string]$InstallDir,
@@ -781,10 +831,10 @@ function Main {
       Write-WarnRu "SHA256 для актива не найден (нет digest и checksum-файла) — продолжаю только с проверкой размера."
     }
 
-    Write-Step "Распаковка"
+    Write-Step "Распаковка (zip-slip safe)"
     New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
     try {
-      Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
+      Expand-SafeArchive -ZipPath $zipPath -Destination $extractDir
     } catch {
       Exit-WithCode -Code 4 -Message "Не удалось распаковать архив: $($_.Exception.Message)"
     }

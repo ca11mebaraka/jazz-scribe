@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -16,6 +17,13 @@ from typing import Any
 from jazz_scribe.dotenv_util import load_dotenv
 from jazz_scribe.self_check import resolve_app_home
 from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
+
+_RE_PSW_QUERY = re.compile(r"([?&]psw=)[^&\s\"']+", re.IGNORECASE)
+_RE_BEARER = re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.IGNORECASE)
+_RE_JAZZ_KEY = re.compile(
+    r"\b(JAZZ_SDK_KEY|TYPESAFE_API_KEY|JAZZ_ROOM_PASSWORD)\s*[:=]\s*\S+",
+    re.IGNORECASE,
+)
 
 # Env override for dual-join wall clock (seconds). Also accepted: SELFTEST_DUAL_JOIN_TIMEOUT_S.
 _TIMEOUT_ENV_KEYS = (
@@ -50,7 +58,19 @@ def scrub_secrets(obj: Any) -> Any:
                 continue
             out[k] = scrub_secrets(v)
         return out
+    if isinstance(obj, str):
+        return redact_secret_text(obj)
     return obj
+
+
+def redact_secret_text(text: str) -> str:
+    """Mask invite passwords / bearer tokens in free-form log text."""
+    if not text:
+        return text
+    out = _RE_PSW_QUERY.sub(r"\1***", text)
+    out = _RE_BEARER.sub(r"\1***", out)
+    out = _RE_JAZZ_KEY.sub(r"\1=***", out)
+    return out
 
 
 @dataclass(frozen=True)
@@ -268,7 +288,7 @@ def resolve_dual_join_timeout_s(
 
 
 def _tail_text(text: str, *, max_chars: int = 1200) -> str:
-    text = text or ""
+    text = redact_secret_text(text or "")
     if len(text) <= max_chars:
         return text
     return text[-max_chars:]

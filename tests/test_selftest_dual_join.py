@@ -8,6 +8,7 @@ from jazz_scribe.selftest.dual_join import (
     decode_subprocess_bytes,
     load_early_dual_join_result,
     parse_dual_join_stdout,
+    redact_secret_text,
     roster_has_disclosure,
     scrub_secrets,
 )
@@ -32,6 +33,21 @@ def test_scrub_secrets_strips_password() -> None:
     assert "secret" not in dumped
     assert clean["password_present"] is True
     assert "token_present" in clean["nested"]
+
+
+def test_redact_secret_text_masks_psw_and_bearer() -> None:
+    text = (
+        "join https://salutejazz.ru/calls/abc?psw=SuperSecret99&x=1 "
+        "Authorization: Bearer jev-token-value-12345 "
+        "JAZZ_SDK_KEY=abcd1234efgh5678"
+    )
+    clean = redact_secret_text(text)
+    assert "SuperSecret99" not in clean
+    assert "jev-token-value-12345" not in clean
+    assert "abcd1234efgh5678" not in clean
+    assert "psw=***" in clean
+    assert "Bearer ***" in clean
+    assert "JAZZ_SDK_KEY=***" in clean
 
 
 def test_parse_dual_join_stdout_json() -> None:

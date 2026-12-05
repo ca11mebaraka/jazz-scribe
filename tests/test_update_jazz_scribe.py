@@ -82,6 +82,13 @@ def test_ps1_preserves_user_data_paths() -> None:
         assert path in text
 
 
+def test_ps1_has_zip_slip_safe_extract() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    assert "Expand-SafeArchive" in text
+    assert "zip-slip" in text.lower() or "zip-slip" in text
+    assert "..\\" in text or "'..'" in text or '".."' in text or "$_ -eq '..'" in text
+
+
 def test_ps1_exit_codes_documented() -> None:
     text = PS1.read_text(encoding="utf-8")
     assert "Коды выхода" in text or "коды выхода" in text.lower()
