@@ -76,6 +76,60 @@ def test_engine_announces_huggingface_download_root(
     assert "ready" in out
 
 
+def test_fetch_models_soft_warns_without_whisper_in_source_tree(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from jazz_scribe.cli import main
+
+    monkeypatch.setattr(
+        "jazz_scribe.asr_deps.faster_whisper_status",
+        lambda: (False, "No module named 'faster_whisper'"),
+    )
+    monkeypatch.setattr("jazz_scribe.asr_deps.looks_like_portable_home", lambda _home: False)
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        '{"version":1,"profiles":{"smoke":[]}}',
+        encoding="utf-8",
+    )
+    code = main(
+        [
+            "fetch-models",
+            "--app-home",
+            str(tmp_path),
+            "--models-dir",
+            str(tmp_path / "models"),
+            "--manifest",
+            str(manifest),
+            "--profile",
+            "smoke",
+        ]
+    )
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "ASR dependency warning" in out
+
+
+def test_fetch_models_fails_on_portable_without_whisper(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from jazz_scribe.cli import main
+
+    py = tmp_path / "runtime" / "python"
+    py.mkdir(parents=True)
+    (py / "python.exe").write_text("", encoding="utf-8")
+    monkeypatch.setattr(
+        "jazz_scribe.asr_deps.faster_whisper_status",
+        lambda: (False, "No module named 'faster_whisper'"),
+    )
+    monkeypatch.setattr(
+        "jazz_scribe.asr_deps.subprocess.run",
+        lambda *_a, **_k: type("R", (), {"returncode": 1})(),
+    )
+    code = main(["fetch-models", "--app-home", str(tmp_path), "--profile", "smoke"])
+    assert code == 2
+    assert "ASR dependency error" in capsys.readouterr().out
+
+
 def test_live_checks_asr_before_secrets(tmp_path: Path, monkeypatch, capsys) -> None:
     for key in (
         "JAZZ_SDK_KEY",

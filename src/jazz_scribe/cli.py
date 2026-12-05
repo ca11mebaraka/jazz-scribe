@@ -215,12 +215,17 @@ def main(argv: list[str] | None = None) -> int:
         home = resolve_app_home(args.app_home)
         from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
 
+        # Manifest/metadata fetch works without wheels; portable must have (or
+        # auto-install) ASR deps so the next live run is not a surprise ImportError.
+        portable = looks_like_portable_home(home)
         try:
-            ver = ensure_faster_whisper(auto_install=looks_like_portable_home(home))
+            ver = ensure_faster_whisper(auto_install=portable)
             print(f"ASR Python deps OK (faster-whisper {ver})", flush=True)
         except Exception as exc:  # noqa: BLE001
-            print(f"ASR dependency error:\n{exc}", flush=True)
-            return 2
+            if portable:
+                print(f"ASR dependency error:\n{exc}", flush=True)
+                return 2
+            print(f"ASR dependency warning: {exc}", flush=True)
         models_dir = args.models_dir or (home / "models")
         manifest = args.manifest or default_manifest_path(home)
         paths = fetch_models(
