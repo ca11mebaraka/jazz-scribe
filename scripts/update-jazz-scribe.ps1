@@ -585,6 +585,8 @@ function Expand-SafeArchive {
   )
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $destFull = [System.IO.Path]::GetFullPath($Destination)
+  # Normalize for cross-platform prefix checks (Windows '\', Linux/macOS '/').
+  $destFullNorm = $destFull.Replace('/', '\').TrimEnd('\')
   if (-not (Test-Path -LiteralPath $destFull)) {
     New-Item -ItemType Directory -Force -Path $destFull | Out-Null
   }
@@ -602,9 +604,10 @@ function Expand-SafeArchive {
       if ($parts | Where-Object { $_ -eq '..' }) {
         throw "Небезопасный путь в архиве (zip-slip ..): $name"
       }
-      $target = [System.IO.Path]::GetFullPath((Join-Path $destFull $norm))
-      $destPrefix = $destFull.TrimEnd('\') + '\'
-      if ($target -ne $destFull -and -not $target.StartsWith($destPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+      $target = [System.IO.Path]::GetFullPath((Join-Path $destFull ($parts -join [System.IO.Path]::DirectorySeparatorChar)))
+      $targetNorm = $target.Replace('/', '\').TrimEnd('\')
+      $destPrefix = $destFullNorm + '\'
+      if ($targetNorm -ne $destFullNorm -and -not $targetNorm.StartsWith($destPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "Небезопасный путь в архиве (вне каталога назначения): $name"
       }
       if ($name.EndsWith('/') -or $name.EndsWith('\')) {
