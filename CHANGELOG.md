@@ -7,20 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Selftest live workflow: install Chromium via locked `playwright-core`; do not remap infra exit 2 to success when `JAZZ_SDK_KEY` is set.
+## [0.1.10] - 2026-12-05
 
 ### Added
 
+- Meeting chat + `/scribe` commands: IPC v1.1 duplex control, `chat.jsonl`/`chat.md`, ACL parser, pause/resume PCM gate, leave/status + chatPlugin live path, user-guide/privacy — #61/#63–#68 (PRs #83/#85/#91–#93/#95).
 - Live selftest orchestrator (`jazz-scribe selftest --mode live`): dual-join path C → RMS/latency/loss report json/md — #76/#77.
 - Multi-speaker attribution scoring on `multi_speaker_ru` corpus — #78.
 - Privacy/testing disclosure for selftest roles; optional `Selftest live` workflow (skip without secrets) — #79/#80.
-
 - Selftest dual-join harness: createRoom + two contexts + disclosure names (`jazz-scribe selftest-dual-join`) — #73.
 - Spike #72: selftest speaker audio publish via WebAudio `MediaStreamDestination` → `setUserAudioInput` (go); probe scripts + [`docs/design/selftest-spike-result-ru.md`](docs/design/selftest-spike-result-ru.md).
 - Selftest corpus fixtures (`smoke_ru` / `meeting_ru` / `multi_speaker_ru`) and local-first TTS providers (`silence` / `fixture` / `espeak-ng` / `piper`; cloud opt-in only) — #74.
 - Offline selftest scorer: RU normalize, WER/CER, utterance align, speaker attribution, json/md reports, profile thresholds, baseline compare; CLI `jazz-scribe selftest --mode offline` — #75.
+
+### Fixed
+
+- Selftest live workflow: install Chromium via locked `playwright-core`; do not remap infra exit 2 to success when `JAZZ_SDK_KEY` is set (#97).
 
 ## [0.1.9] - 2026-12-05
 
