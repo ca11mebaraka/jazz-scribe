@@ -22,12 +22,10 @@ class MockAsrEngine:
 
     def set_profile(self, profile: str) -> None:
         self._profile = profile
-        # Mirror real profile→model mapping for honest asr_chunk fields in tests.
-        self.model = {
-            "fast": "small",
-            "balanced": "large-v3-turbo",
-            "quality": "large-v3-turbo",
-        }.get(profile, "fixture-v1")
+        # Mirror faster_whisper PROFILE_MODELS for honest asr_chunk fields in tests.
+        from jazz_scribe.asr.config import PROFILE_MODELS
+
+        self.model = PROFILE_MODELS.get("faster_whisper", {}).get(profile, "fixture-v1")
 
     def transcribe(self, segment: AudioSegment) -> str:
         pid = segment.participant_id
