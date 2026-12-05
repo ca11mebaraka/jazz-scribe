@@ -42,6 +42,7 @@ from jazz_scribe.transport import (
     CONTROL_LEAVE_ROOM,
     CONTROL_SET_DISPLAY_NAME,
     CONTROL_SET_PCM_CAPTURE,
+    FramingError,
     decode_message,
     decode_pcm_payload,
     encode_control,
@@ -98,6 +99,8 @@ class MeetingPipeline:
         chat_source: str = "unavailable",
         polish: PolishOptions | None = None,
         max_queued_audio_seconds: float = 300.0,
+        asr_timeout_seconds: float | None = None,
+        auto_defer_asr: bool | None = None,
     ) -> None:
         self.store = store
         self.asr = asr
@@ -118,6 +121,24 @@ class MeetingPipeline:
         self._names = names or {}
         self._ended = False
         self.recording_state: RecordingState = "recording"
+        # live = transcribe as segments arrive; deferred = keep PCM, decode on finish.
+        self.asr_mode: str = "live"
+        from jazz_scribe.watchdog import timeout_from_env
+
+        self.asr_timeout_seconds = (
+            float(asr_timeout_seconds)
+            if asr_timeout_seconds is not None
+            else timeout_from_env("JAZZ_ASR_TIMEOUT_SECONDS", 120.0)
+        )
+        if auto_defer_asr is None:
+            from jazz_scribe.live_alerts import auto_defer_enabled
+
+            self.auto_defer_asr = auto_defer_enabled()
+        else:
+            self.auto_defer_asr = bool(auto_defer_asr)
+        self._deferred_segments: list[AudioSegment] = []
+        self._deferred_catchup_done = False
+        self._asr_timeout_count = 0
         self._started_mono = time.monotonic()
         self.chat_source = chat_source
         self.commands = ScribeCommandHandler(chat_commands or ChatCommandsConfig())
@@ -184,7 +205,15 @@ class MeetingPipeline:
             return 0
 
     def handle_line(self, line: bytes | str) -> None:
-        msg_type, payload = decode_message(line)
+        try:
+            msg_type, payload = decode_message(line)
+        except FramingError as exc:
+            # Empty / broken / oversized-junk frames must not kill recording.
+            _LOG.info("ignoring bad IPC frame: %s", exc)
+            return
+        except (UnicodeError, ValueError, TypeError) as exc:
+            _LOG.info("ignoring undecodable IPC frame: %s", exc)
+            return
         if msg_type == "event":
             self.handle_event_payload(payload)
         elif msg_type == "pcm_frame":
@@ -477,7 +506,7 @@ class MeetingPipeline:
             self.recording_state = "left"
             self._emit_event(
                 EventType.SCRIBE_STATE.value,
-                detail={"recording_state": "left"},
+                detail={"recording_state": "left", "asr_mode": self.asr_mode},
             )
             self.sync_display_name("left")
         for segment in self.segmenter.flush():
@@ -486,6 +515,8 @@ class MeetingPipeline:
             self._q.put(None)
             if self._worker is not None:
                 self._worker.join(timeout=600)
+        # Offline catch-up: decode buffered PCM after live session (deferred mode).
+        self._catch_up_deferred_asr()
         release_asr_caches()
         now_rss = rss_mb()
         if now_rss is not None:
@@ -494,6 +525,51 @@ class MeetingPipeline:
                 self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
         self._write_run_metrics()
         self._emit_finish_alerts()
+
+    def _buffer_deferred_segment(self, segment: AudioSegment) -> None:
+        """Persist PCM for post-session decode; recording continues without live ASR."""
+        from jazz_scribe.audio_io import write_pcm16_wav
+
+        self._deferred_segments.append(segment)
+        audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        deferred_dir = self.store.path / "deferred_pcm"
+        idx = len(self._deferred_segments)
+        wav_path = deferred_dir / (
+            f"{idx:04d}_{segment.participant_id}_{segment.seq_start}-{segment.seq_end}.wav"
+        )
+        try:
+            write_pcm16_wav(wav_path, segment.pcm16_le, segment.sample_rate)
+        except OSError as exc:
+            _LOG.warning("deferred wav write failed: %s", exc)
+        with self._lock:
+            # Count as queued catch-up work, not lost audio.
+            self._queued_audio_seconds += audio_seconds
+
+    def _catch_up_deferred_asr(self) -> None:
+        if self._deferred_catchup_done:
+            return
+        self._deferred_catchup_done = True
+        if not self._deferred_segments:
+            return
+        _console(
+            f"[scribe] deferred ASR catch-up: {len(self._deferred_segments)} сегмент(ов)"
+        )
+        # Temporarily treat as live so _transcribe_and_flush writes transcript.
+        prev = self.asr_mode
+        self.asr_mode = "live"
+        try:
+            for segment in list(self._deferred_segments):
+                audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+                try:
+                    self._transcribe_and_flush(segment)
+                finally:
+                    with self._lock:
+                        self._queued_audio_seconds = max(
+                            0.0, self._queued_audio_seconds - audio_seconds
+                        )
+        finally:
+            self.asr_mode = prev
+            self._deferred_segments.clear()
 
     def _emit_finish_alerts(self) -> None:
         from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
@@ -534,11 +610,13 @@ class MeetingPipeline:
                 _console(
                     f"[scribe] {queue_lag_high(lag_s=float(lag_seconds), rtf=median).format()}"
                 )
-                for alert in evaluate_alerts(
+                lag_alerts = evaluate_alerts(
                     {"max_queue_lag_seconds": lag_seconds},
                     thresholds=th,
-                ):
+                )
+                for alert in lag_alerts:
                     _console(f"[scribe] {alert.format()}")
+                self._maybe_auto_defer_asr(lag_alerts)
         # Always keep max lag for run_meta; do not reload models after Ctrl+C/leave
         # while the ASR queue is draining — that caused balanced→fast after left.
         if ended or lag_seconds < self.lag_downgrade_seconds:
@@ -552,6 +630,41 @@ class MeetingPipeline:
         if not self._async:
             # Sync path: safe to reload immediately (same thread as transcribe).
             self._apply_pending_profile()
+
+    def _maybe_auto_defer_asr(self, alerts: list[Any]) -> None:
+        from jazz_scribe.live_alerts import should_defer_live_asr
+
+        if not self.auto_defer_asr:
+            return
+        if self.asr_mode == "deferred":
+            return
+        if self.recording_state in {"leaving", "left"} or self._ended:
+            return
+        if should_defer_live_asr(alerts):
+            reason = ",".join(sorted({a.code for a in alerts})) or "overload"
+            self.enter_deferred_asr(reason=reason)
+
+    def enter_deferred_asr(self, *, reason: str = "overload") -> None:
+        """Keep PCM capture; stop live ASR. Catch-up decode runs on finish()."""
+        with self._lock:
+            if self.asr_mode == "deferred":
+                return
+            self.asr_mode = "deferred"
+        _console(
+            f"[scribe] [warn] asr_mode_changed: live→deferred ({reason}); "
+            "запись продолжается, расшифровка догонит после сессии"
+        )
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.ASR_MODE_CHANGED.value,
+                detail={"from": "live", "to": "deferred", "reason": reason},
+            )
+        )
+        self._emit_event(
+            EventType.SCRIBE_STATE.value,
+            detail={"recording_state": self.recording_state, "asr_mode": "deferred"},
+        )
 
     def _apply_pending_profile(self) -> None:
         """Reload ASR weights on the worker thread only (avoid races with transcribe)."""
@@ -612,6 +725,9 @@ class MeetingPipeline:
         # Skip empty PCM (empty track / zero-length frame) — no ASR work, no crash.
         if not segment.pcm16_le:
             return
+        if self.asr_mode == "deferred":
+            self._buffer_deferred_segment(segment)
+            return
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
         enqueued_at = time.monotonic()
         if self._async:
@@ -650,6 +766,14 @@ class MeetingPipeline:
                                     "limit_seconds": limit,
                                     "overflow_drop_count": drops_total,
                                 },
+                            )
+                        )
+                        from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
+
+                        self._maybe_auto_defer_asr(
+                            evaluate_alerts(
+                                {"overflow_drop_count": drops_total},
+                                thresholds=thresholds_from_env(),
                             )
                         )
             with self._lock:
@@ -726,7 +850,41 @@ class MeetingPipeline:
             with self._lock:
                 self._max_queue_lag = max(self._max_queue_lag, inter)
         try:
-            raw_text = self.asr.transcribe(segment).strip()
+            from jazz_scribe.watchdog import WatchdogTimeout, run_with_timeout
+
+            def _call() -> str:
+                return self.asr.transcribe(segment).strip()
+
+            try:
+                raw_text = run_with_timeout(
+                    _call,
+                    timeout_seconds=self.asr_timeout_seconds,
+                    label="asr.transcribe",
+                )
+            except WatchdogTimeout as exc:
+                with self._lock:
+                    self._asr_timeout_count += 1
+                name = self._names.get(segment.participant_id, segment.participant_id)
+                _console(
+                    f"[scribe] [warn] asr_timeout: сегмент pid={segment.participant_id} "
+                    f">{exc.timeout_seconds:.0f}с — запись продолжается, сегмент пропущен"
+                )
+                self.store.append_event(
+                    MeetingEvent(
+                        ts=_utc_now(),
+                        type=EventType.ASR_TIMEOUT.value,
+                        participant_id=segment.participant_id,
+                        participant_name=name,
+                        detail={
+                            "timeout_seconds": exc.timeout_seconds,
+                            "seq_start": getattr(segment, "seq_start", None),
+                            "seq_end": getattr(segment, "seq_end", None),
+                        },
+                    )
+                )
+                self._record_asr_error(segment, exc)
+                self._last_flush_mono = time.monotonic()
+                return
         except Exception as exc:  # noqa: BLE001 — keep worker alive mid-meeting
             self._record_asr_error(segment, exc)
             self._last_flush_mono = time.monotonic()
@@ -813,6 +971,8 @@ class MeetingPipeline:
             asr_errors = self._asr_error_count
             queued_s = self._queued_audio_seconds
             peak_rss = self._peak_rss_mb
+            asr_timeouts = self._asr_timeout_count
+            deferred_n = len(self._deferred_segments)
         median_rtf = statistics.median(samples) if samples else None
         now_rss = rss_mb()
         return {
@@ -822,6 +982,9 @@ class MeetingPipeline:
             "cpu_threads": self._cpu_threads,
             "asr_chunks": self._segment_count,
             "asr_errors": asr_errors,
+            "asr_timeouts": asr_timeouts,
+            "asr_mode": self.asr_mode,
+            "deferred_segments_pending": deferred_n,
             "queue_depth": depth,
             "max_queue_depth": max_depth,
             "queued_audio_seconds": round(queued_s, 3),
@@ -831,6 +994,7 @@ class MeetingPipeline:
             "rss_mb": round(now_rss, 2) if now_rss is not None else None,
             "peak_rss_mb": round(peak_rss, 2) if peak_rss is not None else None,
             "rtf_sample_count": len(samples),
+            "asr_timeout_seconds": self.asr_timeout_seconds,
         }
 
     def _write_run_metrics(self) -> None:

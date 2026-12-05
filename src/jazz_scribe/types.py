@@ -15,9 +15,11 @@ class EventType(StrEnum):
     MEETING_ENDED = "meeting_ended"
     AUDIO_SEGMENT = "audio_segment"
     ASR_PROFILE_CHANGED = "asr_profile_changed"
+    ASR_MODE_CHANGED = "asr_mode_changed"
     ASR_CHUNK = "asr_chunk"
     ASR_ERROR = "asr_error"
     ASR_QUEUE_OVERFLOW = "asr_queue_overflow"
+    ASR_TIMEOUT = "asr_timeout"
     BRIDGE_RECONNECTED = "bridge_reconnected"
     SHUTDOWN = "shutdown"
     # Chat / scribe (IPC v1.1)

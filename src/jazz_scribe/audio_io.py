@@ -59,6 +59,18 @@ def read_pcm16_wav(path: Path) -> tuple[bytes, int]:
     return pcm, rate
 
 
+def write_pcm16_wav(path: Path, pcm16_le: bytes, sample_rate: int) -> Path:
+    """Write mono PCM16 LE WAV. Creates parent dirs."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(pcm16_le)
+    return path
+
+
 def warn_unusual_sample_rate(rate: int, *, path: str | None = None) -> str | None:
     """Return RU warning text when rate is unusual; None if preferred/accepted."""
     if rate == PREFERRED_SAMPLE_RATE:

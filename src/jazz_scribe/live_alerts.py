@@ -114,3 +114,36 @@ def evaluate_alerts(
                 )
             )
     return out
+
+
+# Critical / overload codes that justify deferring live ASR (keep PCM, decode later).
+DEFER_LIVE_ASR_CODES = frozenset(
+    {
+        "asr_queue_lag",
+        "asr_queue_overflow",
+        "rss_high",
+        "rss_growth",
+    }
+)
+
+
+def should_defer_live_asr(alerts: list[Alert]) -> bool:
+    """True when alerts indicate CPU/queue overload warranting offline-ASR fallback."""
+    for alert in alerts:
+        if alert.code not in DEFER_LIVE_ASR_CODES:
+            continue
+        if alert.level == "critical" or alert.code in {
+            "asr_queue_overflow",
+            "rss_high",
+            "rss_growth",
+        }:
+            return True
+        # Lag warn at/above threshold already fires; treat as defer trigger too.
+        if alert.code == "asr_queue_lag":
+            return True
+    return False
+
+
+def auto_defer_enabled() -> bool:
+    raw = os.environ.get("JAZZ_AUTO_DEFER_ASR", "1")
+    return str(raw).strip().lower() not in {"0", "false", "no", "off"}
