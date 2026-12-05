@@ -1,0 +1,399 @@
+{
+  "candidate_id": "fw-medium-balanced",
+  "description": "faster-whisper medium int8, profile=balanced (baseline-like / low-memory)",
+  "model": "medium",
+  "knobs": {
+    "engine": "faster_whisper",
+    "profile": "balanced",
+    "model": "medium",
+    "low_memory": true,
+    "vad": "energy",
+    "glossary": null,
+    "initial_prompt": null
+  },
+  "started_at": "2026-12-05T18:10:54Z",
+  "ended_at": "2026-12-05T18:12:06Z",
+  "peak_rss_mb": 3920.4,
+  "corpora": [
+    {
+      "corpus_id": "smoke_ru",
+      "tier": 0,
+      "tags": [
+        "clean",
+        "short"
+      ],
+      "wer": 0.090909,
+      "cer": 0.097674,
+      "rtf": 0.572,
+      "audio_seconds": 22.824,
+      "asr_seconds": 13.056,
+      "peak_rss_mb": 2797.8,
+      "utterances": [
+        {
+          "ref_id": "s1",
+          "ref_text": "Добрый день, коллеги. Начинаем встречу.",
+          "hyp_text": "Добрый день, коллеги! Начинаем встречу!",
+          "wer": 0.0,
+          "cer": 0.0,
+          "tags": [
+            "clean",
+            "short"
+          ],
+          "error_classes": [],
+          "asr_seconds": 2.877
+        },
+        {
+          "ref_id": "s2",
+          "ref_text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+          "hyp_text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+          "wer": 0.0,
+          "cer": 0.0,
+          "tags": [
+            "clean",
+            "names"
+          ],
+          "error_classes": [],
+          "asr_seconds": 2.721
+        },
+        {
+          "ref_id": "s3",
+          "ref_text": "Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+          "hyp_text": "Пожалуйста, зафиксируйте решение по интеграции с Salute Jazz.",
+          "wer": 0.25,
+          "cer": 0.1961,
+          "tags": [
+            "clean",
+            "jazz"
+          ],
+          "error_classes": [
+            "name",
+            "term_product"
+          ],
+          "asr_seconds": 2.729
+        },
+        {
+          "ref_id": "s4",
+          "ref_text": "Ответственный — Иван Петров, срок — пятнадцатое декабря.",
+          "hyp_text": "Ответственный Иван Петров, срок 15 декабря.",
+          "wer": 0.1667,
+          "cer": 0.2444,
+          "tags": [
+            "names",
+            "dates"
+          ],
+          "error_classes": [],
+          "asr_seconds": 2.333
+        },
+        {
+          "ref_id": "s5",
+          "ref_text": "Вопросы по качеству распознавания русской речи?",
+          "hyp_text": "Вопросы по качеству распознавания русской речи.",
+          "wer": 0.0,
+          "cer": 0.0,
+          "tags": [
+            "clean",
+            "short"
+          ],
+          "error_classes": [],
+          "asr_seconds": 2.396
+        }
+      ]
+    },
+    {
+      "corpus_id": "meeting_ru",
+      "tier": 1,
+      "tags": [
+        "numbers",
+        "names",
+        "dates"
+      ],
+      "wer": 0.451613,
+      "cer": 0.447174,
+      "rtf": 0.4188,
+      "audio_seconds": 46.416,
+      "asr_seconds": 19.437,
+      "peak_rss_mb": 2797.8,
+      "utterances": [
+        {
+          "ref_id": "m1",
+          "ref_text": "Открываем повестку: статус поставки модуля протоколов.",
+          "hyp_text": "Открываем повестку «Статус поставки модуля протоколов».",
+          "wer": 0.0,
+          "cer": 0.0,
+          "tags": [
+            "clean"
+          ],
+          "error_classes": [],
+          "asr_seconds": 2.494
+        },
+        {
+          "ref_id": "m2",
+          "ref_text": "Решение: принять профиль balanced для faster-whisper на CPU.",
+          "hyp_text": "Решение – это профиль баланса для фаспорта на CPU.",
+          "wer": 0.375,
+          "cer": 0.549,
+          "tags": [
+            "it",
+            "abbr"
+          ],
+          "error_classes": [
+            "term_en",
+            "term_product"
+          ],
+          "asr_seconds": 2.51
+        },
+        {
+          "ref_id": "m3",
+          "ref_text": "Поручение: Анна Сидорова готовит отчёт WER до двадцать второго декабря.",
+          "hyp_text": "По речению, Анна Сидорова готовит отчет WER до 22 декабря.",
+          "wer": 0.4,
+          "cer": 0.2833,
+          "tags": [
+            "names",
+            "dates",
+            "abbr"
+          ],
+          "error_classes": [
+            "numbers_dates"
+          ],
+          "asr_seconds": 2.772
+        },
+        {
+          "ref_id": "m4",
+          "ref_text": "Срок поставки артефактов — тридцать первого декабря две тысячи двадцать шестого года.",
+          "hyp_text": "Срок поставки артефактов 31 декабря 2026 года.",
+          "wer": 0.5455,
+          "cer": 0.5417,
+          "tags": [
+            "dates",
+            "numbers"
+          ],
+          "error_classes": [
+            "high_wer",
+            "numbers_dates"
+          ],
+          "asr_seconds": 2.116
+        },
+        {
+          "ref_id": "m5",
+          "ref_text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
+          "hyp_text": "Термины для глассария – Salute Jazz, Jazz Scribe, Jigga A.M., Whisper.",
+          "wer": 1.1429,
+          "cer": 0.2692,
+          "tags": [
+            "jazz",
+            "it",
+            "code_switch"
+          ],
+          "error_classes": [
+            "high_wer",
+            "name",
+            "term_en",
+            "term_product"
+          ],
+          "asr_seconds": 3.558
+        },
+        {
+          "ref_id": "m6",
+          "ref_text": "Числа на проверку: сорок два участника, девятьсот восемьдесят семь минут, версия ноль один девять.",
+          "hyp_text": "Числа на проверку, 42 участника, 987 минут, версия 019.",
+          "wer": 0.5714,
+          "cer": 0.5679,
+          "tags": [
+            "numbers"
+          ],
+          "error_classes": [
+            "high_wer",
+            "numbers_dates"
+          ],
+          "asr_seconds": 2.868
+        },
+        {
+          "ref_id": "m7",
+          "ref_text": "Итог: протокол отправить команде после верификации.",
+          "hyp_text": "Итог. Протокол отправить команде после верификации.",
+          "wer": 0.0,
+          "cer": 0.0,
+          "tags": [
+            "clean"
+          ],
+          "error_classes": [],
+          "asr_seconds": 3.119
+        }
+      ]
+    },
+    {
+      "corpus_id": "hard_terms_ru",
+      "tier": 2,
+      "tags": [
+        "it",
+        "jazz",
+        "abbr",
+        "code_switch"
+      ],
+      "wer": 0.92,
+      "cer": 0.913495,
+      "rtf": 0.4958,
+      "audio_seconds": 39.084,
+      "asr_seconds": 19.378,
+      "peak_rss_mb": 3920.4,
+      "utterances": [
+        {
+          "ref_id": "h1",
+          "ref_text": "Поднимаем CI на GitHub Actions и публикуем portable zip для win-x64.",
+          "hyp_text": "В моем, сей, ай, ны, гит, х, бак, I, сон, зи, пуб, ли, к, у, им, пор, таб, зип, бла, у, ин, екс, шест, ги, сот, ч, тю, р��.",
+          "wer": 2.6364,
+          "cer": 0.9649,
+          "tags": [
+            "it",
+            "abbr",
+            "code_switch"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en"
+          ],
+          "asr_seconds": 8.29
+        },
+        {
+          "ref_id": "h2",
+          "ref_text": "В СалютДжаз включаем WebRTC и проверяем MediaStreamDestination для setUserAudioInput.",
+          "hyp_text": "Заключаем WebRTC и проявляем Media Stream Destination для сет-user-audio-input.",
+          "wer": 0.8889,
+          "cer": 0.25,
+          "tags": [
+            "jazz",
+            "it",
+            "code_switch"
+          ],
+          "error_classes": [
+            "high_wer",
+            "name",
+            "term_en",
+            "term_product"
+          ],
+          "asr_seconds": 2.64
+        },
+        {
+          "ref_id": "h3",
+          "ref_text": "Профиль ASR: faster-whisper large-v3-turbo, VAD on, RTF ниже единицы.",
+          "hyp_text": "Профи A S R, FASTA, Whisper, Large V3 Turbo, VADON, RTF, Nijigunitsu.",
+          "wer": 1.3333,
+          "cer": 0.3158,
+          "tags": [
+            "it",
+            "abbr"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en"
+          ],
+          "asr_seconds": 2.696
+        },
+        {
+          "ref_id": "h4",
+          "ref_text": "Глоссарий: SDK, PCM, WER, CER, TTS, LLM, IPC jsonl.",
+          "hyp_text": "Гасарьи, SDK, PCM, Word, Sir, TTS, LLM, IPCJ, Sonil.",
+          "wer": 0.5556,
+          "cer": 0.2857,
+          "tags": [
+            "abbr",
+            "code_switch"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en"
+          ],
+          "asr_seconds": 2.567
+        },
+        {
+          "ref_id": "h5",
+          "ref_text": "Джазовый aside: swing feel и walking bass не должны ломать атрибуцию спикера.",
+          "hyp_text": "Ясновая сайд. Swing feel, feel, walking bass. Ни ва ж ню а ма та тапи вукси у спикер.",
+          "wer": 1.1667,
+          "cer": 0.4688,
+          "tags": [
+            "jazz",
+            "code_switch"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en",
+            "term_product"
+          ],
+          "asr_seconds": 3.186
+        }
+      ]
+    },
+    {
+      "corpus_id": "fast_speech_ru",
+      "tier": 3,
+      "tags": [
+        "fast",
+        "long"
+      ],
+      "wer": 1.0,
+      "cer": 1.0,
+      "rtf": 0.7245,
+      "audio_seconds": 21.183,
+      "asr_seconds": 15.347,
+      "peak_rss_mb": 3920.4,
+      "utterances": [
+        {
+          "ref_id": "f1",
+          "ref_text": "Кратко по статусу: интеграция моста завершена, dual-join проходит same_room, осталось стабилизировать leave и закрытие браузера без таймаута на Windows.",
+          "hyp_text": "Кратка по статус",
+          "wer": 0.9474,
+          "cer": 0.9,
+          "tags": [
+            "fast",
+            "long",
+            "it"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en",
+            "truncation"
+          ],
+          "asr_seconds": 4.547
+        },
+        {
+          "ref_id": "f2",
+          "ref_text": "Метрики смотрим каждую ночь: WER CER RTF очередь latency и peak RAM, сравниваем с baseline и прошлым прогоном без секретов в отчёте.",
+          "hyp_text": "",
+          "wer": 1.0,
+          "cer": 1.0,
+          "tags": [
+            "fast",
+            "long",
+            "abbr"
+          ],
+          "error_classes": [
+            "empty_hyp",
+            "fast_speech_drop"
+          ],
+          "asr_seconds": 4.996
+        },
+        {
+          "ref_id": "f3",
+          "ref_text": "Если tier стабильно зелёный три раза подряд — promote; при регрессии на golden откатываем порог и целевой уровень сложности.",
+          "hyp_text": "Если тебе стабилазировали тебя заподграть, промоут, побегай в Синога,",
+          "wer": 0.9444,
+          "cer": 0.7184,
+          "tags": [
+            "fast",
+            "long"
+          ],
+          "error_classes": [
+            "high_wer",
+            "term_en"
+          ],
+          "asr_seconds": 5.803
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "ok": true,
+  "error": null
+}

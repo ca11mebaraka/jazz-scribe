@@ -1,0 +1,17 @@
+{
+  "candidate_id": "gigaam-project",
+  "description": "Project GigaAMEngine (if gigaam extra)",
+  "model": "balanced",
+  "knobs": {
+    "engine": "gigaam",
+    "profile": "balanced",
+    "model": null
+  },
+  "started_at": "2026-12-05T18:15:25Z",
+  "ended_at": "2026-12-05T18:15:25Z",
+  "peak_rss_mb": 6511.1,
+  "corpora": [],
+  "notes": [],
+  "ok": false,
+  "error": "ImportError: gigaam is not installed. Install with: pip install \"jazz-scribe[asr-gigaam]\" (or use engine=faster_whisper / mock)."
+}

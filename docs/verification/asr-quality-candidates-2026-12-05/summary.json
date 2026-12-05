@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-05T18:15:25Z",
+  "host": {
+    "cpus": 4,
+    "note": "Linux cloud agent CPU; Ryzen 7 3700x estimates = ~0.5–0.7× RTF of 4-vCPU host",
+    "mem_available_mb_at_start": null
+  },
+  "corpora": [
+    "smoke_ru",
+    "meeting_ru",
+    "hard_terms_ru",
+    "fast_speech_ru"
+  ],
+  "candidates": [
+    {
+      "id": "fw-medium-balanced",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 3920.4,
+      "description": "faster-whisper medium int8, profile=balanced (baseline-like / low-memory)",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.451613,
+        "hard_terms_ru": 0.92,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.572,
+        "meeting_ru": 0.4188,
+        "hard_terms_ru": 0.4958,
+        "fast_speech_ru": 0.7245
+      },
+      "artifact": "fw-medium-balanced.json"
+    },
+    {
+      "id": "fw-small-fast",
+      "ok": true,
+      "error": null,
+      "model": "small",
+      "peak_rss_mb": 3920.4,
+      "description": "faster-whisper small int8, profile=fast (beam=1)",
+      "wer": {
+        "smoke_ru": 0.060606,
+        "meeting_ru": 0.516129,
+        "hard_terms_ru": 0.94,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.1647,
+        "meeting_ru": 0.1219,
+        "hard_terms_ru": 0.7949,
+        "fast_speech_ru": 1.2399
+      },
+      "artifact": "fw-small-fast.json"
+    },
+    {
+      "id": "fw-turbo-balanced",
+      "ok": true,
+      "error": null,
+      "model": "large-v3-turbo",
+      "peak_rss_mb": 5166.7,
+      "description": "faster-whisper large-v3-turbo int8, profile=balanced",
+      "wer": {
+        "smoke_ru": 0.181818,
+        "meeting_ru": 0.548387,
+        "hard_terms_ru": 1.0,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.5396,
+        "meeting_ru": 0.3672,
+        "hard_terms_ru": 0.3358,
+        "fast_speech_ru": 0.3499
+      },
+      "artifact": "fw-turbo-balanced.json"
+    },
+    {
+      "id": "fw-medium-glossary-prompt",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 6511.1,
+      "description": "medium + glossary terms in initial_prompt",
+      "wer": {
+        "smoke_ru": 0.393939,
+        "meeting_ru": 0.354839,
+        "hard_terms_ru": 0.7,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 1.1241,
+        "meeting_ru": 0.3382,
+        "hard_terms_ru": 0.3106,
+        "fast_speech_ru": 0.6477
+      },
+      "artifact": "fw-medium-glossary-prompt.json"
+    },
+    {
+      "id": "fw-medium-beam1",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 3333.7,
+      "description": "medium beam_size=1",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.451613,
+        "hard_terms_ru": 0.92,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.4126,
+        "meeting_ru": 0.285,
+        "hard_terms_ru": 0.8147,
+        "fast_speech_ru": 1.5389
+      },
+      "artifact": "fw-medium-beam1.json"
+    },
+    {
+      "id": "fw-medium-novad",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 3945.3,
+      "description": "medium vad_filter=False",
+      "wer": {
+        "smoke_ru": 0.30303,
+        "meeting_ru": 0.596774,
+        "hard_terms_ru": 0.84,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.4137,
+        "meeting_ru": 0.321,
+        "hard_terms_ru": 0.61,
+        "fast_speech_ru": 0.4934
+      },
+      "artifact": "fw-medium-novad.json"
+    },
+    {
+      "id": "fw-medium-loose-nsp",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 3951.3,
+      "description": "medium no_speech_threshold=0.4",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.548387,
+        "hard_terms_ru": 0.94,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.4375,
+        "meeting_ru": 0.6747,
+        "hard_terms_ru": 0.4836,
+        "fast_speech_ru": 0.4462
+      },
+      "artifact": "fw-medium-loose-nsp.json"
+    },
+    {
+      "id": "post-glossary-on-medium",
+      "ok": true,
+      "error": null,
+      "model": "medium+glossary_post",
+      "peak_rss_mb": 6511.1,
+      "description": "Offline glossary replacements on medium hyps (no re-ASR)",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.451613,
+        "hard_terms_ru": 0.92,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.572,
+        "meeting_ru": 0.4188,
+        "hard_terms_ru": 0.4958,
+        "fast_speech_ru": 0.7245
+      },
+      "artifact": "post-glossary-on-medium.json"
+    },
+    {
+      "id": "post-numbers-on-medium",
+      "ok": true,
+      "error": null,
+      "model": "medium+number_norm",
+      "peak_rss_mb": 6511.1,
+      "description": "RU number/date word→digit map on medium hyps (no re-ASR)",
+      "wer": {
+        "smoke_ru": 0.060606,
+        "meeting_ru": 0.27484,
+        "hard_terms_ru": 1.36002,
+        "fast_speech_ru": 0.966098
+      },
+      "rtf": {
+        "smoke_ru": 0.572,
+        "meeting_ru": 0.4188,
+        "hard_terms_ru": 0.4958,
+        "fast_speech_ru": 0.7245
+      },
+      "artifact": "post-numbers-on-medium.json"
+    },
+    {
+      "id": "gigaam-project",
+      "ok": false,
+      "error": "ImportError: gigaam is not installed. Install with: pip install \"jazz-scribe[asr-gigaam]\" (or use engine=faster_whisper / mock).",
+      "model": "balanced",
+      "peak_rss_mb": 6511.1,
+      "description": "Project GigaAMEngine (if gigaam extra)",
+      "wer": {},
+      "rtf": {},
+      "artifact": "gigaam-project.json"
+    },
+    {
+      "id": "fw-medium-cond-prev",
+      "ok": true,
+      "error": null,
+      "model": "medium",
+      "peak_rss_mb": 3993.5,
+      "description": "medium condition_on_previous_text=True (chunk context)",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.467742,
+        "hard_terms_ru": 0.92,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.4377,
+        "meeting_ru": 0.3198,
+        "hard_terms_ru": 0.4176,
+        "fast_speech_ru": 0.899
+      },
+      "artifact": "fw-medium-cond-prev.json"
+    },
+    {
+      "id": "gigaam-onnx-rnnt",
+      "ok": true,
+      "error": null,
+      "model": "gigaam-v3-e2e-rnnt",
+      "peak_rss_mb": 3993.5,
+      "description": "onnx-asr gigaam-v3-e2e-rnnt",
+      "wer": {
+        "smoke_ru": 0.060606,
+        "meeting_ru": 0.5,
+        "hard_terms_ru": 1.0,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.0437,
+        "meeting_ru": 0.0301,
+        "hard_terms_ru": 0.0279,
+        "fast_speech_ru": 0.0273
+      },
+      "artifact": "gigaam-onnx-rnnt.json"
+    },
+    {
+      "id": "post-glossary-expanded-on-medium",
+      "ok": true,
+      "error": null,
+      "model": "medium+glossary_expanded",
+      "peak_rss_mb": null,
+      "description": "Expanded EN/RU glossary on medium hyps",
+      "wer": {
+        "smoke_ru": 0.090909,
+        "meeting_ru": 0.290323,
+        "hard_terms_ru": 0.8,
+        "fast_speech_ru": 1.0
+      },
+      "rtf": {
+        "smoke_ru": 0.572,
+        "meeting_ru": 0.4188,
+        "hard_terms_ru": 0.4958,
+        "fast_speech_ru": 0.7245
+      },
+      "artifact": "post-glossary-expanded-on-medium.json"
+    }
+  ],
+  "updated_at": "2026-12-05T18:20:38Z"
+}
