@@ -62,9 +62,11 @@ class MeetingPipeline:
         self._lost_audio_seconds = 0.0  # backlog mode: no silent drops
         self._cpu_threads = getattr(asr, "cpu_threads", None) or physical_cpu_count()
         self._queued_audio_seconds = 0.0
+        self._pending_profile: str | None = None
         self._lock = threading.Lock()
         self._async = async_asr
-        self._q: queue.Queue[AudioSegment | None] = queue.Queue()
+        # Queue items: (segment, enqueued_mono) or None sentinel.
+        self._q: queue.Queue[tuple[AudioSegment, float] | None] = queue.Queue()
         self._worker: threading.Thread | None = None
         if self._async:
             self._worker = threading.Thread(
@@ -122,50 +124,64 @@ class MeetingPipeline:
         self._write_run_metrics()
 
     def note_queue_lag(self, lag_seconds: float) -> None:
-        """Apply ASR speed-profile downgrade when segment queue lag is high."""
+        """Record lag and schedule a profile downgrade (applied on the ASR worker)."""
         from jazz_scribe.asr.profiles import suggest_profile_downgrade
 
         with self._lock:
             self._max_queue_lag = max(self._max_queue_lag, float(lag_seconds))
+            current = self.asr_profile
         if lag_seconds < self.lag_downgrade_seconds:
             return
-        suggested = suggest_profile_downgrade(self.asr_profile, queue_lag_seconds=lag_seconds)
-        if suggested == self.asr_profile:
+        suggested = suggest_profile_downgrade(current, queue_lag_seconds=lag_seconds)
+        if suggested == current:
             return
-        previous = self.asr_profile
-        self.asr_profile = suggested
-        self._apply_asr_profile(suggested)
+        with self._lock:
+            if self.asr_profile != suggested:
+                self._pending_profile = suggested
+        if not self._async:
+            # Sync path: safe to reload immediately (same thread as transcribe).
+            self._apply_pending_profile()
+
+    def _apply_pending_profile(self) -> None:
+        """Reload ASR weights on the worker thread only (avoid races with transcribe)."""
+        with self._lock:
+            pending = self._pending_profile
+            self._pending_profile = None
+            if pending is None or pending == self.asr_profile:
+                return
+            previous = self.asr_profile
+            self.asr_profile = pending
+        setter = getattr(self.asr, "set_profile", None)
+        if callable(setter):
+            setter(pending)
+            threads = getattr(self.asr, "cpu_threads", None)
+            if threads:
+                self._cpu_threads = int(threads)
         self.store.append_event(
             MeetingEvent(
                 ts=_utc_now(),
                 type=EventType.ASR_PROFILE_CHANGED.value,
                 detail={
                     "from": previous,
-                    "to": suggested,
-                    "queue_lag_seconds": lag_seconds,
+                    "to": pending,
+                    "queue_lag_seconds": self._max_queue_lag,
                     "model": getattr(self.asr, "model", None),
                 },
             )
         )
 
-    def _apply_asr_profile(self, profile: str) -> None:
-        setter = getattr(self.asr, "set_profile", None)
-        if callable(setter):
-            setter(profile)
-            threads = getattr(self.asr, "cpu_threads", None)
-            if threads:
-                self._cpu_threads = int(threads)
-
     def _enqueue_segment(self, segment: AudioSegment) -> None:
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        enqueued_at = time.monotonic()
         with self._lock:
             self._queued_audio_seconds += audio_seconds
-            lag = self._queued_audio_seconds
-        # Lag ≈ seconds of audio waiting / being processed (backlog depth).
-        self.note_queue_lag(lag)
         if self._async:
-            self._q.put(segment)
+            self._q.put((segment, enqueued_at))
         else:
+            # Wall-clock lag vs previous flush (legacy sync behaviour).
+            if self._last_flush_mono is not None:
+                self.note_queue_lag(enqueued_at - self._last_flush_mono)
+            self._apply_pending_profile()
             self._transcribe_and_flush(segment)
             with self._lock:
                 self._queued_audio_seconds = max(0.0, self._queued_audio_seconds - audio_seconds)
@@ -176,9 +192,13 @@ class MeetingPipeline:
             if item is None:
                 self._q.task_done()
                 break
-            audio_seconds = len(item.pcm16_le) / (2 * max(1, item.sample_rate))
+            segment, enqueued_at = item
+            audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
             try:
-                self._transcribe_and_flush(item)
+                wait_s = max(0.0, time.monotonic() - enqueued_at)
+                self.note_queue_lag(wait_s)
+                self._apply_pending_profile()
+                self._transcribe_and_flush(segment)
             finally:
                 with self._lock:
                     self._queued_audio_seconds = max(
