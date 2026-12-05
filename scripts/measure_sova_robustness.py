@@ -359,11 +359,11 @@ def main() -> int:
                 polish=polish,
                 split="dev",
             )
-            detail = dict(row)
             row_slim = {k: v for k, v in row.items() if k != "utterances"}
             rows.append(row_slim)
+            # Keep per-condition sidecars lean (full hyps available by re-run).
             (out / f"{eng}_{cond}_dev.json").write_text(
-                json.dumps(detail, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                json.dumps(row_slim, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
             print(
                 f"   WER={row_slim['wer']:.4f} CER={row_slim.get('cer')} "

@@ -1,0 +1,61 @@
+[
+  {
+    "engine": "gigaam",
+    "n_unique_clips": 80,
+    "n_concat_slots": 298,
+    "loops": 4,
+    "pause_ms": 400,
+    "target_s": 1200.0,
+    "duration_s": 1202.13,
+    "per_clip_wer": 0.07219662058371736,
+    "per_clip_cer": 0.03416557161629435,
+    "long_wer": 0.10733526730211355,
+    "long_cer": 0.039793465681474224,
+    "delta_wer_long_minus_clips": 0.0351,
+    "boundary_low_hit": [
+      {
+        "ref_id": "sova_test_01149",
+        "clip_hyp": "с эшпы шмаками хи хи",
+        "token_hit": 0.0
+      },
+      {
+        "ref_id": "sova_test_01303",
+        "clip_hyp": "а так прибухнуть",
+        "token_hit": 0.0
+      }
+    ],
+    "boundary_low_hit_n": 2,
+    "rss_mb_start": 4122.9,
+    "rss_mb_peak": 4838.6,
+    "rss_delta_mb": 715.7,
+    "rss_samples": [
+      {
+        "t_s": 0.0,
+        "rss_mb": 4122.8984375
+      },
+      {
+        "t_s": 323.3,
+        "rss_mb": 4133.6
+      },
+      {
+        "t_s": 646.5,
+        "rss_mb": 4133.6
+      },
+      {
+        "t_s": 969.8,
+        "rss_mb": 4133.6
+      },
+      {
+        "t_s": 1202.1,
+        "rss_mb": 4133.6
+      },
+      {
+        "t_s": 1202.1,
+        "rss_mb": 4838.6
+      }
+    ],
+    "wall_s": 103.08,
+    "long_hyp_chars": 13670,
+    "joined_ref_chars": 13738
+  }
+]

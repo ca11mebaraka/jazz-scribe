@@ -3,7 +3,7 @@
 Host: Linux cloud agent, **4 vCPU**, CPU-only.  
 App: jazz-scribe **0.1.21** (+ particle polish + quiet-clip gain).  
 Corpus: `sova_rudevices` schema 2 — **n=160** (core 80 + stratified expansion 80), 581 s.  
-Scripts: `scripts/measure_sova_asr_hillclimb.py`, `scripts/measure_sova_longform_chunks.py`, `scripts/analyze_asr_errors.py`.
+Scripts: `scripts/measure_sova_asr_hillclimb.py`, `scripts/measure_sova_longform_chunks.py`, `scripts/measure_sova_robustness.py`, `scripts/analyze_asr_errors.py`.
 
 ## SOVA T5 (160 clips)
 
@@ -42,6 +42,24 @@ Remaining empties: scorer misalignment on hard substitutions (`00454`, `01149`),
 
 **Do not change** default GigaAM chunking (20 s, overlap 0). 25 s + overlap regresses longform WER; stitch dedupe cannot recover.
 
+## Channel robustness (2026-12-06 night)
+
+Dev n=80 / sealed n=80. Full table: [`robustness/README.md`](robustness/README.md).
+
+| Condition (dev) | WER | CER | vs clean |
+|-----------------|----:|----:|---------:|
+| clean | 0.072 | 0.034 | — |
+| white SNR10 / pink SNR10 | 0.117 / 0.112 | 0.051 / 0.057 | +4–5 pp |
+| reverb RT0.7 (worst) | **0.134** | 0.076 | **+6.1 pp** |
+| telephony 8 kHz | 0.080 | 0.037 | +0.8 pp |
+| Opus 24 / 16 kbps | 0.068 / 0.074 | 0.033 / 0.036 | ~flat\* |
+
+\*Opus path applies `peak_normalize` — not a claim that compression helps.
+
+Cheap levers (AGC, HP80, pre-emphasis 0.97, VAD 0.006/0.015): **none** cleared sealed ≥0.5 pp with 0 clean regression. Best DEV: pre-emphasis on reverb −0.46 pp but clean +0.31 pp; sealed −0.30 pp — **no product change**.
+
+Long ≥20 min (looped SOVA, 1202 s): long WER 0.107 vs per-clip 0.072 (Δ +3.5 pp); boundary low-hit 2/80; RSS +716 MB on long decode, flat across loops — **no leak**, keep chunk 20/0.
+
 ## Golden T0–T2 (GigaAM v2_rnnt)
 
 | Corpus | WER | Note |
@@ -69,6 +87,7 @@ Remaining empties: scorer misalignment on hard substitutions (`00454`, `01149`),
 | v2_ctc as balanced | **no** | +4 pp WER vs rnnt |
 | Whisper beam/temp | **no** | all worse than beam=3 temp=0 |
 | GigaAM v3 | **n/a** | unavailable in 0.1.0 |
+| AGC / HP80 / pre-emphasis / VAD RMS tweak | **no** | sealed <0.5 pp or clean regress (see `robustness/`) |
 
 ## Reproduce
 
@@ -77,6 +96,7 @@ pip install -e ".[dev,evals-corpora,asr]"
 jazz-scribe evals fetch-corpus sova
 python3 scripts/measure_sova_asr_hillclimb.py
 python3 scripts/measure_sova_longform_chunks.py
+python3 scripts/measure_sova_robustness.py --n-dev 80 --n-sealed 80 --engines gigaam
 ```
 
-Raw: `summary.json`, per-run `candidate.json` + `error-taxonomy.json`, `longform/long-summary.json`.
+Raw: `summary.json`, per-run `candidate.json` + `error-taxonomy.json`, `longform/long-summary.json`, `robustness/`.

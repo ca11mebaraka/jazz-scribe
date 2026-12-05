@@ -1,0 +1,161 @@
+{
+  "dev": [
+    {
+      "lever": "agc_normalize",
+      "condition": "reverb_rt07",
+      "split": "dev",
+      "wer": 0.1336405529953917,
+      "cer": 0.07555847568988174,
+      "baseline_wer": 0.1336405529953917,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "highpass80",
+      "condition": "reverb_rt07",
+      "split": "dev",
+      "wer": 0.1336405529953917,
+      "cer": 0.07621550591327202,
+      "baseline_wer": 0.1336405529953917,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "preemph_097",
+      "condition": "reverb_rt07",
+      "split": "dev",
+      "wer": 0.12903225806451613,
+      "cer": 0.06964520367936924,
+      "baseline_wer": 0.1336405529953917,
+      "clean_wer": 0.07526881720430108,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": -0.0046,
+      "delta_clean": 0.0031,
+      "dev_pass": false
+    },
+    {
+      "lever": "vad_rms_006",
+      "condition": "reverb_rt07",
+      "split": "dev",
+      "wer": 0.1336405529953917,
+      "cer": 0.07588699080157688,
+      "baseline_wer": 0.1336405529953917,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "vad_rms_015",
+      "condition": "reverb_rt07",
+      "split": "dev",
+      "wer": 0.1336405529953917,
+      "cer": 0.07588699080157688,
+      "baseline_wer": 0.1336405529953917,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "agc_normalize",
+      "condition": "white_snr10",
+      "split": "dev",
+      "wer": 0.11981566820276497,
+      "cer": 0.053219448094612355,
+      "baseline_wer": 0.11674347158218126,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0031,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "highpass80",
+      "condition": "white_snr10",
+      "split": "dev",
+      "wer": 0.11674347158218126,
+      "cer": 0.052890932982917215,
+      "baseline_wer": 0.11674347158218126,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "preemph_097",
+      "condition": "white_snr10",
+      "split": "dev",
+      "wer": 0.141321044546851,
+      "cer": 0.05781865965834428,
+      "baseline_wer": 0.11674347158218126,
+      "clean_wer": 0.07526881720430108,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0246,
+      "delta_clean": 0.0031,
+      "dev_pass": false
+    },
+    {
+      "lever": "vad_rms_006",
+      "condition": "white_snr10",
+      "split": "dev",
+      "wer": 0.11674347158218126,
+      "cer": 0.050919842312746384,
+      "baseline_wer": 0.11674347158218126,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    },
+    {
+      "lever": "vad_rms_015",
+      "condition": "white_snr10",
+      "split": "dev",
+      "wer": 0.12442396313364056,
+      "cer": 0.05584756898817345,
+      "baseline_wer": 0.11674347158218126,
+      "clean_wer": 0.07219662058371736,
+      "clean_baseline_wer": 0.07219662058371736,
+      "delta_worst": 0.0077,
+      "delta_clean": 0.0,
+      "dev_pass": false
+    }
+  ],
+  "sealed": [
+    {
+      "lever": "preemph_097",
+      "condition": "reverb_rt07",
+      "baseline_wer": 0.07451564828614009,
+      "trial_wer": 0.07153502235469449,
+      "delta_worst": -0.003,
+      "clean_baseline_wer": 0.03427719821162444,
+      "clean_trial_wer": 0.03576751117734724,
+      "delta_clean": 0.0015,
+      "promote": false,
+      "note": "no product change (<0.5pp or clean regression)"
+    },
+    {
+      "lever": "agc_normalize",
+      "condition": "reverb_rt07",
+      "baseline_wer": 0.07451564828614009,
+      "trial_wer": 0.07600596125186289,
+      "delta_worst": 0.0015,
+      "clean_baseline_wer": 0.03427719821162444,
+      "clean_trial_wer": 0.03427719821162444,
+      "delta_clean": 0.0,
+      "promote": false,
+      "note": "no product change (<0.5pp or clean regression)"
+    }
+  ],
+  "min_promote_pp": 0.005
+}

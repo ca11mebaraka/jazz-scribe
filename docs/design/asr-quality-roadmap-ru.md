@@ -83,13 +83,16 @@
 | 4 | GigaAM v3 (когда появится в пакете) | SOVA+longform выигрыш, RSS ок |
 | 5 | (opt) Ollama correction | без выдуманных поручений |
 
-**Не promote (измерено):** chunk 25 s+overlap; Silero default; v2_ctc as balanced; Whisper beam≠3 / temp>0.
+**Не promote (измерено):** chunk 25 s+overlap; Silero default; v2_ctc as balanced; Whisper beam≠3 / temp>0; AGC/HP80/pre-emphasis/VAD-RMS as default (channel robustness 2026-12-06: sealed <0.5 pp).
 
 ## 4. Сводка измерений SOVA/GigaAM
 
 Полная таблица: [`sova-gigaam-candidates-2026-12-05/README.md`](../verification/sova-gigaam-candidates-2026-12-05/README.md).
 
-Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 / 0.58**.
+Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 / 0.58**.  
+Looped ≥20 min (1202 s): GigaAM long WER **0.107** vs per-clip **0.072** (Δ +3.5 pp); RSS +716 MB once, no per-loop leak — [`robustness/`](../verification/sova-asr-hillclimb-2026-12-05/robustness/).
+
+Channel (dev n=80): clean **0.072**; worst **reverb RT0.7 = 0.134** (+6.1 pp); SNR10 ~0.11–0.12; telephony +0.8 pp; Opus ~flat.
 
 ## 5. Выводы для заказчика
 
@@ -98,8 +101,9 @@ Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 /
 3. Beam≠3, temp>0, Silero, chunk 25 s+overlap — **не** улучшают (longform overlap регрессит).
 4. Дефолт: `asr=auto`, `ru` → GigaAM v2_rnnt; Whisper medium fallback; chunk **20 s / overlap 0**.
 5. GigaAM v3 в текущем пакете **нет**; отдельной punct-модели нет.
-6. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X.
-7. Следующее: live chunk join / attribution, реальный IT jargon audio.
+6. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X; long 20 min peak ~**4.8 ГБ** на этой VM.
+7. Канал: шум/реверб бьют сильнее телефонии/Opus; дешёвые AGC/HP/pre-emphasis/VAD — **без promote** (<0.5 pp sealed).
+8. Следующее: live chunk join / attribution, реальный IT jargon audio.
 
 ## 6. Сделано в продукте
 
@@ -110,3 +114,4 @@ Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 /
 - Night follow-up: declined particle polish (`какой-/какие-то`, `-нибудь`) — SOVA **0.079** WER.
 - Night follow-up: quiet-clip soft gain before VAD — SOVA **0.055** WER, empty **2/160**.
 - Night follow-up: `кому-/что-нибудь`, `почему-/куда-то` particles — SOVA **0.052** WER (polish-only).
+- Night 2026-12-06: channel robustness harness + docs; **no** new audio defaults (levers <0.5 pp sealed).

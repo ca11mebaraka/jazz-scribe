@@ -1,0 +1,24 @@
+{
+  "wer": 0.09062980030721966,
+  "cer": 0.0397503285151117,
+  "n": 80,
+  "empty_hyp": 0,
+  "engine": "gigaam",
+  "condition": "pink_snr20",
+  "split": "dev",
+  "wall_s": 29.49,
+  "rss_mb_start": 3182.7,
+  "rss_mb_peak": 3182.7,
+  "preprocess": null,
+  "vad_rms": null,
+  "degrade": {
+    "snr_db": 20.0,
+    "noise_color": "pink",
+    "reverb_rt60_s": null,
+    "telephony_8k": false,
+    "opus_bitrate_kbps": null,
+    "hard_clip_threshold": null,
+    "gain": 1.0,
+    "skip_final_normalize": false
+  }
+}

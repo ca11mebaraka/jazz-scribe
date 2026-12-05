@@ -1,0 +1,24 @@
+{
+  "wer": 0.11213517665130568,
+  "cer": 0.050919842312746384,
+  "n": 80,
+  "empty_hyp": 0,
+  "engine": "gigaam",
+  "condition": "reverb_rt04",
+  "split": "dev",
+  "wall_s": 26.6,
+  "rss_mb_start": 3185.8,
+  "rss_mb_peak": 3185.8,
+  "preprocess": null,
+  "vad_rms": null,
+  "degrade": {
+    "snr_db": null,
+    "noise_color": "white",
+    "reverb_rt60_s": 0.4,
+    "telephony_8k": false,
+    "opus_bitrate_kbps": null,
+    "hard_clip_threshold": null,
+    "gain": 1.0,
+    "skip_final_normalize": false
+  }
+}

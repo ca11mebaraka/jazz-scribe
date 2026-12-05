@@ -1,0 +1,24 @@
+{
+  "wer": 0.07987711213517665,
+  "cer": 0.03745072273324573,
+  "n": 80,
+  "empty_hyp": 0,
+  "engine": "gigaam",
+  "condition": "telephony_8k",
+  "split": "dev",
+  "wall_s": 29.24,
+  "rss_mb_start": 3185.8,
+  "rss_mb_peak": 3185.8,
+  "preprocess": null,
+  "vad_rms": null,
+  "degrade": {
+    "snr_db": null,
+    "noise_color": "white",
+    "reverb_rt60_s": null,
+    "telephony_8k": true,
+    "opus_bitrate_kbps": null,
+    "hard_clip_threshold": null,
+    "gain": 1.0,
+    "skip_final_normalize": false
+  }
+}
