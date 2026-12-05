@@ -187,19 +187,85 @@ Held-out **не 1.00** по action_f1 (0.94) — сигнал, что набор
 - `h08_neg_tempting_language`, `ho05_neg_no_commitments`: decisions/actions пустые при условной лексике.
 - Forbidden-check считается только по structured fields (не по summary), иначе extractive summary даёт ложные hits.
 
-## 7. Выводы
+## 7. Round 3 — held-out жанры, taxonomy, ASR WER, format, latency
 
-1. Easy golden 1.0 — необходимый smoke, **не** достаточный критерий качества.
-2. Hard-dev + held-out показывают реальный прогресс: hard-dev F1 0.83→0.96, held-out F1 0.56→0.94 без подгонки под held-out.
-3. Jev noul стабилен (разброс ≤0.01); нестабильна только latency канала.
-4. Остаточный gap: ASR phonetics/glue на action precision (h01/ho01), парный owner в некоторых формулировках.
+Контекст: после round 2; CI gate — **по SHA своих коммитов** (с `158bee2` concurrent push больше не отменяет чужие прогоны).
 
-## 8. Артефакты
+### 7.1 Held-out +12 жанров (без тюнинга)
 
-- `testdata/protocol/golden/**` (+ `h*` / `ho*`, manifest v2)
-- `src/jazz_scribe/llm/extractive.py`, `golden_score.py` (`by_split`)
-- `scripts/seed_protocol_golden.py`, `scripts/seed_protocol_golden_round2.py`
-- `evals/jev/protocol_*.json` (+ retract / neg-empty)
-- `tests/test_protocol_golden_suite.py`, `tests/test_protocol_golden_splits.py`
+Сидер: `scripts/seed_protocol_golden_round3.py`. Manifest **v3**, held-out **18** (+ hard-dev `h09`/`h10`).
+
+Жанры: планёрка, ретро, интервью, брейншторм (neg), SEV-1, ru/en mix, спор+«передумали», 2ч multi-theme, diarization noise, числа словами, implicit pair, unresolved debate.
+
+| Split | decision_recall | action_f1 | deadline_acc | hall |
+|---|---:|---:|---:|---:|
+| **dev_easy** | 1.00 | 1.00 | 1.00 | 0 |
+| **dev_hard** (после рычагов) | **1.00** | **1.00** | **1.00** | 0 |
+| **heldout** (не тюнили) | **1.00** | **0.94** | **1.00** | 0 |
+
+Held-out residual: `ho01` ASR precision, `ho09` «согласую» (не добавляли глагол под held-out), `ho17` soft «надо» precision.
+
+### 7.2 Error taxonomy + рычаги (только hard-dev)
+
+Артефакт: [`protocol-error-taxonomy-2026-12-06.json`](protocol-error-taxonomy-2026-12-06.json). Модуль: `jazz_scribe.llm.error_taxonomy`.
+
+| Тип | Рычаг (hard-dev) | Before → After (на целевых) |
+|---|---|---|
+| asr_content_loss / false_action precision | phonetic non-greedy + verb\|object unglue (`падгатовлюченджлог`→`подготовлю changelog`) | h01 F1 0.67→**1.00**; hard-dev F1 0.96→**1.00** |
+| missed_decision (числа словами) | number-word → digits (`три тысячи`→`3000`, `к двадцатому`→`к 20`) | h09 decision/deadline → **1.00** |
+| glued_themes | theme markers → отдельные discussion titles + meta.themes | h10 themes A/B/C |
+| wrong_owner_or_deadline | `пусть X и я` multi-owner; `к N числу` deadline | owners/deadlines hard-dev **1.00** |
+| hallucination | (без новых рычагов; hedge/retract уже в r2) | 0 cases |
+
+### 7.3 ASR WER degradation curve
+
+Инжектор: `jazz_scribe.llm.asr_noise` (sub/del/glue/speaker-swap). Набор: 16 easy-dev. Артефакт: [`protocol-asr-wer-curve-2026-12-06.json`](protocol-asr-wer-curve-2026-12-06.json).
+
+| WER target | realized≈ | action_f1 | decision_recall |
+|---|---:|---:|---:|
+| 0% | 0.00 | **1.00** | **1.00** |
+| 5% | 0.04 | 0.93 | 0.94 |
+| 10% | 0.11 | 0.86 | 0.94 |
+| 20% | 0.19 | 0.90 | 0.72 |
+| 30% | 0.26 | 0.83 | 0.66 |
+
+### 7.4 Детерминизм / стоимость / контекст
+
+- Rule-based (`provider=none`): 3× одинаковый `to_dict` (тест).
+- Default: `provider=none`, `allow_cloud=false`; remote openai_compatible без `allow_cloud` → ValueError.
+- LLM path: `context_limit_chars=12000` + chunk overlap (без облачного прогона — local Ollama на VM нет).
+
+### 7.5 Форматирование md/json
+
+- `source_ts` на decisions/actions; `protocol.md` со ссылками `[timestamp]`.
+- Сортировка action_items по owner/deadline/what.
+- `jazz_scribe.llm.format_check`: schema, RU/mojibake, sort, timestamps.
+
+### 7.6 Jev latency как метрика (не флак)
+
+- `JevLatencyStats` (p50/p95/max/mean) + `latency_tolerance_p95_ms=180000` в `config/evals.toml`.
+- Score pass/fail **не** зависит от latency; `within_tolerance` — отдельный сигнал.
+- Прогон subset 5/5 pass: p50≈1.4 s, p95≈64 s, max≈64 s, **within_tolerance=true**.  
+  Артефакт: [`jev-latency-round3-2026-12-06.json`](jev-latency-round3-2026-12-06.json).
+
+## 8. Выводы
+
+1. Easy golden 1.0 — smoke, не достаточный критерий.
+2. Round 2→3: hard-dev F1 0.96→**1.00**; held-out держит **0.94** при +12 жанрах без подгонки.
+3. Taxonomy+levers измеримы по типам; residual held-out — намеренный сигнал.
+4. ASR WER curve: F1 деградирует плавно (~1.00→0.83 к 30%).
+5. Jev latency — измеряемый показатель с допуском p95≤180 s, не flake-gate.
+6. CI проверять **по SHA коммита**, не по tip; concurrent main больше не cancel'ит чужие runs (`158bee2`).
+
+## 9. Артефакты
+
+- `testdata/protocol/golden/**` (manifest v3; `h09`/`h10`; `ho07`–`ho18`)
+- `scripts/seed_protocol_golden_round3.py`
+- `src/jazz_scribe/llm/{extractive,error_taxonomy,asr_noise,format_check,render,types}.py`
+- `src/jazz_scribe/jev/{judge,config}.py` + `config/evals.toml` latency tolerance
+- `tests/test_protocol_round3.py`
 - `docs/verification/protocol-golden-splits-2026-12-06.json`
+- `docs/verification/protocol-error-taxonomy-2026-12-06.json`
+- `docs/verification/protocol-asr-wer-curve-2026-12-06.json`
+- `docs/verification/jev-latency-round3-2026-12-06.json`
 - `docs/verification/jev-stability-round2-2026-12-06.json`

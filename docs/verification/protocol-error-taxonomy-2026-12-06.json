@@ -1,0 +1,53 @@
+{
+  "counts": {
+    "missed_decision": 1,
+    "false_action": 1,
+    "wrong_owner_or_deadline": 0,
+    "glued_themes": 0,
+    "hallucination": 0,
+    "asr_content_loss": 1,
+    "other": 1
+  },
+  "by_split": {
+    "dev": {
+      "other": 1
+    },
+    "heldout": {
+      "asr_content_loss": 1,
+      "missed_decision": 1,
+      "false_action": 1
+    }
+  },
+  "instances": [
+    {
+      "case_id": "g04_no_decisions",
+      "split": "dev",
+      "error_type": "other",
+      "detail": "f1=1.000 topic=False notes=[]"
+    },
+    {
+      "case_id": "ho01_asr_whisperish",
+      "split": "heldout",
+      "error_type": "asr_content_loss",
+      "detail": "precision=0.500"
+    },
+    {
+      "case_id": "ho09_interview_next_steps",
+      "split": "heldout",
+      "error_type": "missed_decision",
+      "detail": "missing_actions=[0]"
+    },
+    {
+      "case_id": "ho17_implicit_pair",
+      "split": "heldout",
+      "error_type": "false_action",
+      "detail": "precision=0.500"
+    }
+  ],
+  "hard_dev": {
+    "case_count": 10,
+    "decision_recall": 1.0,
+    "action_f1": 1.0,
+    "hallucination_cases": 0
+  }
+}

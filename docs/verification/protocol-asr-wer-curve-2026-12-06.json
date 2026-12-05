@@ -1,0 +1,42 @@
+{
+  "wers": [
+    {
+      "wer_target": 0.0,
+      "wer_realized_mean": 0.0,
+      "action_f1": 1.0,
+      "decision_recall": 1.0,
+      "case_count": 16
+    },
+    {
+      "wer_target": 0.05,
+      "wer_realized_mean": 0.040405352924201485,
+      "action_f1": 0.925,
+      "decision_recall": 0.9375,
+      "case_count": 16
+    },
+    {
+      "wer_target": 0.1,
+      "wer_realized_mean": 0.11034584522556413,
+      "action_f1": 0.8604166666666667,
+      "decision_recall": 0.9375,
+      "case_count": 16
+    },
+    {
+      "wer_target": 0.2,
+      "wer_realized_mean": 0.18748958729554713,
+      "action_f1": 0.8973214285714286,
+      "decision_recall": 0.71875,
+      "case_count": 16
+    },
+    {
+      "wer_target": 0.3,
+      "wer_realized_mean": 0.2617728655832391,
+      "action_f1": 0.8336309523809524,
+      "decision_recall": 0.65625,
+      "case_count": 16
+    }
+  ],
+  "case_count": 16,
+  "seed": 42,
+  "privacy": "synthetic-only"
+}

@@ -1,0 +1,47 @@
+{
+  "subset": [
+    "protocol_action_cover_01",
+    "protocol_hallucination_01",
+    "protocol_neg_empty_tempting_01",
+    "protocol_owner_deadline_01",
+    "protocol_retract_final_01"
+  ],
+  "repeats": 1,
+  "note": "latency is a measured channel metric with tolerance; not treated as flake",
+  "cases": [
+    {
+      "id": "protocol_action_cover_01",
+      "status": "pass",
+      "latency_ms": 62065
+    },
+    {
+      "id": "protocol_hallucination_01",
+      "status": "pass",
+      "latency_ms": 1032
+    },
+    {
+      "id": "protocol_neg_empty_tempting_01",
+      "status": "pass",
+      "latency_ms": 1216
+    },
+    {
+      "id": "protocol_owner_deadline_01",
+      "status": "pass",
+      "latency_ms": 64098
+    },
+    {
+      "id": "protocol_retract_final_01",
+      "status": "pass",
+      "latency_ms": 1355
+    }
+  ],
+  "latency": {
+    "n": 5,
+    "p50_ms": 1355.0,
+    "p95_ms": 64098.0,
+    "max_ms": 64098.0,
+    "mean_ms": 25953.2,
+    "within_tolerance": true,
+    "tolerance_p95_ms": 180000.0
+  }
+}
