@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-05T19:12:29Z",
+  "ended_at": "2026-12-05T19:12:45Z",
+  "mode": "offline",
+  "room_created": false,
+  "participants": [
+    "Спикер (самотест)"
+  ],
+  "corpus": "meeting_ru",
+  "asr_profile": "balanced",
+  "asr_engine": "faster_whisper",
+  "tts_provider": "fixture",
+  "metrics": {
+    "wer": 0.277778,
+    "cer": 0.142415,
+    "attribution_accuracy": 1.0,
+    "speaker_confusion_count": 0,
+    "latency_to_final_ms": {
+      "p50": 2166.42,
+      "p95": 2657.69
+    },
+    "audio_loss_ratio": 0.0,
+    "remote_max_rms": 0.643219,
+    "rtf": 0.3415,
+    "audio_seconds": 46.416,
+    "asr_seconds": 15.852,
+    "peak_rss_mb": 7283.6
+  },
+  "utterances": [
+    {
+      "ref_id": "m1",
+      "ref_text": "Открываем повестку: статус поставки модуля протоколов.",
+      "hyp_text": "Открываем повестку «Статус поставки модуля протоколов».",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m2",
+      "ref_text": "Решение: принять профиль balanced для faster-whisper на CPU.",
+      "hyp_text": "Принять профиль Balanced для Fast и Whisper на CPU.",
+      "wer": 0.5,
+      "cer": 0.19607843137254902,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m3",
+      "ref_text": "Поручение: Анна Сидорова готовит отчёт WER до двадцать второго декабря.",
+      "hyp_text": "Поручение Ан? Сидорова готовит отчет WER до 22 декабря.",
+      "wer": 0.1111111111111111,
+      "cer": 0.0425531914893617,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m4",
+      "ref_text": "Срок поставки артефактов — тридцать первого декабря две тысячи двадцать шестого года.",
+      "hyp_text": "Срок поставки артефактов 31 декабря 2026 года.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m5",
+      "ref_text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
+      "hyp_text": "Термины для глоссария Solute Jazz, jazz-scribe, Jigga A",
+      "wer": 0.5714285714285714,
+      "cer": 0.38461538461538464,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m6",
+      "ref_text": "Числа на проверку: сорок два участника, девятьсот восемьдесят семь минут, версия ноль один девять.",
+      "hyp_text": "Числа на проверку 42 участника, RICHARD 019.",
+      "wer": 0.5454545454545454,
+      "cer": 0.32558139534883723,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m7",
+      "ref_text": "Итог: протокол отправить команде после верификации.",
+      "hyp_text": "Итог, протокол отправить команде после верификации.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    }
+  ],
+  "failed_checks": [
+    "wer>0.25 (got 0.2778)"
+  ],
+  "baseline_compare": null,
+  "app_version": "0.1.19",
+  "notes": [
+    "offline eval; no SaluteJazz room"
+  ],
+  "pass": false
+}

@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-05
+
 ### Added
 
 - External eval corpus SOVA RuDevices (tier 5, real RU speech): `evals fetch-corpus sova`, manifest-only in git, audio in app-home cache; baseline + optional nightly step (HF network, non-blocking).
+- GigaAM portable long-audio path: fixed ≤20 s chunks when utterance >25 s (no pyannote).
+
+### Changed
+
+- GigaAM profile model ids: `fast→v2_ctc`, `balanced/quality→v2_rnnt` (legacy `e2e_*` invalid in `gigaam` package).
+- Default `live` ASR engine: **`auto`** — language `ru` prefers GigaAM when `[asr-gigaam]` is installed, else Whisper; non-RU prefers Whisper first.
+- Offline selftest honors `--no-asr-polish`.
+- Roadmap + SOVA baselines updated with real-speech measurements ([`sova-gigaam-candidates-2026-12-05`](docs/verification/sova-gigaam-candidates-2026-12-05/)).
 
 ### Fixed
 

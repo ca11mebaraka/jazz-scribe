@@ -1,0 +1,32 @@
+{
+  "name": "golden-smoke_ru-fw-medium",
+  "corpus_id": "smoke_ru",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true
+  },
+  "initial_prompt": null,
+  "wer": 0.28125,
+  "cer": 0.271845,
+  "rtf": 0.4358,
+  "audio_seconds": 22.824,
+  "asr_seconds": 9.948,
+  "peak_rss_mb": 7283.6,
+  "rss_delta_mb": 0.0,
+  "empty_hyp": null,
+  "n": null,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.2 (got 0.2718)",
+    "attribution_accuracy<0.95 (got 0.8000)"
+  ],
+  "exit_code": 1,
+  "wall_s": 11.78,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/golden-smoke_ru-fw-medium/selftest-report.json"
+}

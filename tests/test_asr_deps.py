@@ -43,8 +43,10 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
     result = run_self_check(app_home=home)
     if ok:
         # Environment already has faster-whisper (optional local install).
-        assert result.ok
+        # Minimal portable stub still fails on missing Node/bridge live assets —
+        # only assert the ASR check, not overall self-check PASS.
         assert any("asr-whisper" in c for c in result.checks)
+        assert not any("faster-whisper missing" in f for f in result.failures)
     else:
         assert result.ok is False
         assert any("faster-whisper missing" in f for f in result.failures)

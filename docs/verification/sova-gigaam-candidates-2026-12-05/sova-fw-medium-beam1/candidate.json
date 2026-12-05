@@ -1,0 +1,33 @@
+{
+  "name": "sova-fw-medium-beam1",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "fast",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true
+  },
+  "initial_prompt": null,
+  "wer": 0.562172,
+  "cer": 0.507669,
+  "rtf": 0.7723,
+  "audio_seconds": 262.59,
+  "asr_seconds": 202.79,
+  "peak_rss_mb": 7283.6,
+  "rss_delta_mb": 130.6875,
+  "empty_hyp": null,
+  "n": null,
+  "pass": false,
+  "failed_checks": [
+    "wer>0.45 (got 0.5622)",
+    "cer>0.28 (got 0.5077)",
+    "attribution_accuracy<0.9 (got 0.5875)"
+  ],
+  "exit_code": 1,
+  "wall_s": 205.66,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/sova-fw-medium-beam1/selftest-report.json"
+}

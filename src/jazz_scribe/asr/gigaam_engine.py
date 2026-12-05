@@ -1,9 +1,14 @@
-"""GigaAM-v3 ONNX engine (optional extra; ADR-0002 default when installed)."""
+"""GigaAM engine (optional extra; ADR-0002 RU-first when installed)."""
 
 from __future__ import annotations
 
 from jazz_scribe.asr.config import AsrConfig, resolve_model
 from jazz_scribe.segmenter import AudioSegment
+
+# gigaam.model.LONGFORM_THRESHOLD is 400_000 samples @ 16 kHz ≈ 25 s.
+# Stay under it with a small margin; official longform needs pyannote (heavy).
+_LONGFORM_SAMPLES = 400_000
+_CHUNK_SAMPLES = 320_000  # 20 s @ 16 kHz
 
 
 class GigaAMEngine:
@@ -23,19 +28,38 @@ class GigaAMEngine:
         self._model = gigaam.load_model(self.model)
 
     def transcribe(self, segment: AudioSegment) -> str:
+
+        pcm = segment.pcm16_le
+        rate = segment.sample_rate
+        n_samples = len(pcm) // 2
+        if n_samples <= _LONGFORM_SAMPLES:
+            return self._transcribe_wav_bytes(pcm, rate)
+
+        # Portable long-audio path: fixed chunks (no pyannote dependency).
+        parts: list[str] = []
+        step = _CHUNK_SAMPLES * 2  # bytes
+        for start in range(0, len(pcm), step):
+            chunk = pcm[start : start + step]
+            if len(chunk) < rate:  # <0.5 s of int16 mono
+                continue
+            text = self._transcribe_wav_bytes(chunk, rate)
+            if text:
+                parts.append(text)
+        return " ".join(parts).strip()
+
+    def _transcribe_wav_bytes(self, pcm16_le: bytes, sample_rate: int) -> str:
         import os
         import tempfile
         import wave
 
-        # Current gigaam builds expect a filesystem path (ffmpeg load_audio), not BytesIO.
         fd, path = tempfile.mkstemp(prefix="jazz-scribe-gigaam-", suffix=".wav")
         try:
             os.close(fd)
             with wave.open(path, "wb") as wf:
                 wf.setnchannels(1)
                 wf.setsampwidth(2)
-                wf.setframerate(segment.sample_rate)
-                wf.writeframes(segment.pcm16_le)
+                wf.setframerate(sample_rate)
+                wf.writeframes(pcm16_le)
             text = self._model.transcribe(path)
         finally:
             try:

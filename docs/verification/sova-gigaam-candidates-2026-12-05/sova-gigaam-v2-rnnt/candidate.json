@@ -1,0 +1,29 @@
+{
+  "name": "sova-gigaam-v2-rnnt",
+  "corpus_id": "sova_rudevices",
+  "engine": "gigaam",
+  "model": "v2_rnnt",
+  "profile": "balanced",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true
+  },
+  "initial_prompt": null,
+  "wer": 0.09282,
+  "cer": 0.055368,
+  "rtf": 0.0619,
+  "audio_seconds": 262.59,
+  "asr_seconds": 16.256,
+  "peak_rss_mb": 3963.7,
+  "rss_delta_mb": 0.0,
+  "empty_hyp": null,
+  "n": null,
+  "pass": true,
+  "failed_checks": [],
+  "exit_code": 0,
+  "wall_s": 19.63,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/sova-gigaam-v2-rnnt/selftest-report.json"
+}

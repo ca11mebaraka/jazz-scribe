@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "created_at": "2026-12-05T18:45:21Z",
-  "app_version": "0.1.19",
+  "created_at": "2026-12-05T19:15:00Z",
+  "app_version": "0.1.20",
   "corpus_id": "sova_rudevices",
   "tier": 5,
   "golden": false,
@@ -14,43 +14,80 @@
     "split": "test",
     "parquet_file": "data/test-00000-of-00002-e3baf0fee2116c5f.parquet"
   },
-  "host": "Linux cloud agent (CPU)",
+  "host": "Linux cloud agent (CPU, 4 vCPU)",
   "runs": {
-    "faster_whisper_medium": {
+    "faster_whisper_medium_polish_on": {
       "engine": "faster_whisper",
       "model": "medium",
-      "wer": 0.325744,
-      "cer": 0.248784,
-      "rtf": 0.6567,
+      "polish": true,
+      "wer": 0.352014,
+      "cer": 0.280584,
+      "rtf": 0.7311,
       "audio_seconds": 262.59,
-      "asr_seconds": 172.448,
-      "peak_rss_mb": 3270.6,
-      "empty_hyp": 12,
-      "n": 80,
-      "pass": false,
-      "failed_checks": [
-        "cer>0.2 (got 0.2488)",
-        "attribution_accuracy<0.95 (got 0.8500)"
-      ]
+      "asr_seconds": 191.975,
+      "peak_rss_mb": 3291.9,
+      "empty_hyp": 13,
+      "n": 80
+    },
+    "faster_whisper_medium_polish_off": {
+      "engine": "faster_whisper",
+      "model": "medium",
+      "polish": false,
+      "wer": 0.394046,
+      "cer": 0.332585,
+      "rtf": 0.654,
+      "audio_seconds": 262.59,
+      "asr_seconds": 171.741,
+      "peak_rss_mb": 3942.5,
+      "empty_hyp": 18,
+      "n": 80
+    },
+    "faster_whisper_large_v3_turbo": {
+      "engine": "faster_whisper",
+      "model": "large-v3-turbo",
+      "polish": true,
+      "wer": 0.455342,
+      "cer": 0.374486,
+      "rtf": 0.8718,
+      "audio_seconds": 262.59,
+      "asr_seconds": 228.935,
+      "peak_rss_mb": 3963.7,
+      "empty_hyp": 20,
+      "n": 80
     },
     "gigaam_v2_rnnt": {
       "engine": "gigaam",
       "model": "v2_rnnt",
+      "polish": true,
       "wer": 0.09282,
       "cer": 0.055368,
-      "rtf": 0.0631,
+      "rtf": 0.0619,
       "audio_seconds": 262.59,
-      "asr_seconds": 16.564,
+      "asr_seconds": 16.256,
       "peak_rss_mb": 1992.8,
       "empty_hyp": 4,
       "n": 80,
-      "pass": true,
-      "failed_checks": []
+      "note": "cold RSS ~2 GB from prior baseline; multi-run peak higher"
+    }
+  },
+  "long_concat": {
+    "approx_64s": {
+      "gigaam_wer": 0.170213,
+      "gigaam_rtf": 0.2007,
+      "fw_medium_wer": 0.368794,
+      "fw_medium_rtf": 0.2599
+    },
+    "approx_121s": {
+      "gigaam_wer": 0.148289,
+      "gigaam_rtf": 0.0479,
+      "fw_medium_wer": 0.577947,
+      "fw_medium_rtf": 0.1886
     }
   },
   "notes": [
     "Audio cached outside git under JAZZ_SCRIBE_HOME/corpora/sova_rudevices/.",
-    "Selftest profile thresholds (cer<=0.2) are not the T5 gate; T5 caps are max_wer=0.55 max_cer=0.35.",
-    "GigaAMEngine writes a temp WAV path for current gigaam load_audio API."
+    "T5 caps max_wer=0.55 max_cer=0.35; selftest balanced CER<=0.2 is not the T5 gate.",
+    "GigaAM profile ids are v2_ctc/v2_rnnt (e2e_* invalid in gigaam package).",
+    "Details: docs/verification/sova-gigaam-candidates-2026-12-05/"
   ]
 }

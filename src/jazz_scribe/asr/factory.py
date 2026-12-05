@@ -32,6 +32,48 @@ class GatedAsrEngine:
         return self._inner.transcribe(segment)
 
 
+def _is_ru_language(language: str | None) -> bool:
+    lang = (language or "ru").strip().lower()
+    return lang == "ru" or lang.startswith("ru-") or lang.startswith("ru_")
+
+
+def _cfg_copy(cfg: AsrConfig, *, engine: str) -> AsrConfig:
+    return AsrConfig(
+        engine=engine,
+        profile=cfg.profile,
+        model=cfg.model,
+        device=cfg.device,
+        compute_type=cfg.compute_type,
+        vad=cfg.vad,
+        language=cfg.language,
+        glossary=cfg.glossary,
+        initial_prompt=cfg.initial_prompt,
+        low_memory=cfg.low_memory,
+        polish=cfg.polish,
+        polish_numbers=cfg.polish_numbers,
+        polish_glossary=cfg.polish_glossary,
+        polish_glossary_path=cfg.polish_glossary_path,
+    )
+
+
+def _try_gigaam(cfg: AsrConfig) -> AsrEngine | None:
+    try:
+        from jazz_scribe.asr.gigaam_engine import GigaAMEngine
+
+        return GigaAMEngine(_cfg_copy(cfg, engine="gigaam"))
+    except ImportError:
+        return None
+
+
+def _try_faster_whisper(cfg: AsrConfig) -> AsrEngine | None:
+    try:
+        from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
+
+        return FasterWhisperEngine(_cfg_copy(cfg, engine="faster_whisper"))
+    except ImportError:
+        return None
+
+
 def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
     cfg = config or AsrConfig()
     decode = resolve_decode_options(cfg)
@@ -48,40 +90,18 @@ def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
 
         inner = GigaAMEngine(cfg)
     elif engine == "auto":
-        # Customer default: faster-whisper (turbo profiles); GigaAM optional plugin; else mock.
-        try:
-            from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
-
-            inner = FasterWhisperEngine(
-                AsrConfig(
-                    engine="faster_whisper",
-                    profile=cfg.profile,
-                    vad=cfg.vad,
-                    language=cfg.language,
-                    glossary=cfg.glossary,
-                    initial_prompt=cfg.initial_prompt,
-                    low_memory=cfg.low_memory,
-                    model=cfg.model,
-                )
-            )
-        except ImportError:
-            try:
-                from jazz_scribe.asr.gigaam_engine import GigaAMEngine
-
-                inner = GigaAMEngine(
-                    AsrConfig(
-                        engine="gigaam",
-                        profile=cfg.profile,
-                        vad=cfg.vad,
-                        language=cfg.language,
-                        glossary=cfg.glossary,
-                        initial_prompt=cfg.initial_prompt,
-                        low_memory=cfg.low_memory,
-                        model=cfg.model,
-                    )
-                )
-            except ImportError:
-                inner = MockAsrEngine()
+        # RU (default product language): GigaAM when installed, else Whisper, else mock.
+        # EN / mixed / other: Whisper first (code-switch + Latin script), GigaAM fallback.
+        if _is_ru_language(cfg.language):
+            order = (_try_gigaam, _try_faster_whisper)
+        else:
+            order = (_try_faster_whisper, _try_gigaam)
+        picked: AsrEngine | None = None
+        for factory in order:
+            picked = factory(cfg)
+            if picked is not None:
+                break
+        inner = picked if picked is not None else MockAsrEngine()
     else:
         raise ValueError(f"unknown asr engine: {cfg.engine}")
     return GatedAsrEngine(inner, vad)

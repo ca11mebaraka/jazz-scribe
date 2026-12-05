@@ -1,10 +1,11 @@
 # Baseline: SOVA RuDevices (реальная речь, T5)
 
 Дата: 2026-12-05 (Europe/Moscow).  
-Релиз опоры: **v0.1.19** (версию не поднимали).  
+Релиз опоры: **v0.1.20**.  
 Датасет: [`bond005/sova_rudevices`](https://huggingface.co/datasets/bond005/sova_rudevices).  
 Манифест выборки: [`evals/corpora/sova_rudevices/manifest.json`](../../evals/corpora/sova_rudevices/manifest.json).  
-Baseline JSON: [`evals/baselines/sova-rudevices-real-speech.json`](../../evals/baselines/sova-rudevices-real-speech.json).
+Baseline JSON: [`evals/baselines/sova-rudevices-real-speech.json`](../../evals/baselines/sova-rudevices-real-speech.json).  
+Кандидаты: [`sova-gigaam-candidates-2026-12-05/`](sova-gigaam-candidates-2026-12-05/).
 
 ## Карточка датасета
 
@@ -22,42 +23,39 @@ Baseline JSON: [`evals/baselines/sova-rudevices-real-speech.json`](../../evals/b
 | Параметр | Значение |
 |----------|----------|
 | Alias / id | `sova` → `sova_rudevices` |
-| Tier | **5** (реальная разговорная RU речь, выше синтетики T0–T2) |
+| Tier | **5** (реальная разговорная RU речь) |
 | Tags | `real`, `sova`, `rudevices`, `conversational`, `external` |
 | Seed | `20261205` |
 | N | 80 коротких реплик (1–6 с, 2–18 слов) |
-| Источник | test parquet shard `data/test-00000-of-00002-…` |
 | Длительность subset | **262.59 с** (~4.4 мин) |
 | Пороги T5 | `max_wer=0.55`, `max_cer=0.35` (`config/evals.toml`) |
-| Кеш аудио | `$JAZZ_SCRIBE_HOME/corpora/sova_rudevices/audio/` (вне репозитория) |
-
-Команда:
+| Кеш аудио | `$JAZZ_SCRIBE_HOME/corpora/sova_rudevices/audio/` |
 
 ```bash
-pip install -e ".[evals-corpora]"
+pip install -e ".[evals-corpora,asr-whisper,asr-gigaam]"
 jazz-scribe evals fetch-corpus sova
 jazz-scribe selftest --mode offline --corpus sova_rudevices \
-  --asr faster_whisper --asr-model medium --asr-low-memory \
-  --out-dir evals/runs/sova-fw-medium
+  --asr gigaam --asr-model v2_rnnt --out-dir evals/runs/sova-gigaam
 ```
 
-## Baseline (CPU cloud)
+## Baseline (CPU cloud, v0.1.20)
 
-| Engine | Model | WER | CER | RTF | Peak RSS | empty_hyp |
-|--------|-------|----:|----:|----:|---------:|----------:|
-| faster-whisper | medium | **0.326** | **0.249** | 0.66 | ~3.3 ГБ | 12/80 |
-| GigaAM | v2_rnnt | **0.093** | **0.055** | 0.06 | ~2.0 ГБ | 4/80 |
+| Engine | Model | Polish | WER | CER | RTF | Peak RSS | empty_hyp |
+|--------|-------|:------:|----:|----:|----:|---------:|----------:|
+| faster-whisper | medium | ON | **0.352** | 0.281 | 0.73 | ~3.3 ГБ | 13/80 |
+| faster-whisper | medium | OFF | 0.394 | 0.333 | 0.65 | ~3.9 ГБ | 18/80 |
+| faster-whisper | large-v3-turbo | ON | 0.455 | 0.374 | 0.87 | ~4 ГБ | 20/80 |
+| **GigaAM** | **v2_rnnt** | ON | **0.093** | **0.055** | **0.062** | ~2.0 ГБ | **4/80** |
 
 Замечания:
 
-1. Selftest-пороги профиля `balanced` (CER≤0.2) — не гейт T5; по лестнице evals subset проходит (`WER/CER` ≪ 0.55/0.35).
-2. На реальной русской речи **GigaAM v2_rnnt** заметно сильнее medium Whisper (и быстрее).
-3. Часть empty_hyp у Whisper — VAD/no_speech на коротких репликах, не «тишина в файле».
-4. Nightly: optional step `include_sova` / schedule best-effort, `continue-on-error` (без сети job не падает).
+1. Polish на реальной речи **не ухудшает** medium и нейтрален для GigaAM → default ON сохранён.
+2. GigaAM — основной RU-движок при `asr=auto` + установленном `[asr-gigaam]` (v0.1.20); Whisper — fallback / portable / non-RU.
+3. Profile ids: **`v2_ctc` / `v2_rnnt`** (legacy `e2e_*` в пакете `gigaam` не существуют).
+4. Nightly: optional `include_sova`, `continue-on-error`.
 
 ## Дальше
 
-1. Держать SOVA как secondary gate качества на реальной речи рядом с synthetic golden T0–T1.
-2. Сверять hillclimb/polish на SOVA после изменений нормализации (не ломая synthetic golden).
-3. При необходимости расширить N или добавить validation-shard при том же seed-протоколе.
-4. Починить дефолтные id моделей GigaAM в профилях (`e2e_rnnt` → актуальные `v2_rnnt`/`rnnt`) — отдельно от этого корпуса.
+1. SOVA как secondary gate рядом с golden T0–T1.
+2. Реальные IT-meeting WAV для jargon/EN (synthetic hard_terms ненадёжен).
+3. Live chunk join после смены RU-default.

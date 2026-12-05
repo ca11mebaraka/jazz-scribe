@@ -1,0 +1,33 @@
+{
+  "name": "sova-fw-medium-polish-off",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": false
+  },
+  "initial_prompt": null,
+  "wer": 0.394046,
+  "cer": 0.332585,
+  "rtf": 0.654,
+  "audio_seconds": 262.59,
+  "asr_seconds": 171.741,
+  "peak_rss_mb": 3942.5,
+  "rss_delta_mb": 650.5703125,
+  "empty_hyp": null,
+  "n": null,
+  "pass": false,
+  "failed_checks": [
+    "wer>0.35 (got 0.3940)",
+    "cer>0.2 (got 0.3326)",
+    "attribution_accuracy<0.95 (got 0.7750)"
+  ],
+  "exit_code": 1,
+  "wall_s": 174.69,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/sova-fw-medium-polish-off/selftest-report.json"
+}

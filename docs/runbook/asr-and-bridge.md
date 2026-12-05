@@ -4,19 +4,19 @@
 
 | Engine | Install | When |
 |--------|---------|------|
-| `mock` | default | CI / offline |
-| `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | **Default product** when available |
-| `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Fallback / multilingual |
-| `auto` | tries faster_whisper → gigaam → mock | Convenience (turbo profiles first) |
+| `mock` | (built-in) | CI / offline |
+| `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | Explicit RU engine (`v2_rnnt` / `v2_ctc`) |
+| `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Portable / multilingual / EN |
+| `auto` | (default for `live`) | **RU** → GigaAM if installed, else Whisper; **non-RU** → Whisper first |
 
 Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 
-Default profile mapping after RU CPU benchmark (#22) + customer turbo decision (#27):
+Default profile mapping (SOVA real-speech + #22/#27):
 
-- `fast` → faster-whisper `small` int8, `beam=1` (~1.5 GB RAM)
-- `balanced` / `quality` → faster-whisper `large-v3-turbo` int8, `beam=3` (~5 GB RAM)
-- RAM shortfall or `--asr-low-memory` → fallback `medium` then `small`
-- Explicit override: `--asr-model medium|small|large-v3-turbo`
+- GigaAM: `fast` → `v2_ctc`; `balanced`/`quality` → `v2_rnnt` (~450 MiB download, ~2 GB RSS)
+- Whisper: `fast` → `small` int8; `balanced`/`quality` → `large-v3-turbo` int8 (~5 GB RAM)
+- RAM shortfall or `--asr-low-memory` → Whisper fallback `medium` then `small`
+- Explicit override: `--asr-model v2_rnnt|medium|small|large-v3-turbo|…`
 
 Decode safety defaults (Whisper path):
 

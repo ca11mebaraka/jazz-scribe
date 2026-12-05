@@ -11,6 +11,7 @@ from jazz_scribe.asr.memory import MODEL_RAM_MB, recommend_fallback_model
 __all__ = [
     "AsrConfig",
     "AsrDecodeOptions",
+    "GIGAAM_DISK_MB",
     "MODEL_RAM_MB",
     "PROFILE_MODELS",
     "estimate_profile_disk_mb",
@@ -21,12 +22,17 @@ __all__ = [
 ]
 
 
-# Approximate on-disk CT2 int8 pack sizes (MB) for docs / --fetch-models messaging.
+# Approximate on-disk pack sizes (MB) for docs / --fetch-models messaging.
+# Whisper = CT2 int8; GigaAM v2_rnnt checkpoint ≈449 MiB when used via auto/RU.
 PROFILE_DISK_MB: dict[str, int] = {
-    "fast": 500,  # faster-whisper small
-    "balanced": 1700,  # large-v3-turbo
+    "fast": 500,  # faster-whisper small (or ~450 if GigaAM v2_ctc)
+    "balanced": 1700,  # large-v3-turbo; GigaAM v2_rnnt ≈450 when installed
     "quality": 1700,  # large-v3-turbo
     "smoke": 0,
+}
+GIGAAM_DISK_MB: dict[str, int] = {
+    "v2_ctc": 450,
+    "v2_rnnt": 450,
 }
 
 

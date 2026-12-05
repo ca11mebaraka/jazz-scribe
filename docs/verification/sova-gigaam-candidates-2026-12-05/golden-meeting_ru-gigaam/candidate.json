@@ -1,0 +1,31 @@
+{
+  "name": "golden-meeting_ru-gigaam",
+  "corpus_id": "meeting_ru",
+  "engine": "gigaam",
+  "model": "v2_rnnt",
+  "profile": "balanced",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true
+  },
+  "initial_prompt": null,
+  "wer": 0.203704,
+  "cer": 0.19195,
+  "rtf": 0.0567,
+  "audio_seconds": 46.416,
+  "asr_seconds": 2.633,
+  "peak_rss_mb": 7283.6,
+  "rss_delta_mb": 0.0,
+  "empty_hyp": null,
+  "n": null,
+  "pass": false,
+  "failed_checks": [
+    "cer>0.15 (got 0.1920)"
+  ],
+  "exit_code": 1,
+  "wall_s": 4.0,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/golden-meeting_ru-gigaam/selftest-report.json"
+}

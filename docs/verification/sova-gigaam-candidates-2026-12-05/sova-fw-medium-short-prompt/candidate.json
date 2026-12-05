@@ -1,0 +1,33 @@
+{
+  "name": "sova-fw-medium-short-prompt",
+  "corpus_id": "sova_rudevices",
+  "engine": "faster_whisper",
+  "model": "medium",
+  "profile": "balanced",
+  "vad": "energy",
+  "polish": {
+    "numbers": true,
+    "glossary": true,
+    "term_map": null,
+    "enabled": true
+  },
+  "initial_prompt": "Расшифровка русской речи. Пиши дословно.",
+  "wer": 0.395797,
+  "cer": 0.331463,
+  "rtf": 0.6677,
+  "audio_seconds": 262.59,
+  "asr_seconds": 175.336,
+  "peak_rss_mb": 7152.9,
+  "rss_delta_mb": 2487.38671875,
+  "empty_hyp": null,
+  "n": null,
+  "pass": false,
+  "failed_checks": [
+    "wer>0.35 (got 0.3958)",
+    "cer>0.2 (got 0.3315)",
+    "attribution_accuracy<0.95 (got 0.7625)"
+  ],
+  "exit_code": 1,
+  "wall_s": 178.16,
+  "report": "/agent/repos/jazz-scribe/docs/verification/sova-gigaam-candidates-2026-12-05/sova-fw-medium-short-prompt/selftest-report.json"
+}

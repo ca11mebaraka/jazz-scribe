@@ -431,7 +431,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     _add_asr_args(live)
     # Product default for live is real ASR, not CI mock.
-    live.set_defaults(asr="faster_whisper")
+    # auto: RU → GigaAM if installed, else Whisper; non-RU → Whisper first.
+    live.set_defaults(asr="auto")
 
     args = parser.parse_args(argv)
 
