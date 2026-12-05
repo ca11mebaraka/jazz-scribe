@@ -1,0 +1,128 @@
+"""Edge cases for ASR post-process: empty/silent PCM, hallucinations, turbo."""
+
+from __future__ import annotations
+
+import struct
+
+from jazz_scribe.asr.postprocess import clean_asr_text, pcm_rms
+
+
+def _pcm(samples: list[int]) -> bytes:
+    return b"".join(struct.pack("<h", s) for s in samples)
+
+
+def test_pcm_rms_empty_and_odd_byte() -> None:
+    assert pcm_rms(b"") == 0.0
+    assert pcm_rms(b"\x00") == 0.0  # odd length truncated → empty samples
+    assert pcm_rms(_pcm([0, 0, 0, 0])) == 0.0
+    loud = pcm_rms(_pcm([20000, -20000] * 100))
+    assert loud > 0.5
+
+
+def test_clean_empty_and_whitespace() -> None:
+    assert clean_asr_text("", profile="balanced", segment_duration_s=1.0) == ""
+    assert clean_asr_text("   ", profile="balanced", segment_duration_s=1.0) == ""
+
+
+def test_clean_keeps_short_backchannels() -> None:
+    for word in ("угу", "ага", "да", "нет", "ок", "хорошо"):
+        assert clean_asr_text(word, profile="fast", segment_duration_s=0.3) == word
+
+
+def test_clean_drops_blocklisted_hallucinations() -> None:
+    assert (
+        clean_asr_text("продолжение следует", profile="balanced", segment_duration_s=2.0)
+        == ""
+    )
+    assert (
+        clean_asr_text("Thanks for watching", profile="balanced", segment_duration_s=2.0)
+        == ""
+    )
+    assert clean_asr_text("[музыка]", profile="balanced", segment_duration_s=1.0) == ""
+
+
+def test_clean_drops_low_energy_long_text() -> None:
+    text = "Это явно галлюцинация на тишине из четырёх слов"
+    out = clean_asr_text(
+        text,
+        profile="balanced",
+        segment_duration_s=2.0,
+        pcm_rms_value=0.001,
+    )
+    assert out == ""
+
+
+def test_clean_drops_too_dense_chars_per_second() -> None:
+    # 100 chars in 1s → > 60 cps
+    text = "а" * 100
+    assert clean_asr_text(text, profile="quality", segment_duration_s=1.0) == ""
+
+
+def test_clean_turbo_repetitive_hallucination() -> None:
+    text = "слово " * 20
+    assert (
+        clean_asr_text(
+            text.strip(),
+            profile="quality",
+            segment_duration_s=3.0,
+            model="large-v3-turbo",
+        )
+        == ""
+    )
+
+
+def test_clean_turbo_short_chunk_dense() -> None:
+    words = " ".join(f"токен{i}" for i in range(12))
+    assert (
+        clean_asr_text(
+            words,
+            profile="quality",
+            segment_duration_s=0.8,
+            model="large-v3-turbo",
+        )
+        == ""
+    )
+
+
+def test_clean_no_speech_prob_gate() -> None:
+    assert (
+        clean_asr_text(
+            "четыре слова здесь точно",
+            profile="balanced",
+            segment_duration_s=2.0,
+            no_speech_prob=0.9,
+        )
+        == ""
+    )
+
+
+def test_clean_avg_logprob_gate() -> None:
+    assert (
+        clean_asr_text(
+            "один два три четыре пять",
+            profile="balanced",
+            segment_duration_s=2.0,
+            avg_logprob=-1.5,
+        )
+        == ""
+    )
+
+
+def test_clean_keeps_normal_speech() -> None:
+    text = "Давайте обсудим статус поставки модуля протоколов"
+    assert (
+        clean_asr_text(text, profile="balanced", segment_duration_s=3.0, pcm_rms_value=0.05)
+        == text
+    )
+
+
+def test_very_long_transcript_line_on_long_audio() -> None:
+    """Long legitimate transcript on long audio should survive cps gate."""
+    text = ("Обсудили пункт повестки. " * 80).strip()
+    out = clean_asr_text(
+        text,
+        profile="balanced",
+        segment_duration_s=120.0,
+        pcm_rms_value=0.08,
+    )
+    assert out == text
