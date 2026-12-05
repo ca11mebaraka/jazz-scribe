@@ -11,6 +11,8 @@ _LONGFORM_SAMPLES = 400_000
 # Historical portable default (v0.1.21): 20 s windows, no overlap.
 _DEFAULT_CHUNK_S = 20.0
 _DEFAULT_OVERLAP_S = 0.0
+# Samples @ 16 kHz for the default 20 s window (tests / docs still import this).
+_CHUNK_SAMPLES = 320_000
 
 
 def stitch_chunk_texts(parts: list[str], *, max_overlap_words: int = 12) -> str:
@@ -40,6 +42,9 @@ def _merge_overlap_text(left: str, right: str, *, max_overlap_words: int = 12) -
 
 class GigaAMEngine:
     name = "gigaam"
+    # Class defaults so tests that construct via ``__new__`` still chunk.
+    _chunk_s: float = _DEFAULT_CHUNK_S
+    _overlap_s: float = _DEFAULT_OVERLAP_S
 
     def __init__(self, config: AsrConfig) -> None:
         try:

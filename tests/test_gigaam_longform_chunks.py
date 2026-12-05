@@ -13,6 +13,8 @@ class _FakeGigaAMEngine(GigaAMEngine):
     def __init__(self) -> None:
         self.model = "v2_ctc"
         self._model = object()
+        self._chunk_s = 20.0
+        self._overlap_s = 0.0
         self.chunk_sample_counts: list[int] = []
 
     def _transcribe_wav_bytes(self, pcm16_le: bytes, sample_rate: int) -> str:  # noqa: ARG002
