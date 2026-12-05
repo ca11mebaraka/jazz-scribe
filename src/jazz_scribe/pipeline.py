@@ -1004,7 +1004,9 @@ class MeetingPipeline:
             with self._lock:
                 self._rtf_samples.append(rtf)
                 self._latency_ms_samples.append(latency_ms)
-        elif latency_ms > 0:
+        else:
+            # Fast mock ASR on Windows CI can finish in 0.0 ms; still record the sample
+            # so p50/max_latency_ms are present in run_meta (issue #52).
             with self._lock:
                 self._latency_ms_samples.append(latency_ms)
         cpu_seconds = max(0.0, cpu1 - cpu0)
