@@ -1,0 +1,16 @@
+{
+  "all": true,
+  "include": ["src/**/*.mjs"],
+  "exclude": [
+    "src/index.mjs",
+    "src/sdk_session.mjs",
+    "browser/**",
+    "test/**"
+  ],
+  "reporter": ["text-summary", "text"],
+  "check-coverage": true,
+  "statements": 60,
+  "branches": 50,
+  "functions": 55,
+  "lines": 60
+}

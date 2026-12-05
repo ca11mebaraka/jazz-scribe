@@ -128,7 +128,8 @@ jobs:
         run: |
           cd bridge
           npm ci
-          npm test
+          npm run lint
+          npm run test:coverage
 
       - name: Load simulator smoke
         if: matrix.python-version == '3.12'

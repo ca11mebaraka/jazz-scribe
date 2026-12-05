@@ -5,6 +5,10 @@ import { encodeEvent } from "./ipc.mjs";
 import { attachControlReader } from "./control_channel.mjs";
 import { runMockSession } from "./mock_session.mjs";
 import { liveConfigStatus, runSdkSession } from "./sdk_session.mjs";
+import { installProcessGuards } from "./process_guards.mjs";
+
+// Log stray rejections/exceptions; do not kill an active recording session.
+installProcessGuards();
 
 const { values } = parseArgs({
   options: {
