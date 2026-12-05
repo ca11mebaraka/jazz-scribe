@@ -25,7 +25,7 @@ Dashboard: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 
 ## 3. Раннер и CI
 
-CLI (черновик имени): `jazz-scribe evals loop` (и подкоманды `run` / `report` / `promote-status`).
+CLI: `jazz-scribe evals loop` / `status` / `hillclimb` (`loop --analyze` — promote/rollback).
 
 1. Offline ASR по выбранным фикстурам (все tiers ≤ целевого; smoke = T0).
 2. Live selftest — только smoke (`smoke_ru`), если есть секреты; иначе skip с пометкой в отчёте.

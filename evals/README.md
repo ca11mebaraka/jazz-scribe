@@ -25,7 +25,10 @@ jazz-scribe.cmd evals loop --max-tier 2 --analyze
 
 REM Состояние:
 jazz-scribe.cmd evals status
+
+REM One-lever hillclimb (offline noisy hyps → PR body draft, без auto-merge):
+jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
+REM Артефакты: evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.md
 ```
 
 Nightly: `.github/workflows/evals-nightly.yml` (schedule + `workflow_dispatch`).
-Hillclimb — PR E.

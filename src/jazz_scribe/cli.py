@@ -284,6 +284,30 @@ def main(argv: list[str] | None = None) -> int:
         help="Show evals/state.json (target_tier, streak, last_run)",
     )
     ev_status.add_argument("--evals-dir", type=Path, default=None)
+    ev_hc = ev_sub.add_parser(
+        "hillclimb",
+        help="One-lever offline hillclimb; writes PR body draft (no auto-merge)",
+    )
+    ev_hc.add_argument(
+        "--lever",
+        default="glossary_hotwords",
+        choices=["glossary_hotwords", "yo_to_ye"],
+        help="Single lever to sweep",
+    )
+    ev_hc.add_argument("--max-tier", type=int, default=1)
+    ev_hc.add_argument("--fixtures-dir", type=Path, default=None)
+    ev_hc.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Write hillclimb.json + hillclimb-pr.md",
+    )
+    ev_hc.add_argument(
+        "--min-improvement",
+        type=float,
+        default=0.01,
+        help="Min noisy-WER drop to accept winner",
+    )
 
     dj = sub.add_parser(
         "selftest-dual-join",
@@ -612,6 +636,29 @@ def main(argv: list[str] | None = None) -> int:
                 flush=True,
             )
             return 0
+        if args.evals_cmd == "hillclimb":
+            from jazz_scribe.selftest.evals_hillclimb import run_hillclimb
+
+            out = args.out_dir or Path("evals") / "runs" / "hillclimb-last"
+            hc = run_hillclimb(
+                lever_name=args.lever,
+                max_tier=int(args.max_tier),
+                fixtures_dir=args.fixtures_dir,
+                min_improvement=float(args.min_improvement),
+                out_dir=out,
+            )
+            print(
+                f"hillclimb lever={hc.lever} winner={hc.winner_value} "
+                f"significant={hc.significant} improvement={hc.improvement} "
+                f"out={out}",
+                flush=True,
+            )
+            if hc.touches_customer_default:
+                print(
+                    "note: winner would touch customer defaults — PR must flag explicitly",
+                    flush=True,
+                )
+            return 0 if hc.golden_ok else 1
         if args.evals_cmd == "loop":
             result, code, analysis = run_evals_loop(
                 evals_dir=args.evals_dir,
