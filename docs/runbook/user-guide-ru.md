@@ -124,11 +124,34 @@ meetings\<meeting-id>\
 - `events.jsonl`
 - `transcript.jsonl`
 - `transcript.md`
+- `chat.jsonl` / `chat.md` — лента чата комнаты (если chat доступен)
 - `protocol.json`
 - `protocol.md`
 - `run_meta.json`
 
 Логи лежат в `logs\`.
+
+## 7.1. Команды `/scribe` из чата встречи
+
+Протоколист читает чат SaluteJazz через официальный `chatPlugin` / `getChatService` и отвечает в чат. Управление записью:
+
+| Команда | Действие |
+|---------|----------|
+| `/scribe pause` | Пауза ASR/PCM (чат продолжается) |
+| `/scribe resume` | Возобновить запись |
+| `/scribe status` | Краткий статус (состояние, uptime, чат) |
+| `/scribe leave` | Запрос подтверждения выхода |
+| `/scribe leave confirm` | Выйти из комнаты (TTL подтверждения 60 с) |
+
+Права (конфиг `[chat.commands]`, default `whitelist`): только имена/id из whitelist, либо `owner` / `any` для тестов. См. [`docs/config/README.md`](../config/README.md) и [`docs/design/chat-and-control-ru.md`](../design/chat-and-control-ru.md).
+
+Пример whitelist в `config/*.toml`:
+
+```toml
+[chat.commands]
+allow = "whitelist"
+whitelist_names = ["Николай"]
+```
 
 ## 8. Очистка и retention
 
@@ -222,7 +245,7 @@ jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memor
 ```
 
 - Остановка: **Ctrl+C** — flush transcript + запись протокола в новую папку сессии.
-- Артефакты: `meetings\<YYYY-MM-DD_HH-MM-SS>_<комната>\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `protocol.md`).
+- Артефакты: `meetings\<YYYY-MM-DD_HH-MM-SS>_<комната>\` (`transcript.md`, `transcript.jsonl`, `events.jsonl`, `chat.md`, `protocol.md`).
 - Указатель на последнюю сессию: `meetings\LATEST` (см. `jazz-scribe.cmd meetings list`).
 - Лог bridge: `logs\bridge-<session-id>.log`.
 - Первый live может скачать Chromium в `runtime\browser\` (нужна сеть).

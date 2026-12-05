@@ -31,31 +31,27 @@
 | Portable ASR zip / cp1252 / launcher trail | #45 / #46 / #44 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 | [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike SDK text chat — **go** via `chatPlugin`; report [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
+| [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1 duplex control — merged [#83](https://github.com/ca11mebaraka/jazz-scribe/pull/83) |
+| [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | chat.jsonl / chat.md — merged [#85](https://github.com/ca11mebaraka/jazz-scribe/pull/85) |
+| [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | `/scribe` parser + ACL — merged [#91](https://github.com/ca11mebaraka/jazz-scribe/pull/91) |
+| [#66](https://github.com/ca11mebaraka/jazz-scribe/issues/66) | Pause/resume PCM gate — merged [#92](https://github.com/ca11mebaraka/jazz-scribe/pull/92) |
+| [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies + chatPlugin — merged [#93](https://github.com/ca11mebaraka/jazz-scribe/pull/93) |
+| [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide — this PR [#95](https://github.com/ca11mebaraka/jazz-scribe/pull/95) |
 | [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike selftest audio publish — **go** via `MediaStreamDestination` → `setUserAudioInput`; report [`selftest-spike-result-ru.md`](design/selftest-spike-result-ru.md) |
 | [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS + corpus fixtures — merged #84 |
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER scorer — merged #88 |
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness — merged #90 |
+| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76)–[#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Live selftest + latency/loss + attribution + CI/privacy — merged [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94) |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн + spike go: [`chat-and-control-ru.md`](design/chat-and-control-ru.md), [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
-| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | [`selftest-ru.md`](design/selftest-ru.md); spike #72 **go**; шаги #73–#80 |
+| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Шаги #63–#68 на main после [#95](https://github.com/ca11mebaraka/jazz-scribe/pull/95); общий релиз v0.1.10 |
+| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) / [#81](https://github.com/ca11mebaraka/jazz-scribe/issues/81) | Epic + дизайн самотеста (спикер/протоколист) | Шаги #73–#80 merged [#94](https://github.com/ca11mebaraka/jazz-scribe/pull/94); общий релиз с #61 |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | **In PR** — live dual-join → report |
-| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | **In PR** — metrics from dual-join |
-| [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | **In PR** — multi_speaker_ru scorer |
-| [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook | Offline in CI; live workflow_dispatch |
-| [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure | **In PR** |
-| [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Unblocked; edit/delete optional |
-| [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | v1: create-only (SDK без edit/delete) |
-| [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | Парсер `/scribe` + ACL + leave confirm | Unit-first |
-| [#66](https://github.com/ca11mebaraka/jazz-scribe/issues/66) | Pause/resume: PCM gate + ASR queue | Depends #63 #65 |
-| [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies | **Live go:** `chatPlugin` / `getChatService` |
-| [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide | + chatPlugin / ESM note |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Partial in v0.1.9 (median_rtf / queue_lag / lost_seconds / cpu_threads); peak RAM still open |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
@@ -85,6 +81,6 @@
 | Real ASR live transcript | Done (#21) |
 | Release tag `v0.1.0` | Ready after merge of #24, green CI on `main`, and successful release workflow |
 | Release tag `v0.1.1` | After merge of #27 (turbo profiles), green CI on `main`, then tag + release workflow |
-| SDK text chat API | **Go** — `chatPlugin`/`getChatService` (#62); customer UI-room secrets optional for retest |
+| SDK text chat API | **Go** — `chatPlugin`/`getChatService` (#62); product path in #63–#67; customer UI-room optional |
 | Selftest room | Временная через SDK `createRoom` (#71/#72); UI-room заказчика не требуется |
 | Selftest audio publish | **Go** — MediaStreamDestination → `setUserAudioInput` (#72); fake-device не нужен |
