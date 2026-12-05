@@ -52,6 +52,7 @@
 |----|------|
 | — | **Jargon sets RU** — дизайн + opt-in packs `config/glossaries/` (~600 terms); fuzzy CLI flag; **не** в product default до регрессии SOVA. Docs: [`docs/design/jargon-sets-ru.md`](design/jargon-sets-ru.md), verification [`docs/verification/jargon-sets-ru-2026-12-05/`](verification/jargon-sets-ru-2026-12-05/). Дальше: project-слой от заказчика, реальные IT WAV, решение о promote. |
 | — | Electron UX / Authenticode (needs customer cert) |
+| — | **QA core/CLI follow-ups (ночь 2026-12-06):** добить покрытие `cli.py` live/serve-ingest/evals dispatch (моки сети); Silero VAD + gigaam_engine без extras в CI; согласовать MockAsrEngine `set_profile` mapping с `PROFILE_MODELS`. Отчёт: [`docs/verification/qa-night-core-cli-2026-12-06-ru.md`](verification/qa-night-core-cli-2026-12-06-ru.md). |
 
 ### Tracker process
 См. [`docs/tracker-process-ru.md`](tracker-process-ru.md).
