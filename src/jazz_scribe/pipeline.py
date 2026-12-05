@@ -11,8 +11,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-_LOG = logging.getLogger(__name__)
-
 from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.meeting_store import MeetingStore
@@ -20,6 +18,8 @@ from jazz_scribe.roster import Roster
 from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.transport import decode_message, decode_pcm_payload
 from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
+
+_LOG = logging.getLogger(__name__)
 
 
 def _utc_now() -> str:
