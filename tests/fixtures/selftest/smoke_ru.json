@@ -1,0 +1,43 @@
+{
+  "id": "smoke_ru",
+  "language": "ru",
+  "description": "Короткий smoke-корпус без ПДн для CI и live smoke",
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "s1",
+      "speaker": "speaker_a",
+      "text": "Добрый день, коллеги. Начинаем встречу.",
+      "pause_ms_after": 400
+    },
+    {
+      "id": "s2",
+      "speaker": "speaker_a",
+      "text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+      "pause_ms_after": 400
+    },
+    {
+      "id": "s3",
+      "speaker": "speaker_a",
+      "text": "Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+      "pause_ms_after": 400
+    },
+    {
+      "id": "s4",
+      "speaker": "speaker_a",
+      "text": "Ответственный — Иван Петров, срок — пятнадцатое декабря.",
+      "pause_ms_after": 400
+    },
+    {
+      "id": "s5",
+      "speaker": "speaker_a",
+      "text": "Вопросы по качеству распознавания русской речи?",
+      "pause_ms_after": 200
+    }
+  ]
+}

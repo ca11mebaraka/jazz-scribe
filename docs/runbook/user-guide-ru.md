@@ -156,7 +156,22 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
 - Модель Whisper лежит плоско в `models\faster-whisper\<имя>\` (с `model.bin`). При обрыве загрузки каталог перекачивается. Опционально `HF_TOKEN` / `HF_API_KEY` в `.env`.
 
-## 11. Минимальный сценарий проверки
+## 11. Самотест (корпус и TTS)
+
+Модуль самотестирования (#71) сверяет эталонный русский текст с распознаванием. Пока живая публикация аудио в комнату подключается отдельно (#72+), уже доступны:
+
+- корпусы в `tests\fixtures\selftest\` (без ПДн);
+- локальный TTS: `espeak-ng` / `piper` / предгенерированные WAV; облачный TTS только по явному opt-in.
+
+Генерация WAV (если установлен локальный TTS):
+
+```bat
+runtime\python\python.exe -m jazz_scribe.selftest.tts_cli --corpus smoke_ru --provider espeak-ng
+```
+
+Без TTS-бинарника провайдер `silence` пишет валидный 16 kHz mono WAV для пайплайн-смоука (не для измерения WER на речи).
+
+## 12. Минимальный сценарий проверки
 
 ### Без живой комнаты
 
@@ -197,7 +212,7 @@ jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memor
 jazz-scribe.cmd live --mock --asr mock --meeting-id live-mock
 ```
 
-## 12. Чего не делать
+## 13. Чего не делать
 
 - Не коммитить `.env`, ключи, room password и файлы из `meetings\`.
 - Не вставлять секреты в issue, PR, чат или CI logs.

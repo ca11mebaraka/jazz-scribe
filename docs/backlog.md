@@ -43,7 +43,7 @@
 |----|------|-------|
 | [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike: публикация аудио спикера в комнату | **Первый шаг #71**; MediaStreamDestination → `setUserAudioInput` |
 | [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness | createRoom + два контекста + имена |
-| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS local-first + WAV fixtures | Cloud TTS opt-in |
+| [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS local-first + WAV fixtures | **In PR** — corpus + local TTS; cloud opt-in |
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER + align | CI без секретов |
 | [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | Depends #72–#75 |
 | [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | Связь #52/#55 |

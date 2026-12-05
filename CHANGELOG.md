@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Selftest corpus fixtures (`smoke_ru` / `meeting_ru` / `multi_speaker_ru`) and local-first TTS providers (`silence` / `fixture` / `espeak-ng` / `piper`; cloud opt-in only) — #74.
+
 ## [0.1.9] - 2026-12-05
 
 ### Fixed
