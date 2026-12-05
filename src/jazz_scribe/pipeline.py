@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import queue
 import statistics
 import threading
@@ -17,6 +18,8 @@ from jazz_scribe.roster import Roster
 from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
 from jazz_scribe.transport import decode_message, decode_pcm_payload
 from jazz_scribe.types import EventType, MeetingEvent, TranscriptSegment
+
+_LOG = logging.getLogger(__name__)
 
 
 def _utc_now() -> str:
@@ -82,8 +85,14 @@ class MeetingPipeline:
             self.handle_pcm_payload(payload)
         elif msg_type == "shutdown":
             self.finish()
+        elif msg_type == "control":
+            # control is python→bridge; ignore if echoed/misdirected.
+            _LOG.debug("ignoring inbound control on pipeline (python→bridge only)")
+            return
         else:
-            raise ValueError(f"unknown message type: {msg_type}")
+            # Forward-compat: unknown envelope types must not crash ingest.
+            _LOG.info("ignoring unknown IPC message type: %s", msg_type)
+            return
 
     def handle_event_payload(self, payload: dict[str, Any]) -> None:
         event = MeetingEvent(

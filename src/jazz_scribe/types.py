@@ -18,6 +18,14 @@ class EventType(StrEnum):
     ASR_CHUNK = "asr_chunk"
     BRIDGE_RECONNECTED = "bridge_reconnected"
     SHUTDOWN = "shutdown"
+    # Chat / scribe (IPC v1.1)
+    CHAT_MESSAGE = "chat_message"
+    CHAT_MESSAGE_EDITED = "chat_message_edited"
+    CHAT_MESSAGE_DELETED = "chat_message_deleted"
+    SCRIBE_COMMAND = "scribe_command"
+    SCRIBE_STATE = "scribe_state"
+    SCRIBE_REPLY = "scribe_reply"
+    CHAT_GAP = "chat_gap"
 
 
 @dataclass(slots=True)

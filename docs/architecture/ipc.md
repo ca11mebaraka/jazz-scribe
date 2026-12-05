@@ -1,6 +1,14 @@
-# Bridge ↔ Pipeline IPC (v1)
+# Bridge ↔ Pipeline IPC (v1.1)
 
-Status: **M2+**. Transport: **TCP newline JSON** (Python `serve-ingest`, Node bridge) or stdio; framing is identical. WebSocket may be added later without changing the envelope.
+Status: **M2+ / chat epic #61**. Transport: **TCP newline JSON** (Python `serve-ingest`, Node bridge) or stdio; framing is identical. WebSocket may be added later without changing the envelope.
+
+Protocol field `v` stays **`1`** (backward compatible). v1.1 adds:
+
+- extended `event.type` values for chat / scribe;
+- message type `control` (**python → bridge**);
+- **duplex** TCP: both sides read and write newline-JSON on the same socket.
+
+Older bridges that only write still work; they simply never receive `control`. Unknown envelope `type` / control `action` values must be **ignored safely** (log + continue).
 
 ## Envelope
 
@@ -13,8 +21,17 @@ One JSON object per line (UTF-8), terminated by `\n`:
 | Field | Meaning |
 |-------|---------|
 | `v` | Protocol version (`1`) |
-| `type` | `event` \| `pcm_frame` \| `shutdown` |
+| `type` | `event` \| `pcm_frame` \| `shutdown` \| `control` |
 | `payload` | Type-specific object |
+
+## Directions
+
+| `type` | Direction | Notes |
+|--------|-----------|-------|
+| `event` | bridge → python | Roster, chat, scribe audit |
+| `pcm_frame` | bridge → python | Unchanged; python may drop while `paused` |
+| `shutdown` | bridge → python | Flush + stop |
+| `control` | **python → bridge** | `chat_send`, `leave_room`, `set_pcm_capture`, `ack` |
 
 ## `event`
 
@@ -28,7 +45,23 @@ One JSON object per line (UTF-8), terminated by `\n`:
 }
 ```
 
-Event `type` values: `meeting_started`, `meeting_ended`, `participant_joined`, `participant_left`, `participant_updated`.
+### Roster / session `type` values
+
+`meeting_started`, `meeting_ended`, `participant_joined`, `participant_left`, `participant_updated`, `bridge_reconnected`.
+
+### Chat / scribe `type` values (v1.1)
+
+| type | `detail` (minimum) |
+|------|--------------------|
+| `chat_message` | `message_id`, `text`, `created_at`, `reply_to_id?`, `is_private?`, `source?` |
+| `chat_message_edited` | `message_id`, `text`, `edited_at` (optional in v1 — SDK may not emit) |
+| `chat_message_deleted` | `message_id`, `deleted_at` (optional in v1) |
+| `scribe_command` | `raw`, `command`, `args`, `accepted`, `reason?` |
+| `scribe_state` | `recording_state`: `recording` \| `paused` \| `leaving` \| `left` |
+| `scribe_reply` | `text`, `in_reply_to_command?` |
+| `chat_gap` | best-effort gap after reconnect |
+
+Author of a chat/command event uses the usual `participant_id` / `participant_name` fields.
 
 ## `pcm_frame`
 
@@ -48,14 +81,40 @@ PCM is mono signed 16-bit little-endian. Prefer 16 kHz.
 
 Empty payload `{}`. Pipeline flushes remaining segments and stops accepting audio.
 
+## `control` (python → bridge)
+
+```json
+{
+  "action": "chat_send",
+  "text": "⏸ Запись на паузе."
+}
+```
+
+| `action` | Fields | Meaning |
+|----------|--------|---------|
+| `chat_send` | `text` (string) | Send text into room chat (or mock/fallback) |
+| `leave_room` | `end_conference?` (bool) | Leave / end room, then bridge shutdown |
+| `set_pcm_capture` | `enabled` (bool) | Pause/resume PCM emit from bridge |
+| `ack` | `of?`, `ok?` | Optional acknowledgement |
+
+Bridge handlers for unknown `action` values: log and ignore (do not crash the session).
+
 ## Secrets
 
 Frames must never carry `JAZZ_SDK_KEY`, room passwords, or LLM keys.
 
-## Simulator
+## Simulator / mock
 
 ```bat
 python -m jazz_scribe simulate --meeting-id demo
 ```
 
-Produces `meetings/demo/{participants.json,events.jsonl,transcript.jsonl,transcript.md,run_meta.json}` without a live SaluteJazz room.
+```bat
+node bridge/src/index.mjs --mock
+```
+
+Mock bridge may inject synthetic `chat_message` events; control replies are handled in-process when duplex is attached.
+
+## Design reference
+
+[`docs/design/chat-and-control-ru.md`](../design/chat-and-control-ru.md) §4.2; ADR-0006.
