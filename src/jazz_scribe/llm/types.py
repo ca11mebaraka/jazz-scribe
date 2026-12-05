@@ -33,6 +33,7 @@ class ActionItem:
     owner: str | None = None
     deadline: str | None = None
     status: str = "open"
+    source_ts: str | None = None
 
 
 @dataclass(slots=True)
@@ -46,6 +47,7 @@ class Decision:
     text: str
     decided_by: str | None = None
     rationale: str | None = None
+    source_ts: str | None = None
 
 
 @dataclass(slots=True)

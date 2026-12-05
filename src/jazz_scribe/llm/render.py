@@ -2,7 +2,31 @@
 
 from __future__ import annotations
 
-from jazz_scribe.llm.types import MeetingProtocol
+from jazz_scribe.llm.types import ActionItem, Decision, MeetingProtocol
+
+
+def _ts_suffix(ts: str | None) -> str:
+    if not ts:
+        return ""
+    return f" — [{ts}]"
+
+
+def sort_action_items(items: list[ActionItem]) -> list[ActionItem]:
+    return sorted(
+        items,
+        key=lambda a: (
+            (a.owner or "").casefold(),
+            (a.deadline or ""),
+            (a.what or "").casefold(),
+        ),
+    )
+
+
+def sort_decisions(items: list[Decision]) -> list[Decision]:
+    # Prefer chronological by source_ts when present; else stable input order.
+    indexed = list(enumerate(items))
+    indexed.sort(key=lambda pair: (pair[1].source_ts or "", pair[0]))
+    return [d for _, d in indexed]
 
 
 def render_protocol_md(protocol: MeetingProtocol) -> str:
@@ -37,19 +61,24 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
         lines.append("_(нет)_")
         lines.append("")
     lines.append("## Решения")
-    if protocol.decisions:
-        for d in protocol.decisions:
+    decisions = sort_decisions(list(protocol.decisions))
+    if decisions:
+        for d in decisions:
             who = f" ({d.decided_by})" if d.decided_by else ""
-            lines.append(f"- {d.text}{who}")
+            lines.append(f"- {d.text}{who}{_ts_suffix(d.source_ts)}")
     else:
         lines.append("_(нет)_")
     lines.append("")
     lines.append("## Договорённости")
-    if protocol.action_items:
-        for a in protocol.action_items:
+    actions = sort_action_items(list(protocol.action_items))
+    if actions:
+        for a in actions:
             owner = a.owner or "—"
             deadline = a.deadline or "—"
-            lines.append(f"- **{owner}**: {a.what} (срок: {deadline}; статус: {a.status})")
+            lines.append(
+                f"- **{owner}**: {a.what} (срок: {deadline}; статус: {a.status})"
+                f"{_ts_suffix(a.source_ts)}"
+            )
     else:
         lines.append("_(нет)_")
     lines.append("")

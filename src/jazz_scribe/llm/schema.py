@@ -65,6 +65,7 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
                     text=str(d["text"]),
                     decided_by=d.get("decided_by"),
                     rationale=d.get("rationale"),
+                    source_ts=d.get("source_ts") or d.get("timestamp"),
                 )
             )
         elif isinstance(d, str) and d.strip():
@@ -82,6 +83,7 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
                 owner=a.get("owner") or a.get("assignee"),
                 deadline=a.get("deadline") or a.get("due"),
                 status=str(a.get("status") or "open"),
+                source_ts=a.get("source_ts") or a.get("timestamp"),
             )
         )
     questions: list[str] = []

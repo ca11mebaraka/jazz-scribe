@@ -65,6 +65,7 @@ _DEADLINE_RE = re.compile(
     r"|через\s+(?:две\s+недели|неделю|\d+\s+недел\w*|\d+\s+дня|\d+\s+дней)"
     r"|к\s+концу\s+месяца"
     r"|до\s+\d{1,2}(?:[./]\d{1,2}|\s+\d{1,2})?(?:\s*числа)?"
+    r"|к\s+\d{1,2}(?:\s*числ\w*)?"
     r"|каждый\s+\w+\s+с\s+\d{1,2}[./]\d{1,2}"
     r")\b"
 )
@@ -81,16 +82,19 @@ _HEDGE_RE = re.compile(
 _CANCEL_RE = re.compile(
     r"(?i)\b(отменяем|отменить|отмена|пересматриваем|пересмотр|сто\s*п[,!]?\s*отменяем)\b"
 )
+# Non-greedy phonetic fixes: do not swallow a following glued token (chenджлог).
 _PHONETIC_FIXES: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"(?i)падгатовл\w*"), "подготовлю"),
+    (re.compile(r"(?i)падгатовл(?:ю|у)?"), "подготовлю"),
     (re.compile(r"(?i)зделаю"), "сделаю"),
-    (re.compile(r"(?i)вазьму|возьму"), "возьму"),
-    (re.compile(r"(?i)чендж-?лог|ченджлог|changelog"), "changelog"),
-    (re.compile(r"(?i)смоук|смок(?![а-я])|smoke"), "smoke"),
+    (re.compile(r"(?i)вазьму"), "возьму"),
+    (re.compile(r"(?i)чендж-?лог|ченджлог"), "changelog"),
+    (re.compile(r"(?i)смоук|смок(?![а-яА-Я])"), "smoke"),
     (re.compile(r"(?i)хотфикс"), "hotfix"),
     (re.compile(r"(?i)чятниц\w*"), "пятницы"),
     (re.compile(r"(?i)пятна\s*цатого"), "15"),
     (re.compile(r"(?i)двенадцатого"), "12"),
+    (re.compile(r"(?i)ришили"), "решили"),
+    (re.compile(r"(?i)вапрос"), "вопрос"),
 ]
 _ASR_BOUNDARY_MARKERS = (
     "решили",
@@ -103,6 +107,27 @@ _ASR_BOUNDARY_MARKERS = (
     "changelog",
     "smoke",
     "hotfix",
+)
+_GLUED_VERB_OBJECT = re.compile(
+    r"(?i)(?P<verb>подготовлю|возьму|сделаю|напишу)(?P<obj>changelog|smoke|hotfix)"
+)
+_NUMBER_WORD_FIXES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?i)\bтри\s+тысячи\b"), "3000"),
+    (re.compile(r"(?i)\bдве\s+тысячи\b"), "2000"),
+    (re.compile(r"(?i)\bодну\s+тысячу\b|\bодна\s+тысяча\b"), "1000"),
+    (re.compile(r"(?i)\bпять\s+тысяч\b"), "5000"),
+    (re.compile(r"(?i)\bк\s+двадцатому(?:\s+числу)?\b"), "к 20 числу"),
+    (re.compile(r"(?i)\bдвадцат(?:ого|ому|ое|ый)\b"), "20"),
+    (re.compile(r"(?i)\bпятнадцат(?:ого|ому|ое|ый)\b"), "15"),
+    (re.compile(r"(?i)\bодин\s+процент\b"), "1%"),
+]
+_THEME_RE = re.compile(
+    r"(?i)\bтема\s+(?P<label>[A-Za-zА-Яа-яЁё0-9]+)\b[:\s—-]*(?P<body>.+)?"
+)
+_LINE_TS_RE = re.compile(r"^\[(?P<ts>[^\]]+)\]")
+_PUST_PAIR_RE = re.compile(
+    r"(?i)(?:^|\b)пусть\s+(?P<a>[А-ЯЁA-Z][\w\-]+)\s+и\s+(?:я|(?P<b>[А-ЯЁA-Z][\w\-]+))\s+"
+    r"(?P<body>.+)"
 )
 
 # Soft caps: sample evenly across the whole meeting (do not truncate the tail).
@@ -131,9 +156,25 @@ def build_extractive_protocol(
     decisions: list[Decision] = []
     actions: list[ActionItem] = []
     questions: list[str] = []
-    discussion_raw: list[str] = []
+
+    theme_buckets: dict[str, list[str]] = {}
+    current_theme = "Основное обсуждение"
 
     for line, body in zip(texts, bodies, strict=True):
+        ts = _line_timestamp(line)
+        theme_m = _THEME_RE.search(body)
+        if theme_m and theme_m.group("label"):
+            current_theme = f"Тема {theme_m.group('label')}"
+            # Ensure theme bucket exists even when the line is only a decision/action.
+            theme_buckets.setdefault(current_theme, [])
+            focus = _clean_tail(theme_m.group("body") or "")
+            # Drop trailing decision/action verbs from the theme focus snippet.
+            focus = re.split(
+                r"(?i)\b(?:решили|подготовлю|возьму|вопрос)\b", focus, maxsplit=1
+            )[0].strip(" :,—-")
+            if focus and focus not in theme_buckets[current_theme]:
+                theme_buckets[current_theme].append(focus)
+
         if _WHO_WILL_RE.search(body):
             questions.append(body.strip())
             continue
@@ -145,18 +186,30 @@ def build_extractive_protocol(
             # Fall through — same line may introduce a replacement decision.
 
         if _is_hedged(body):
-            discussion_raw.append(body)
+            theme_buckets.setdefault(current_theme, []).append(body)
             continue
 
         m = _DECISION_RE.search(body)
         if m:
             decisions.append(
-                Decision(text=_clean_tail(m.group(2) or body), decided_by=_speaker_name(line))
+                Decision(
+                    text=_clean_tail(m.group(2) or body),
+                    decided_by=_speaker_name(line),
+                    source_ts=ts,
+                )
             )
             continue
 
         action = _extract_action(line, body, participant_names)
         if action is not None:
+            if action.source_ts is None:
+                action = ActionItem(
+                    what=action.what,
+                    owner=action.owner,
+                    deadline=action.deadline,
+                    status=action.status,
+                    source_ts=ts,
+                )
             actions.append(action)
             continue
 
@@ -167,26 +220,17 @@ def build_extractive_protocol(
         if body.rstrip().endswith("?"):
             questions.append(body.strip())
             continue
-        discussion_raw.append(body)
+        theme_buckets.setdefault(current_theme, []).append(body)
 
     decisions = _dedupe_decisions(decisions)
     actions = _dedupe_actions(actions)
+    actions = _sort_actions(actions)
     questions = _dedupe_texts(questions)
 
-    discussion_points = _even_sample(discussion_raw, _MAX_DISCUSSION_POINTS)
+    discussions = _build_theme_discussions(theme_buckets)
+    discussion_points = [p for d in discussions for p in d.points]
     summary_parts = _even_sample(bodies, _MAX_SUMMARY_SNIPPETS)
     summary = " ".join(summary_parts) if summary_parts else "Транскрипт пуст."
-
-    discussions: list[Discussion] = []
-    if discussion_points:
-        mid = max(1, (len(discussion_points) + 1) // 2)
-        discussions.append(
-            Discussion(title="Основное обсуждение", points=discussion_points[:mid])
-        )
-        if discussion_points[mid:]:
-            discussions.append(
-                Discussion(title="Дополнительно", points=discussion_points[mid:])
-            )
 
     topic = _guess_topic(texts, decisions=decisions, actions=actions, questions=questions)
     return MeetingProtocol(
@@ -202,6 +246,7 @@ def build_extractive_protocol(
             "warnings": warnings or [],
             "transcript_lines": len(texts),
             "discussion_points_kept": len(discussion_points),
+            "themes": list(theme_buckets.keys()),
         },
     )
 
@@ -211,12 +256,16 @@ def _normalize_asr(body: str) -> str:
     text = body
     for pattern, repl in _PHONETIC_FIXES:
         text = pattern.sub(repl, text)
+    text = _GLUED_VERB_OBJECT.sub(r"\g<verb> \g<obj>", text)
     for marker in _ASR_BOUNDARY_MARKERS:
         text = re.sub(rf"(?i)({re.escape(marker)})(?=[А-Яа-яA-Za-z])", r"\1 ", text)
         text = re.sub(rf"(?i)(?<=[А-Яа-яA-Za-z])({re.escape(marker)})", r" \1", text)
+    for pattern, repl in _NUMBER_WORD_FIXES:
+        text = pattern.sub(repl, text)
     # Common glued digit phrases: одинточкадва → один точка два
     text = re.sub(r"(?i)одинточкадва", "один точка два", text)
     text = re.sub(r"(?i)нуженли", "нужен ли", text)
+    text = re.sub(r"(?i)естьли", "есть ли", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -229,6 +278,24 @@ def _extract_action(
     line: str, body: str, participant_names: list[str]
 ) -> ActionItem | None:
     speaker = _speaker_name(line)
+    ts = _line_timestamp(line)
+
+    m = _PUST_PAIR_RE.search(body)
+    if m:
+        a = _match_participant(m.group("a"), participant_names) or m.group("a")
+        b_raw = m.group("b")
+        b = (
+            _match_participant(b_raw, participant_names) or b_raw
+            if b_raw
+            else speaker
+        )
+        owners = " и ".join(x for x in [a, b] if x)
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=owners,
+            deadline=_find_deadline(body),
+            source_ts=ts,
+        )
 
     m = _MULTI_OWNER_RE.search(body)
     if m:
@@ -238,6 +305,7 @@ def _extract_action(
             what=_clean_tail(m.group("body") or body),
             owner=owners,
             deadline=_find_deadline(body),
+            source_ts=ts,
         )
 
     m = _JOINT_OWNER_RE.search(body)
@@ -250,6 +318,7 @@ def _extract_action(
             what=_clean_tail(m.group("body") or body),
             owner=owners,
             deadline=_find_deadline(body),
+            source_ts=ts,
         )
 
     m = _IMPLICIT_ACTION_RE.search(body)
@@ -268,7 +337,10 @@ def _extract_action(
             if assignee:
                 owner = _match_participant(assignee, participant_names) or assignee
             return ActionItem(
-                what=what or body, owner=owner, deadline=_find_deadline(body)
+                what=what or body,
+                owner=owner,
+                deadline=_find_deadline(body),
+                source_ts=ts,
             )
 
     m = _ADDRESSED_RE.match(body)
@@ -289,6 +361,7 @@ def _extract_action(
                 what=what,
                 owner=owner,
                 deadline=_find_deadline(body),
+                source_ts=ts,
             )
 
     m = _ACTION_VERB_RE.search(body)
@@ -323,8 +396,47 @@ def _extract_action(
             what=final_what,
             owner=speaker,
             deadline=_find_deadline(body),
+            source_ts=ts,
         )
     return None
+
+
+def _line_timestamp(line: str) -> str | None:
+    m = _LINE_TS_RE.match(line.strip())
+    return m.group("ts") if m else None
+
+
+def _sort_actions(items: list[ActionItem]) -> list[ActionItem]:
+    return sorted(
+        items,
+        key=lambda a: (
+            (a.owner or "").casefold(),
+            (a.deadline or ""),
+            (a.what or "").casefold(),
+        ),
+    )
+
+
+def _build_theme_discussions(buckets: dict[str, list[str]]) -> list[Discussion]:
+    if not buckets:
+        return []
+    discussions: list[Discussion] = []
+    # Prefer named themes first, keep order of first appearance.
+    for title, points in buckets.items():
+        pts = list(points) if points else [f"блок «{title}»"]
+        sampled = _even_sample(pts, max(4, _MAX_DISCUSSION_POINTS // max(1, len(buckets))))
+        if sampled:
+            discussions.append(Discussion(title=title, points=sampled))
+    # Cap total points across themes.
+    total = sum(len(d.points) for d in discussions)
+    if total <= _MAX_DISCUSSION_POINTS:
+        return discussions
+    # Shrink evenly if over budget.
+    out: list[Discussion] = []
+    for d in discussions:
+        keep = max(1, round(len(d.points) * _MAX_DISCUSSION_POINTS / total))
+        out.append(Discussion(title=d.title, points=d.points[:keep]))
+    return out
 
 
 def _match_dative(name: str, names: list[str]) -> str | None:
@@ -393,6 +505,7 @@ def _dedupe_actions(items: list[ActionItem]) -> list[ActionItem]:
             owner=prev.owner or item.owner,
             deadline=prev.deadline or item.deadline,
             status=prev.status,
+            source_ts=prev.source_ts or item.source_ts,
         )
     return out
 
