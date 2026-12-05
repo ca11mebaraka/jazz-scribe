@@ -11,8 +11,9 @@ from typing import Any
 class EnergyVad:
     """Lightweight RMS energy gate — always available, no native deps."""
 
-    def __init__(self, *, rms_threshold: float = 0.01, min_speech_ms: int = 200) -> None:
-        # Slightly stricter default RMS cuts Whisper silence hallucinations.
+    def __init__(self, *, rms_threshold: float = 0.008, min_speech_ms: int = 200) -> None:
+        # Soft default: after peak-normalize in GatedAsrEngine, 0.008 still cuts
+        # digital silence but keeps quiet remote WebRTC speech that 0.01 dropped.
         self.rms_threshold = rms_threshold
         self.min_speech_ms = min_speech_ms
 

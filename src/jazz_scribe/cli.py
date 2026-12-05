@@ -64,9 +64,17 @@ def _ensure_utf8_stdio() -> None:
 def _add_asr_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--asr",
-        choices=["mock", "gigaam", "faster_whisper", "auto", "language_router", "mixed"],
+        choices=[
+            "mock",
+            "gigaam",
+            "faster_whisper",
+            "auto",
+            "language_router",
+            "mixed",
+            "none",
+        ],
         default="mock",
-        help="ASR engine (CI default: mock; language_router/mixed = RU+EN switch)",
+        help="ASR engine (CI default: mock; none = record-only; language_router/mixed = RU+EN)",
     )
     p.add_argument(
         "--asr-profile",

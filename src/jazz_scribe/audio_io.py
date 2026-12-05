@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import struct
 import wave
 from pathlib import Path
 
@@ -10,6 +11,34 @@ from jazz_scribe.errors_ru import sample_rate_unusual, wav_corrupt, wav_empty
 # Rates commonly seen from browsers / WebRTC; 16 kHz is preferred for ASR.
 PREFERRED_SAMPLE_RATE = 16_000
 ACCEPTED_SAMPLE_RATES = frozenset({8000, 16000, 22050, 24000, 32000, 44100, 48000})
+
+# Canonical 44-byte PCM16 mono WAV header (sizes patched later for crash recovery).
+_WAV_HDR_SIZE = 44
+
+
+def _pcm16_wav_header(sample_rate: int, data_bytes: int) -> bytes:
+    rate = int(sample_rate)
+    channels = 1
+    width = 2
+    byte_rate = rate * channels * width
+    block_align = channels * width
+    riff_size = 36 + max(0, int(data_bytes))
+    return struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        riff_size,
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,
+        channels,
+        rate,
+        byte_rate,
+        block_align,
+        width * 8,
+        b"data",
+        max(0, int(data_bytes)),
+    )
 
 
 class AudioIoError(ValueError):
@@ -69,6 +98,102 @@ def write_pcm16_wav(path: Path, pcm16_le: bytes, sample_rate: int) -> Path:
         wf.setframerate(int(sample_rate))
         wf.writeframes(pcm16_le)
     return path
+
+
+def wav_duration_seconds(path: Path) -> float:
+    """Duration from header (+ recovered size); 0 if unreadable."""
+    try:
+        pcm, rate = read_pcm16_wav(path)
+    except AudioIoError:
+        if recover_wav_header(path) is None:
+            return 0.0
+        try:
+            pcm, rate = read_pcm16_wav(path)
+        except AudioIoError:
+            return 0.0
+    if rate <= 0:
+        return 0.0
+    return len(pcm) / (2 * rate)
+
+
+def recover_wav_header(path: Path, *, sample_rate: int | None = None) -> Path | None:
+    """Patch RIFF/data sizes after SIGKILL mid-write (streaming recorder).
+
+    Accepts files that start with a RIFF/WAVE header but have stale or zero
+    chunk sizes, or a truncated write that left PCM after a 44-byte header.
+    Returns ``path`` when repaired, ``None`` when the file is not recoverable.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return None
+    raw = path.read_bytes()
+    if len(raw) < _WAV_HDR_SIZE:
+        return None
+    if raw[0:4] != b"RIFF" or raw[8:12] != b"WAVE":
+        return None
+    data_bytes = len(raw) - _WAV_HDR_SIZE
+    if data_bytes < 2:
+        return None
+    # Prefer rate from existing header when sane; else caller override / 16k.
+    try:
+        rate = struct.unpack_from("<I", raw, 24)[0]
+    except struct.error:
+        rate = 0
+    if rate <= 0:
+        rate = int(sample_rate or PREFERRED_SAMPLE_RATE)
+    header = _pcm16_wav_header(rate, data_bytes - (data_bytes % 2))
+    # Keep even PCM payload only.
+    payload = raw[_WAV_HDR_SIZE : _WAV_HDR_SIZE + (data_bytes - (data_bytes % 2))]
+    path.write_bytes(header + payload)
+    return path
+
+
+class StreamingWavWriter:
+    """Append PCM while keeping a recoverable WAV header (SIGKILL-safe).
+
+    Header sizes are rewritten on each flush so a hard kill still leaves a
+    readable file after :func:`recover_wav_header` (often already valid).
+    """
+
+    def __init__(self, path: Path, sample_rate: int) -> None:
+        self.path = Path(path)
+        self.sample_rate = int(sample_rate)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._data_bytes = 0
+        self._fh = self.path.open("wb")
+        self._fh.write(_pcm16_wav_header(self.sample_rate, 0))
+        self._fh.flush()
+
+    def write_pcm(self, pcm16_le: bytes) -> None:
+        if not pcm16_le:
+            return
+        chunk = pcm16_le[: len(pcm16_le) - (len(pcm16_le) % 2)]
+        if not chunk:
+            return
+        self._fh.write(chunk)
+        self._data_bytes += len(chunk)
+        # Patch header in-place so crash mid-meeting keeps duration/rate.
+        self._fh.flush()
+        pos = self._fh.tell()
+        self._fh.seek(0)
+        self._fh.write(_pcm16_wav_header(self.sample_rate, self._data_bytes))
+        self._fh.seek(pos)
+        self._fh.flush()
+
+    def close(self) -> Path:
+        try:
+            self._fh.seek(0)
+            self._fh.write(_pcm16_wav_header(self.sample_rate, self._data_bytes))
+            self._fh.flush()
+        finally:
+            self._fh.close()
+        return self.path
+
+    def __enter__(self) -> StreamingWavWriter:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
 
 
 def warn_unusual_sample_rate(rate: int, *, path: str | None = None) -> str | None:

@@ -121,8 +121,12 @@ class MeetingPipeline:
         self._names = names or {}
         self._ended = False
         self.recording_state: RecordingState = "recording"
-        # live = transcribe as segments arrive; deferred = keep PCM, decode on finish.
-        self.asr_mode: str = "live"
+        # live = transcribe as segments arrive; deferred = keep PCM, decode on finish;
+        # record = PCM only (no ASR / no catch-up) for offline decode later.
+        asr_name = str(getattr(asr, "name", "") or "").lower()
+        self.asr_mode: str = "record" if asr_name in {"none", "record", "record-only"} else "live"
+        self._record_wavs: dict[str, Any] = {}
+        self._catchup_on_finish = self.asr_mode != "record"
         from jazz_scribe.watchdog import timeout_from_env
 
         self.asr_timeout_seconds = (
@@ -545,8 +549,11 @@ class MeetingPipeline:
             self._q.put(None)
             if self._worker is not None:
                 self._worker.join(timeout=600)
+        self._close_record_wavs()
         # Offline catch-up: decode buffered PCM after live session (deferred mode).
-        self._catch_up_deferred_asr()
+        # Record-only skips catch-up — operator runs a later decode pass.
+        if self._catchup_on_finish:
+            self._catch_up_deferred_asr()
         release_asr_caches()
         now_rss = rss_mb()
         if now_rss is not None:
@@ -558,22 +565,63 @@ class MeetingPipeline:
 
     def _buffer_deferred_segment(self, segment: AudioSegment) -> None:
         """Persist PCM for post-session decode; recording continues without live ASR."""
-        from jazz_scribe.audio_io import write_pcm16_wav
+        from jazz_scribe.audio_io import StreamingWavWriter, write_pcm16_wav
+        from jazz_scribe.audio_path import ensure_asr_rate
 
-        self._deferred_segments.append(segment)
-        audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        pcm, rate = ensure_asr_rate(segment.pcm16_le, segment.sample_rate)
+        prepared = AudioSegment(
+            participant_id=segment.participant_id,
+            seq_start=segment.seq_start,
+            seq_end=segment.seq_end,
+            sample_rate=rate,
+            pcm16_le=pcm,
+        )
+        self._deferred_segments.append(prepared)
+        audio_seconds = len(prepared.pcm16_le) / (2 * max(1, prepared.sample_rate))
         deferred_dir = self.store.path / "deferred_pcm"
         idx = len(self._deferred_segments)
         wav_path = deferred_dir / (
-            f"{idx:04d}_{segment.participant_id}_{segment.seq_start}-{segment.seq_end}.wav"
+            f"{idx:04d}_{prepared.participant_id}_{prepared.seq_start}-{prepared.seq_end}.wav"
         )
         try:
-            write_pcm16_wav(wav_path, segment.pcm16_le, segment.sample_rate)
+            write_pcm16_wav(wav_path, prepared.pcm16_le, prepared.sample_rate)
         except OSError as exc:
             _LOG.warning("deferred wav write failed: %s", exc)
+        # Continuous per-participant stream (SIGKILL-recoverable header).
+        try:
+            writer = self._record_wavs.get(prepared.participant_id)
+            if writer is None:
+                stream_path = self.store.path / "recordings" / f"{prepared.participant_id}.wav"
+                writer = StreamingWavWriter(stream_path, prepared.sample_rate)
+                self._record_wavs[prepared.participant_id] = writer
+            writer.write_pcm(prepared.pcm16_le)
+        except OSError as exc:
+            _LOG.warning("streaming wav write failed: %s", exc)
         with self._lock:
             # Count as queued catch-up work, not lost audio.
             self._queued_audio_seconds += audio_seconds
+
+    def _close_record_wavs(self) -> None:
+        for pid, writer in list(self._record_wavs.items()):
+            try:
+                writer.close()
+            except OSError as exc:
+                _LOG.warning("streaming wav close failed (%s): %s", pid, exc)
+        self._record_wavs.clear()
+
+    def crash_cleanup(self) -> None:
+        """Best-effort cleanup after process abort (tests / SIGKILL survivors)."""
+        self._close_record_wavs()
+        from jazz_scribe.audio_io import recover_wav_header
+
+        rec_dir = self.store.path / "recordings"
+        if rec_dir.is_dir():
+            for path in rec_dir.glob("*.wav"):
+                recover_wav_header(path)
+        deferred = self.store.path / "deferred_pcm"
+        if deferred.is_dir():
+            for path in deferred.glob("*.wav"):
+                recover_wav_header(path)
 
     def _catch_up_deferred_asr(self) -> None:
         if self._deferred_catchup_done:
@@ -755,7 +803,7 @@ class MeetingPipeline:
         # Skip empty PCM (empty track / zero-length frame) — no ASR work, no crash.
         if not segment.pcm16_le:
             return
-        if self.asr_mode == "deferred":
+        if self.asr_mode in {"deferred", "record"}:
             self._buffer_deferred_segment(segment)
             return
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))

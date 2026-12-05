@@ -10,7 +10,12 @@ from jazz_scribe.vad import EnergyVad, SileroVad, build_vad
 
 
 class GatedAsrEngine:
-    """Wrap any engine with VAD; silence yields empty string (no transcript line)."""
+    """Wrap any engine with VAD; silence yields empty string (no transcript line).
+
+    Always resamples to 16 kHz and soft-normalizes before VAD/ASR — missing
+    48→16 resample was a live WER cliff when the browser AudioContext ran at
+    hardware rate.
+    """
 
     def __init__(self, inner: AsrEngine, vad: EnergyVad | SileroVad) -> None:
         self._inner = inner
@@ -40,9 +45,20 @@ class GatedAsrEngine:
         self.cpu_threads = getattr(self._inner, "cpu_threads", self.cpu_threads)
 
     def transcribe(self, segment: AudioSegment) -> str:
-        if not self._vad.is_speech(segment.pcm16_le, segment.sample_rate):
+        from jazz_scribe.audio_path import ensure_asr_rate, peak_normalize
+
+        pcm, rate = ensure_asr_rate(segment.pcm16_le, segment.sample_rate)
+        pcm = peak_normalize(pcm)
+        prepared = AudioSegment(
+            participant_id=segment.participant_id,
+            seq_start=segment.seq_start,
+            seq_end=segment.seq_end,
+            sample_rate=rate,
+            pcm16_le=pcm,
+        )
+        if not self._vad.is_speech(prepared.pcm16_le, prepared.sample_rate):
             return ""
-        text = self._inner.transcribe(segment)
+        text = self._inner.transcribe(prepared)
         # Keep model / name in sync when the inner router switches engines.
         self.model = getattr(self._inner, "model", self.model)
         routed = getattr(self._inner, "last_engine_name", None)
@@ -143,6 +159,11 @@ def build_language_router(
 def build_asr_engine(config: AsrConfig | None = None) -> AsrEngine:
     cfg = config or AsrConfig()
     engine = cfg.engine.lower()
+    if engine in {"none", "record", "record_only"}:
+        from jazz_scribe.asr.record_only import RecordOnlyAsrEngine
+
+        # No VAD gate: record-only must never drop PCM via silence gate.
+        return RecordOnlyAsrEngine()
     if engine == "mock":
         inner: AsrEngine = MockAsrEngine()
     elif engine == "faster_whisper":
