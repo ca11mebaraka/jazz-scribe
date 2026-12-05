@@ -19,6 +19,9 @@ def test_cold_help_under_budget() -> None:
     """``python -m jazz_scribe --help`` cold start must stay snappy."""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
+    # Windows consoles default to cp1252; help contains RU / arrows — force UTF-8 I/O.
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
     # Fresh interpreter — no warm caches from this process.
     t0 = time.perf_counter()
     proc = subprocess.run(
@@ -27,6 +30,8 @@ def test_cold_help_under_budget() -> None:
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     elapsed = time.perf_counter() - t0
@@ -50,16 +55,20 @@ raise SystemExit(0 if not heavy else 2)
 """
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
     proc = subprocess.run(
         [sys.executable, "-c", code],
         cwd=str(REPO),
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "heavy= []" in proc.stdout
+    assert proc.returncode == 0, (proc.stdout or "") + (proc.stderr or "")
+    assert "heavy= []" in (proc.stdout or "")
 
 
 def test_cli_module_import_keeps_whisper_lazy() -> None:
@@ -72,15 +81,19 @@ raise SystemExit(0 if not heavy else 2)
 """
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
     proc = subprocess.run(
         [sys.executable, "-c", code],
         cwd=str(REPO),
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
-    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.returncode == 0, (proc.stdout or "") + (proc.stderr or "")
 
 
 def test_simulate_mock_offline_with_sockets_banned(tmp_path: Path, ban_network) -> None:
