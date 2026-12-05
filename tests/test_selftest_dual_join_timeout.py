@@ -49,6 +49,13 @@ def test_live_timeout_override_and_env(monkeypatch) -> None:
     assert live_timeout_s(5_000) == 333.0
 
 
+def test_live_timeout_env_beats_playlist_default(monkeypatch) -> None:
+    """Env timeout must beat playlist-based default (live loads .env first)."""
+    monkeypatch.delenv("SELFTEST_DUAL_JOIN_TIMEOUT_S", raising=False)
+    monkeypatch.setenv("JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S", "277")
+    assert live_timeout_s(5_000) == 277.0
+
+
 def test_run_dual_join_timeout_writes_artifacts_and_hint(
     tmp_path: Path, monkeypatch
 ) -> None:

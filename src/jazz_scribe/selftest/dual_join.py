@@ -292,12 +292,10 @@ def run_node_dual_join_process(
         "bufsize": 1,
     }
     if sys.platform != "win32":
+        # Separate session so SIGKILL of the group reaps Chromium children.
         popen_kwargs["start_new_session"] = True
-    else:
-        # New process group so taskkill /T can reap Chromium children.
-        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        if creationflags:
-            popen_kwargs["creationflags"] = creationflags
+    # On Windows do not CREATE_NEW_PROCESS_GROUP: it isolates the tree from
+    # console Ctrl+C. taskkill /T still reaps children by root PID.
 
     proc = subprocess.Popen(cmd, **popen_kwargs)
     out_chunks: list[str] = []
@@ -318,11 +316,8 @@ def run_node_dual_join_process(
     t_err.start()
 
     timed_out = False
-    try:
-        proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        kill_process_tree(proc.pid)
+
+    def _reap_after_kill() -> None:
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -334,6 +329,22 @@ def run_node_dual_join_process(
                 proc.wait(timeout=2)
             except subprocess.TimeoutExpired:
                 pass
+
+    try:
+        try:
+            proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
+        except KeyboardInterrupt:
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
+            raise
+    finally:
+        if proc.poll() is None:
+            kill_process_tree(proc.pid)
+            _reap_after_kill()
 
     t_out.join(timeout=2)
     t_err.join(timeout=2)

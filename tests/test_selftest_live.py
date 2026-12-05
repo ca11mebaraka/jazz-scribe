@@ -67,7 +67,9 @@ def _ok_dual_join(capture: Path | None = None) -> DualJoinResult:
     )
 
 
-def test_live_timeout_scales_with_playlist() -> None:
+def test_live_timeout_scales_with_playlist(monkeypatch) -> None:
+    monkeypatch.delenv("JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S", raising=False)
+    monkeypatch.delenv("SELFTEST_DUAL_JOIN_TIMEOUT_S", raising=False)
     assert live_timeout_s(5_000) == 120.0
     assert live_timeout_s(60_000) == 150.0
     assert live_timeout_s(900_000) == 900.0

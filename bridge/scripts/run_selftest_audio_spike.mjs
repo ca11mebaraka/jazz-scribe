@@ -254,12 +254,7 @@ async function main() {
   const speakerFakeDevice =
     process.env.SELFTEST_SPEAKER_FAKE_DEVICE === "1";
 
-  const browser = await withTimeout(
-    chromium.launch(launch),
-    Number(process.env.SELFTEST_BROWSER_LAUNCH_MS || 60000),
-    "chromium.launch",
-  );
-  stage("browser_launched");
+  let browser = null;
   let speakerPage;
   let scribePage;
   let speakerCtx;
@@ -268,6 +263,20 @@ async function main() {
   const onStageTimeout = () => forceCloseBrowser(browser, [speakerCtx, scribeCtx]);
 
   try {
+    // Keep launch inside try/finally so a timed-out launch still closes Chromium
+    // if the abandoned promise resolves after the timer wins.
+    const launchPromise = chromium.launch(launch);
+    browser = await withTimeout(
+      launchPromise,
+      Number(process.env.SELFTEST_BROWSER_LAUNCH_MS || 60000),
+      "chromium.launch",
+      async () => {
+        const late = await launchPromise.catch(() => null);
+        if (late) await forceCloseBrowser(late, []);
+      },
+    );
+    stage("browser_launched");
+
     ({ context: speakerCtx, page: speakerPage } = await withTimeout(
       openPage(browser, origin, "speaker"),
       Number(process.env.SELFTEST_PAGE_READY_MS || 90000),
@@ -312,55 +321,55 @@ async function main() {
         (playlistMs > 0 ? playlistMs + 15000 : 16000),
     );
 
+    // Must cover create_room poll windows (60s + 90s) plus publish/capture.
     const speakerEvalMs = Number(
       process.env.SELFTEST_SPEAKER_EVAL_MS ||
-        Math.max(120000, publishMs + captureMs + 60000),
+        Math.max(180000, publishMs + captureMs + 90000),
     );
     const scribeEvalMs = Number(
       process.env.SELFTEST_SCRIBE_EVAL_MS || Math.max(90000, captureMs + 45000),
     );
 
-    // Start speaker: createRoom (if needed) + publish tone or corpus playlist.
+    // Start speaker without wrapping timeout yet — avoid unhandledRejection while
+    // we poll for room credentials (timeout applies only when we await).
     stage("join_speaker_start");
-    const speakerPromise = withTimeout(
-      speakerPage.evaluate(
-        async ({
+    const speakerPromise = speakerPage.evaluate(
+      async ({
+        serverUrl,
+        conferenceId,
+        password,
+        publishMs,
+        playlist,
+        displayName,
+        prePlaySettleMs,
+      }) => {
+        const sdkKey = await window.selftestGetSdkKey();
+        return window.__selftestSpeakerRun({
           serverUrl,
           conferenceId,
           password,
+          sdkKey,
+          displayName: displayName || "Спикер (самотест)",
           publishMs,
+          frequency: 440,
+          gainValue: 0.35,
           playlist,
-          displayName,
           prePlaySettleMs,
-        }) => {
-          const sdkKey = await window.selftestGetSdkKey();
-          return window.__selftestSpeakerRun({
-            serverUrl,
-            conferenceId,
-            password,
-            sdkKey,
-            displayName: displayName || "Спикер (самотест)",
-            publishMs,
-            frequency: 440,
-            gainValue: 0.35,
-            playlist,
-            prePlaySettleMs,
-          });
-        },
-        {
-          serverUrl: roomHint.serverUrl,
-          conferenceId: roomHint.conferenceId,
-          password: roomHint.password,
-          publishMs,
-          playlist,
-          displayName: process.env.SELFTEST_SPEAKER_NAME || "Спикер (самотест)",
-          prePlaySettleMs: Number(process.env.SELFTEST_PRE_PLAY_SETTLE_MS || 5000),
-        },
-      ),
-      speakerEvalMs,
-      "speaker evaluate (createRoom/join/publish)",
-      onStageTimeout,
+        });
+      },
+      {
+        serverUrl: roomHint.serverUrl,
+        conferenceId: roomHint.conferenceId,
+        password: roomHint.password,
+        publishMs,
+        playlist,
+        displayName: process.env.SELFTEST_SPEAKER_NAME || "Спикер (самотест)",
+        prePlaySettleMs: Number(process.env.SELFTEST_PRE_PLAY_SETTLE_MS || 5000),
+      },
     );
+    // Swallow early rejection only so poll loop does not trip unhandledRejection;
+    // the same promise is awaited (with timeout) below.
+    speakerPromise.catch(() => {});
 
     // Poll speaker room credentials once createRoom finishes (before full publish).
     let roomCreds = null;
@@ -429,7 +438,12 @@ async function main() {
       );
       stage("join_scribe_done");
       stage("audio_inject_wait_speaker");
-      speakerResult = await speakerPromise;
+      speakerResult = await withTimeout(
+        speakerPromise,
+        speakerEvalMs,
+        "speaker evaluate (createRoom/join/publish)",
+        onStageTimeout,
+      );
       stage("audio_inject_done");
       stage(
         `same_room check speaker_ok=${Boolean(speakerResult?.ok)} scribe_ok=${Boolean(scribeResult?.ok)} remote_tracks=${(scribeResult?.remote || []).length}`,
@@ -437,7 +451,12 @@ async function main() {
     } else {
       // Room bridge never appeared — await speaker, then try late scribe.
       stage("create_room_missing_await_speaker");
-      speakerResult = await speakerPromise;
+      speakerResult = await withTimeout(
+        speakerPromise,
+        speakerEvalMs,
+        "speaker evaluate (createRoom/join/publish)",
+        onStageTimeout,
+      );
       stage("audio_inject_done");
       const lateId = speakerResult?.room?.conferenceId;
       const latePw = speakerResult?.room?.password || "";

@@ -259,6 +259,13 @@ def run_live_selftest(
     stage_ms: dict[str, int] = {}
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    # Load portable .env before timeout resolution so
+    # JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S in .env is honored.
+    from jazz_scribe.dotenv_util import load_dotenv
+    from jazz_scribe.self_check import resolve_app_home
+
+    load_dotenv(resolve_app_home(app_home) / ".env")
+
     # --- chromium ---
     t = time.perf_counter()
     try:
