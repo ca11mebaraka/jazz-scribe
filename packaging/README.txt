@@ -18,8 +18,10 @@ jazz-scribe — быстрый старт (Windows 10/11, без прав адм
 
 5. Живая запись (одна команда):
      jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
-   Ctrl+C → meetings\live\protocol.md
-   Лог bridge: logs\bridge-live.log
+   Ctrl+C → meetings\<дата-время>_<комната>\protocol.md
+   Указатель на последнюю сессию: meetings\LATEST
+   Список: jazz-scribe.cmd meetings list
+   Лог bridge: logs\bridge-<session-id>.log
    Первая загрузка модели Whisper идёт с HuggingFace в
    models\faster-whisper\large-v3-turbo\ (плоский каталог с model.bin, без symlink).
    (~1.7 ГБ диск / ~5 ГБ RAM). При обрыве: rmdir /s /q models\faster-whisper и снова live.

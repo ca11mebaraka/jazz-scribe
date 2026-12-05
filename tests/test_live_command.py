@@ -108,4 +108,5 @@ def test_run_live_mock_starts_and_stops(tmp_path: Path, monkeypatch) -> None:
     assert code == 0
     assert (tmp_path / "meetings" / "live-test").is_dir()
     assert (tmp_path / "logs" / "bridge-live-test.log").is_file()
+    assert (tmp_path / "meetings" / "LATEST").read_text(encoding="utf-8").strip() == "live-test"
     assert wrote["provider"] == "none"

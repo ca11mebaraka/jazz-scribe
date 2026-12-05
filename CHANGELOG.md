@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Whisper silence hallucinations: expanded RU block-list/regex (субтитры, корректор, DimaTorzok, «Продолжение следует», …); low-energy / no_speech / avg_logprob gates; keep short real speech (e.g. «Угу»).
+- Live sessions no longer share `meetings/live`: each run gets `meetings/<YYYY-MM-DD_HH-MM-SS>_<room>/` plus `meetings/LATEST`; `meetings list` / `purge` updated.
+- Extractive protocol samples discussion/summary across the whole transcript (no hard drop of the tail after 8 lines); topic from content, not the first line.
 
 ## [0.1.7] - 2026-12-05
 

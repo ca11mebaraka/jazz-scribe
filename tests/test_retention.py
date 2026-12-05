@@ -34,13 +34,16 @@ def test_list_and_purge_by_age(tmp_path: Path) -> None:
     root = tmp_path / "meetings"
     keep = _touch_meeting(root, "keep-me", age_days=1)
     old = _touch_meeting(root, "old-me", age_days=40)
+    (root / "LATEST").write_text("old-me\n", encoding="utf-8")
     listed = list_meetings(root)
     assert {m.meeting_id for m in listed} == {"keep-me", "old-me"}
+    assert all(m.meeting_id != "LATEST" for m in listed)
 
     removed = purge_meetings(root, older_than_days=30, dry_run=False)
     assert removed == ["old-me"]
     assert keep.exists()
     assert not old.exists()
+    assert (root / "LATEST").is_file()  # pointer file itself is not a meeting dir
 
 
 def test_purge_specific_id(tmp_path: Path) -> None:

@@ -41,7 +41,10 @@ def list_meetings(root: Path) -> list[MeetingInfo]:
         return []
     out: list[MeetingInfo] = []
     for child in sorted(root.iterdir()):
+        # Skip latest pointer file and other non-meeting artifacts.
         if not child.is_dir():
+            continue
+        if child.name.upper() == "LATEST":
             continue
         out.append(
             MeetingInfo(
@@ -81,3 +84,7 @@ def purge_meetings(
             shutil.rmtree(info.path)
         removed.append(info.meeting_id)
     return removed
+
+
+def is_meeting_dir_name(name: str) -> bool:
+    return bool(name) and name.upper() != "LATEST"
