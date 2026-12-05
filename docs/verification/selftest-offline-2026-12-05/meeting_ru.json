@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-05T11:30:33Z",
+  "ended_at": "2026-12-05T11:30:33Z",
+  "mode": "offline",
+  "room_created": false,
+  "participants": [
+    "Спикер (самотест)"
+  ],
+  "corpus": "meeting_ru",
+  "asr_profile": "quality",
+  "asr_engine": "perfect",
+  "tts_provider": "n/a",
+  "metrics": {
+    "wer": 0.0,
+    "cer": 0.0,
+    "attribution_accuracy": 1.0,
+    "speaker_confusion_count": 0,
+    "latency_to_final_ms": {
+      "p50": null,
+      "p95": null
+    },
+    "audio_loss_ratio": 0.0,
+    "remote_max_rms": null
+  },
+  "utterances": [
+    {
+      "ref_id": "m1",
+      "ref_text": "Открываем повестку: статус поставки модуля протоколов.",
+      "hyp_text": "Открываем повестку: статус поставки модуля протоколов.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m2",
+      "ref_text": "Решение: принять профиль balanced для faster-whisper на CPU.",
+      "hyp_text": "Решение: принять профиль balanced для faster-whisper на CPU.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m3",
+      "ref_text": "Поручение: Анна Сидорова готовит отчёт WER до двадцать второго декабря.",
+      "hyp_text": "Поручение: Анна Сидорова готовит отчёт WER до двадцать второго декабря.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m4",
+      "ref_text": "Срок поставки артефактов — тридцать первого декабря две тысячи двадцать шестого года.",
+      "hyp_text": "Срок поставки артефактов — тридцать первого декабря две тысячи двадцать шестого года.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m5",
+      "ref_text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
+      "hyp_text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m6",
+      "ref_text": "Числа на проверку: сорок два участника, девятьсот восемьдесят семь минут, версия ноль один девять.",
+      "hyp_text": "Числа на проверку: сорок два участника, девятьсот восемьдесят семь минут, версия ноль один девять.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    },
+    {
+      "ref_id": "m7",
+      "ref_text": "Итог: протокол отправить команде после верификации.",
+      "hyp_text": "Итог: протокол отправить команде после верификации.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер (самотест)",
+      "hyp_speaker": "Спикер (самотест)"
+    }
+  ],
+  "failed_checks": [],
+  "baseline_compare": null,
+  "app_version": "0.1.9",
+  "notes": [
+    "offline eval; no SaluteJazz room"
+  ],
+  "pass": true
+}

@@ -185,7 +185,13 @@ jazz-scribe.cmd selftest-dual-join
 jazz-scribe.cmd selftest --mode offline --perfect-hyp --corpus smoke_ru --asr-profile balanced
 ```
 
-Отчёты: `meetings\selftest-offline-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (профили `fast` / `balanced` / `quality`). Сравнение с baseline: `--baseline path\to\selftest-report.json`.
+Живой dual-join (нужен `JAZZ_SDK_KEY` в `.env` / Cursor Secrets; комната через `createRoom`):
+
+```bat
+jazz-scribe.cmd selftest --mode live --corpus smoke_ru --asr-profile balanced
+```
+
+Отчёты: `meetings\selftest-*-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (`fast` / `balanced` / `quality`). Baseline: `--baseline path\to\selftest-report.json`. Атрибуция двух спикеров: корпус `multi_speaker_ru`.
 
 ## 12. Минимальный сценарий проверки
 

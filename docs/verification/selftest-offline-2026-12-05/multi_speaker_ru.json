@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-05T11:30:33Z",
+  "ended_at": "2026-12-05T11:30:33Z",
+  "mode": "offline",
+  "room_created": false,
+  "participants": [
+    "Спикер А (самотест)",
+    "Спикер Б (самотест)"
+  ],
+  "corpus": "multi_speaker_ru",
+  "asr_profile": "balanced",
+  "asr_engine": "perfect",
+  "tts_provider": "n/a",
+  "metrics": {
+    "wer": 0.0,
+    "cer": 0.0,
+    "attribution_accuracy": 1.0,
+    "speaker_confusion_count": 0,
+    "latency_to_final_ms": {
+      "p50": null,
+      "p95": null
+    },
+    "audio_loss_ratio": 0.0,
+    "remote_max_rms": null
+  },
+  "utterances": [
+    {
+      "ref_id": "ms1",
+      "ref_text": "Это говорит первый спикер, Мария Козлова.",
+      "hyp_text": "Это говорит первый спикер, Мария Козлова.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер А (самотест)",
+      "hyp_speaker": "Спикер А (самотест)"
+    },
+    {
+      "ref_id": "ms2",
+      "ref_text": "Это говорит второй спикер, Сергей Орлов.",
+      "hyp_text": "Это говорит второй спикер, Сергей Орлов.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер Б (самотест)",
+      "hyp_speaker": "Спикер Б (самотест)"
+    },
+    {
+      "ref_id": "ms3",
+      "ref_text": "Предлагаю зафиксировать поручение на тестирование.",
+      "hyp_text": "Предлагаю зафиксировать поручение на тестирование.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер А (самотест)",
+      "hyp_speaker": "Спикер А (самотест)"
+    },
+    {
+      "ref_id": "ms4",
+      "ref_text": "Согласен, срок — десятое января.",
+      "hyp_text": "Согласен, срок — десятое января.",
+      "wer": 0.0,
+      "cer": 0.0,
+      "aligned": true,
+      "attribution_ok": true,
+      "expected_speaker": "Спикер Б (самотест)",
+      "hyp_speaker": "Спикер Б (самотест)"
+    }
+  ],
+  "failed_checks": [],
+  "baseline_compare": null,
+  "app_version": "0.1.9",
+  "notes": [
+    "offline eval; no SaluteJazz room"
+  ],
+  "pass": true
+}

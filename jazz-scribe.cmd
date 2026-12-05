@@ -35,7 +35,7 @@ echo.
 echo   jazz-scribe.cmd --self-check
 echo   jazz-scribe.cmd --fetch-models [--profile fast^|balanced^|quality^|smoke]
 echo   jazz-scribe.cmd live [--asr-profile balanced] [--asr-low-memory]
-echo   jazz-scribe.cmd selftest [--mode offline] [--corpus smoke_ru] [--perfect-hyp]
+echo   jazz-scribe.cmd selftest [--mode offline^|live] [--corpus smoke_ru] [--perfect-hyp]
 echo   jazz-scribe.cmd selftest-dual-join
 echo   jazz-scribe.cmd simulate [options]
 echo   jazz-scribe.cmd load-sim [--speakers N]

@@ -11,6 +11,7 @@
 | Room simulator | Имитатор моста: synthetic roster + PCM → pipeline без SaluteJazz | Integration CI |
 | Windows CI | `windows-latest`: lint, tests, **package-windows** zip + `--self-check` | Every PR |
 | Offline selftest | Корпус + WER/CER scorer (`jazz-scribe selftest --mode offline`) | Every PR |
+| Live selftest | Dual-join path C + RMS/latency gates (`selftest --mode live`) | `workflow_dispatch` / manual; needs `JAZZ_SDK_KEY`; skip if absent |
 | Live room acceptance | Реальная тестовая комната SaluteJazz | Manual / scheduled; **pending** dedicated test room |
 
 ## Current state (M5 / 1.0)
