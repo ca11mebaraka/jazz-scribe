@@ -86,11 +86,13 @@ class MeetingPipeline:
         self.commands = ScribeCommandHandler(chat_commands or ChatCommandsConfig())
         self._control_sender = control_sender
         self._disclosure_sent = False
+        from jazz_scribe.scribe_commands import DEFAULT_DISCLOSURE, disclosure_with_any_warning
+
+        cfg = chat_commands or ChatCommandsConfig()
         self.disclosure_message = (
-            getattr(chat_commands, "disclosure_message", None)
-            if chat_commands is not None
-            else None
-        ) or "Ведётся локальная транскрибация и сохранение чата для протокола."
+            getattr(cfg, "disclosure_message", None)
+            or disclosure_with_any_warning(allow=cfg.allow, base=DEFAULT_DISCLOSURE)
+        )
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
         self._segment_count = 0

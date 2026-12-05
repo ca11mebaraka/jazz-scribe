@@ -78,11 +78,13 @@ See also: [`docs/runbook/llm-local.md`](../runbook/llm-local.md)
 
 ```env
 JAZZ_SCRIBE_OPERATORS=Николай
+# All participants (OFF by default); leave still needs confirm + disclosure warning:
+# JAZZ_SCRIBE_OPERATORS=*
 # JAZZ_SCRIBE_OPERATOR_IDS=
 # JAZZ_SCRIBE_COMMAND_ALLOW=whitelist
 ```
 
-`live` / `serve-ingest` читают эти переменные через `ChatCommandsConfig.resolve()`. Без `JAZZ_SCRIBE_OPERATORS` whitelist пуст → все команды отклоняются.
+`live` / `serve-ingest` читают эти переменные через `ChatCommandsConfig.resolve()`. Без `JAZZ_SCRIBE_OPERATORS` whitelist пуст → все команды отклоняются. `OPERATORS=*` / `COMMAND_ALLOW=any` → любой участник.
 
 ```toml
 [chat]

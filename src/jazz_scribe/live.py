@@ -194,9 +194,11 @@ def run_live(
     session_id = resolve_meeting_id(meeting_id)
     store = MeetingStore(paths.meetings_root, session_id)
     write_latest_pointer(paths.meetings_root, session_id)
-    from jazz_scribe.scribe_commands import ChatCommandsConfig
+    from jazz_scribe.scribe_commands import LOG_ANY_WARNING, ChatCommandsConfig
 
     chat_commands = ChatCommandsConfig.resolve()
+    if chat_commands.allow == "any":
+        print(LOG_ANY_WARNING, flush=True)
     pipeline = MeetingPipeline(
         store,
         asr,

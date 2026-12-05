@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 
 from jazz_scribe.scribe_commands import (
+    DISCLOSURE_ANY_WARNING,
     REPLY_DENIED,
     REPLY_DENIED_HINT,
     REPLY_LEAVE_CONFIRM,
@@ -14,6 +15,8 @@ from jazz_scribe.scribe_commands import (
     ScribeCommandHandler,
     check_acl,
     denied_reply_text,
+    disclosure_with_any_warning,
+    is_operators_any_token,
     normalize_display_name,
     parse_scribe_command,
 )
@@ -119,6 +122,38 @@ def test_config_resolve_merges_env() -> None:
     )
     assert "Алиса" in cfg.whitelist_names
     assert "Николай" in cfg.whitelist_names
+
+
+def test_operators_star_means_any() -> None:
+    assert is_operators_any_token("*")
+    assert is_operators_any_token("ANY")
+    assert not is_operators_any_token("Николай")
+    cfg = ChatCommandsConfig.from_environ({"JAZZ_SCRIBE_OPERATORS": "*"})
+    assert cfg.allow == "any"
+    assert cfg.whitelist_names == []
+    assert DISCLOSURE_ANY_WARNING in (cfg.disclosure_message or "")
+    ok, _ = check_acl(cfg, participant_id="guest", participant_name="Николай", role="member")
+    assert ok
+    h = ScribeCommandHandler(cfg)
+    decision = h.handle("/scribe status", participant_id="g", participant_name="Гость")
+    assert decision is not None
+    assert decision.accepted is True
+    assert decision.effect == "status"
+
+
+def test_command_allow_any_equiv() -> None:
+    cfg = ChatCommandsConfig.resolve(
+        environ={"JAZZ_SCRIBE_COMMAND_ALLOW": "any"},
+    )
+    assert cfg.allow == "any"
+    assert DISCLOSURE_ANY_WARNING in disclosure_with_any_warning(allow="any")
+
+
+def test_operators_star_default_off() -> None:
+    cfg = ChatCommandsConfig.resolve(environ={})
+    assert cfg.allow == "whitelist"
+    assert cfg.whitelist_names == []
+    assert DISCLOSURE_ANY_WARNING not in (cfg.disclosure_message or "")
 
 
 def test_handler_ignores_bot_self() -> None:

@@ -155,7 +155,15 @@ JAZZ_SCRIBE_OPERATORS=Николай
 
 Несколько имён — через запятую: `JAZZ_SCRIBE_OPERATORS=Николай,Антон`.  
 Опционально id участника: `JAZZ_SCRIBE_OPERATOR_IDS=WqHQtDyn`.  
-Режим: `JAZZ_SCRIBE_COMMAND_ALLOW=whitelist` (по умолчанию) | `owner` | `any` (`any` — только тестовые комнаты).
+Режим: `JAZZ_SCRIBE_COMMAND_ALLOW=whitelist` (по умолчанию) | `owner` | `any`.
+
+**Все участники (по умолчанию выключено):**
+
+```env
+JAZZ_SCRIBE_OPERATORS=*
+```
+
+Эквивалент: `JAZZ_SCRIBE_COMMAND_ALLOW=any`. При включении в **первом** сообщении бота в чате и в консоли `live` будет явное предупреждение: команды `/scribe` (включая `leave`) доступны любому; `leave` по-прежнему требует `/scribe leave confirm`. Используйте только в доверенных комнатах.
 
 Сравнение имён: без учёта регистра, лишние пробелы сжимаются. Имя должно совпадать с отображаемым в SaluteJazz (как в чате / roster).
 
