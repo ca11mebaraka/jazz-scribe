@@ -359,6 +359,23 @@ export async function runSdkSession(socket, options = {}) {
         sessionHooks.onSetPcmCapture = async (enabled) => {
           sessionHooks.pcmCaptureEnabled = enabled;
         };
+        sessionHooks.onSetDisplayName = async (name) => {
+          try {
+            const res = await page.evaluate(async (n) => {
+              if (typeof window.__jazzScribeSetDisplayName !== "function") {
+                return { ok: false, reason: "no_set_display_name_fn" };
+              }
+              return await window.__jazzScribeSetDisplayName(n);
+            }, name);
+            if (!res?.ok) {
+              console.error(
+                `[control] set_display_name failed: ${res?.reason || res?.message || "unknown"}`,
+              );
+            }
+          } catch (err) {
+            console.error(`[control] set_display_name error: ${err?.message || err}`);
+          }
+        };
       }
       // Wait for participants / speech up to dwellMs, abortable via SIGINT or leave.
       await Promise.race([

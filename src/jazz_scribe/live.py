@@ -257,6 +257,14 @@ def run_live(
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
     node_dir = str(paths.home / "runtime" / "node")
     env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
+    # Join with mode-prefixed display name when enabled (SDK token + roster tile).
+    from jazz_scribe.display_name import format_mode_display_name
+
+    env["JAZZ_BOT_NAME"] = format_mode_display_name(
+        pipeline.bot_base_name,
+        "recording",
+        enabled=pipeline.mode_in_name,
+    )
 
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)

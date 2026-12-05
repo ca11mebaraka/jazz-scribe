@@ -19,9 +19,15 @@ from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.roster import Roster
 from jazz_scribe.scribe_commands import ChatCommandsConfig, ScribeCommandHandler
 from jazz_scribe.segmenter import AudioSegment, FixedWindowSegmenter, VadUtteranceSegmenter
+from jazz_scribe.display_name import (
+    format_mode_display_name,
+    mode_in_name_enabled,
+    strip_mode_prefix,
+)
 from jazz_scribe.transport import (
     CONTROL_CHAT_SEND,
     CONTROL_LEAVE_ROOM,
+    CONTROL_SET_DISPLAY_NAME,
     CONTROL_SET_PCM_CAPTURE,
     decode_message,
     decode_pcm_payload,
@@ -93,6 +99,9 @@ class MeetingPipeline:
             getattr(cfg, "disclosure_message", None)
             or disclosure_with_any_warning(allow=cfg.allow, base=DEFAULT_DISCLOSURE)
         )
+        # Base name without 🔴/⏸ — used for ACL / bot-self; roster may show prefixed form.
+        self.bot_base_name = strip_mode_prefix(cfg.bot_display_name) or cfg.bot_display_name
+        self.mode_in_name = mode_in_name_enabled()
         self.asr_profile = asr_profile
         self.lag_downgrade_seconds = lag_downgrade_seconds
         self._segment_count = 0
@@ -189,9 +198,9 @@ class MeetingPipeline:
             return
         from jazz_scribe.scribe_commands import normalize_display_name
 
-        if normalize_display_name(event.participant_name) == normalize_display_name(
-            self.commands.config.bot_display_name
-        ):
+        left = normalize_display_name(strip_mode_prefix(event.participant_name))
+        right = normalize_display_name(strip_mode_prefix(self.bot_base_name))
+        if left and left == right:
             self.commands.bot_id = event.participant_id
 
     def _normalize_chat_message_event(self, event: MeetingEvent) -> MeetingEvent:
@@ -200,7 +209,11 @@ class MeetingPipeline:
         if not name and event.participant_id:
             name = self._names.get(event.participant_id)
         if not name and event.participant_id and event.participant_id == self.commands.bot_id:
-            name = self.commands.config.bot_display_name
+            name = format_mode_display_name(
+                self.bot_base_name,
+                self.recording_state,
+                enabled=self.mode_in_name,
+            )
         if name and name != event.participant_name:
             return MeetingEvent(
                 ts=event.ts,
@@ -210,6 +223,14 @@ class MeetingPipeline:
                 detail=dict(event.detail),
             )
         return event
+
+    def sync_display_name(self, state: str | None = None) -> None:
+        """Push mode-prefixed display name to the room (SDK setUserName)."""
+        if not self.mode_in_name:
+            return
+        target = state or self.recording_state
+        name = format_mode_display_name(self.bot_base_name, target, enabled=True)
+        self.send_control(encode_control(CONTROL_SET_DISPLAY_NAME, name=name))
 
     def _handle_chat_event(self, event: MeetingEvent) -> None:
         record = chat_record_from_event_detail(
@@ -247,6 +268,7 @@ class MeetingPipeline:
             EventType.SCRIBE_STATE.value,
             detail={"recording_state": state},
         )
+        self.sync_display_name(state)
 
     def _deliver_bot_text(self, text: str, *, in_reply_to: str | None = None) -> None:
         msg_id = f"scribe-reply-{int(time.time() * 1000)}"
@@ -367,6 +389,7 @@ class MeetingPipeline:
                 EventType.SCRIBE_STATE.value,
                 detail={"recording_state": "left"},
             )
+            self.sync_display_name("left")
         for segment in self.segmenter.flush():
             self._enqueue_segment(segment)
         if self._async:

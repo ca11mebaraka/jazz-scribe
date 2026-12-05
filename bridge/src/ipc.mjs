@@ -17,12 +17,14 @@ export const KNOWN_MESSAGE_TYPES = new Set([
 export const CONTROL_CHAT_SEND = "chat_send";
 export const CONTROL_LEAVE_ROOM = "leave_room";
 export const CONTROL_SET_PCM_CAPTURE = "set_pcm_capture";
+export const CONTROL_SET_DISPLAY_NAME = "set_display_name";
 export const CONTROL_ACK = "ack";
 
 export const KNOWN_CONTROL_ACTIONS = new Set([
   CONTROL_CHAT_SEND,
   CONTROL_LEAVE_ROOM,
   CONTROL_SET_PCM_CAPTURE,
+  CONTROL_SET_DISPLAY_NAME,
   CONTROL_ACK,
 ]);
 
