@@ -131,25 +131,8 @@ def ensure_chromium(paths: LivePaths) -> None:
         raise RuntimeError("Chromium install failed (network / disk). See message above.")
 
 
-def run_live(
-    *,
-    asr_config: AsrConfig,
-    meeting_id: str | None = None,
-    host: str = "127.0.0.1",
-    port: int = 8765,
-    window_seconds: float = 20.0,
-    app_home: Path | None = None,
-    mock: bool = False,
-    headed: bool = False,
-    protocol_provider: str = "none",
-    write_protocol_fn=None,
-    polish=None,
-) -> int:
-    """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
-    paths = resolve_live_paths(app_home)
-    paths.meetings_root.mkdir(parents=True, exist_ok=True)
-    paths.logs_dir.mkdir(parents=True, exist_ok=True)
-
+def _probe_live_writable(paths: LivePaths) -> int | None:
+    """Ensure meetings/logs dirs are writable and have free disk. None = ok."""
     from jazz_scribe.disk_util import ensure_disk_space
     from jazz_scribe.errors_ru import disk_low, path_not_writable
 
@@ -166,7 +149,10 @@ def run_live(
             err = path_not_writable(str(probe), exc)
             print(err.format(), flush=True)
             return 2
+    return None
 
+
+def _load_live_env(paths: LivePaths) -> None:
     loaded = load_dotenv(paths.env_file)
     from jazz_scribe.asr.whisper_store import apply_hf_token_alias
 
@@ -179,85 +165,64 @@ def run_live(
             "Copy .env.example to .env for portable use.",
             flush=True,
         )
-
     os.environ.setdefault("JAZZ_SCRIBE_HOME", str(paths.home))
 
-    # Fail fast on ASR deps before secrets/Chromium (broken zip → clear pip hint).
-    # auto prefers GigaAM for RU when installed; Whisper remains the portable fallback.
-    if asr_config.engine in {"faster_whisper", "auto", "gigaam"}:
-        from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
 
-        lang = (asr_config.language or "ru").lower()
-        want_gigaam = asr_config.engine == "gigaam" or (
-            asr_config.engine == "auto" and (lang == "ru" or lang.startswith("ru"))
-        )
-        if want_gigaam:
-            try:
-                import gigaam  # type: ignore  # noqa: F401
+def _ensure_live_asr_deps(asr_config: AsrConfig, home: Path) -> int | None:
+    """Fail fast on ASR deps. Returns exit code on hard failure, else None."""
+    if asr_config.engine not in {"faster_whisper", "auto", "gigaam"}:
+        return None
+    from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
 
-                print("ASR dependency OK: gigaam (RU primary)", flush=True)
-            except ImportError:
-                if asr_config.engine == "gigaam":
-                    print(
-                        "ASR dependency error: gigaam is not installed. "
-                        'Install with: pip install "jazz-scribe[asr-gigaam]" '
-                        "(or use --asr faster_whisper / auto).",
-                        flush=True,
-                    )
-                    return 2
+    lang = (asr_config.language or "ru").lower()
+    want_gigaam = asr_config.engine == "gigaam" or (
+        asr_config.engine == "auto" and (lang == "ru" or lang.startswith("ru"))
+    )
+    if want_gigaam:
+        try:
+            import gigaam  # type: ignore  # noqa: F401
+
+            print("ASR dependency OK: gigaam (RU primary)", flush=True)
+        except ImportError:
+            if asr_config.engine == "gigaam":
                 print(
-                    "ASR note: gigaam not installed — auto falls back to faster-whisper",
+                    "ASR dependency error: gigaam is not installed. "
+                    'Install with: pip install "jazz-scribe[asr-gigaam]" '
+                    "(or use --asr faster_whisper / auto).",
                     flush=True,
                 )
-                want_gigaam = False
-        if asr_config.engine == "faster_whisper" or (
-            asr_config.engine == "auto" and not want_gigaam
-        ):
-            try:
-                ver = ensure_faster_whisper(
-                    auto_install=looks_like_portable_home(paths.home),
-                )
-                print(f"ASR dependency OK: faster-whisper {ver}", flush=True)
-            except Exception as exc:  # noqa: BLE001 — surface install/import errors
-                print(f"ASR dependency error:\n{exc}", flush=True)
                 return 2
-        elif asr_config.engine == "auto" and want_gigaam:
-            # Still prefer having Whisper available as runtime fallback if GigaAM load fails.
-            try:
-                ensure_faster_whisper(
-                    auto_install=looks_like_portable_home(paths.home),
-                )
-            except Exception:
-                pass
+            print(
+                "ASR note: gigaam not installed — auto falls back to faster-whisper",
+                flush=True,
+            )
+            want_gigaam = False
+    if asr_config.engine == "faster_whisper" or (
+        asr_config.engine == "auto" and not want_gigaam
+    ):
+        try:
+            ver = ensure_faster_whisper(
+                auto_install=looks_like_portable_home(home),
+            )
+            print(f"ASR dependency OK: faster-whisper {ver}", flush=True)
+        except Exception as exc:  # noqa: BLE001 — surface install/import errors
+            print(f"ASR dependency error:\n{exc}", flush=True)
+            return 2
+    elif asr_config.engine == "auto" and want_gigaam:
+        try:
+            ensure_faster_whisper(
+                auto_install=looks_like_portable_home(home),
+            )
+        except Exception as exc:  # noqa: BLE001 — Whisper optional when GigaAM present
+            print(
+                f"ASR note: faster-whisper unavailable as GigaAM fallback ({exc})",
+                flush=True,
+            )
+    return None
 
-    missing = check_live_secrets(mock=mock)
-    if missing:
-        print("Missing required secrets/env (set in .env, values never logged):", flush=True)
-        for name in missing:
-            print(f"  - {name}", flush=True)
-        return 2
 
-    if not mock:
-        ensure_browser_bundle(paths)
-        ensure_chromium(paths)
-
-    from jazz_scribe import __version__
-    from jazz_scribe.meeting_store import MeetingStore
-    from jazz_scribe.session_id import resolve_meeting_id, write_latest_pointer
-
-    try:
-        asr = build_asr_engine(asr_config)
-    except ImportError as exc:
-        print(f"ASR engine import failed:\n{exc}", flush=True)
-        return 2
-    session_id = resolve_meeting_id(meeting_id)
-    store = MeetingStore(paths.meetings_root, session_id)
-    write_latest_pointer(paths.meetings_root, session_id)
-    from jazz_scribe.scribe_commands import LOG_ANY_WARNING, ChatCommandsConfig
-
-    chat_commands = ChatCommandsConfig.resolve()
-    if chat_commands.allow == "any":
-        print(LOG_ANY_WARNING, flush=True)
+def _resolve_live_polish(asr_config: AsrConfig, store, polish):  # noqa: ANN001,ANN201
+    """Build or merge polish options with on-disk participants roster."""
     from dataclasses import replace
 
     from jazz_scribe.asr.glossary_names import load_participants_file, participants_to_pack
@@ -267,7 +232,6 @@ def run_live(
     gloss_path = (
         Path(asr_config.polish_glossary_path) if asr_config.polish_glossary_path else None
     )
-    # Prefer CLI-built polish (--glossary-file / --participants); merge on-disk roster.
     if polish is None:
         participants_pack = None
         if store.participants_path.exists():
@@ -275,7 +239,8 @@ def run_live(
                 people = load_participants_file(store.participants_path)
                 if people:
                     participants_pack = participants_to_pack(people)
-            except (OSError, UnicodeError, ValueError, TypeError):
+            except (OSError, UnicodeError, ValueError, TypeError) as exc:
+                print(f"participants glossary skipped: {exc}", flush=True)
                 participants_pack = None
         base = default_polish_options(
             enabled=bool(asr_config.polish),
@@ -284,7 +249,7 @@ def run_live(
             meeting_dir=store.path,
             participants_pack=participants_pack,
         )
-        polish = PolishOptions(
+        return PolishOptions(
             enabled=base.enabled,
             numbers=bool(asr_config.polish_numbers),
             glossary=bool(asr_config.polish_glossary),
@@ -292,7 +257,7 @@ def run_live(
             fuzzy=base.fuzzy,
             glossary_pack=base.glossary_pack,
         )
-    elif store.participants_path.exists():
+    if store.participants_path.exists():
         try:
             people = load_participants_file(store.participants_path)
             if people:
@@ -310,8 +275,137 @@ def run_live(
                     glossary_pack=gloss_pack,
                     glossary=True,
                 )
-        except (OSError, UnicodeError, ValueError, TypeError):
+        except (OSError, UnicodeError, ValueError, TypeError) as exc:
+            print(f"participants glossary merge skipped: {exc}", flush=True)
+    return polish
+
+
+def _resolve_node_exe(paths: LivePaths) -> Path | None:
+    node_path = paths.node_exe
+    if not node_path.is_file():
+        found = shutil.which(str(node_path)) or shutil.which("node")
+        if found:
+            node_path = Path(found)
+    return node_path if node_path.is_file() else None
+
+
+def _bridge_env(paths: LivePaths, pipeline) -> dict[str, str]:  # noqa: ANN001
+    env = os.environ.copy()
+    env["JAZZ_SCRIBE_HOME"] = str(paths.home)
+    env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
+    node_dir = str(paths.home / "runtime" / "node")
+    env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
+    from jazz_scribe.display_name import format_mode_display_name
+
+    env["JAZZ_BOT_NAME"] = format_mode_display_name(
+        pipeline.bot_base_name,
+        "recording",
+        enabled=pipeline.mode_in_name,
+    )
+    return env
+
+
+def _install_stop_signals(stop_flag: threading.Event):
+    def _request_stop(signum: int, _frame) -> None:  # noqa: ANN001
+        name = signal.Signals(signum).name if signum else "SIGNAL"
+        print(f"\n{name} — корректное завершение live-сессии...", flush=True)
+        stop_flag.set()
+
+    prev_int = signal.getsignal(signal.SIGINT)
+    prev_term = None
+    signal.signal(signal.SIGINT, _request_stop)
+    if hasattr(signal, "SIGTERM"):
+        prev_term = signal.getsignal(signal.SIGTERM)
+        try:
+            signal.signal(signal.SIGTERM, _request_stop)
+        except (ValueError, OSError):
+            prev_term = None
+    return prev_int, prev_term
+
+
+def _restore_stop_signals(prev_int, prev_term) -> None:  # noqa: ANN001
+    try:
+        signal.signal(signal.SIGINT, prev_int)
+    except (ValueError, OSError):
+        pass
+    if prev_term is not None and hasattr(signal, "SIGTERM"):
+        try:
+            signal.signal(signal.SIGTERM, prev_term)
+        except (ValueError, OSError):
             pass
+
+
+def _wait_bridge(
+    bridge: subprocess.Popen,
+    stop_flag: threading.Event,
+) -> tuple[int, bool]:
+    from jazz_scribe.errors_ru import bridge_crashed_mid_meeting
+
+    exit_code = 0
+    bridge_died = False
+    try:
+        while not stop_flag.is_set():
+            code = bridge.poll()
+            if code is not None:
+                print(f"Bridge exited with code {code}", flush=True)
+                if int(code) != 0:
+                    bridge_died = True
+                    print(bridge_crashed_mid_meeting(code=int(code)).format(), flush=True)
+                exit_code = code
+                break
+            time.sleep(0.4)
+        else:
+            exit_code = 0
+    except KeyboardInterrupt:
+        print("\nCtrl+C — корректное завершение live-сессии...", flush=True)
+        exit_code = 0
+    return int(exit_code or 0), bridge_died
+
+
+def _shutdown_bridge(bridge: subprocess.Popen, log_fh) -> None:  # noqa: ANN001
+    from jazz_scribe.errors_ru import shutdown_incomplete
+
+    if bridge.poll() is None:
+        bridge.terminate()
+        try:
+            bridge.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            bridge.kill()
+            print(
+                shutdown_incomplete("bridge не завершился за 8 с, процесс убит").format(),
+                flush=True,
+            )
+    log_fh.close()
+
+
+def _prepare_live_session(
+    *,
+    asr_config: AsrConfig,
+    meeting_id: str | None,
+    host: str,
+    port: int,
+    window_seconds: float,
+    paths: LivePaths,
+    mock: bool,
+    polish,
+):
+    from jazz_scribe import __version__
+    from jazz_scribe.meeting_store import MeetingStore
+    from jazz_scribe.scribe_commands import LOG_ANY_WARNING, ChatCommandsConfig
+    from jazz_scribe.session_id import resolve_meeting_id, write_latest_pointer
+
+    try:
+        asr = build_asr_engine(asr_config)
+    except ImportError as exc:
+        print(f"ASR engine import failed:\n{exc}", flush=True)
+        return 2
+    session_id = resolve_meeting_id(meeting_id)
+    store = MeetingStore(paths.meetings_root, session_id)
+    write_latest_pointer(paths.meetings_root, session_id)
+    chat_commands = ChatCommandsConfig.resolve()
+    if chat_commands.allow == "any":
+        print(LOG_ANY_WARNING, flush=True)
+    polish = _resolve_live_polish(asr_config, store, polish)
     pipeline = MeetingPipeline(
         store,
         asr,
@@ -323,7 +417,6 @@ def run_live(
         chat_commands=chat_commands,
         polish=polish,
     )
-    # Seed meta early (finish() refreshes RTF / lag metrics).
     store.write_meta(
         {
             "source": "live",
@@ -349,13 +442,28 @@ def run_live(
         f"  Stop with Ctrl+C (writes protocol.md)",
         flush=True,
     )
+    return session_id, store, pipeline, server
 
-    node_path = paths.node_exe
-    if not node_path.is_file():
-        found = shutil.which(str(node_path)) or shutil.which("node")
-        if found:
-            node_path = Path(found)
-    if not node_path.is_file():
+
+def _run_bridge_session(
+    *,
+    paths: LivePaths,
+    session_id: str,
+    store,
+    pipeline,
+    server,
+    host: str,
+    port: int,
+    mock: bool,
+    headed: bool,
+    protocol_provider: str,
+    write_protocol_fn,
+) -> int:
+    from jazz_scribe.disk_util import open_rotating_log
+    from jazz_scribe.errors_ru import chromium_blocked, disk_full, meeting_resumed
+
+    node_path = _resolve_node_exe(paths)
+    if node_path is None:
         server.shutdown()
         print(f"Node executable missing: {paths.node_exe}", flush=True)
         return 2
@@ -366,32 +474,10 @@ def run_live(
     if headed:
         bridge_cmd.append("--headed")
 
-    env = os.environ.copy()
-    env["JAZZ_SCRIBE_HOME"] = str(paths.home)
-    env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
-    node_dir = str(paths.home / "runtime" / "node")
-    env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
-    # Join with mode-prefixed display name when enabled (SDK token + roster tile).
-    from jazz_scribe.display_name import format_mode_display_name
-
-    env["JAZZ_BOT_NAME"] = format_mode_display_name(
-        pipeline.bot_base_name,
-        "recording",
-        enabled=pipeline.mode_in_name,
-    )
-
+    env = _bridge_env(paths, pipeline)
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
-    from jazz_scribe.disk_util import open_rotating_log
-    from jazz_scribe.errors_ru import (
-        bridge_crashed_mid_meeting,
-        chromium_blocked,
-        disk_full,
-        meeting_resumed,
-        shutdown_incomplete,
-    )
 
-    # Explicit meeting id that already exists → append-only resume (no wipe).
     if (paths.meetings_root / session_id).is_dir() and (
         paths.meetings_root / session_id / "transcript.md"
     ).is_file():
@@ -418,63 +504,13 @@ def run_live(
         print(chromium_blocked(exc).format(), flush=True)
         return 2
 
-    exit_code = 0
-    bridge_died = False
     stop_flag = threading.Event()
-
-    def _request_stop(signum: int, _frame) -> None:  # noqa: ANN001
-        # SIGTERM / SIGINT → same path as Ctrl+C (finish + protocol).
-        name = signal.Signals(signum).name if signum else "SIGNAL"
-        print(f"\n{name} — корректное завершение live-сессии...", flush=True)
-        stop_flag.set()
-
-    prev_int = signal.getsignal(signal.SIGINT)
-    prev_term = None
-    signal.signal(signal.SIGINT, _request_stop)
-    if hasattr(signal, "SIGTERM"):
-        prev_term = signal.getsignal(signal.SIGTERM)
-        try:
-            signal.signal(signal.SIGTERM, _request_stop)
-        except (ValueError, OSError):
-            prev_term = None
+    prev_int, prev_term = _install_stop_signals(stop_flag)
     try:
-        while not stop_flag.is_set():
-            code = bridge.poll()
-            if code is not None:
-                print(f"Bridge exited with code {code}", flush=True)
-                # Non-zero mid-meeting → crash path (still flush transcript + protocol).
-                if int(code) != 0:
-                    bridge_died = True
-                    print(bridge_crashed_mid_meeting(code=int(code)).format(), flush=True)
-                exit_code = code
-                break
-            time.sleep(0.4)
-        else:
-            exit_code = 0
-    except KeyboardInterrupt:
-        print("\nCtrl+C — корректное завершение live-сессии...", flush=True)
-        exit_code = 0
+        exit_code, bridge_died = _wait_bridge(bridge, stop_flag)
     finally:
-        try:
-            signal.signal(signal.SIGINT, prev_int)
-        except (ValueError, OSError):
-            pass
-        if prev_term is not None and hasattr(signal, "SIGTERM"):
-            try:
-                signal.signal(signal.SIGTERM, prev_term)
-            except (ValueError, OSError):
-                pass
-        if bridge.poll() is None:
-            bridge.terminate()
-            try:
-                bridge.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                bridge.kill()
-                print(
-                    shutdown_incomplete("bridge не завершился за 8 с, процесс убит").format(),
-                    flush=True,
-                )
-        log_fh.close()
+        _restore_stop_signals(prev_int, prev_term)
+        _shutdown_bridge(bridge, log_fh)
         pipeline.finish()
         server.shutdown()
         if write_protocol_fn is not None:
@@ -482,7 +518,7 @@ def run_live(
                 write_protocol_fn(store, provider=protocol_provider)
                 print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
             except Exception as exc:  # noqa: BLE001
-                print(f"Protocol write skipped: {exc}", flush=True)
+                print(f"Protocol write skipped: {type(exc).__name__}: {exc}", flush=True)
         note = (
             " (bridge crash — частичная расшифровка сохранена)"
             if bridge_died
@@ -494,3 +530,69 @@ def run_live(
             flush=True,
         )
     return int(exit_code or 0)
+
+
+def run_live(
+    *,
+    asr_config: AsrConfig,
+    meeting_id: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    window_seconds: float = 20.0,
+    app_home: Path | None = None,
+    mock: bool = False,
+    headed: bool = False,
+    protocol_provider: str = "none",
+    write_protocol_fn=None,
+    polish=None,
+) -> int:
+    """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
+    paths = resolve_live_paths(app_home)
+    paths.meetings_root.mkdir(parents=True, exist_ok=True)
+    paths.logs_dir.mkdir(parents=True, exist_ok=True)
+
+    bad = _probe_live_writable(paths)
+    if bad is not None:
+        return bad
+    _load_live_env(paths)
+    asr_bad = _ensure_live_asr_deps(asr_config, paths.home)
+    if asr_bad is not None:
+        return asr_bad
+
+    missing = check_live_secrets(mock=mock)
+    if missing:
+        print("Missing required secrets/env (set in .env, values never logged):", flush=True)
+        for name in missing:
+            print(f"  - {name}", flush=True)
+        return 2
+
+    if not mock:
+        ensure_browser_bundle(paths)
+        ensure_chromium(paths)
+
+    prepared = _prepare_live_session(
+        asr_config=asr_config,
+        meeting_id=meeting_id,
+        host=host,
+        port=port,
+        window_seconds=window_seconds,
+        paths=paths,
+        mock=mock,
+        polish=polish,
+    )
+    if isinstance(prepared, int):
+        return prepared
+    session_id, store, pipeline, server = prepared
+    return _run_bridge_session(
+        paths=paths,
+        session_id=session_id,
+        store=store,
+        pipeline=pipeline,
+        server=server,
+        host=host,
+        port=port,
+        mock=mock,
+        headed=headed,
+        protocol_provider=protocol_provider,
+        write_protocol_fn=write_protocol_fn,
+    )

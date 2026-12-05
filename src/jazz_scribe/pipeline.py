@@ -8,7 +8,7 @@ import statistics
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -260,6 +260,39 @@ class MeetingPipeline:
             _LOG.info("ignoring unknown IPC message type: %s", msg_type)
             return
 
+    def _dedupe_chat_message(self, event: MeetingEvent) -> MeetingEvent | None:
+        """Normalize chat event; return None when duplicate message_id."""
+        event = self._normalize_chat_message_event(event)
+        mid = str(event.detail.get("message_id") or "")
+        if mid and mid in self._seen_chat_message_ids:
+            # SDK often emits messageSent (name=null) then messageReceived (named)
+            # for the bot's own reply — keep the first enriched event only.
+            return None
+        if mid:
+            self._seen_chat_message_ids.add(mid)
+            trim_set(self._seen_chat_message_ids, maxlen=CHAT_ID_CAP)
+        return event
+
+    def _surface_bridge_status(self, event: MeetingEvent) -> None:
+        if event.type != "bridge_status":
+            return
+        phase = str((event.detail or {}).get("phase") or "")
+        if phase not in {"display_name_set", "display_name_failed"}:
+            return
+        ok = (event.detail or {}).get("ok")
+        reason = (event.detail or {}).get("reason") or (event.detail or {}).get("message")
+        _console(f"[scribe] display_name {phase}: ok={ok} reason={reason}")
+
+    def _route_event_storage(self, event: MeetingEvent) -> None:
+        if event.type in {
+            EventType.PARTICIPANT_JOINED.value,
+            EventType.PARTICIPANT_LEFT.value,
+            EventType.PARTICIPANT_UPDATED.value,
+        }:
+            self.roster.handle_event(event)
+        else:
+            self.store.append_event(event)
+
     def handle_event_payload(self, payload: dict[str, Any]) -> None:
         event = MeetingEvent(
             ts=str(payload.get("ts") or _utc_now()),
@@ -275,32 +308,12 @@ class MeetingPipeline:
                 self._merge_participant_into_polish(event.participant_name)
         self._maybe_learn_bot_id(event)
         if event.type == EventType.CHAT_MESSAGE.value:
-            event = self._normalize_chat_message_event(event)
-            mid = str(event.detail.get("message_id") or "")
-            if mid and mid in self._seen_chat_message_ids:
-                # SDK often emits messageSent (name=null) then messageReceived (named)
-                # for the bot's own reply — keep the first enriched event only.
+            deduped = self._dedupe_chat_message(event)
+            if deduped is None:
                 return
-            if mid:
-                self._seen_chat_message_ids.add(mid)
-                trim_set(self._seen_chat_message_ids, maxlen=CHAT_ID_CAP)
-        # Surface rename diagnostics to console (also stored in events.jsonl).
-        if event.type == "bridge_status":
-            phase = str((event.detail or {}).get("phase") or "")
-            if phase in {"display_name_set", "display_name_failed"}:
-                ok = (event.detail or {}).get("ok")
-                reason = (event.detail or {}).get("reason") or (
-                    event.detail or {}
-                ).get("message")
-                _console(f"[scribe] display_name {phase}: ok={ok} reason={reason}")
-        if event.type in {
-            EventType.PARTICIPANT_JOINED.value,
-            EventType.PARTICIPANT_LEFT.value,
-            EventType.PARTICIPANT_UPDATED.value,
-        }:
-            self.roster.handle_event(event)
-        else:
-            self.store.append_event(event)
+            event = deduped
+        self._surface_bridge_status(event)
+        self._route_event_storage(event)
         if event.type in _CHAT_EVENT_TYPES:
             self._handle_chat_event(event)
         if event.type == EventType.CHAT_MESSAGE.value:
@@ -1114,7 +1127,7 @@ class MeetingPipeline:
 
 
 def run_fixture_lines(
-    lines: list[str | bytes],
+    lines: Sequence[str | bytes],
     *,
     meetings_root: Path,
     meeting_id: str,

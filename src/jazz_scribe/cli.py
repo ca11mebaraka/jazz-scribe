@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from jazz_scribe import __version__
@@ -57,8 +58,10 @@ def _ensure_utf8_stdio() -> None:
         if callable(reconfigure):
             try:
                 reconfigure(encoding="utf-8", errors="replace")
-            except Exception:  # noqa: BLE001 — best-effort on exotic streams
-                pass
+            except Exception as exc:  # noqa: BLE001 — best-effort on exotic streams
+                sys.stderr.write(
+                    f"jazz-scribe: utf-8 stdio reconfigure skipped ({type(exc).__name__})\n"
+                )
 
 
 def _add_asr_args(p: argparse.ArgumentParser) -> None:
@@ -301,6 +304,12 @@ def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdio()
     argv = _normalize_argv(argv)
     argv, debug = _extract_debug_flag(argv)
+    try:
+        from jazz_scribe.logging_setup import configure_logging
+
+        configure_logging(level="DEBUG" if debug else None)
+    except Exception as exc:  # noqa: BLE001 — logging must never block CLI
+        sys.stderr.write(f"jazz-scribe: logging setup skipped ({type(exc).__name__}: {exc})\n")
     try:
         return _main_impl(argv, debug=debug)
     except SystemExit as exc:
@@ -876,668 +885,755 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     live.set_defaults(asr="auto")
 
     args = parser.parse_args(argv)
+    return _dispatch_command(args, debug=debug)
 
-    if args.cmd == "self-check":
-        result = run_self_check(app_home=args.app_home)
-        print(format_report(result))
-        return EXIT_OK if result.ok else EXIT_ERROR
+def _cmd_self_check(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``self-check`` CLI command."""
+    result = run_self_check(app_home=args.app_home)
+    print(format_report(result))
+    return EXIT_OK if result.ok else EXIT_ERROR
 
-    if args.cmd == "doctor":
-        from jazz_scribe.doctor import format_doctor_json, format_doctor_text, run_doctor
 
-        report = run_doctor(
-            app_home=args.app_home,
-            network=not bool(args.no_network),
-            min_free_mb=float(args.min_free_mb),
-        )
-        if args.json:
-            print(format_doctor_json(report), end="")
-        else:
-            print(format_doctor_text(report))
-        return EXIT_OK if report.ok else EXIT_ERROR
+def _cmd_doctor(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``doctor`` CLI command."""
+    from jazz_scribe.doctor import format_doctor_json, format_doctor_text, run_doctor
 
-    if args.cmd == "completion":
-        script = _shell_completion_script(args.shell)
-        print(script, end="" if script.endswith("\n") else "\n")
-        return EXIT_OK
+    report = run_doctor(
+        app_home=args.app_home,
+        network=not bool(args.no_network),
+        min_free_mb=float(args.min_free_mb),
+    )
+    if args.json:
+        print(format_doctor_json(report), end="")
+    else:
+        print(format_doctor_text(report))
+    return EXIT_OK if report.ok else EXIT_ERROR
 
-    if args.cmd == "fetch-models":
-        home = resolve_app_home(args.app_home)
-        from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
 
-        # Manifest/metadata fetch works without wheels; portable must have (or
-        # auto-install) ASR deps so the next live run is not a surprise ImportError.
-        portable = looks_like_portable_home(home)
-        try:
-            ver = ensure_faster_whisper(auto_install=portable)
-            print(f"ASR Python deps OK (faster-whisper {ver})", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            if portable:
-                emit_cli_error(asr_deps_error(exc), debug=debug, exc=exc)
-                return EXIT_USAGE
-            print(f"Предупреждение ASR: {exc}", flush=True)
-        models_dir = args.models_dir or (home / "models")
-        manifest = args.manifest or default_manifest_path(home)
-        paths = fetch_models(
-            profile=args.profile,
-            models_dir=models_dir,
-            manifest_path=manifest,
-        )
-        try:
-            hint = profile_size_hint(load_manifest(manifest), args.profile)
-        except (OSError, ValueError, TypeError):
-            hint = ""
-        if paths:
-            for path in paths:
-                print(f"Fetched {path}")
-        else:
-            extra = f" ({hint})" if hint else ""
-            print(
-                f"Profile {args.profile!r}{extra}: no remote weights in manifest "
-                f"(copied metadata to {models_dir}). Place offline packs under models/ "
-                "or let faster-whisper download on first use into "
-                f"{models_dir / 'faster-whisper'}. "
-                "Whisper fallback: balanced~medium, quality~large-v3-turbo; "
-                "RU auto prefers GigaAM v2_rnnt (~449 MiB download) when installed. "
-                "use --asr-low-memory on smaller machines."
-            )
-        return 0
+def _cmd_completion(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``completion`` CLI command."""
+    script = _shell_completion_script(args.shell)
+    print(script, end="" if script.endswith("\n") else "\n")
+    return EXIT_OK
 
-    if args.cmd in {"simulate", "replay"}:
-        asr = build_asr_engine(_asr_config_from_args(args))
-        if args.cmd == "simulate":
-            lines = build_demo_meeting_lines()
-            store = run_fixture_lines(
-                lines,
-                meetings_root=args.meetings_root,
-                meeting_id=args.meeting_id,
-                asr=asr,
-                window_seconds=args.window_seconds,
-                meta={
-                    "source": "simulator",
-                    "app_version": __version__,
-                    "asr": args.asr,
-                },
-            )
-            if args.protocol != "skip":
-                _write_protocol(
-                    store,
-                    provider=args.protocol,
-                    allow_cloud=False,
-                    base_url="http://127.0.0.1:11434/v1",
-                    model="local-model",
-                    prompts_dir=None,
-                )
-        else:
-            lines = list(iter_fixture_file(str(args.fixture)))
-            store = run_fixture_lines(
-                lines,
-                meetings_root=args.meetings_root,
-                meeting_id=args.meeting_id,
-                asr=asr,
-                window_seconds=args.window_seconds,
-                meta={
-                    "source": "replay",
-                    "fixture": str(args.fixture),
-                    "app_version": __version__,
-                    "asr": args.asr,
-                },
-            )
-        print(f"Wrote meeting artifacts to {store.path}")
-        return 0
 
-    if args.cmd == "load-sim":
-        asr = build_asr_engine(_asr_config_from_args(args))
-        metrics = run_load_simulation(
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            speakers=args.speakers,
-            rounds=args.rounds,
-            window_seconds=args.window_seconds,
-            chunk_seconds=args.chunk_seconds,
-            asr_profile=args.asr_profile,
-            async_asr=bool(getattr(args, "async_asr", False)),
-            measure_ram=bool(getattr(args, "measure_ram", False)),
-        )
-        print(metrics)
-        return 0
+def _cmd_fetch_models(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``fetch-models`` CLI command."""
+    home = resolve_app_home(args.app_home)
+    from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
 
-    if args.cmd == "stress-sim":
-        asr = build_asr_engine(_asr_config_from_args(args))
-        metrics = run_stress_simulation(
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            speakers=args.speakers,
-            duration_minutes=args.duration_minutes,
-            window_seconds=args.window_seconds,
-            chunk_seconds=args.chunk_seconds,
-            asr_profile=args.asr_profile,
-            max_queued_audio_seconds=args.max_queued_audio_seconds,
-        )
-        print(metrics)
-        return 0
-
-    if args.cmd == "long-meeting-sim":
-        asr = build_asr_engine(_asr_config_from_args(args))
-        metrics = run_long_meeting_emulation(
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            speakers=args.speakers,
-            meeting_minutes=args.meeting_minutes,
-            audio_budget_minutes=args.audio_budget_minutes,
-            long_utterance_seconds=args.long_utterance_seconds,
-            window_seconds=args.window_seconds,
-            chunk_seconds=args.chunk_seconds,
-            asr_profile=args.asr_profile,
-            max_queued_audio_seconds=args.max_queued_audio_seconds,
-            async_asr=not bool(getattr(args, "sync_asr", False)),
-            resume=bool(getattr(args, "resume", False)),
-            cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 0) or 0),
-        )
-        print(metrics)
-        return 0
-
-    if args.cmd == "contention-sim":
-        from jazz_scribe.asr.factory import build_language_router
-
-        cfg = _asr_config_from_args(args)
-        mixed = bool(getattr(args, "mixed_language", False))
-        if mixed or cfg.engine in {"language_router", "mixed"}:
-            # --asr mock + --mixed-language → mock sides (CI). Real engines otherwise.
-            prefer_mock = cfg.engine == "mock"
-            asr = build_language_router(cfg, prefer_mock=prefer_mock)
-        else:
-            asr = build_asr_engine(cfg)
-        metrics = run_contention_emulation(
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            speakers=args.speakers,
-            rounds=args.rounds,
-            window_seconds=args.window_seconds,
-            chunk_seconds=args.chunk_seconds,
-            asr_profile=args.asr_profile,
-            max_queued_audio_seconds=args.max_queued_audio_seconds,
-            async_asr=not bool(getattr(args, "sync_asr", False)),
-            cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 8) or 0),
-            mixed_language=bool(getattr(args, "mixed_language", False)),
-        )
-        print(metrics)
-        return 0
-
-    if args.cmd == "resilience-load":
-        asr = build_asr_engine(_asr_config_from_args(args))
-        metrics = run_resilience_load(
-            meetings_root=args.meetings_root,
-            meeting_id=args.meeting_id,
-            asr=asr,
-            speakers=args.speakers,
-            window_seconds=args.window_seconds,
-            asr_profile=args.asr_profile,
-            async_asr=not bool(getattr(args, "sync_asr", False)),
-            max_queued_audio_seconds=args.max_queued_audio_seconds,
-            silence_minutes=float(getattr(args, "silence_minutes", 0.5) or 0.5),
-        )
-        print(metrics)
-        return 0
-
-    if args.cmd == "meetings":
-        if args.meetings_cmd == "list":
-            from jazz_scribe.session_id import read_latest_pointer
-
-            latest = read_latest_pointer(args.meetings_root)
-            if latest:
-                print(f"LATEST\t{latest}")
-            for info in list_meetings(args.meetings_root):
-                mark = "\t[latest]" if latest and info.meeting_id == latest else ""
-                print(
-                    f"{info.meeting_id}\tage_days={info.age_days:.1f}\t"
-                    f"size_bytes={info.size_bytes}\t{info.path}{mark}"
-                )
-            return 0
-        if not args.dry_run and not args.yes:
-            emit_cli_error(purge_needs_yes())
+    # Manifest/metadata fetch works without wheels; portable must have (or
+    # auto-install) ASR deps so the next live run is not a surprise ImportError.
+    portable = looks_like_portable_home(home)
+    try:
+        ver = ensure_faster_whisper(auto_install=portable)
+        print(f"ASR Python deps OK (faster-whisper {ver})", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        if portable:
+            emit_cli_error(asr_deps_error(exc), debug=debug, exc=exc)
             return EXIT_USAGE
-        if args.older_than_days is None and not args.meeting_id:
-            emit_cli_error(purge_needs_filter())
-            return EXIT_USAGE
-        from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
-
-        latest_before = read_latest_pointer(args.meetings_root)
-        removed = purge_meetings(
-            args.meetings_root,
-            older_than_days=args.older_than_days,
-            meeting_ids=args.meeting_id or None,
-            dry_run=args.dry_run,
+        print(f"Предупреждение ASR: {exc}", flush=True)
+    models_dir = args.models_dir or (home / "models")
+    manifest = args.manifest or default_manifest_path(home)
+    paths = fetch_models(
+        profile=args.profile,
+        models_dir=models_dir,
+        manifest_path=manifest,
+    )
+    try:
+        hint = profile_size_hint(load_manifest(manifest), args.profile)
+    except (OSError, ValueError, TypeError):
+        hint = ""
+    if paths:
+        for path in paths:
+            print(f"Fetched {path}")
+    else:
+        extra = f" ({hint})" if hint else ""
+        print(
+            f"Profile {args.profile!r}{extra}: no remote weights in manifest "
+            f"(copied metadata to {models_dir}). Place offline packs under models/ "
+            "or let faster-whisper download on first use into "
+            f"{models_dir / 'faster-whisper'}. "
+            "Whisper fallback: balanced~medium, quality~large-v3-turbo; "
+            "RU auto prefers GigaAM v2_rnnt (~449 MiB download) when installed. "
+            "use --asr-low-memory on smaller machines."
         )
-        if not args.dry_run and latest_before and latest_before in removed:
-            remaining = list_meetings(args.meetings_root)
-            if remaining:
-                # Point LATEST at the newest remaining folder by mtime (list is name-sorted).
-                newest = max(remaining, key=lambda m: m.path.stat().st_mtime)
-                write_latest_pointer(args.meetings_root, newest.meeting_id)
-            else:
-                ptr = args.meetings_root / "LATEST"
-                if ptr.is_file():
-                    ptr.unlink(missing_ok=True)
-        prefix = "Would remove" if args.dry_run else "Removed"
-        print(f"{prefix}: {', '.join(removed) if removed else '(none)'}")
-        return 0
+    return 0
 
-    if args.cmd == "serve-ingest":
-        asr = build_asr_engine(_asr_config_from_args(args))
-        store = MeetingStore(args.meetings_root, args.meeting_id)
-        store.write_meta(
-            {
-                "source": "ingest",
+
+def _cmd_simulate_replay(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``simulate/replay`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    if args.cmd == "simulate":
+        lines = build_demo_meeting_lines()
+        store = run_fixture_lines(
+            lines,
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            window_seconds=args.window_seconds,
+            meta={
+                "source": "simulator",
                 "app_version": __version__,
                 "asr": args.asr,
-                "asr_profile": args.asr_profile,
-            }
+            },
         )
-        from jazz_scribe.scribe_commands import ChatCommandsConfig
-
-        pipeline = MeetingPipeline(
-            store,
-            asr,
-            window_seconds=args.window_seconds,
-            asr_profile=args.asr_profile,
-            segment_mode="vad",
-            async_asr=True,
-            chat_commands=ChatCommandsConfig.resolve(),
-            polish=_polish_from_asr_config(
-                _asr_config_from_args(args),
-                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
-                args=args,
-            ),
-        )
-        server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
-        print(
-            f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
-            flush=True,
-        )
-        try:
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            pipeline.finish()
-            server.shutdown()
-            try:
-                _write_protocol(
-                    store,
-                    provider="none",
-                    allow_cloud=False,
-                    base_url="http://127.0.0.1:11434/v1",
-                    model="local-model",
-                    prompts_dir=None,
-                )
-                print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
-            except Exception as exc:  # noqa: BLE001 — best-effort after live ingest
-                emit_cli_error(protocol_write_skipped(exc), debug=debug, exc=exc)
-            print("Ingest остановлен", flush=True)
-        return 0
-
-    if args.cmd == "selftest":
-        from jazz_scribe.selftest.offline import run_offline_eval
-
-        if args.mode == "live":
-            from jazz_scribe.selftest.live import run_live_selftest
-
-            out_dir = args.out_dir or Path("meetings") / f"selftest-live-{int(time.time())}"
-            live_tts = args.tts or "fixture"
-            # Product default matches `live`: auto (RU → GigaAM if installed, else Whisper).
-            # Do not remap auto→faster_whisper — that hid GigaAM in 0.1.20 reports.
-            live_asr = getattr(args, "asr", "auto") or "auto"
-            if live_asr == "mock":
-                live_asr = "auto"
-            print(
-                f"Selftest live ASR request={live_asr} profile={args.asr_profile}",
-                flush=True,
-            )
-            report, code = run_live_selftest(
-                corpus_id=args.corpus,
-                fixtures_dir=args.fixtures_dir,
-                asr_profile=args.asr_profile,
-                out_dir=out_dir,
-                app_home=getattr(args, "app_home", None),
-                score_text=True,
-                tts_provider_name=live_tts,
-                asr_engine_name=live_asr,
-                timeout_s=getattr(args, "timeout", None),
-            )
-            print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
-            stages = (report.metrics or {}).get("stage_timings_ms") or {}
-            print(
-                f"pass={report.pass_} wer={report.metrics.get('wer')} "
-                f"rms={report.metrics.get('remote_max_rms')} "
-                f"wall_ms={stages.get('total_wall_ms')} failed={report.failed_checks}",
-                flush=True,
-            )
-            return code
-        out_dir = args.out_dir or Path("meetings") / f"selftest-offline-{int(time.time())}"
-        # Default: pure text score of corpus vs itself (CI-safe, no models).
-        # wav→ASR only when --asr is not the placeholder and not --perfect-hyp/--hyp-jsonl.
-        use_asr = (
-            not args.perfect_hyp
-            and args.hyp_jsonl is None
-            and getattr(args, "asr", "mock") != "mock"
-        )
-        asr_cfg = _asr_config_from_args(args)
-        asr_engine = build_asr_engine(asr_cfg) if use_asr else None
-        report, code = run_offline_eval(
-            corpus_id=args.corpus,
-            fixtures_dir=args.fixtures_dir,
-            asr=asr_engine,
-            asr_profile=args.asr_profile,
-            asr_engine_name=(
-                args.asr if asr_engine else ("fixture" if args.hyp_jsonl else "perfect")
-            ),
-            tts_provider_name=args.tts or "silence",
-            out_dir=out_dir,
-            hyp_jsonl=args.hyp_jsonl,
-            use_perfect_hyp=bool(args.perfect_hyp)
-            or (asr_engine is None and args.hyp_jsonl is None),
-            baseline_path=args.baseline,
-            require_audio=bool(args.require_audio),
-            polish=_polish_from_asr_config(
-                asr_cfg,
-                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
-                args=args,
-            ),
-        )
-        print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
-        print(
-            f"pass={report.pass_} wer={report.metrics.get('wer')} "
-            f"cer={report.metrics.get('cer')} failed={report.failed_checks}",
-            flush=True,
-        )
-        return code
-
-    if args.cmd == "evals":
-        from jazz_scribe.selftest.evals_loop import EvalsState, default_evals_dir, run_evals_loop
-
-        if args.evals_cmd == "status":
-            ed = args.evals_dir or default_evals_dir()
-            st = EvalsState.load(ed / "state.json")
-            print(
-                f"evals status dir={ed} target_tier={st.target_tier} "
-                f"streak={st.streak_pass}/{st.promote_after_n} "
-                f"profile={st.asr_profile} last_run={st.last_run_id}",
-                flush=True,
-            )
-            return 0
-        if args.evals_cmd == "fetch-corpus":
-            from jazz_scribe.selftest.external_corpora import (
-                fetch_sova_corpus,
-                resolve_sova_alias,
-            )
-
-            try:
-                spec = resolve_sova_alias(args.name)
-            except KeyError as exc:
-                emit_cli_error(
-                    cli_usage(str(exc), hint="Укажите sova или sova_rudevices."),
-                    debug=debug,
-                    exc=exc,
-                )
-                return EXIT_USAGE
-            if spec.corpus_id != "sova_rudevices":
-                emit_cli_error(evals_unsupported_corpus(spec.corpus_id))
-                return EXIT_USAGE
-            try:
-                result = fetch_sova_corpus(
-                    app_home=args.app_home,
-                    seed=args.seed,
-                    n=args.n,
-                    force=bool(args.force),
-                    write_repo_artifacts=bool(args.write_repo_artifacts),
-                )
-            except Exception as exc:  # noqa: BLE001 — surface network/deps clearly
-                emit_cli_error(evals_fetch_failed(exc), debug=debug, exc=exc)
-                return EXIT_USAGE
-            print(
-                f"evals fetch-corpus {result.corpus_id} status={result.status} "
-                f"n_audio={result.n_audio} cache={result.cache_dir}",
-                flush=True,
-            )
-            if result.note:
-                print(f"  note: {result.note}", flush=True)
-            if result.manifest_path:
-                print(f"  manifest: {result.manifest_path}", flush=True)
-            if result.fixture_path:
-                print(f"  fixture: {result.fixture_path}", flush=True)
-            return 0
-        if args.evals_cmd == "hillclimb":
-            from jazz_scribe.selftest.evals_hillclimb import run_hillclimb
-
-            out = args.out_dir or Path("evals") / "runs" / "hillclimb-last"
-            hc = run_hillclimb(
-                lever_name=args.lever,
-                max_tier=int(args.max_tier),
-                fixtures_dir=args.fixtures_dir,
-                min_improvement=float(args.min_improvement),
-                out_dir=out,
-            )
-            print(
-                f"hillclimb lever={hc.lever} winner={hc.winner_value} "
-                f"significant={hc.significant} improvement={hc.improvement} "
-                f"out={out}",
-                flush=True,
-            )
-            if hc.touches_customer_default:
-                print(
-                    "note: winner would touch customer defaults — PR must flag explicitly",
-                    flush=True,
-                )
-            return 0 if hc.golden_ok else 1
-        if args.evals_cmd == "loop":
-            use_perfect = not bool(getattr(args, "no_perfect_hyp", False))
-            if bool(args.smoke):
-                use_perfect = True
-            asr_engine = None
-            asr_name = None
-            if not use_perfect:
-                from jazz_scribe.asr_deps import ensure_faster_whisper
-
-                asr_name = getattr(args, "asr", "faster_whisper") or "faster_whisper"
-                if asr_name in {"mock", "auto", "perfect"}:
-                    asr_name = "faster_whisper"
-                if asr_name == "faster_whisper":
-                    ensure_faster_whisper()
-                asr_cfg = _asr_config_from_args(args)
-                asr_engine = build_asr_engine(asr_cfg)
-            else:
-                asr_cfg = _asr_config_from_args(args)
-            result, code, analysis = run_evals_loop(
-                evals_dir=args.evals_dir,
-                fixtures_dir=args.fixtures_dir,
-                max_tier=args.max_tier,
-                smoke=bool(args.smoke),
-                perfect_hyp=use_perfect,
-                asr=asr_engine,
-                asr_engine_name=asr_name,
-                asr_profile=args.asr_profile,
-                include_live=bool(args.include_live),
-                include_jev=bool(args.jev),
-                out_dir=args.out_dir,
-                update_state=not bool(args.no_update_state),
-                analyze=bool(args.analyze),
-                baseline_path=args.baseline,
-                polish=_polish_from_asr_config(
-                    asr_cfg,
-                    fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
-                    args=args,
-                ),
-            )
-            print(
-                f"evals loop run_id={result.run_id} pass={result.pass_} "
-                f"tier={result.target_tier} corpora={len(result.corpora)} "
-                f"report={result.report_path}",
-                flush=True,
-            )
-            for c in result.corpora:
-                print(
-                    f"  {c.corpus_id} tier={c.tier} wer={c.wer} cer={c.cer} pass={c.pass_}",
-                    flush=True,
-                )
-            if result.jev is not None:
-                jev = result.jev
-                if jev.get("skipped"):
-                    print(f"  jev skipped: {jev.get('skip_reason')}", flush=True)
-                else:
-                    print(
-                        f"  jev pass={jev.get('pass')} model={jev.get('model')} "
-                        f"cases={len(jev.get('cases') or [])}",
-                        flush=True,
-                    )
-            if analysis:
-                print(
-                    f"analysis ok={analysis.get('ok')} "
-                    f"event={analysis.get('promote_event')} "
-                    f"regressions={analysis.get('regressions')}",
-                    flush=True,
-                )
-            return code
-        emit_cli_error(evals_unknown_command(args.evals_cmd))
-        return EXIT_USAGE
-
-    if args.cmd == "glossary":
-        if args.glossary_cmd == "suggest":
-            from jazz_scribe.asr.glossary_suggest import (
-                format_suggestions_json,
-                format_suggestions_text,
-                suggest_glossary_candidates,
-            )
-
-            cands = suggest_glossary_candidates(
-                list(args.paths),
-                glossary_path=args.asr_glossary_file,
-                min_count=int(args.min_count),
-                max_candidates=int(args.max_candidates),
-            )
-            body = (
-                format_suggestions_json(cands)
-                if args.format == "json"
-                else format_suggestions_text(cands)
-            )
-            if args.out is not None:
-                args.out.parent.mkdir(parents=True, exist_ok=True)
-                args.out.write_text(body, encoding="utf-8")
-                print(f"Wrote {len(cands)} suggestions to {args.out}", flush=True)
-            else:
-                print(body, end="" if body.endswith("\n") else "\n")
-            return EXIT_OK
-        if args.glossary_cmd == "explain":
-            from jazz_scribe.asr.glossary_explain import (
-                explain_polish,
-                format_explain_json,
-                format_explain_text,
-            )
-            from jazz_scribe.asr.glossary_resolve import resolve_cli_glossary_path
-
-            sample = " ".join(args.text)
-            gloss = resolve_cli_glossary_path(
-                glossary_file=getattr(args, "glossary_file", None),
-                asr_glossary_file=getattr(args, "asr_glossary_file", None),
-            )
-            try:
-                final, hits = explain_polish(
-                    sample,
-                    glossary_path=gloss,
-                    fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
-                )
-            except Exception as exc:  # noqa: BLE001 — user-facing explain path
-                emit_cli_error(
-                    cli_usage(str(exc), hint="Проверьте --glossary-file и формат TOML/JSON.")
-                )
-                return EXIT_USAGE
-            body = (
-                format_explain_json(sample, final, hits)
-                if args.format == "json"
-                else format_explain_text(sample, final, hits)
-            )
-            print(body, end="" if body.endswith("\n") else "\n")
-            return EXIT_OK
-        return EXIT_USAGE
-
-    if args.cmd == "selftest-dual-join":
-        import json
-
-        from jazz_scribe.selftest.dual_join import run_dual_join
-
-        out_dir = args.out_dir or Path("meetings") / f"selftest-dual-join-{int(time.time())}"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        result = run_dual_join(
-            app_home=args.app_home,
-            timeout_s=getattr(args, "timeout", None),
-            artifacts_dir=out_dir,
-        )
-        (out_dir / "dual-join.json").write_text(
-            json.dumps(result.raw, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        print(
-            f"dual-join ok={result.ok} room_created={result.room_created} "
-            f"participants={result.roster_names} report={out_dir / 'dual-join.json'}",
-            flush=True,
-        )
-        return result.exit_code
-
-    if args.cmd == "live":
-        from jazz_scribe.live import run_live
-
-        def _proto(store: MeetingStore, *, provider: str) -> None:
+        if args.protocol != "skip":
             _write_protocol(
                 store,
-                provider=provider,
+                provider=args.protocol,
                 allow_cloud=False,
                 base_url="http://127.0.0.1:11434/v1",
                 model="local-model",
                 prompts_dir=None,
             )
-
-        asr_cfg = _asr_config_from_args(args)
-        return run_live(
-            asr_config=asr_cfg,
+    else:
+        lines = list(iter_fixture_file(str(args.fixture)))
+        store = run_fixture_lines(
+            lines,
+            meetings_root=args.meetings_root,
             meeting_id=args.meeting_id,
-            host=args.host,
-            port=args.port,
+            asr=asr,
             window_seconds=args.window_seconds,
-            app_home=args.app_home,
-            mock=bool(args.mock),
-            headed=bool(args.headed),
-            protocol_provider=args.protocol_provider,
-            write_protocol_fn=_proto,
-            polish=_polish_from_asr_config(
-                asr_cfg,
-                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
-                args=args,
-            ),
+            meta={
+                "source": "replay",
+                "fixture": str(args.fixture),
+                "app_version": __version__,
+                "asr": args.asr,
+            },
         )
+    print(f"Wrote meeting artifacts to {store.path}")
+    return 0
 
-    if args.cmd == "protocol":
+
+def _cmd_load_sim(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``load-sim`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    metrics = run_load_simulation(
+        meetings_root=args.meetings_root,
+        meeting_id=args.meeting_id,
+        asr=asr,
+        speakers=args.speakers,
+        rounds=args.rounds,
+        window_seconds=args.window_seconds,
+        chunk_seconds=args.chunk_seconds,
+        asr_profile=args.asr_profile,
+        async_asr=bool(getattr(args, "async_asr", False)),
+        measure_ram=bool(getattr(args, "measure_ram", False)),
+    )
+    print(metrics)
+    return 0
+
+
+def _cmd_stress_sim(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``stress-sim`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    metrics = run_stress_simulation(
+        meetings_root=args.meetings_root,
+        meeting_id=args.meeting_id,
+        asr=asr,
+        speakers=args.speakers,
+        duration_minutes=args.duration_minutes,
+        window_seconds=args.window_seconds,
+        chunk_seconds=args.chunk_seconds,
+        asr_profile=args.asr_profile,
+        max_queued_audio_seconds=args.max_queued_audio_seconds,
+    )
+    print(metrics)
+    return 0
+
+
+def _cmd_long_meeting_sim(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``long-meeting-sim`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    metrics = run_long_meeting_emulation(
+        meetings_root=args.meetings_root,
+        meeting_id=args.meeting_id,
+        asr=asr,
+        speakers=args.speakers,
+        meeting_minutes=args.meeting_minutes,
+        audio_budget_minutes=args.audio_budget_minutes,
+        long_utterance_seconds=args.long_utterance_seconds,
+        window_seconds=args.window_seconds,
+        chunk_seconds=args.chunk_seconds,
+        asr_profile=args.asr_profile,
+        max_queued_audio_seconds=args.max_queued_audio_seconds,
+        async_asr=not bool(getattr(args, "sync_asr", False)),
+        resume=bool(getattr(args, "resume", False)),
+        cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 0) or 0),
+    )
+    print(metrics)
+    return 0
+
+
+def _cmd_contention_sim(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``contention-sim`` CLI command."""
+    from jazz_scribe.asr.factory import build_language_router
+
+    cfg = _asr_config_from_args(args)
+    mixed = bool(getattr(args, "mixed_language", False))
+    if mixed or cfg.engine in {"language_router", "mixed"}:
+        # --asr mock + --mixed-language → mock sides (CI). Real engines otherwise.
+        prefer_mock = cfg.engine == "mock"
+        asr = build_language_router(cfg, prefer_mock=prefer_mock)
+    else:
+        asr = build_asr_engine(cfg)
+    metrics = run_contention_emulation(
+        meetings_root=args.meetings_root,
+        meeting_id=args.meeting_id,
+        asr=asr,
+        speakers=args.speakers,
+        rounds=args.rounds,
+        window_seconds=args.window_seconds,
+        chunk_seconds=args.chunk_seconds,
+        asr_profile=args.asr_profile,
+        max_queued_audio_seconds=args.max_queued_audio_seconds,
+        async_asr=not bool(getattr(args, "sync_asr", False)),
+        cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 8) or 0),
+        mixed_language=bool(getattr(args, "mixed_language", False)),
+    )
+    print(metrics)
+    return 0
+
+
+def _cmd_resilience_load(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``resilience-load`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    metrics = run_resilience_load(
+        meetings_root=args.meetings_root,
+        meeting_id=args.meeting_id,
+        asr=asr,
+        speakers=args.speakers,
+        window_seconds=args.window_seconds,
+        asr_profile=args.asr_profile,
+        async_asr=not bool(getattr(args, "sync_asr", False)),
+        max_queued_audio_seconds=args.max_queued_audio_seconds,
+        silence_minutes=float(getattr(args, "silence_minutes", 0.5) or 0.5),
+    )
+    print(metrics)
+    return 0
+
+
+def _cmd_meetings(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``meetings`` CLI command."""
+    if args.meetings_cmd == "list":
+        from jazz_scribe.session_id import read_latest_pointer
+
+        latest = read_latest_pointer(args.meetings_root)
+        if latest:
+            print(f"LATEST\t{latest}")
+        for info in list_meetings(args.meetings_root):
+            mark = "\t[latest]" if latest and info.meeting_id == latest else ""
+            print(
+                f"{info.meeting_id}\tage_days={info.age_days:.1f}\t"
+                f"size_bytes={info.size_bytes}\t{info.path}{mark}"
+            )
+        return 0
+    if not args.dry_run and not args.yes:
+        emit_cli_error(purge_needs_yes())
+        return EXIT_USAGE
+    if args.older_than_days is None and not args.meeting_id:
+        emit_cli_error(purge_needs_filter())
+        return EXIT_USAGE
+    from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
+
+    latest_before = read_latest_pointer(args.meetings_root)
+    removed = purge_meetings(
+        args.meetings_root,
+        older_than_days=args.older_than_days,
+        meeting_ids=args.meeting_id or None,
+        dry_run=args.dry_run,
+    )
+    if not args.dry_run and latest_before and latest_before in removed:
+        remaining = list_meetings(args.meetings_root)
+        if remaining:
+            # Point LATEST at the newest remaining folder by mtime (list is name-sorted).
+            newest = max(remaining, key=lambda m: m.path.stat().st_mtime)
+            write_latest_pointer(args.meetings_root, newest.meeting_id)
+        else:
+            ptr = args.meetings_root / "LATEST"
+            if ptr.is_file():
+                ptr.unlink(missing_ok=True)
+    prefix = "Would remove" if args.dry_run else "Removed"
+    print(f"{prefix}: {', '.join(removed) if removed else '(none)'}")
+    return 0
+
+
+def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``serve-ingest`` CLI command."""
+    asr = build_asr_engine(_asr_config_from_args(args))
+    store = MeetingStore(args.meetings_root, args.meeting_id)
+    store.write_meta(
+        {
+            "source": "ingest",
+            "app_version": __version__,
+            "asr": args.asr,
+            "asr_profile": args.asr_profile,
+        }
+    )
+    from jazz_scribe.scribe_commands import ChatCommandsConfig
+
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=args.window_seconds,
+        asr_profile=args.asr_profile,
+        segment_mode="vad",
+        async_asr=True,
+        chat_commands=ChatCommandsConfig.resolve(),
+        polish=_polish_from_asr_config(
+            _asr_config_from_args(args),
+            fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            args=args,
+        ),
+    )
+    server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
+    print(
+        f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
+        flush=True,
+    )
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pipeline.finish()
+        server.shutdown()
         try:
-            store = _meeting_store_from_protocol_args(args)
-        except FileNotFoundError as exc:
-            print(str(exc), file=sys.stderr)
-            return EXIT_USAGE
-        _write_protocol(
-            store,
-            provider=args.provider,
-            allow_cloud=args.allow_cloud,
-            base_url=args.base_url,
-            model=args.model,
-            prompts_dir=args.prompts_dir,
-        )
-        print(f"Wrote protocol to {store.protocol_md_path}")
-        return EXIT_OK
+            _write_protocol(
+                store,
+                provider="none",
+                allow_cloud=False,
+                base_url="http://127.0.0.1:11434/v1",
+                model="local-model",
+                prompts_dir=None,
+            )
+            print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
+        except Exception as exc:  # noqa: BLE001 — best-effort after live ingest
+            emit_cli_error(protocol_write_skipped(exc), debug=debug, exc=exc)
+        print("Ingest остановлен", flush=True)
+    return 0
 
-    emit_cli_error(cli_unknown_command(str(args.cmd)), debug=debug)
+
+def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``selftest`` CLI command."""
+    from jazz_scribe.selftest.offline import run_offline_eval
+
+    if args.mode == "live":
+        from jazz_scribe.selftest.live import run_live_selftest
+
+        out_dir = args.out_dir or Path("meetings") / f"selftest-live-{int(time.time())}"
+        live_tts = args.tts or "fixture"
+        # Product default matches `live`: auto (RU → GigaAM if installed, else Whisper).
+        # Do not remap auto→faster_whisper — that hid GigaAM in 0.1.20 reports.
+        live_asr = getattr(args, "asr", "auto") or "auto"
+        if live_asr == "mock":
+            live_asr = "auto"
+        print(
+            f"Selftest live ASR request={live_asr} profile={args.asr_profile}",
+            flush=True,
+        )
+        report, code = run_live_selftest(
+            corpus_id=args.corpus,
+            fixtures_dir=args.fixtures_dir,
+            asr_profile=args.asr_profile,
+            out_dir=out_dir,
+            app_home=getattr(args, "app_home", None),
+            score_text=True,
+            tts_provider_name=live_tts,
+            asr_engine_name=live_asr,
+            timeout_s=getattr(args, "timeout", None),
+        )
+        print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
+        stages = (report.metrics or {}).get("stage_timings_ms") or {}
+        print(
+            f"pass={report.pass_} wer={report.metrics.get('wer')} "
+            f"rms={report.metrics.get('remote_max_rms')} "
+            f"wall_ms={stages.get('total_wall_ms')} failed={report.failed_checks}",
+            flush=True,
+        )
+        return code
+    out_dir = args.out_dir or Path("meetings") / f"selftest-offline-{int(time.time())}"
+    # Default: pure text score of corpus vs itself (CI-safe, no models).
+    # wav→ASR only when --asr is not the placeholder and not --perfect-hyp/--hyp-jsonl.
+    use_asr = (
+        not args.perfect_hyp
+        and args.hyp_jsonl is None
+        and getattr(args, "asr", "mock") != "mock"
+    )
+    asr_cfg = _asr_config_from_args(args)
+    asr_engine = build_asr_engine(asr_cfg) if use_asr else None
+    report, code = run_offline_eval(
+        corpus_id=args.corpus,
+        fixtures_dir=args.fixtures_dir,
+        asr=asr_engine,
+        asr_profile=args.asr_profile,
+        asr_engine_name=(
+            args.asr if asr_engine else ("fixture" if args.hyp_jsonl else "perfect")
+        ),
+        tts_provider_name=args.tts or "silence",
+        out_dir=out_dir,
+        hyp_jsonl=args.hyp_jsonl,
+        use_perfect_hyp=bool(args.perfect_hyp)
+        or (asr_engine is None and args.hyp_jsonl is None),
+        baseline_path=args.baseline,
+        require_audio=bool(args.require_audio),
+        polish=_polish_from_asr_config(
+            asr_cfg,
+            fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            args=args,
+        ),
+    )
+    print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
+    print(
+        f"pass={report.pass_} wer={report.metrics.get('wer')} "
+        f"cer={report.metrics.get('cer')} failed={report.failed_checks}",
+        flush=True,
+    )
+    return code
+
+
+def _evals_status(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals status``."""
+    from jazz_scribe.selftest.evals_loop import EvalsState, default_evals_dir
+
+    ed = args.evals_dir or default_evals_dir()
+    st = EvalsState.load(ed / "state.json")
+    print(
+        f"evals status dir={ed} target_tier={st.target_tier} "
+        f"streak={st.streak_pass}/{st.promote_after_n} "
+        f"profile={st.asr_profile} last_run={st.last_run_id}",
+        flush=True,
+    )
+    return 0
+
+def _evals_fetch_corpus(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals fetch-corpus``."""
+    from jazz_scribe.selftest.external_corpora import (
+        fetch_sova_corpus,
+        resolve_sova_alias,
+    )
+
+    try:
+        spec = resolve_sova_alias(args.name)
+    except KeyError as exc:
+        emit_cli_error(
+            cli_usage(str(exc), hint="Укажите sova или sova_rudevices."),
+            debug=debug,
+            exc=exc,
+        )
+        return EXIT_USAGE
+    if spec.corpus_id != "sova_rudevices":
+        emit_cli_error(evals_unsupported_corpus(spec.corpus_id))
+        return EXIT_USAGE
+    try:
+        result = fetch_sova_corpus(
+            app_home=args.app_home,
+            seed=args.seed,
+            n=args.n,
+            force=bool(args.force),
+            write_repo_artifacts=bool(args.write_repo_artifacts),
+        )
+    except Exception as exc:  # noqa: BLE001 — surface network/deps clearly
+        emit_cli_error(evals_fetch_failed(exc), debug=debug, exc=exc)
+        return EXIT_USAGE
+    print(
+        f"evals fetch-corpus {result.corpus_id} status={result.status} "
+        f"n_audio={result.n_audio} cache={result.cache_dir}",
+        flush=True,
+    )
+    if result.note:
+        print(f"  note: {result.note}", flush=True)
+    if result.manifest_path:
+        print(f"  manifest: {result.manifest_path}", flush=True)
+    if result.fixture_path:
+        print(f"  fixture: {result.fixture_path}", flush=True)
+    return 0
+
+def _evals_hillclimb(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals hillclimb``."""
+    from jazz_scribe.selftest.evals_hillclimb import run_hillclimb
+
+    out = args.out_dir or Path("evals") / "runs" / "hillclimb-last"
+    hc = run_hillclimb(
+        lever_name=args.lever,
+        max_tier=int(args.max_tier),
+        fixtures_dir=args.fixtures_dir,
+        min_improvement=float(args.min_improvement),
+        out_dir=out,
+    )
+    print(
+        f"hillclimb lever={hc.lever} winner={hc.winner_value} "
+        f"significant={hc.significant} improvement={hc.improvement} "
+        f"out={out}",
+        flush=True,
+    )
+    if hc.touches_customer_default:
+        print(
+            "note: winner would touch customer defaults — PR must flag explicitly",
+            flush=True,
+        )
+    return 0 if hc.golden_ok else 1
+
+def _evals_loop(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals loop``."""
+    from jazz_scribe.selftest.evals_loop import run_evals_loop
+
+    use_perfect = not bool(getattr(args, "no_perfect_hyp", False))
+    if bool(args.smoke):
+        use_perfect = True
+    asr_engine = None
+    asr_name = None
+    if not use_perfect:
+        from jazz_scribe.asr_deps import ensure_faster_whisper
+
+        asr_name = getattr(args, "asr", "faster_whisper") or "faster_whisper"
+        if asr_name in {"mock", "auto", "perfect"}:
+            asr_name = "faster_whisper"
+        if asr_name == "faster_whisper":
+            ensure_faster_whisper()
+        asr_cfg = _asr_config_from_args(args)
+        asr_engine = build_asr_engine(asr_cfg)
+    else:
+        asr_cfg = _asr_config_from_args(args)
+    result, code, analysis = run_evals_loop(
+        evals_dir=args.evals_dir,
+        fixtures_dir=args.fixtures_dir,
+        max_tier=args.max_tier,
+        smoke=bool(args.smoke),
+        perfect_hyp=use_perfect,
+        asr=asr_engine,
+        asr_engine_name=asr_name,
+        asr_profile=args.asr_profile,
+        include_live=bool(args.include_live),
+        include_jev=bool(args.jev),
+        out_dir=args.out_dir,
+        update_state=not bool(args.no_update_state),
+        analyze=bool(args.analyze),
+        baseline_path=args.baseline,
+        polish=_polish_from_asr_config(
+            asr_cfg,
+            fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            args=args,
+        ),
+    )
+    print(
+        f"evals loop run_id={result.run_id} pass={result.pass_} "
+        f"tier={result.target_tier} corpora={len(result.corpora)} "
+        f"report={result.report_path}",
+        flush=True,
+    )
+    for c in result.corpora:
+        print(
+            f"  {c.corpus_id} tier={c.tier} wer={c.wer} cer={c.cer} pass={c.pass_}",
+            flush=True,
+        )
+    if result.jev is not None:
+        jev = result.jev
+        if jev.get("skipped"):
+            print(f"  jev skipped: {jev.get('skip_reason')}", flush=True)
+        else:
+            print(
+                f"  jev pass={jev.get('pass')} model={jev.get('model')} "
+                f"cases={len(jev.get('cases') or [])}",
+                flush=True,
+            )
+    if analysis:
+        print(
+            f"analysis ok={analysis.get('ok')} "
+            f"event={analysis.get('promote_event')} "
+            f"regressions={analysis.get('regressions')}",
+            flush=True,
+        )
+    return code
+
+def _cmd_evals(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals`` CLI command."""
+    sub_name = getattr(args, "evals_cmd", None)
+    sub = _EVALS_HANDLERS.get(sub_name) if isinstance(sub_name, str) else None
+    if sub is None:
+        emit_cli_error(evals_unknown_command(args.evals_cmd))
+        return EXIT_USAGE
+    return sub(args, debug=debug)
+
+_EVALS_HANDLERS: dict[str, Callable[..., int]] = {
+    "status": _evals_status,
+    "fetch-corpus": _evals_fetch_corpus,
+    "hillclimb": _evals_hillclimb,
+    "loop": _evals_loop,
+}
+
+def _cmd_glossary(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``glossary`` CLI command."""
+    if args.glossary_cmd == "suggest":
+        from jazz_scribe.asr.glossary_suggest import (
+            format_suggestions_json,
+            format_suggestions_text,
+            suggest_glossary_candidates,
+        )
+
+        cands = suggest_glossary_candidates(
+            list(args.paths),
+            glossary_path=args.asr_glossary_file,
+            min_count=int(args.min_count),
+            max_candidates=int(args.max_candidates),
+        )
+        body = (
+            format_suggestions_json(cands)
+            if args.format == "json"
+            else format_suggestions_text(cands)
+        )
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(body, encoding="utf-8")
+            print(f"Wrote {len(cands)} suggestions to {args.out}", flush=True)
+        else:
+            print(body, end="" if body.endswith("\n") else "\n")
+        return EXIT_OK
+    if args.glossary_cmd == "explain":
+        from jazz_scribe.asr.glossary_explain import (
+            explain_polish,
+            format_explain_json,
+            format_explain_text,
+        )
+        from jazz_scribe.asr.glossary_resolve import resolve_cli_glossary_path
+
+        sample = " ".join(args.text)
+        gloss = resolve_cli_glossary_path(
+            glossary_file=getattr(args, "glossary_file", None),
+            asr_glossary_file=getattr(args, "asr_glossary_file", None),
+        )
+        try:
+            final, hits = explain_polish(
+                sample,
+                glossary_path=gloss,
+                fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            )
+        except Exception as exc:  # noqa: BLE001 — user-facing explain path
+            emit_cli_error(
+                cli_usage(str(exc), hint="Проверьте --glossary-file и формат TOML/JSON.")
+            )
+            return EXIT_USAGE
+        body = (
+            format_explain_json(sample, final, hits)
+            if args.format == "json"
+            else format_explain_text(sample, final, hits)
+        )
+        print(body, end="" if body.endswith("\n") else "\n")
+        return EXIT_OK
     return EXIT_USAGE
 
+
+def _cmd_selftest_dual_join(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``selftest-dual-join`` CLI command."""
+    import json
+
+    from jazz_scribe.selftest.dual_join import run_dual_join
+
+    out_dir = args.out_dir or Path("meetings") / f"selftest-dual-join-{int(time.time())}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    result = run_dual_join(
+        app_home=args.app_home,
+        timeout_s=getattr(args, "timeout", None),
+        artifacts_dir=out_dir,
+    )
+    (out_dir / "dual-join.json").write_text(
+        json.dumps(result.raw, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"dual-join ok={result.ok} room_created={result.room_created} "
+        f"participants={result.roster_names} report={out_dir / 'dual-join.json'}",
+        flush=True,
+    )
+    return result.exit_code
+
+
+def _cmd_live(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``live`` CLI command."""
+    from jazz_scribe.live import run_live
+
+    def _proto(store: MeetingStore, *, provider: str) -> None:
+        _write_protocol(
+            store,
+            provider=provider,
+            allow_cloud=False,
+            base_url="http://127.0.0.1:11434/v1",
+            model="local-model",
+            prompts_dir=None,
+        )
+
+    asr_cfg = _asr_config_from_args(args)
+    return run_live(
+        asr_config=asr_cfg,
+        meeting_id=args.meeting_id,
+        host=args.host,
+        port=args.port,
+        window_seconds=args.window_seconds,
+        app_home=args.app_home,
+        mock=bool(args.mock),
+        headed=bool(args.headed),
+        protocol_provider=args.protocol_provider,
+        write_protocol_fn=_proto,
+        polish=_polish_from_asr_config(
+            asr_cfg,
+            fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
+            args=args,
+        ),
+    )
+
+
+def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``protocol`` CLI command."""
+    try:
+        store = _meeting_store_from_protocol_args(args)
+    except FileNotFoundError as exc:
+        print(str(exc), file=sys.stderr)
+        return EXIT_USAGE
+    _write_protocol(
+        store,
+        provider=args.provider,
+        allow_cloud=args.allow_cloud,
+        base_url=args.base_url,
+        model=args.model,
+        prompts_dir=args.prompts_dir,
+    )
+    print(f"Wrote protocol to {store.protocol_md_path}")
+    return EXIT_OK
+
+
+def _dispatch_command(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Route parsed CLI args to command handlers."""
+    handler = _COMMAND_HANDLERS.get(args.cmd)
+    if handler is None:
+        suggestions = suggest_commands(str(args.cmd), choices=TOP_LEVEL_COMMANDS)
+        emit_cli_error(
+            cli_unknown_command(str(args.cmd), suggestions=suggestions),
+            debug=debug,
+        )
+        return EXIT_USAGE
+    return handler(args, debug=debug)
+
+_COMMAND_HANDLERS: dict[str, Callable[..., int]] = {
+    "self-check": _cmd_self_check,
+    "doctor": _cmd_doctor,
+    "completion": _cmd_completion,
+    "fetch-models": _cmd_fetch_models,
+    "simulate": _cmd_simulate_replay,
+    "replay": _cmd_simulate_replay,
+    "load-sim": _cmd_load_sim,
+    "stress-sim": _cmd_stress_sim,
+    "long-meeting-sim": _cmd_long_meeting_sim,
+    "contention-sim": _cmd_contention_sim,
+    "resilience-load": _cmd_resilience_load,
+    "meetings": _cmd_meetings,
+    "serve-ingest": _cmd_serve_ingest,
+    "selftest": _cmd_selftest,
+    "evals": _cmd_evals,
+    "glossary": _cmd_glossary,
+    "selftest-dual-join": _cmd_selftest_dual_join,
+    "live": _cmd_live,
+    "protocol": _cmd_protocol,
+}
 
 def _meeting_store_from_protocol_args(args: argparse.Namespace) -> MeetingStore:
     """Resolve ``protocol`` target from path and/or ``--meeting-id``."""

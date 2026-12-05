@@ -30,32 +30,21 @@ def resolve_app_home(explicit: Path | None = None) -> Path:
     return Path.cwd().resolve()
 
 
-def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
-    home = resolve_app_home(app_home)
-    result = SelfCheckResult(ok=True)
-    result.checks.append(f"app_home={home}")
-    result.checks.append(f"jazz-scribe {__version__}")
-
-    result.checks.append(f"python {sys.version.split()[0]} ok")
-
+def _check_mock_asr(result: SelfCheckResult) -> None:
     try:
         engine = build_asr_engine(AsrConfig(engine="mock", profile="fast"))
-        _ = engine.name
         result.checks.append(f"asr mock engine={engine.name}")
     except Exception as exc:  # noqa: BLE001 — surface any bootstrap failure
         result.failures.append(f"asr mock failed: {exc}")
 
+
+def _check_asr_extras(home: Path, result: SelfCheckResult) -> None:
     from jazz_scribe.asr_deps import (
         faster_whisper_status,
         gigaam_status,
         looks_like_portable_home,
         portable_gigaam_hint,
         portable_install_hint,
-    )
-    from jazz_scribe.selftest.dual_join import (
-        live_runtime_hints,
-        prebuilt_spike_bundle,
-        resolve_node_exe,
     )
 
     fw_ok, fw_info = faster_whisper_status()
@@ -88,6 +77,10 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
             "portable zip v0.1.21+ must ship it for RU default)"
         )
 
+
+def _check_bridge_and_manifests(home: Path, result: SelfCheckResult) -> Path:
+    from jazz_scribe.asr_deps import looks_like_portable_home
+
     bridge = home / "bridge"
     bridge_pkg = bridge / "package.json"
     bundle = bridge / "browser" / "join_host.bundle.js"
@@ -116,7 +109,10 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         result.checks.append("packaging/models.manifest.json present (models/ empty until fetch)")
     else:
         result.warnings.append("no models manifest yet (ok for source checkout before package)")
+    return bridge
 
+
+def _check_writable_dirs(home: Path, result: SelfCheckResult) -> None:
     from jazz_scribe.errors_ru import path_not_writable
 
     for name in ("meetings", "logs", "models"):
@@ -132,8 +128,14 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         except OSError as exc:
             result.failures.append(path_not_writable(str(path), exc).format())
 
-    # Windows-oriented static probes (safe on POSIX; still validate path logic).
-    _append_windows_resilience_checks(home, result)
+
+def _check_node_and_live_runtime(home: Path, bridge: Path, result: SelfCheckResult) -> None:
+    from jazz_scribe.asr_deps import looks_like_portable_home
+    from jazz_scribe.selftest.dual_join import (
+        live_runtime_hints,
+        prebuilt_spike_bundle,
+        resolve_node_exe,
+    )
 
     node_path = resolve_node_exe(home)
     if node_path is not None:
@@ -145,7 +147,6 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
     else:
         result.warnings.append("node not found (bridge launch needs portable or system Node)")
 
-    # Live selftest deps: portable prunes esbuild, so prebuilt host ESM is required.
     for line in live_runtime_hints(home):
         lower = line.lower()
         if "missing" in lower or "pruned" in lower:
@@ -154,7 +155,6 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
             else:
                 result.warnings.append(line)
         elif line.startswith("live selftest: node="):
-            # Already reported via resolve_node_exe above.
             continue
         else:
             result.checks.append(line)
@@ -170,6 +170,21 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         result.checks.append("portable python under runtime/python")
     elif (home / "runtime" / "python").is_dir():
         result.checks.append("runtime/python present")
+
+
+def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
+    home = resolve_app_home(app_home)
+    result = SelfCheckResult(ok=True)
+    result.checks.append(f"app_home={home}")
+    result.checks.append(f"jazz-scribe {__version__}")
+    result.checks.append(f"python {sys.version.split()[0]} ok")
+
+    _check_mock_asr(result)
+    _check_asr_extras(home, result)
+    bridge = _check_bridge_and_manifests(home, result)
+    _check_writable_dirs(home, result)
+    _append_windows_resilience_checks(home, result)
+    _check_node_and_live_runtime(home, bridge, result)
 
     result.ok = not result.failures
     return result
