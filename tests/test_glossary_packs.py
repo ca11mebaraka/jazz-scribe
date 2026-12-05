@@ -99,8 +99,12 @@ def test_eval_replace_pairs_exact_glossary() -> None:
         else:
             # Positive: at least one intended canon fragment should appear.
             needle = row["output"].split()[0]
+            needle = row["output"].split()[0]
             want = row["output"].casefold()
             if needle.casefold() not in got.casefold() and want not in got.casefold():
+                failures.append(
+                    f"{row['id']}: miss {row['input']!r} -> {got!r} want {row['output']!r}"
+                )
                 failures.append(
                     f"{row['id']}: miss {row['input']!r} -> {got!r} want {row['output']!r}"
                 )
