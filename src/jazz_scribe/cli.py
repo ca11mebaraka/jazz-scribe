@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
 
     live = sub.add_parser(
         "live",
-        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C → protocol.md)",
+        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
     )
     live.add_argument("--app-home", type=Path, default=None)
     live.add_argument("--meeting-id", default="live")
@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"(copied metadata to {models_dir}). Place offline packs under models/ "
                 "or let faster-whisper download on first use into "
                 f"{models_dir / 'faster-whisper'}. "
-                "balanced/quality ≈ large-v3-turbo (~1.7 GB disk, ~5 GB RAM); "
+                "balanced/quality ~ large-v3-turbo (~1.7 GB disk, ~5 GB RAM); "
                 "use --asr-low-memory on smaller machines."
             )
         return 0
@@ -355,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
             pipeline.handle_line, host=args.host, port=args.port
         )
         print(
-            f"Ingest listening on {args.host}:{args.port} → {store.path} (asr={args.asr})",
+            f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
             flush=True,
         )
         try:

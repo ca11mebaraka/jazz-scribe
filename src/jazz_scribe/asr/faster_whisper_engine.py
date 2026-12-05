@@ -48,7 +48,7 @@ class FasterWhisperEngine:
         warn_high_memory_model(chosen)
         if reason.startswith("ram_fallback") or reason == "low_memory":
             print(
-                f"jazz-scribe: ASR model fallback → {chosen!r} ({reason})",
+                f"jazz-scribe: ASR model fallback -> {chosen!r} ({reason})",
                 file=__import__("sys").stderr,
             )
 
@@ -62,7 +62,7 @@ class FasterWhisperEngine:
         self.download_root = str(root)
         print(
             f"jazz-scribe: loading Whisper model {chosen!r} "
-            f"(download_root={self.download_root}; first run may download from HuggingFace)…",
+            f"(download_root={self.download_root}; first run may download from HuggingFace)...",
             flush=True,
         )
         self._whisper = WhisperModel(

@@ -112,7 +112,7 @@ def ensure_chromium(paths: LivePaths) -> None:
     env = os.environ.copy()
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
     print(
-        f"Installing Playwright Chromium into {paths.browser_dir} (first live run)…",
+        f"Installing Playwright Chromium into {paths.browser_dir} (first live run)...",
         flush=True,
     )
     proc = subprocess.run(
@@ -148,7 +148,7 @@ def run_live(
         print(f"Loaded .env keys: {', '.join(loaded)} (values hidden)", flush=True)
     elif not paths.env_file.is_file():
         print(
-            f"No {paths.env_file} — using process environment. "
+            f"No {paths.env_file} - using process environment. "
             "Copy .env.example to .env for portable use.",
             flush=True,
         )
@@ -206,8 +206,8 @@ def run_live(
     server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
     print(
         f"Ingest listening on {host}:{port}\n"
-        f"  meeting → {store.path}\n"
-        f"  logs dir → {paths.logs_dir}\n"
+        f"  meeting -> {store.path}\n"
+        f"  logs dir -> {paths.logs_dir}\n"
         f"  asr={asr_config.engine} profile={asr_config.profile}\n"
         f"  Stop with Ctrl+C (writes protocol.md)",
         flush=True,
@@ -236,7 +236,7 @@ def run_live(
     env["PATH"] = node_dir + os.pathsep + env.get("PATH", "")
 
     bridge_log = paths.logs_dir / f"bridge-{meeting_id}.log"
-    print(f"Starting bridge → log {bridge_log}", flush=True)
+    print(f"Starting bridge -> log {bridge_log}", flush=True)
     log_fh = bridge_log.open("w", encoding="utf-8")
     bridge = subprocess.Popen(
         bridge_cmd,
@@ -256,7 +256,7 @@ def run_live(
                 break
             time.sleep(0.4)
     except KeyboardInterrupt:
-        print("\nCtrl+C — stopping live session…", flush=True)
+        print("\nCtrl+C - stopping live session...", flush=True)
         exit_code = 0
     finally:
         if bridge.poll() is None:

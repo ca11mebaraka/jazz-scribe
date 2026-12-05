@@ -103,6 +103,15 @@ def test_load_packaged_manifest() -> None:
     assert manifest["disk_estimates_mb"]["balanced"] >= manifest["disk_estimates_mb"]["fast"]
 
 
+def test_profile_size_hint_is_cp1252_safe() -> None:
+    from jazz_scribe.models_fetch import profile_size_hint
+
+    root = Path(__file__).resolve().parents[1]
+    manifest = load_manifest(root / "packaging" / "models.manifest.json")
+    hint = profile_size_hint(manifest, "balanced")
+    hint.encode("cp1252")  # Windows cmd default; must not raise
+
+
 def test_fetch_models_cli(tmp_path: Path, monkeypatch) -> None:
     payload = b"cli-smoke"
     digest = hashlib.sha256(payload).hexdigest()

@@ -40,9 +40,9 @@ def profile_size_hint(manifest: dict[str, Any], profile: str) -> str:
     if model:
         parts.append(f"model={model}")
     if disk is not None:
-        parts.append(f"disk≈{disk} MB")
+        parts.append(f"disk~{disk} MB")
     if ram is not None:
-        parts.append(f"RAM≈{ram} MB")
+        parts.append(f"RAM~{ram} MB")
     return ", ".join(parts)
 
 

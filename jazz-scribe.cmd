@@ -6,6 +6,9 @@ REM Strip trailing backslash: quoted "%PATH%\" escapes the closing quote on Wind
 set "JAZZ_SCRIBE_HOME=%~dp0"
 if "%JAZZ_SCRIBE_HOME:~-1%"=="\" set "JAZZ_SCRIBE_HOME=%JAZZ_SCRIBE_HOME:~0,-1%"
 set "PATH=%JAZZ_SCRIBE_HOME%\runtime\python;%JAZZ_SCRIBE_HOME%\runtime\node;%JAZZ_SCRIBE_HOME%\runtime\node\bin;%PATH%"
+REM Avoid UnicodeEncodeError on cp1252 consoles (fetch-models / live messages).
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
 
 set "PY="
 if exist "%JAZZ_SCRIBE_HOME%\runtime\python\python.exe" set "PY=%JAZZ_SCRIBE_HOME%\runtime\python\python.exe"
@@ -38,5 +41,5 @@ echo   jazz-scribe.cmd meetings list^|purge [options]
 echo   jazz-scribe.cmd serve-ingest [options]
 echo   jazz-scribe.cmd protocol [options]
 echo.
-echo Secrets via environment / .env only — never commit. See docs\runbook\README.md
+echo Secrets via environment / .env only - never commit. See docs\runbook\README.md
 exit /b 0

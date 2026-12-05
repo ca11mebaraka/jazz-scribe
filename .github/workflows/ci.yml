@@ -127,8 +127,14 @@ jobs:
           if ($liveOut -notmatch "Missing required secrets") {
             throw "live did not report missing secrets after ASR OK"
           }
-          cmd.exe /c "`"$launcher`" --fetch-models --profile balanced" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "fetch-models.txt")
-          if ($LASTEXITCODE -ne 0) { throw "fetch-models failed (exit=$LASTEXITCODE)" }
+          $fmLog = Join-Path $env:RUNNER_TEMP "fetch-models.txt"
+          cmd.exe /c "`"$launcher`" --fetch-models --profile balanced" > $fmLog 2>&1
+          $fmExit = $LASTEXITCODE
+          Get-Content -Raw $fmLog | Write-Host
+          if ($fmExit -ne 0) { throw "fetch-models failed (exit=$fmExit)" }
+          if ((Get-Content -Raw $fmLog) -match "Traceback|UnicodeEncodeError") {
+            throw "fetch-models printed a Python traceback"
+          }
 
       - name: Upload portable zip
         uses: actions/upload-artifact@v4

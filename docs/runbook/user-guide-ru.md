@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.4-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.5-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -152,7 +152,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.4` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Релизный тег `v0.1.5` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
 - В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
 
 ## 11. Минимальный сценарий проверки
