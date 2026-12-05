@@ -42,18 +42,28 @@ scripts\update-jazz-scribe.cmd
 
 3. Если используете Cursor Cloud Agents, секреты добавляйте только через Cursor Secrets.
 
-## 4. Самопроверка
+## 4. Самопроверка и doctor
 
-Проверьте portable-раскладку:
+Узкая дымовая проверка portable-раскладки:
 
 ```bat
 jazz-scribe.cmd --self-check
+REM то же: jazz-scribe.cmd self-check
 ```
 
-Команда должна подтвердить:
+Полная диагностика (рекомендуется новичкам и после обновления):
+
+```bat
+jazz-scribe.cmd doctor
+jazz-scribe.cmd doctor --json --no-network
+```
+
+`doctor` включает self-check и дополнительно: extras Whisper/GigaAM, место на диске, ffmpeg, подсказку по микрофону, секреты только как **set/missing** (значения не печатаются). Код `0` = нет FAIL; `1` = есть FAIL.
+
+Self-check/doctor должны подтвердить:
 
 - наличие рабочей Python runtime;
-- строку `asr-whisper faster_whisper=…` (зависимости ASR в runtime);
+- строки `asr-whisper` / `asr-gigaam` (в portable zip v0.1.21+);
 - наличие bridge/package.json и browser bundle;
 - доступность записи в `meetings\`, `logs\`, `models\`;
 - наличие manifest для моделей или заготовки под него.
@@ -293,11 +303,19 @@ jazz-scribe.cmd evals fetch-corpus sova
 
 ## 12. Минимальный сценарий проверки
 
-### Без живой комнаты
+### Без живой комнаты (mock → расшифровка → протокол)
 
 ```bat
-jazz-scribe.cmd simulate --asr mock
+jazz-scribe.cmd doctor --no-network
+jazz-scribe.cmd simulate --asr mock --meeting-id first-mock
+REM default --protocol none = локальный extractive protocol.md;
+REM --protocol skip = только transcript без протокола
+jazz-scribe.cmd protocol meetings\first-mock
+REM эквивалент: protocol --meeting-id first-mock
+jazz-scribe.cmd meetings list
 ```
+
+Готовый пример со скриптом: [`examples/mock-first-meeting/`](../../examples/mock-first-meeting/).
 
 ### Живая комната (одна команда)
 

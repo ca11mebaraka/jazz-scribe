@@ -18,13 +18,15 @@
    - `JAZZ_SDK_KEY` — ключ SaluteJazz Studio;
    - `JAZZ_ROOM_ID` / `JAZZ_ROOM_PASSWORD` или `JAZZ_ROOM_URL` — только для живой комнаты;
    - `JAZZ_LLM_API_KEY` — только если используете облачный LLM.
-5. Выполните самопроверку:
+5. Выполните диагностику:
 
 ```bat
+jazz-scribe.cmd doctor
+REM узкая дымовая проверка portable-раскладки:
 jazz-scribe.cmd --self-check
 ```
 
-В отчёте должны быть `asr-whisper` и `asr-gigaam`.
+`doctor` включает self-check плюс диск/ffmpeg/секреты (set/missing, без значений). В self-check/doctor для portable zip должны быть строки `asr-whisper` и `asr-gigaam`.
 
 6. При необходимости подготовьте модели (веса не в zip):
 
@@ -34,12 +36,15 @@ jazz-scribe.cmd --fetch-models --profile balanced
 
 Первый RU `live` / `selftest --mode live` при `asr=auto` скачает **GigaAM v2_rnnt (~449 МиБ)**; если GigaAM недоступен — fallback на Whisper `medium` с понятным сообщением в консоли.
 
-7. Пробный запуск без живой комнаты:
+7. Пробный запуск без живой комнаты (mock → расшифровка → протокол):
 
 ```bat
-jazz-scribe.cmd simulate --asr mock
+jazz-scribe.cmd simulate --asr mock --meeting-id first-mock
+jazz-scribe.cmd protocol meetings\first-mock
+jazz-scribe.cmd meetings list
 ```
 
+Готовый сценарий: [`examples/mock-first-meeting/`](examples/mock-first-meeting/).  
 Полное пошаговое руководство: [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md).
 
 ## Что лежит в архиве

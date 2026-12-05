@@ -64,6 +64,18 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 
 CI policy: после `158bee2` concurrency на main **не** отменяет чужие push-runs; проверять статус **по SHA пуша**, не по tip.
 
+## 6b. Раунд 7 — взгляд новичка / docs / examples / CHANGELOG 0.1.22
+
+| Тема | Что сделано |
+|------|-------------|
+| Newbie mock | Сценарий README/Windows: doctor → simulate mock → protocol → meetings list; friction fixes (`protocol` path, `--protocol none` vs `skip`, doctor в quickstart). |
+| Docs sync | README, user-guide, portable-windows, update-windows, troubleshooting, cli-reference, docs hub ↔ 0.1.2x. |
+| examples/ | [`examples/mock-first-meeting/`](../../examples/mock-first-meeting/) + `tests/test_examples_mock_first_meeting.py`. |
+| CHANGELOG | Кандидат **0.1.22** в Unreleased (группы ASR/live/protocol/CLI/CI/QA), **без** bump версии/тега. |
+| CI unblock | ASR coverage floor: killers для glossary_suggest / runtime_memory / GigaAM (после red py3.12 на `3b77e67`). |
+
+Локально (раунд 7): **775 passed, 2 skipped**; critical floors ok.
+
 ## 7. Совместимость / tooling
 
 - Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu; **Test/Lint на windows-latest**.  
@@ -73,6 +85,7 @@ CI policy: после `158bee2` concurrency на main **не** отменяет 
 
 Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: `c70d418`…`735b62f`.  
 Раунд 5: `16912ae`…`3a25c4c` + docs pins после пуша.  
-Раунд 6: см. tip после пуша (база `158bee2` concurrency fix).
+Раунд 6: `7d081eb`…`3b77e67` (база `158bee2` concurrency fix).  
+Раунд 7: см. tip после пуша.
 
-Примечание: CI на `735b62f`/`a399d96` был superseded concurrency'ей до `158bee2`; с `158bee2` отмена чужих main-push прогонов отключена.
+Примечание: CI на `735b62f`/`a399d96` был superseded concurrency'ей до `158bee2`; с `158bee2` отмена чужих main-push прогонов отключена. py3.12 на `3b77e67` упал на asr floor 82.6% — починено в раунде 7.

@@ -1,6 +1,6 @@
 # Документация jazz-scribe
 
-Актуально для релизов **0.1.x** до **v0.1.21**. Язык операторских документов — русский.  
+Актуально для релизов **0.1.x** (пакет **v0.1.21**, кандидат **0.1.22** в CHANGELOG Unreleased). Язык операторских документов — русский.  
 Главный архитектурный снимок: [`architecture/README.md`](architecture/README.md).
 
 ## Оглавление
@@ -21,5 +21,6 @@
 | [research/](research/) | Исследования (могут содержать устаревшие model id) |
 | [backlog.md](backlog.md) | Трекер задач |
 | [tracker-process-ru.md](tracker-process-ru.md) | Процесс закрытия issues |
+| [`examples/mock-first-meeting/`](../examples/mock-first-meeting/) | Offline mock: doctor → simulate → protocol |
 
 Корневой [`README.md`](../README.md) — быстрый старт Windows portable.

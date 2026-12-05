@@ -112,10 +112,14 @@ Timeout также из `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`.
 ## `protocol`
 
 ```text
+jazz-scribe protocol meetings/<id>
 jazz-scribe protocol --meeting-id ID [--meetings-root]
   [--provider {none,openai_compatible,gigachat}]
   [--allow-cloud] [--base-url] [--model] [--prompts-dir]
 ```
+
+Путь к папке встречи **или** `--meeting-id` (нужен один из вариантов).  
+`simulate --protocol none` уже пишет extractive протокол; `protocol` пересобирает его. `simulate --protocol skip` — без файла протокола.
 
 ## `meetings`
 

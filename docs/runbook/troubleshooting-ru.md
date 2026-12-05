@@ -27,6 +27,9 @@
 | Ctrl+C / закрытие окна | Нормальный stop | Должны обновиться `transcript.md` + `run_meta.json`; иначе смотреть `logs/bridge-*.log` |
 | `self-check` WARN cp1252 | Консоль не UTF-8 | `jazz-scribe.cmd` / `PYTHONUTF8=1` / `chcp 65001` |
 | `self-check` WARN Chromium | Нет chrome под `runtime/browser` или stub | Исключения антивируса + reinstall Playwright Chromium |
+| `doctor` FAIL `missing bridge package` | Запуск с пустым `--app-home` / не portable | Запускайте из корня zip или клона; `doctor` без чужого `--app-home` |
+| `protocol: the following arguments are required: --meeting-id` | Старая привычка передать только путь без поддержки | В 0.1.22-кандидате: `protocol meetings\<id>`; или `--meeting-id` |
+| `simulate --protocol none` «всё равно пишет protocol» | `none` = extractive, не «выкл» | Чтобы не писать: `--protocol skip` |
 | attribution_accuracy низкая | Путаница имён / overlap | Корпуса `three_speakers_ru` / `five_speakers_ru` / `interruptions_ru`; смотреть speaker_map |
 | GigaAM OOM / RSS ~2 ГБ | Норма для v2_* на CPU | `--asr-profile fast` (ctc) или Whisper fallback; не держать параллельно turbo |
 | Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с чанками (без pyannote); см. `long-meeting-sim` |

@@ -77,4 +77,4 @@ scripts\update-jazz-scribe.cmd
 - Скрипт рассчитан на встроенный Windows PowerShell **5.1+** (подойдёт и `pwsh` 7+).
 - Модели в `models/` не удаляются и не перезаписываются из zip (slim-релиз обычно без весов; с GigaAM в архиве пользовательские/скачанные модели всё равно сохраняются).
 - Начиная со сборок после v0.1.21 скрипт кладётся в portable zip (`scripts/`). Для уже установленных zip без него скопируйте `scripts/update-jazz-scribe.*` из репозитория один раз.
-- После обновления: `jazz-scribe.cmd --self-check`.
+- После обновления: `jazz-scribe.cmd doctor` (или хотя бы `--self-check`), затем smoke `examples\mock-first-meeting\run.cmd` / `simulate --asr mock`.

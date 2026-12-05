@@ -7,26 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+Кандидат **0.1.22** (версия пакета / тег **не** подняты — остаются на v0.1.21). Сводка ночных коммитов после v0.1.21:
 
-- Live resilience / night QA: RU operator errors with action hints (`errors_ru`); ASR worker crash recovery (`asr_error`); soft ASR queue overflow with drop-oldest + metrics; disk free-space check; bridge log rotation; safe WAV IO (empty/corrupt/unusual rate); `stress-sim` / **`long-meeting-sim`** / **`contention-sim`** / **`resilience-load`**; **language router** (RU↔EN); RSS plateau (VmRSS + cache release); mid-session ingest reconnect + track-ended re-attach; `/scribe` rate-limit + chat sanitize; live alerts (`JAZZ_ALERT_*`); SIGTERM/Ctrl+C → protocol; meeting `--resume`; selftest corpora `noise_ru` / `interruptions_ru` / `three_speakers_ru` / **`five_speakers_ru`**; Windows `--self-check`; **wave 5:** mock-SFU races, Node c8/lint/process guards, ASR timeout watchdog, auto deferred ASR + catch-up, `word_attribution_accuracy`. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
-- Protocol golden suite expanded to 16 synthetic scenarios (`testdata/protocol/golden/`) with expected labels; local judge `jazz_scribe.llm.golden_score`; night QA report [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
-- Protocol golden round 2: hard `h*` + held-out `ho*` splits, negative hallucination cases, `by_split` metrics, Jev stability artifact.
-- Protocol golden round 3: +12 held-out genres, hard-dev `h09`/`h10`, error taxonomy + levers, ASR WER F1 curve, format/timestamps/sort checks, Jev latency stats with p95 tolerance (not flake).
-- Protocol golden round 4: paraphrase `probe` anti-overfit, adversarial FP set, Moscow-anchored relative deadlines, ru/en latin names, 3h mid-decision retention, md/json/html export + snapshots.
-- Protocol golden round 5: generalized deadline/owner rules, action cancel/status, suite metrics floors for CI; ZoneInfo→UTC+3 fallback without tzdata.
-- Additional Jev protocol fixtures (owner/deadline, slips, empty brainstorm, ASR noise, retract, neg-empty).
-- Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/) (manifest + categories; legal/tools/loan-inflections); FP/ROC gates; `jazz-scribe glossary suggest` (local-only); fuzzy helpers in `jazz_scribe.asr.glossary_packs`. **Not** product default — see [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
-- Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.
-- Docs hub [`docs/README.md`](docs/README.md); architecture snapshot [`docs/architecture/README.md`](docs/architecture/README.md); CLI [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md); troubleshooting [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md).
-- ADRs 0007–0011 (GigaAM RU/`auto`, polish, SOVA secondary gate, Jev judge, direct-push on PR 403); ADR-0002 superseded.
+### ASR / глоссарии
 
-### Changed
+- GigaAM: configurable chunk length/overlap, longform stitch, `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / explain; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
+- Soft-load corrupt glossary/evals; MockAsrEngine `set_profile` aligned with `PROFILE_MODELS`; ASR timeout watchdog + deferred live ASR / catch-up; word attribution accuracy.
 
-- Extractive protocol builder: 1st-person commitments, weekday/relative deadlines, implicit assignees, dedupe; hedge/retract/multi-owner/ASR-soft levers; prompt rules for self-corrections / interruptions / ASR noise / retract / hedges.
-- Architecture/C4/runbook/config/testing/CONTRIBUTING синхронизированы с кодом v0.1.21 (TCP IPC, GigaAM-first RU, Whisper `balanced→medium`).
-- Bridge TCP reconnect failure and dual-join launch errors use Russian hints (antivirus / localhost / paths).
-- `load-sim` gains `--async-asr` / `--measure-ram`; live Ctrl+C / window-close messaging clarified.
+### Live / bridge
+
+- Mid-session reconnect + track-ended re-attach; bridge crash resume; `/scribe` rate-limit + chat sanitize; live alerts (`JAZZ_ALERT_*`); SIGTERM/Ctrl+C → protocol; `resilience-load`; transcript dedupe; RU operator errors with hints; mock-SFU leave/join races; Node c8/lint/process guards (wave 5).
+
+### Протокол
+
+- Golden suite rounds 2–5: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata.
+
+### CLI
+
+- `jazz-scribe doctor` (`--json`, secrets set/missing); `completion`; did-you-mean; RU exit codes/`--debug`; `protocol` accepts meeting folder path; `simulate --protocol none|skip` clarified; Windows cp1252-safe `--help`; meetings id sanitization; UTF-8 dotenv BOM strip.
+
+### CI / релиз
+
+- Coverage floors + py3.11/3.12/3.13 matrix; pwsh Pester; main push concurrency no longer cancels sibling runs (`158bee2`); release dry-run/zip gates/repro manifests; pre-release checklist; dual_join env leak fix; clean-install + README snippet gates; Windows tzdata/coverage floor fixes.
+
+### QA
+
+- Night core/CLI rounds 2–7: mutmut vad+memory ≥70%, flake hunt, e2e mock, perf/privacy, Windows durability/fuzz/compat; `examples/mock-first-meeting/`; docs/runbook sync for newbie mock journey. Reports under [`docs/verification/`](docs/verification/).
+
+### Added (detail)
+
+- Live resilience / night QA (waves 1–5): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor`, mock-SFU races, deferred ASR. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
+- Protocol golden suite + rounds 2–5 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
+- Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/); `glossary suggest`; [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
+- Windows updater `scripts/update-jazz-scribe.cmd` / `.ps1`; docs hub; ADRs 0007–0011.
+- Example project [`examples/mock-first-meeting/`](examples/mock-first-meeting/) (mock → protocol + test).
+
+### Changed (detail)
+
+- Extractive protocol builder levers; architecture/runbook sync with v0.1.21; bridge RU reconnect hints; `load-sim --async-asr` / `--measure-ram`.
 
 ## [0.1.21] - 2026-12-05
 

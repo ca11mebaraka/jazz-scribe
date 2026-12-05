@@ -21,15 +21,21 @@ meetings/  logs/
 ## Команды лаунчера
 
 ```bat
+jazz-scribe.cmd doctor
 jazz-scribe.cmd --self-check
 jazz-scribe.cmd --fetch-models --profile balanced
+jazz-scribe.cmd simulate --asr mock --meeting-id first-mock
+jazz-scribe.cmd protocol meetings\first-mock
 jazz-scribe.cmd live
 jazz-scribe.cmd selftest --mode live
-jazz-scribe.cmd simulate --asr mock --asr-profile fast
 jazz-scribe.cmd serve-ingest --asr auto --asr-profile balanced
 ```
 
+`doctor` — полная диагностика; `--self-check` / `self-check` — узкий smoke portable-раскладки.  
+`simulate --protocol none` (default) пишет extractive `protocol.md`; `skip` — не писать. Пересборка: `protocol <путь>` или `--meeting-id`.  
 `live` и live selftest по умолчанию `asr=auto` (RU → GigaAM). Читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
+
+Новичок offline: [`examples/mock-first-meeting/`](../../examples/mock-first-meeting/).
 
 Session PATH только внутри `.cmd` (не machine PATH, не HKLM).
 
