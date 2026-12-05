@@ -114,6 +114,11 @@ def test_turbo_postfilter_on_synthetic_hallucinations() -> None:
         ("Продолжение следует", 0.9),
         ("да " * 12, 0.7),
         ("субтитры создавал Dima", 1.0),
+        ("Редактор субтитров А.Семкин Корректор А.Егорова", 1.2),
+        ("Спасибо за просмотр", 1.0),
+        ("Подписывайтесь на канал", 1.0),
+        ("DimaTorzok", 0.8),
+        ("Угу", 0.5),
         ("нужно согласовать сроки поставки", 2.0),
     ]
     kept = []
@@ -126,4 +131,62 @@ def test_turbo_postfilter_on_synthetic_hallucinations() -> None:
         )
         if out:
             kept.append(out)
-    assert kept == ["нужно согласовать сроки поставки"]
+    assert kept == ["Угу", "нужно согласовать сроки поставки"]
+
+
+def test_low_energy_drops_long_hallucination_keeps_backchannel() -> None:
+    assert (
+        clean_asr_text(
+            "Редактор субтитров А.Семкин",
+            profile="balanced",
+            segment_duration_s=1.0,
+            model="large-v3-turbo",
+            pcm_rms_value=0.004,
+        )
+        == ""
+    )
+    assert (
+        clean_asr_text(
+            "Угу",
+            profile="balanced",
+            segment_duration_s=0.4,
+            model="large-v3-turbo",
+            pcm_rms_value=0.004,
+        )
+        == "Угу"
+    )
+
+
+def test_no_speech_and_logprob_gates() -> None:
+    assert (
+        clean_asr_text(
+            "какая-то фраза на тишине",
+            profile="balanced",
+            segment_duration_s=1.0,
+            model="large-v3-turbo",
+            no_speech_prob=0.8,
+        )
+        == ""
+    )
+    assert (
+        clean_asr_text(
+            "важный доклад по поставкам",
+            profile="balanced",
+            segment_duration_s=2.0,
+            model="large-v3-turbo",
+            avg_logprob=-1.2,
+        )
+        == ""
+    )
+    assert (
+        clean_asr_text(
+            "согласовать сроки поставки с подрядчиком",
+            profile="balanced",
+            segment_duration_s=2.0,
+            model="large-v3-turbo",
+            avg_logprob=-0.4,
+            no_speech_prob=0.2,
+            pcm_rms_value=0.05,
+        )
+        == "согласовать сроки поставки с подрядчиком"
+    )

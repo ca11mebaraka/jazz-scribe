@@ -11,7 +11,7 @@ from jazz_scribe.asr.config import (
     select_whisper_model,
     warn_high_memory_model,
 )
-from jazz_scribe.asr.postprocess import clean_asr_text
+from jazz_scribe.asr.postprocess import clean_asr_text, pcm_rms
 from jazz_scribe.asr.whisper_store import apply_hf_token_alias, ensure_whisper_model_dir
 from jazz_scribe.paths import faster_whisper_download_root
 from jazz_scribe.segmenter import AudioSegment
@@ -106,11 +106,32 @@ class FasterWhisperEngine:
         if self._decode.vad_filter and self._decode.vad_parameters:
             kwargs["vad_parameters"] = dict(self._decode.vad_parameters)
         segments, _info = self._whisper.transcribe(audio, **kwargs)
-        parts = [s.text.strip() for s in segments if s.text and s.text.strip()]
+        parts: list[str] = []
+        logprobs: list[float] = []
+        no_speech: list[float] = []
+        for seg in segments:
+            text_part = (seg.text or "").strip()
+            if not text_part:
+                continue
+            # Drop individual Whisper segments that look like silence dumps.
+            nsp = float(getattr(seg, "no_speech_prob", 0.0) or 0.0)
+            alp = float(getattr(seg, "avg_logprob", 0.0) or 0.0)
+            if nsp >= 0.7:
+                continue
+            if alp <= -1.2 and len(text_part.split()) >= 4:
+                continue
+            parts.append(text_part)
+            no_speech.append(nsp)
+            logprobs.append(alp)
         text = " ".join(parts).strip()
+        avg_lp = sum(logprobs) / len(logprobs) if logprobs else None
+        max_nsp = max(no_speech) if no_speech else None
         return clean_asr_text(
             text,
             profile=self._profile,
             segment_duration_s=duration_s,
             model=self.model,
+            pcm_rms_value=pcm_rms(segment.pcm16_le),
+            avg_logprob=avg_lp,
+            no_speech_prob=max_nsp,
         )

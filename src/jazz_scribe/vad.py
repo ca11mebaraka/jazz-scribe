@@ -9,7 +9,8 @@ import math
 class EnergyVad:
     """Lightweight RMS energy gate — always available, no native deps."""
 
-    def __init__(self, *, rms_threshold: float = 0.01, min_speech_ms: int = 200) -> None:
+    def __init__(self, *, rms_threshold: float = 0.012, min_speech_ms: int = 200) -> None:
+        # Slightly stricter default RMS cuts Whisper silence hallucinations.
         self.rms_threshold = rms_threshold
         self.min_speech_ms = min_speech_ms
 
