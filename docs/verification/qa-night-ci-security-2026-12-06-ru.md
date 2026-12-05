@@ -68,3 +68,10 @@ python scripts\scan-secrets.py --fail
 1. Push `586ba2e` / run [47566532383](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47566532383): Lint/Test green; Package failed — portable `self-check` требовал GigaAM.
 2. `2c59795`: `-SkipGigaAM` → `JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM=1` (warning, не FAIL). Release без флага.
 3. Следующий CI: Test red из-за `test_cli_help_regression` (cp1252 vs `→`/`≤` в help вне `jazz-scribe.cmd`). Фикс: ASCII в help + `_ensure_utf8_stdio()` + UTF-8 env в тестах.
+
+## 8. Итог CI
+
+- Локально: pytest / ruff / bridge / `scan-secrets --fail` green (на момент сдачи ~510+ тестов с hypothesis extras от соседних воркеров).
+- Package smoke с `-SkipGigaAM`: зелёный на CI после фиксов — run [47568188638](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568188638) (`946eb07`, Lint + Test py3.11/3.12 + Package success ~1.5 мин package).
+- Также green: [47568563273](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47568563273) (`9bf7f36`).
+- Собственные коммиты (`e4eafe1`…`6a0a41e`) — предки текущего `main`; артефакты на tip сохранены.
