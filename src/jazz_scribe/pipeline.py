@@ -15,6 +15,15 @@ from typing import Any
 
 from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.asr.polish import PolishOptions, polish_asr_text
+from jazz_scribe.asr.runtime_memory import (
+    CHAT_ID_CAP,
+    RTF_SAMPLE_CAP,
+    capped_deque,
+    env_release_every,
+    release_asr_caches,
+    rss_mb,
+    trim_set,
+)
 from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.display_name import (
@@ -128,7 +137,8 @@ class MeetingPipeline:
         self._segment_count = 0
         self._asr_error_count = 0
         self._last_flush_mono: float | None = None
-        self._rtf_samples: list[float] = []
+        # Bounded: unbounded RTF history was a steady RSS leak on long meetings.
+        self._rtf_samples = capped_deque(RTF_SAMPLE_CAP)
         self._max_queue_lag = 0.0
         self._lost_audio_seconds = 0.0  # post-finish PCM + overflow drops
         self._overflow_drop_count = 0
@@ -140,6 +150,8 @@ class MeetingPipeline:
         self._pending_profile: str | None = None
         # Dedupe SDK echo: messageSent + messageReceived share the same message_id.
         self._seen_chat_message_ids: set[str] = set()
+        self._release_every = env_release_every()
+        self._peak_rss_mb: float | None = rss_mb()
         self._lock = threading.Lock()
         self._async = async_asr
         # Queue items: (segment, enqueued_mono, audio_seconds) or None sentinel.
@@ -200,6 +212,7 @@ class MeetingPipeline:
                 return
             if mid:
                 self._seen_chat_message_ids.add(mid)
+                trim_set(self._seen_chat_message_ids, maxlen=CHAT_ID_CAP)
         # Surface rename diagnostics to console (also stored in events.jsonl).
         if event.type == "bridge_status":
             phase = str((event.detail or {}).get("phase") or "")
@@ -465,6 +478,12 @@ class MeetingPipeline:
             self._q.put(None)
             if self._worker is not None:
                 self._worker.join(timeout=600)
+        release_asr_caches()
+        now_rss = rss_mb()
+        if now_rss is not None:
+            with self._lock:
+                peak = self._peak_rss_mb
+                self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
         self._write_run_metrics()
 
     def note_queue_lag(self, lag_seconds: float) -> None:
@@ -681,6 +700,11 @@ class MeetingPipeline:
         cpu_seconds = max(0.0, cpu1 - cpu0)
         name = self._names.get(segment.participant_id, segment.participant_id)
         model = getattr(self.asr, "model", None)
+        engine_name = getattr(self.asr, "name", None)
+        # Prefer per-call engine tag when the ASR router switches RU/EN mid-meeting.
+        routed = getattr(self.asr, "last_engine_name", None)
+        if isinstance(routed, str) and routed:
+            engine_name = routed
         self.store.append_event(
             MeetingEvent(
                 ts=_utc_now(),
@@ -688,7 +712,7 @@ class MeetingPipeline:
                 participant_id=segment.participant_id,
                 participant_name=name,
                 detail={
-                    "engine": self.asr.name,
+                    "engine": engine_name,
                     "model": model,
                     "profile": self.asr_profile,
                     "audio_seconds": round(audio_seconds, 3),
@@ -704,6 +728,13 @@ class MeetingPipeline:
                 },
             )
         )
+        if self._release_every > 0 and self._segment_count % self._release_every == 0:
+            release_asr_caches()
+            now_rss = rss_mb()
+            if now_rss is not None:
+                with self._lock:
+                    peak = self._peak_rss_mb
+                    self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
         if not text and not raw_text:
             return
         now = _utc_now()
@@ -714,7 +745,7 @@ class MeetingPipeline:
                 participant_id=segment.participant_id,
                 participant_name=name,
                 text=text or raw_text,
-                engine=self.asr.name,
+                engine=engine_name,
                 model=model,
                 raw_text=raw_text if raw_text != (text or raw_text) else None,
             )
@@ -730,7 +761,9 @@ class MeetingPipeline:
             overflow_drops = self._overflow_drop_count
             asr_errors = self._asr_error_count
             queued_s = self._queued_audio_seconds
+            peak_rss = self._peak_rss_mb
         median_rtf = statistics.median(samples) if samples else None
+        now_rss = rss_mb()
         return {
             "median_rtf": round(median_rtf, 3) if median_rtf is not None else None,
             "max_queue_lag_seconds": round(max_lag, 3),
@@ -744,6 +777,9 @@ class MeetingPipeline:
             "overflow_drop_count": overflow_drops,
             "max_queued_audio_seconds": self.max_queued_audio_seconds,
             "segment_mode": self.segment_mode,
+            "rss_mb": round(now_rss, 2) if now_rss is not None else None,
+            "peak_rss_mb": round(peak_rss, 2) if peak_rss is not None else None,
+            "rtf_sample_count": len(samples),
         }
 
     def _write_run_metrics(self) -> None:
@@ -752,15 +788,26 @@ class MeetingPipeline:
             try:
                 import json
 
-                meta = json.loads(self.store.meta_path.read_text(encoding="utf-8"))
+                raw = self.store.meta_path.read_text(encoding="utf-8")
+                # Truncated / half-written meta must not block finish().
+                if raw.strip():
+                    meta = json.loads(raw)
                 if not isinstance(meta, dict):
-                    meta = {}
-            except (OSError, ValueError):
-                meta = {}
+                    meta = {"_meta_recovered": True, "_meta_prev_type": type(meta).__name__}
+            except (OSError, ValueError, UnicodeError) as exc:
+                meta = {
+                    "_meta_recovered": True,
+                    "_meta_error": type(exc).__name__,
+                }
         meta.update(self.metrics_snapshot())
         meta["asr_profile"] = self.asr_profile
         meta["asr_model"] = getattr(self.asr, "model", None)
-        self.store.write_meta(meta)
+        try:
+            self.store.write_meta(meta)
+        except OSError as exc:
+            from jazz_scribe.errors_ru import disk_full
+
+            _console(disk_full(exc, path=str(self.store.meta_path)).format())
 
 
 def run_fixture_lines(

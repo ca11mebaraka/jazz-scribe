@@ -41,10 +41,47 @@ class MeetingStore:
         if not self.chat_md_path.exists():
             ensure_chat_md_header(self.chat_md_path, meeting_id)
             restrict_file(self.chat_md_path)
+        # Resume same meeting folder: seed chat dedupe from existing jsonl.
+        self._seed_seen_chat_ids()
+
+    def _seed_seen_chat_ids(self) -> None:
+        if not self.chat_jsonl_path.is_file():
+            return
+        try:
+            for line in self.chat_jsonl_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row, dict):
+                    mid = str(row.get("message_id") or "")
+                    if mid:
+                        self._seen_chat_ids.add(mid)
+        except OSError:
+            return
 
     def write_meta(self, meta: dict[str, Any]) -> None:
         with self._io_lock:
-            self._write_json(self.meta_path, meta)
+            self._write_json_atomic(self.meta_path, meta)
+
+    @staticmethod
+    def _write_json_atomic(path: Path, payload: Any) -> None:
+        """Write JSON via temp+replace so a crash mid-write leaves prior meta intact."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        data = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+        try:
+            tmp.write_text(data, encoding="utf-8")
+            tmp.replace(path)
+        except OSError:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+        restrict_file(path)
 
     def save_participants(self, participants: list[ParticipantRecord]) -> None:
         payload = [

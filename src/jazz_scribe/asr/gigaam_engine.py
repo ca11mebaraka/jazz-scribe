@@ -53,22 +53,35 @@ class GigaAMEngine:
         import tempfile
         import wave
 
+        from jazz_scribe.asr.runtime_memory import release_asr_caches
+
         # Own the buffer so wave/gigaam never see a read-only memoryview.
         pcm16_le = bytes(pcm16_le)
         fd, path = tempfile.mkstemp(prefix="jazz-scribe-gigaam-", suffix=".wav")
+        text = ""
         try:
             os.close(fd)
-            with wave.open(path, "wb") as wf:
-                wf.setnchannels(1)
-                wf.setsampwidth(2)
-                wf.setframerate(sample_rate)
-                wf.writeframes(pcm16_le)
-            text = self._model.transcribe(path)
+            try:
+                with wave.open(path, "wb") as wf:
+                    wf.setnchannels(1)
+                    wf.setsampwidth(2)
+                    wf.setframerate(sample_rate)
+                    wf.writeframes(pcm16_le)
+            except OSError as exc:
+                # ENOSPC / permission — surface as ASR error; pipeline stays alive.
+                raise OSError(f"gigaam wav write failed ({path}): {exc}") from exc
+            try:
+                text = self._model.transcribe(path)
+            except OSError as exc:
+                raise OSError(f"gigaam wav read/transcribe failed ({path}): {exc}") from exc
         finally:
             try:
                 os.unlink(path)
             except OSError:
                 pass
+            # Drop PCM copy + torch scratch so multi-hour RSS plateaus.
+            del pcm16_le
+            release_asr_caches(trim_heap=False)
         if isinstance(text, dict):
             return str(text.get("text") or "").strip()
         return str(text or "").strip()

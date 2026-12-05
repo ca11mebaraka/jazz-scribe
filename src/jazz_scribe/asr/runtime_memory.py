@@ -1,0 +1,85 @@
+"""Bound ASR runtime RAM: torch caches, Python GC, Linux heap trim."""
+
+from __future__ import annotations
+
+import gc
+import os
+import sys
+from collections import deque
+from typing import TypeVar
+
+T = TypeVar("T")
+
+# Cap unbounded metric / dedupe growth during multi-hour meetings.
+RTF_SAMPLE_CAP = 512
+CHAT_ID_CAP = 8_192
+
+
+def rss_mb() -> float | None:
+    """Best-effort current process RSS in MiB."""
+    try:
+        import resource
+
+        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # Linux: KiB; macOS: bytes.
+        if sys.platform == "darwin":
+            return usage / (1024 * 1024)
+        return usage / 1024.0
+    except Exception:  # noqa: BLE001 — best-effort
+        pass
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/self/status", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("VmRSS:"):
+                        return int(line.split()[1]) / 1024.0
+        except OSError:
+            return None
+    return None
+
+
+def release_asr_caches(*, trim_heap: bool = True) -> None:
+    """Drop free Python/torch caches so long meetings plateau instead of climbing.
+
+    Does not unload the ASR model. Safe to call from the ASR worker between chunks.
+    """
+    gc.collect()
+    try:
+        import torch
+
+        if hasattr(torch, "cuda") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        # CPU allocator: no public empty_cache; GC + malloc_trim below reclaim most.
+    except Exception:  # noqa: BLE001 — torch optional / broken install
+        pass
+    if trim_heap and sys.platform.startswith("linux"):
+        try:
+            import ctypes
+
+            libc = ctypes.CDLL("libc.so.6")
+            libc.malloc_trim(0)
+        except Exception:  # noqa: BLE001 — musl / missing symbol
+            pass
+
+
+def capped_deque(maxlen: int = RTF_SAMPLE_CAP) -> deque:
+    return deque(maxlen=max(1, int(maxlen)))
+
+
+def trim_set(values: set[T], *, maxlen: int = CHAT_ID_CAP) -> None:
+    """Drop arbitrary excess ids when the set grows past ``maxlen``."""
+    overflow = len(values) - maxlen
+    if overflow <= 0:
+        return
+    # set pop is arbitrary — acceptable for chat-id dedupe under resume/load.
+    for _ in range(overflow):
+        values.pop()
+
+
+def env_release_every() -> int:
+    """How often (ASR chunks) to call release_asr_caches; 0 disables."""
+    raw = os.environ.get("JAZZ_ASR_RELEASE_EVERY", "2")
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 2
