@@ -16,17 +16,11 @@ CHAT_ID_CAP = 8_192
 
 
 def rss_mb() -> float | None:
-    """Best-effort current process RSS in MiB."""
-    try:
-        import resource
+    """Best-effort *current* process RSS in MiB (not high-water mark).
 
-        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        # Linux: KiB; macOS: bytes.
-        if sys.platform == "darwin":
-            return usage / (1024 * 1024)
-        return usage / 1024.0
-    except Exception:  # noqa: BLE001 — best-effort
-        pass
+    On Linux prefer ``/proc/self/status`` VmRSS so plateau checks can see reclaim;
+    ``ru_maxrss`` only climbs and hides malloc_trim / GC wins.
+    """
     if sys.platform.startswith("linux"):
         try:
             with open("/proc/self/status", encoding="utf-8") as fh:
@@ -34,8 +28,17 @@ def rss_mb() -> float | None:
                     if line.startswith("VmRSS:"):
                         return int(line.split()[1]) / 1024.0
         except OSError:
-            return None
-    return None
+            pass
+    try:
+        import resource
+
+        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # Linux fallback / macOS: ru_maxrss is KiB on Linux, bytes on Darwin.
+        if sys.platform == "darwin":
+            return usage / (1024 * 1024)
+        return usage / 1024.0
+    except Exception:  # noqa: BLE001 — best-effort
+        return None
 
 
 def release_asr_caches(*, trim_heap: bool = True) -> None:

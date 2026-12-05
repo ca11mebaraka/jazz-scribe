@@ -209,19 +209,10 @@ def build_load_meeting_lines(
 
 
 def _rss_mb() -> float | None:
-    """Best-effort resident set size in MiB (Linux/macOS; None if unavailable)."""
-    try:
-        import resource
+    """Current resident set size in MiB (VmRSS on Linux; not ru_maxrss HWM)."""
+    from jazz_scribe.asr.runtime_memory import rss_mb
 
-        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        # Linux: KiB; macOS: bytes.
-        import sys
-
-        if sys.platform == "darwin":
-            return float(usage) / (1024 * 1024)
-        return float(usage) / 1024.0
-    except Exception:  # noqa: BLE001
-        return None
+    return rss_mb()
 
 
 def run_load_simulation(
