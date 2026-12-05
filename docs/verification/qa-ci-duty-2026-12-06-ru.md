@@ -85,7 +85,13 @@
 | 47573539601 | 08aa27e | 00:51 | failure | 218 с |
 | 47573612412 | 9cd57cf | 00:52 | failure | 221 с |
 | 47573817856 | f238a52 | 00:54 | failure — только `peak_rss_mb is None` (Win) | 193 с |
-| 47574294420 | 3b39a10 | 00:59 | in_progress (fix Win64 GetProcessMemoryInfo) | — |
+| 47574294420 | 3b39a10 | 00:59 | failure (peak_rss / хвост) | 286 с |
+| 47574377733 | b4abc47 | 01:00 | failure | 345 с |
+| 47574592877 | 78fc38e | 01:02 | failure **Package** (gigaam/preflight) | 379 с |
+| 47574642028 | b827c94 | 01:03 | failure **Package** | 380 с |
+| 47574982919 | 3946f65 | 01:06 | failure **Package** (Test green) | 364 с |
+| 47575512537 | 36a2c64 | 01:12 | **success** (Package 93 с) | 396 с |
+| 47576218014 | 6470000 | 01:19 | in_progress (docs) | — |
 
 ### Опрос ~00:30 MSK
 
@@ -122,6 +128,11 @@
 | live smoke: нет `"Missing required secrets"`, есть RU `FAIL [env_sdk] JAZZ_SDK_KEY` | После preflight (волны 10–12) `live` падает на preflight до English secrets banner | В verify (CI + Release): `$env:JAZZ_SKIP_PREFLIGHT=1`, чтобы сохранить проверку ASR→secrets |
 
 SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 с** (весь workflow success; wall ~ py3.12 297 с + Package 93 с ≈ 6.5 мин &lt; 10).
+
+### Опрос ~01:19 MSK
+
+- Новых недиагностированных красных нет: `36a2c64` зелёный; `6470000` (docs) in_progress.
+- Job-таблица: Lint ~43 с, Test 3.11/3.13 ~165–169 с, Test 3.12 ~297 с, Package ~93 с, pwsh ~12 с.
 
 ## Открыто на утро
 
