@@ -19,5 +19,11 @@
 | SOVA fetch fail в nightly | HF/сеть | Ожидаемо non-blocking; `evals fetch-corpus sova --force` локально |
 | Release workflow reject tag | Тег ≠ HEAD `main` | Переставить тег на актуальный green `main` |
 | PR create **403** | Нет прав App на PR | Прямой push в `main` по [ADR-0011](../adr/0011-direct-push-main.md) |
+| **ASR упал на сегменте** / `asr_error` в events | Исключение в движке ASR | Очередь продолжает; смотрите `hint` в событии. Снизьте `--asr-profile` / перезапустите live |
+| **Очередь ASR переполнена** / рост `lost_audio_seconds` | Backlog > `max_queued_audio_seconds` | `--asr-profile fast`, меньше говорящих; уже записанный транскрипт сохранён |
+| **Мало места на диске** / не пишется log | Disk full / права | `meetings purge --older-than-days …`; логи ротируются (~5 МиБ × 3) |
+| Путь с **кириллицей/пробелами** / нет записи | ACL / антивирус | Домашний каталог пользователя; исключить `runtime\\browser` и `meetings/` |
+| Chromium не стартует | Карантин антивируса | См. сообщение `chromium_blocked`; переустановить Playwright Chromium |
+| Ctrl+C / закрытие окна | Нормальный stop | Должны обновиться `transcript.md` + `run_meta.json`; иначе смотреть `logs/bridge-*.log` |
 
-См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md).
+См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
