@@ -6,7 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from jazz_scribe.selftest.corpus import Corpus, default_fixtures_dir, load_corpus
+from jazz_scribe.selftest.corpus import (
+    Corpus,
+    corpus_tag_index,
+    default_fixtures_dir,
+    effective_utterance_thresholds,
+    list_corpus_ids,
+    load_corpora_up_to_tier,
+    load_corpus,
+)
+from jazz_scribe.selftest.evals_config import load_evals_config
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "selftest"
 
@@ -57,7 +66,52 @@ def test_load_unknown_corpus_raises() -> None:
 
 def test_corpus_has_no_real_pdn_markers() -> None:
     """Sanity: fixtures stay synthetic (no phone/email patterns)."""
-    for name in ("smoke_ru", "meeting_ru", "multi_speaker_ru"):
+    for name in list_corpus_ids(fixtures_dir=FIX):
         text = " ".join(u.text for u in load_corpus(name, fixtures_dir=FIX).utterances)
         assert "@" not in text
         assert "+7" not in text
+
+
+def test_tier_metadata_on_smoke_and_meeting() -> None:
+    smoke = load_corpus("smoke_ru", fixtures_dir=FIX)
+    meeting = load_corpus("meeting_ru", fixtures_dir=FIX)
+    assert smoke.tier == 0
+    assert smoke.golden is True
+    assert "clean" in smoke.tags
+    assert meeting.tier == 1
+    assert meeting.golden is True
+    wer, cer = effective_utterance_thresholds(meeting, meeting.utterances[0])
+    assert wer <= 0.35
+    assert cer <= 0.22
+    # utterance override on m6
+    m6 = next(u for u in meeting.utterances if u.id == "m6")
+    w6, c6 = effective_utterance_thresholds(meeting, m6)
+    assert w6 == 0.40
+    assert c6 == 0.22
+
+
+def test_list_and_filter_by_tier() -> None:
+    ids = list_corpus_ids(fixtures_dir=FIX)
+    assert "smoke_ru" in ids
+    assert "hard_terms_ru" in ids
+    assert "fast_speech_ru" in ids
+    t0 = load_corpora_up_to_tier(0, fixtures_dir=FIX)
+    assert {c.id for c in t0} == {"smoke_ru"}
+    t2 = load_corpora_up_to_tier(2, fixtures_dir=FIX)
+    ids_t2 = {c.id for c in t2}
+    assert "smoke_ru" in ids_t2
+    assert "meeting_ru" in ids_t2
+    assert "hard_terms_ru" in ids_t2
+    assert "multi_speaker_ru" not in ids_t2  # tier 4
+
+
+def test_tag_index_and_evals_config() -> None:
+    hard = load_corpus("hard_terms_ru", fixtures_dir=FIX)
+    assert hard.tier == 2
+    index = corpus_tag_index(hard)
+    assert "abbr" in index
+    assert index["abbr"]
+    cfg = load_evals_config()
+    assert cfg.promote_after_n >= 1
+    assert cfg.tier(0).max_wer > 0
+    assert cfg.tier(2).max_wer >= cfg.tier(1).max_wer

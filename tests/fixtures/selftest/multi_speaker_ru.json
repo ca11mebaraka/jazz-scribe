@@ -1,7 +1,12 @@
 {
   "id": "multi_speaker_ru",
   "language": "ru",
-  "description": "Чередование двух спикеров для проверки атрибуции",
+  "description": "Чередование двух спикеров для проверки атрибуции (tier T4 base)",
+  "tier": 4,
+  "golden": false,
+  "tags": ["two_spk", "names"],
+  "max_wer": 0.40,
+  "max_cer": 0.25,
   "speakers": {
     "speaker_a": {
       "display_name": "Спикер А (самотест)",
@@ -17,25 +22,29 @@
       "id": "ms1",
       "speaker": "speaker_a",
       "text": "Это говорит первый спикер, Мария Козлова.",
-      "pause_ms_after": 600
+      "pause_ms_after": 600,
+      "tags": ["two_spk", "names"]
     },
     {
       "id": "ms2",
       "speaker": "speaker_b",
       "text": "Это говорит второй спикер, Сергей Орлов.",
-      "pause_ms_after": 600
+      "pause_ms_after": 600,
+      "tags": ["two_spk", "names"]
     },
     {
       "id": "ms3",
       "speaker": "speaker_a",
       "text": "Предлагаю зафиксировать поручение на тестирование.",
-      "pause_ms_after": 600
+      "pause_ms_after": 600,
+      "tags": ["two_spk"]
     },
     {
       "id": "ms4",
       "speaker": "speaker_b",
       "text": "Согласен, срок — десятое января.",
-      "pause_ms_after": 300
+      "pause_ms_after": 300,
+      "tags": ["two_spk", "dates"]
     }
   ]
 }

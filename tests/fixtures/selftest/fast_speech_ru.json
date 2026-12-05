@@ -1,0 +1,39 @@
+{
+  "id": "fast_speech_ru",
+  "language": "ru",
+  "description": "T3: более плотные длинные реплики (скорость TTS задаётся при синтезе)",
+  "tier": 3,
+  "golden": false,
+  "tags": ["fast", "long"],
+  "max_wer": 0.45,
+  "max_cer": 0.28,
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "f1",
+      "speaker": "speaker_a",
+      "text": "Кратко по статусу: интеграция моста завершена, dual-join проходит same_room, осталось стабилизировать leave и закрытие браузера без таймаута на Windows.",
+      "pause_ms_after": 350,
+      "tags": ["fast", "long", "it"]
+    },
+    {
+      "id": "f2",
+      "speaker": "speaker_a",
+      "text": "Метрики смотрим каждую ночь: WER CER RTF очередь latency и peak RAM, сравниваем с baseline и прошлым прогоном без секретов в отчёте.",
+      "pause_ms_after": 350,
+      "tags": ["fast", "long", "abbr"]
+    },
+    {
+      "id": "f3",
+      "speaker": "speaker_a",
+      "text": "Если tier стабильно зелёный три раза подряд — promote; при регрессии на golden откатываем порог и целевой уровень сложности.",
+      "pause_ms_after": 300,
+      "tags": ["fast", "long"]
+    }
+  ]
+}
