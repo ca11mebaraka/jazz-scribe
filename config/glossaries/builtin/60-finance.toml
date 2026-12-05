@@ -8,35 +8,34 @@ notes = "Banking/fintech RU meeting jargon"
 
 [[entries]]
 canon = "эквайринг"
-variants = ["acquiring", "эквайринг"]
+variants = ["acquiring"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "эквайер"
-variants = ["acquirer", "эквайер"]
+variants = ["acquirer"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "эмитент"
-variants = ["issuer", "эмитент"]
+variants = ["issuer"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "процессинг"
-variants = ["processing", "процессинг"]
+variants = ["processing"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "НСПК"
-variants = ["нспк", "мир нспк"]
+variants = ["мир нспк"]
 category = "finance"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "СБП"
@@ -47,27 +46,27 @@ whole_word = true
 
 [[entries]]
 canon = "QR-код"
-variants = ["кьюар код", "qr код", "qr-код", "куар код"]
+variants = ["кьюар код", "qr код", "куар код"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "KYC"
-variants = ["кейвайси", "kyc", "know your customer"]
+variants = ["кейвайси", "know your customer"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "AML"
-variants = ["эйэмэл", "aml", "anti money laundering"]
+variants = ["эйэмэл", "anti money laundering"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "compliance"
-variants = ["комплаенс", "compliance", "комплаенс-контроль"]
+variants = ["комплаенс-контроль"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -75,7 +74,7 @@ fuzzy = true
 
 [[entries]]
 canon = "скоринг"
-variants = ["scoring", "кредитный скоринг", "скоринг"]
+variants = ["scoring", "кредитный скоринг"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -83,7 +82,7 @@ fuzzy = true
 
 [[entries]]
 canon = "андеррайтинг"
-variants = ["underwriting", "андеррайтинг"]
+variants = ["underwriting"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -91,7 +90,7 @@ fuzzy = true
 
 [[entries]]
 canon = "овердрафт"
-variants = ["overdraft", "овердрафт"]
+variants = ["overdraft"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -99,35 +98,35 @@ fuzzy = true
 
 [[entries]]
 canon = "APR"
-variants = ["эйпиар", "apr", "annual percentage rate"]
+variants = ["эйпиар", "annual percentage rate"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "IRR"
-variants = ["айар ар", "irr"]
+variants = ["айар ар"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "NPV"
-variants = ["энпиви", "npv"]
+variants = ["энпиви"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "P&L"
-variants = ["пиэндэл", "p&l", "profit and loss"]
+variants = ["пиэндэл", "profit and loss"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "EBITDA"
-variants = ["ебитда", "ebitda"]
+variants = ["ебитда"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -135,21 +134,21 @@ fuzzy = true
 
 [[entries]]
 canon = "ROI"
-variants = ["арой", "roi", "return on investment"]
+variants = ["арой", "return on investment"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ROE"
-variants = ["ароу", "roe"]
+variants = ["ароу"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SWIFT"
-variants = ["свифт", "swift"]
+variants = ["свифт"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -157,15 +156,14 @@ fuzzy = true
 
 [[entries]]
 canon = "IBAN"
-variants = ["айбан", "iban"]
+variants = ["айбан"]
 category = "finance"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "клиринг"
-variants = ["clearing", "клиринг"]
+variants = ["clearing"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -173,7 +171,7 @@ fuzzy = true
 
 [[entries]]
 canon = "сеттлмент"
-variants = ["settlement", "сеттлмент", "сетлмент"]
+variants = ["settlement", "сетлмент"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -181,7 +179,7 @@ fuzzy = true
 
 [[entries]]
 canon = "chargeback"
-variants = ["чарджбэк", "chargeback", "чардж бек"]
+variants = ["чарджбэк", "чардж бек"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -189,40 +187,40 @@ fuzzy = true
 
 [[entries]]
 canon = "3-D Secure"
-variants = ["триди секьюр", "3d secure", "3-d secure", "3ds"]
+variants = ["триди секьюр", "3d secure", "3ds"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "PCI DSS"
-variants = ["писиай диэсэнс", "pci dss", "pci-dss"]
+variants = ["писиай диэсэнс", "pci-dss"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "PAN"
-variants = ["pan", "primary account number"]
+variants = ["primary account number"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CVV"
-variants = ["сививи", "cvv", "cvc"]
+variants = ["сививи", "cvc"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "MCC"
-variants = ["эмсиси", "mcc", "merchant category"]
+variants = ["эмсиси", "merchant category"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "мерчант"
-variants = ["merchant", "мерчант"]
+variants = ["merchant"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -230,7 +228,7 @@ fuzzy = true
 
 [[entries]]
 canon = "54-ФЗ"
-variants = ["пятьдесят четыре фз", "54 фз", "54-фз"]
+variants = ["пятьдесят четыре фз", "54 фз"]
 category = "finance"
 weight = 1.0
 
@@ -242,7 +240,7 @@ weight = 1.0
 
 [[entries]]
 canon = "эскроу"
-variants = ["escrow", "эскроу"]
+variants = ["escrow"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -250,7 +248,7 @@ fuzzy = true
 
 [[entries]]
 canon = "факторинг"
-variants = ["factoring", "факторинг"]
+variants = ["factoring"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -258,7 +256,7 @@ fuzzy = true
 
 [[entries]]
 canon = "лизинг"
-variants = ["leasing", "лизинг"]
+variants = ["leasing"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -266,7 +264,7 @@ fuzzy = true
 
 [[entries]]
 canon = "спред"
-variants = ["spread", "спред"]
+variants = ["spread"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -274,7 +272,7 @@ fuzzy = true
 
 [[entries]]
 canon = "форекс"
-variants = ["forex", "fx", "форекс"]
+variants = ["forex", "fx"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -282,19 +280,19 @@ fuzzy = true
 
 [[entries]]
 canon = "ISO 20022"
-variants = ["исо 20022", "iso 20022", "iso20022"]
+variants = ["исо 20022", "iso20022"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "Open Banking"
-variants = ["оупен бэнкинг", "open banking"]
+variants = ["оупен бэнкинг"]
 category = "finance"
 weight = 1.0
 
 [[entries]]
 canon = "финтех"
-variants = ["fintech", "финтех"]
+variants = ["fintech"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -302,7 +300,7 @@ fuzzy = true
 
 [[entries]]
 canon = "необанк"
-variants = ["neobank", "необанк"]
+variants = ["neobank"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -310,36 +308,35 @@ fuzzy = true
 
 [[entries]]
 canon = "BNPL"
-variants = ["биэнпиэл", "bnpl", "buy now pay later"]
+variants = ["биэнпиэл", "buy now pay later"]
 category = "finance"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "P2P"
-variants = ["питипи", "p2p", "peer to peer"]
+variants = ["питипи", "peer to peer"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "B2B"
-variants = ["битиби", "b2b"]
+variants = ["битиби"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "B2C"
-variants = ["битиси", "b2c"]
+variants = ["битиси"]
 category = "finance"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "B2G"
-variants = ["битиджи", "b2g"]
+variants = ["битиджи"]
 category = "finance"
 weight = 1.0
 whole_word = true
@@ -367,3 +364,4 @@ canon = "онбординг клиента"
 variants = ["клиентский онбординг", "customer onboarding"]
 category = "finance"
 weight = 1.0
+

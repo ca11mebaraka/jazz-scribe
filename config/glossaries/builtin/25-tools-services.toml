@@ -1,0 +1,665 @@
+# Productive SaaS/dev tools; whole_word; no short oмонимы
+[pack]
+name = "tools-services"
+layer = "builtin"
+category = "tools"
+notes = "Productive SaaS/dev tools; whole_word; no short oмонимы"
+
+[[entries]]
+canon = "Jira"
+variants = ["жира", "jira", "джира"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Confluence"
+variants = ["конфлюенс", "confluence"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Notion"
+variants = ["ноушен", "notion"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Slack"
+variants = ["слак", "slack"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Telegram"
+variants = ["телеграм", "telegram"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Mattermost"
+variants = ["маттермост", "mattermost"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Zoom"
+variants = ["зум", "zoom"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Google Meet"
+variants = ["гугл мит", "google meet"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Microsoft Teams"
+variants = ["тимз", "teams", "майкрософт тимз"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Outlook"
+variants = ["аутлук", "outlook"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Excel"
+variants = ["эксель", "excel"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "PowerPoint"
+variants = ["пауэрпоинт", "powerpoint", "pptx"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Figma"
+variants = ["фигма", "figma"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Miro"
+variants = ["миро", "miro"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Postman"
+variants = ["постман", "postman"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Swagger UI"
+variants = ["сваггер юай", "swagger ui"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "GitHub"
+variants = ["гитхаб", "github"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "GitLab"
+variants = ["гитлаб", "gitlab"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Bitbucket"
+variants = ["битбакет", "bitbucket"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "VS Code"
+variants = ["вс код", "vscode", "visual studio code"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "IntelliJ"
+variants = ["интелидж", "intellij", "idea"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "PyCharm"
+variants = ["пайчарм", "pycharm"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "DataGrip"
+variants = ["датагрип", "datagrip"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "DBeaver"
+variants = ["дибивер", "dbeaver"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Tableau"
+variants = ["табло", "tableau"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Power BI"
+variants = ["пауэр би ай", "power bi"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "1С"
+variants = ["одинэс", "1c", "1с"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SAP"
+variants = ["сап", "sap"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Salesforce"
+variants = ["сейлсфорс", "salesforce"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ServiceNow"
+variants = ["сервиснау", "servicenow"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "PagerDuty"
+variants = ["пейджердьюти", "pagerduty"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "StatusPage"
+variants = ["статуспейдж", "statuspage"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Cloudflare"
+variants = ["клаудфлер", "cloudflare"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "AWS"
+variants = ["авс", "aws", "amazon web services"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Azure"
+variants = ["ажур", "azure"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "GCP"
+variants = ["джисипи", "gcp", "google cloud"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Yandex Cloud"
+variants = ["яндекс клауд", "yandex cloud"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Selectel"
+variants = ["селектел", "selectel"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Timeweb"
+variants = ["таймвеб", "timeweb"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Reg.ru"
+variants = ["рег точка ру", "regru"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Let's Encrypt"
+variants = ["летс энкрипт", "letsencrypt"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Okta"
+variants = ["окта", "okta"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Auth0"
+variants = ["ас зеро", "auth0"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Keycloak"
+variants = ["киклоак", "keycloak"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Vault"
+variants = ["волт", "hashicorp vault"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Consul"
+variants = ["консул", "consul"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Nomad"
+variants = ["номад", "nomad"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Pulumi"
+variants = ["пулуми", "pulumi"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Crossplane"
+variants = ["кроссплейн", "crossplane"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Argo CD"
+variants = ["арго си ди", "argocd"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Flux"
+variants = ["флюкс", "flux cd"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Helm"
+variants = ["хельм", "helm"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Kustomize"
+variants = ["кастомайз", "kustomize"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Istio"
+variants = ["истио", "istio"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Linkerd"
+variants = ["линкерд", "linkerd"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Traefik"
+variants = ["траефик", "traefik"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Nginx Ingress"
+variants = ["энжинкс ингресс", "nginx ingress"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Cert-Manager"
+variants = ["серт менеджер", "cert-manager"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ExternalDNS"
+variants = ["экстернал днс", "external dns"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Prometheus"
+variants = ["прометеус", "prometheus"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Alertmanager"
+variants = ["алертменеджер", "alertmanager"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Loki"
+variants = ["локи", "grafana loki"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Tempo"
+variants = ["темпо", "grafana tempo"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Jaeger"
+variants = ["йегер", "jaeger"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OpenTelemetry"
+variants = ["оупентелеметри", "otel"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Sentry"
+variants = ["сентри", "sentry"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Datadog"
+variants = ["датадог", "datadog"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "New Relic"
+variants = ["нью релик", "new relic"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Elastic"
+variants = ["эластик", "elastic stack"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OpenSearch"
+variants = ["оупенсёрч", "opensearch"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ClickHouse"
+variants = ["кликхаус", "clickhouse"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Greenplum"
+variants = ["гринплам", "greenplum"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Airflow"
+variants = ["эйрфлоу", "airflow"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Prefect"
+variants = ["префект", "prefect"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "dbt"
+variants = ["диби ти", "dbt"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Spark"
+variants = ["спарк", "apache spark"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Flink"
+variants = ["флинк", "flink"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Kafka Connect"
+variants = ["кафка коннект", "kafka connect"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Debezium"
+variants = ["дебезиум", "debezium"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RabbitMQ"
+variants = ["рэббит", "rabbitmq"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "NATS"
+variants = ["натс", "nats"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "gRPC"
+variants = ["джиарписи", "grpc"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "GraphQL"
+variants = ["графкьюэл", "graphql"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "RestAssured"
+variants = ["рест ашурд", "rest assured"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Testcontainers"
+variants = ["тестконтейнерс", "testcontainers"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "WireMock"
+variants = ["вайрмок", "wiremock"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Allure"
+variants = ["аллюр", "allure"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "SonarQube"
+variants = ["сонар", "sonarqube"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Trivy"
+variants = ["триви", "trivy"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Grype"
+variants = ["грайп", "grype"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Syft"
+variants = ["сифт", "syft"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Cosign"
+variants = ["косайн", "cosign"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "OPA"
+variants = ["опа", "open policy agent"]
+category = "tools"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "Kyverno"
+variants = ["киверно", "kyverno"]
+category = "tools"
+weight = 1.0
+whole_word = true
+

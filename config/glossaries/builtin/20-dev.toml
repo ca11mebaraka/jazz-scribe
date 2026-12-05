@@ -15,19 +15,19 @@ whole_word = true
 
 [[entries]]
 canon = "Pull Request"
-variants = ["пул реквест", "pull request", "пулл-реквест", "merge request"]
+variants = ["пул реквест", "пулл-реквест", "merge request"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "Merge Request"
-variants = ["мёрж реквест", "merge request", "мердж реквест"]
+variants = ["мёрж реквест", "мердж реквест"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "Commit"
-variants = ["коммит", "commit"]
+variants = ["коммит"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -35,7 +35,7 @@ fuzzy = true
 
 [[entries]]
 canon = "rebase"
-variants = ["ребейз", "rebase", "ребаз"]
+variants = ["ребейз", "ребаз"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -43,19 +43,19 @@ fuzzy = true
 
 [[entries]]
 canon = "cherry-pick"
-variants = ["черри пик", "cherry pick", "cherry-pick"]
+variants = ["черри пик", "cherry pick"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "code review"
-variants = ["код ревью", "code review", "кодревью"]
+variants = ["код ревью", "кодревью"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "linter"
-variants = ["линтер", "linter", "линт"]
+variants = ["линтер", "линт"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -63,40 +63,40 @@ fuzzy = true
 
 [[entries]]
 canon = "unit test"
-variants = ["юнит тест", "unit test", "юнит-тест"]
+variants = ["юнит тест", "юнит-тест"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "integration test"
-variants = ["интеграционный тест", "integration test"]
+variants = ["интеграционный тест"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "e2e"
-variants = ["и ту и", "e2e", "энд ту энд", "end to end"]
+variants = ["и ту и", "энд ту энд", "end to end"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "TDD"
-variants = ["ти ди ди", "tdd", "тидиди"]
+variants = ["ти ди ди", "тидиди"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "BDD"
-variants = ["би ди ди", "bdd"]
+variants = ["би ди ди"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "refactoring"
-variants = ["рефакторинг", "refactoring", "рефактор"]
+variants = ["рефакторинг", "рефактор"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -104,49 +104,48 @@ fuzzy = true
 
 [[entries]]
 canon = "tech debt"
-variants = ["техдолг", "tech debt", "technical debt", "тех долг"]
+variants = ["техдолг", "technical debt", "тех долг"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "API"
-variants = ["эйпиай", "api", "эй пи ай"]
+variants = ["эйпиай", "эй пи ай"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SDK"
-variants = ["эсдикей", "sdk", "эс ди кей"]
+variants = ["эсдикей", "эс ди кей"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CLI"
-variants = ["сиэл ай", "cli", "си эл ай"]
+variants = ["сиэл ай", "си эл ай"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "IPC"
-variants = ["айписи", "ipc", "ай пи си"]
+variants = ["айписи", "ай пи си"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "JSON"
-variants = ["джейсон", "json", "джисон"]
+variants = ["джейсон", "джисон"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "JSONL"
-variants = ["джейсонэл", "jsonl", "json lines", "джисон эл"]
+variants = ["джейсонэл", "json lines", "джисон эл"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -154,30 +153,28 @@ fuzzy = true
 
 [[entries]]
 canon = "YAML"
-variants = ["ямл", "yaml", "йамел"]
+variants = ["ямл", "йамел"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "TOML"
-variants = ["томл", "toml"]
+variants = ["томл"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "XML"
-variants = ["иксэмэл", "xml", "экс эм эл"]
+variants = ["иксэмэл", "экс эм эл"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "protobuf"
-variants = ["протобаф", "protobuf", "proto buf", "protocol buffers"]
+variants = ["протобаф", "proto buf", "protocol buffers"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -185,7 +182,7 @@ fuzzy = true
 
 [[entries]]
 canon = "GraphQL"
-variants = ["графкьюэл", "graphql", "graph ql"]
+variants = ["графкьюэл", "graph ql"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -193,7 +190,7 @@ fuzzy = true
 
 [[entries]]
 canon = "WebSocket"
-variants = ["вебсокет", "websocket", "web socket"]
+variants = ["вебсокет", "web socket"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -201,7 +198,7 @@ fuzzy = true
 
 [[entries]]
 canon = "WebRTC"
-variants = ["веб ртс", "webrtc", "web rtc", "вебэртесе"]
+variants = ["веб ртс", "web rtc", "вебэртесе"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -221,7 +218,7 @@ weight = 1.0
 
 [[entries]]
 canon = "TypeScript"
-variants = ["тайпскрипт", "typescript", "type script"]
+variants = ["тайпскрипт", "type script"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -229,7 +226,7 @@ fuzzy = true
 
 [[entries]]
 canon = "JavaScript"
-variants = ["джаваскрипт", "javascript"]
+variants = ["джаваскрипт"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -237,7 +234,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Python"
-variants = ["пайтон", "python", "питон"]
+variants = ["пайтон", "питон"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -245,15 +242,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Java"
-variants = ["джава", "java"]
+variants = ["джава"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Kotlin"
-variants = ["котлин", "kotlin"]
+variants = ["котлин"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -268,11 +264,10 @@ whole_word = true
 
 [[entries]]
 canon = "Rust"
-variants = ["раст", "rust"]
+variants = ["раст"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Node.js"
@@ -284,7 +279,7 @@ fuzzy = true
 
 [[entries]]
 canon = "React"
-variants = ["реакт", "react"]
+variants = ["реакт"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -292,14 +287,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Vue"
-variants = ["vue.js", "vue"]
+variants = ["vue.js"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Angular"
-variants = ["ангуляр", "angular"]
+variants = ["ангуляр"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -307,7 +302,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Django"
-variants = ["джанго", "django"]
+variants = ["джанго"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -315,7 +310,7 @@ fuzzy = true
 
 [[entries]]
 canon = "FastAPI"
-variants = ["фаст апи", "fastapi", "fast api"]
+variants = ["фаст апи", "fast api"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -323,7 +318,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Flask"
-variants = ["фласк", "flask"]
+variants = ["фласк"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -331,13 +326,13 @@ fuzzy = true
 
 [[entries]]
 canon = "Spring Boot"
-variants = ["спринг бут", "spring boot"]
+variants = ["спринг бут"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "Hibernate"
-variants = ["хайбернейт", "hibernate"]
+variants = ["хайбернейт"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -345,7 +340,7 @@ fuzzy = true
 
 [[entries]]
 canon = "pytest"
-variants = ["пайтест", "pytest", "py test"]
+variants = ["пайтест", "py test"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -353,15 +348,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Jest"
-variants = ["джест", "jest"]
+variants = ["джест"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Playwright"
-variants = ["плейрайт", "playwright", "play wright"]
+variants = ["плейрайт", "play wright"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -369,7 +363,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Selenium"
-variants = ["селениум", "selenium"]
+variants = ["селениум"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -377,7 +371,7 @@ fuzzy = true
 
 [[entries]]
 canon = "semver"
-variants = ["семвер", "semver", "semantic versioning"]
+variants = ["семвер", "semantic versioning"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -385,7 +379,7 @@ fuzzy = true
 
 [[entries]]
 canon = "changelog"
-variants = ["ченджлог", "changelog", "change log"]
+variants = ["ченджлог", "change log"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -393,7 +387,7 @@ fuzzy = true
 
 [[entries]]
 canon = "monorepo"
-variants = ["монорепо", "monorepo", "моно репо"]
+variants = ["монорепо", "моно репо"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -401,7 +395,7 @@ fuzzy = true
 
 [[entries]]
 canon = "microservice"
-variants = ["микросервис", "microservice", "micro service"]
+variants = ["микросервис", "micro service"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -409,7 +403,7 @@ fuzzy = true
 
 [[entries]]
 canon = "monolith"
-variants = ["монолит", "monolith"]
+variants = ["монолит"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -417,64 +411,61 @@ fuzzy = true
 
 [[entries]]
 canon = "DTO"
-variants = ["ди ти оу", "dto"]
+variants = ["ди ти оу"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "ORM"
-variants = ["оу ар эм", "orm"]
+variants = ["оу ар эм"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CRUD"
-variants = ["крад", "crud", "си ар ю ди"]
+variants = ["крад", "си ар ю ди"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CORS"
-variants = ["корс", "cors"]
+variants = ["корс"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "CSRF"
-variants = ["си эс ар эф", "csrf"]
+variants = ["си эс ар эф"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "XSS"
-variants = ["икс эс эс", "xss"]
+variants = ["икс эс эс"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SQL injection"
-variants = ["эскуэль инджекшн", "sql injection"]
+variants = ["эскуэль инджекшн"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "stack trace"
-variants = ["стек трейс", "stacktrace", "stack trace"]
+variants = ["стек трейс", "stacktrace"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "mutex"
-variants = ["мьютекс", "mutex"]
+variants = ["мьютекс"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -482,7 +473,7 @@ fuzzy = true
 
 [[entries]]
 canon = "deadlock"
-variants = ["дедлок", "deadlock", "дед лок"]
+variants = ["дедлок", "дед лок"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -490,13 +481,13 @@ fuzzy = true
 
 [[entries]]
 canon = "race condition"
-variants = ["рейс кондишн", "race condition"]
+variants = ["рейс кондишн"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "Promise"
-variants = ["промис", "promise"]
+variants = ["промис"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -504,7 +495,7 @@ fuzzy = true
 
 [[entries]]
 canon = "callback"
-variants = ["коллбэк", "callback", "колбек"]
+variants = ["коллбэк", "колбек"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -512,7 +503,7 @@ fuzzy = true
 
 [[entries]]
 canon = "middleware"
-variants = ["мидлвар", "middleware", "миддлвэр"]
+variants = ["мидлвар", "миддлвэр"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -520,7 +511,7 @@ fuzzy = true
 
 [[entries]]
 canon = "handler"
-variants = ["хендлер", "handler"]
+variants = ["хендлер"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -528,7 +519,7 @@ fuzzy = true
 
 [[entries]]
 canon = "endpoint"
-variants = ["эндпоинт", "endpoint", "энд поинт"]
+variants = ["эндпоинт", "энд поинт"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -536,7 +527,7 @@ fuzzy = true
 
 [[entries]]
 canon = "payload"
-variants = ["пейлоад", "payload"]
+variants = ["пейлоад"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -544,40 +535,39 @@ fuzzy = true
 
 [[entries]]
 canon = "npm"
-variants = ["энпиэм", "npm", "н п м"]
+variants = ["энпиэм", "н п м"]
 category = "dev"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "venv"
-variants = ["венв", "venv", "virtualenv"]
+variants = ["венв", "virtualenv"]
 category = "dev"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Docker image"
-variants = ["докер имадж", "docker image"]
+variants = ["докер имадж"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "portable zip"
-variants = ["портабл зип", "portable zip", "портативный зип"]
+variants = ["портабл зип", "портативный зип"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "win-x64"
-variants = ["вин икс 64", "win x64", "win-x64"]
+variants = ["вин икс 64", "win x64"]
 category = "dev"
 weight = 1.0
 
 [[entries]]
 canon = "UTF-8"
-variants = ["ютф восемь", "utf-8", "utf8", "ю ти эф 8"]
+variants = ["ютф восемь", "utf8", "ю ти эф 8"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -585,7 +575,7 @@ fuzzy = true
 
 [[entries]]
 canon = "ASCII"
-variants = ["аски", "ascii"]
+variants = ["аски"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -593,7 +583,7 @@ fuzzy = true
 
 [[entries]]
 canon = "regex"
-variants = ["регекс", "regex", "регулярка"]
+variants = ["регекс", "регулярка"]
 category = "dev"
 weight = 1.0
 whole_word = true
@@ -601,8 +591,9 @@ fuzzy = true
 
 [[entries]]
 canon = "parser"
-variants = ["парсер", "parser"]
+variants = ["парсер"]
 category = "dev"
 weight = 1.0
 whole_word = true
 fuzzy = true
+

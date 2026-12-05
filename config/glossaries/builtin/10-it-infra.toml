@@ -8,7 +8,7 @@ notes = "DevOps/SRE/infra terms common on RU IT meetings"
 
 [[entries]]
 canon = "Kubernetes"
-variants = ["кубернетес", "кубернетис", "кубер", "kubernetes", "k 8 s", "k8s", "кей восемь эс"]
+variants = ["кубернетес", "кубернетис", "кубер", "k 8 s", "k8s", "кей восемь эс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -16,7 +16,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Docker"
-variants = ["докер", "docker"]
+variants = ["докер"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -24,13 +24,13 @@ fuzzy = true
 
 [[entries]]
 canon = "Docker Compose"
-variants = ["docker compose", "докер компоуз", "докер композ", "docker-compose"]
+variants = ["докер компоуз", "докер композ", "docker-compose"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "CI/CD"
-variants = ["си ай си ди", "ci cd", "ci/cd", "сиайсиди", "си-ай-си-ди"]
+variants = ["си ай си ди", "ci cd", "сиайсиди", "си-ай-си-ди"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -38,19 +38,19 @@ fuzzy = true
 
 [[entries]]
 canon = "GitHub Actions"
-variants = ["github actions", "гитхаб экшнс", "гит хаб экшенс", "git hub actions"]
+variants = ["гитхаб экшнс", "гит хаб экшенс", "git hub actions"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "GitLab CI"
-variants = ["gitlab ci", "гитлаб си ай", "git lab ci"]
+variants = ["гитлаб си ай", "git lab ci"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Jenkins"
-variants = ["дженкинс", "jenkins", "дженкенс"]
+variants = ["дженкинс", "дженкенс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -58,23 +58,21 @@ fuzzy = true
 
 [[entries]]
 canon = "Nginx"
-variants = ["энжинкс", "nginx", "энжин экс", "engine x"]
+variants = ["энжинкс", "энжин экс", "engine x"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Apache"
-variants = ["апач", "apache"]
+variants = ["апач"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Terraform"
-variants = ["терраформ", "terraform", "терра форм"]
+variants = ["терраформ", "терра форм"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -82,7 +80,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Ansible"
-variants = ["ансибл", "ansible", "энсибл"]
+variants = ["ансибл", "энсибл"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -90,7 +88,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Prometheus"
-variants = ["прометеус", "prometheus"]
+variants = ["прометеус"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -98,7 +96,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Grafana"
-variants = ["графана", "grafana", "гра фана"]
+variants = ["графана", "гра фана"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -106,7 +104,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Elasticsearch"
-variants = ["эластиксерч", "elasticsearch", "эластик сёрч", "эластик серч"]
+variants = ["эластиксерч", "эластик сёрч", "эластик серч"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -114,7 +112,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Kibana"
-variants = ["кибана", "kibana"]
+variants = ["кибана"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -122,7 +120,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Logstash"
-variants = ["логстэш", "logstash", "лог стеш"]
+variants = ["логстэш", "лог стеш"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -130,15 +128,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Kafka"
-variants = ["кафка", "kafka"]
+variants = ["кафка"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "RabbitMQ"
-variants = ["рэббит эм кью", "rabbitmq", "rabbit mq", "рэббитмку"]
+variants = ["рэббит эм кью", "rabbit mq", "рэббитмку"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -146,15 +143,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Redis"
-variants = ["редис", "redis", "рэдис"]
+variants = ["редис", "рэдис"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "PostgreSQL"
-variants = ["постгрес", "postgresql", "postgres", "постгрэскьюэл", "пост гре скл"]
+variants = ["постгрес", "postgres", "постгрэскьюэл", "пост гре скл"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -162,7 +158,7 @@ fuzzy = true
 
 [[entries]]
 canon = "MySQL"
-variants = ["майскуэль", "mysql", "май эс кью эль", "майскл"]
+variants = ["майскуэль", "май эс кью эль", "майскл"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -170,7 +166,7 @@ fuzzy = true
 
 [[entries]]
 canon = "MongoDB"
-variants = ["монгодб", "mongodb", "mongo db", "монго дб"]
+variants = ["монгодб", "mongo db", "монго дб"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -178,7 +174,7 @@ fuzzy = true
 
 [[entries]]
 canon = "ClickHouse"
-variants = ["кликхаус", "clickhouse", "клик хаус"]
+variants = ["кликхаус", "клик хаус"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -186,63 +182,63 @@ fuzzy = true
 
 [[entries]]
 canon = "S3"
-variants = ["эс три", "s3", "эс-три", "amazon s3"]
+variants = ["эс три", "эс-три", "amazon s3"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "CDN"
-variants = ["си ди эн", "cdn", "сидиэн"]
+variants = ["си ди эн", "сидиэн"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "DNS"
-variants = ["ди эн эс", "dns", "диэнэс"]
+variants = ["ди эн эс", "диэнэс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "VPN"
-variants = ["ви пи эн", "vpn", "випиэн"]
+variants = ["ви пи эн", "випиэн"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SSH"
-variants = ["эс эс аш", "ssh", "эсэсаш"]
+variants = ["эс эс аш", "эсэсаш"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "TLS"
-variants = ["ти эл эс", "tls", "тиэлэс"]
+variants = ["ти эл эс", "тиэлэс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SSL"
-variants = ["эс эс эл", "ssl", "эсэсэл"]
+variants = ["эс эс эл", "эсэсэл"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "HTTP"
-variants = ["эйч ти ти пи", "http", "аш ти ти пи"]
+variants = ["эйч ти ти пи", "аш ти ти пи"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "HTTPS"
-variants = ["эйч ти ти пи эс", "https"]
+variants = ["эйч ти ти пи эс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -250,20 +246,20 @@ fuzzy = true
 
 [[entries]]
 canon = "gRPC"
-variants = ["джи ар пи си", "grpc", "g rpc", "джиарписи"]
+variants = ["джи ар пи си", "g rpc", "джиарписи"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "REST API"
-variants = ["рест апи", "rest api", "rest-api", "рестэйпиай"]
+variants = ["рест апи", "rest-api", "рестэйпиай"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "OpenAPI"
-variants = ["оупен апи", "openapi", "open api"]
+variants = ["оупен апи", "open api"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -271,7 +267,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Swagger"
-variants = ["сваггер", "swagger"]
+variants = ["сваггер"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -279,13 +275,13 @@ fuzzy = true
 
 [[entries]]
 canon = "Load Balancer"
-variants = ["лоуд балансер", "load balancer", "балансировщик нагрузки"]
+variants = ["лоуд балансер", "балансировщик нагрузки"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Ingress"
-variants = ["ингресс", "ingress"]
+variants = ["ингресс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -293,28 +289,27 @@ fuzzy = true
 
 [[entries]]
 canon = "Helm"
-variants = ["хельм", "helm", "хелм"]
+variants = ["хельм", "хелм"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Argo CD"
-variants = ["арго си ди", "argo cd", "argocd", "аргосд"]
+variants = ["арго си ди", "argocd", "аргосд"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Vault"
-variants = ["волт", "vault", "хашикорп волт"]
+variants = ["волт", "хашикорп волт"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Consul"
-variants = ["консул", "consul"]
+variants = ["консул"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -322,7 +317,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Nomad"
-variants = ["номад", "nomad"]
+variants = ["номад"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -330,7 +325,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Zabbix"
-variants = ["заббикс", "zabbix", "забикс"]
+variants = ["заббикс", "забикс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -338,7 +333,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Datadog"
-variants = ["датадог", "datadog", "дата дог"]
+variants = ["датадог", "дата дог"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -346,13 +341,13 @@ fuzzy = true
 
 [[entries]]
 canon = "New Relic"
-variants = ["нью релик", "new relic"]
+variants = ["нью релик"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Sentry"
-variants = ["сентри", "sentry"]
+variants = ["сентри"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -360,7 +355,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Jaeger"
-variants = ["егер", "jaeger", "йегер"]
+variants = ["егер", "йегер"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -368,7 +363,7 @@ fuzzy = true
 
 [[entries]]
 canon = "OpenTelemetry"
-variants = ["оупен телеметри", "opentelemetry", "open telemetry"]
+variants = ["оупен телеметри", "open telemetry"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -376,7 +371,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Firewall"
-variants = ["файрвол", "firewall", "фаервол"]
+variants = ["файрвол", "фаервол"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -384,35 +379,35 @@ fuzzy = true
 
 [[entries]]
 canon = "WAF"
-variants = ["waf", "дабл ю эй эф"]
+variants = ["дабл ю эй эф"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "IAM"
-variants = ["ай эй эм", "iam", "айэйэм"]
+variants = ["ай эй эм", "айэйэм"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RBAC"
-variants = ["арбак", "rbac", "ар бэк"]
+variants = ["арбак", "ар бэк"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "OIDC"
-variants = ["ои дс", "oidc", "оайдиси"]
+variants = ["ои дс", "оайдиси"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "OAuth"
-variants = ["оаус", "oauth", "о аут"]
+variants = ["оаус", "о аут"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -420,47 +415,46 @@ fuzzy = true
 
 [[entries]]
 canon = "JWT"
-variants = ["джи дабл ю ти", "jwt", "дживйти"]
+variants = ["джи дабл ю ти", "дживйти"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "mTLS"
-variants = ["эм ти эл эс", "mtls"]
+variants = ["эм ти эл эс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Blue-Green"
-variants = ["блю грин", "blue green", "blue-green"]
+variants = ["блю грин", "blue green"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Canary"
-variants = ["канарейка", "canary deployment", "canary"]
+variants = ["канарейка", "canary deployment"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Feature Flag"
-variants = ["фича флаг", "feature flag", "feature flags"]
+variants = ["фича флаг", "feature flags"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Feature Toggle"
-variants = ["фича тогл", "feature toggle"]
+variants = ["фича тогл"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Rollback"
-variants = ["роллбэк", "rollback", "ролл бек"]
+variants = ["роллбэк", "ролл бек"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -468,7 +462,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Hotfix"
-variants = ["хотфикс", "hotfix", "хот фикс"]
+variants = ["хотфикс", "хот фикс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -476,7 +470,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Runbook"
-variants = ["ранбук", "runbook", "ран бук"]
+variants = ["ранбук", "ран бук"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -484,7 +478,7 @@ fuzzy = true
 
 [[entries]]
 canon = "On-call"
-variants = ["онколл", "on call", "on-call", "он колл"]
+variants = ["онколл", "on call", "он колл"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -492,63 +486,62 @@ fuzzy = true
 
 [[entries]]
 canon = "SLO"
-variants = ["эс эл оу", "slo", "эсло"]
+variants = ["эс эл оу", "эсло"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SLA"
-variants = ["эс эл эй", "sla", "эсла"]
+variants = ["эс эл эй", "эсла"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "SLI"
-variants = ["эс эл ай", "sli"]
+variants = ["эс эл ай"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "MTTR"
-variants = ["эм ти ти ар", "mttr"]
+variants = ["эм ти ти ар"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RPO"
-variants = ["ар пи оу", "rpo"]
+variants = ["ар пи оу"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "RTO"
-variants = ["ар ти оу", "rto"]
+variants = ["ар ти оу"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
 
 [[entries]]
 canon = "Backup"
-variants = ["бэкап", "backup", "бекап"]
+variants = ["бэкап", "бекап"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Disaster Recovery"
-variants = ["дизастер рекавери", "disaster recovery"]
+variants = ["дизастер рекавери"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Observability"
-variants = ["обзервабилити", "observability"]
+variants = ["обзервабилити"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -556,7 +549,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Tracing"
-variants = ["трейсинг", "tracing"]
+variants = ["трейсинг"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -564,7 +557,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Alertmanager"
-variants = ["алертменеджер", "alertmanager", "alert manager"]
+variants = ["алертменеджер", "alert manager"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -572,7 +565,7 @@ fuzzy = true
 
 [[entries]]
 canon = "PagerDuty"
-variants = ["пейджердьюти", "pagerduty", "pager duty"]
+variants = ["пейджердьюти", "pager duty"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -580,13 +573,13 @@ fuzzy = true
 
 [[entries]]
 canon = "Service Mesh"
-variants = ["сервис меш", "service mesh"]
+variants = ["сервис меш"]
 category = "it-infra"
 weight = 1.0
 
 [[entries]]
 canon = "Istio"
-variants = ["истио", "istio"]
+variants = ["истио"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -594,7 +587,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Linkerd"
-variants = ["линкерд", "linkerd"]
+variants = ["линкерд"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -602,7 +595,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Envoy"
-variants = ["энвой", "envoy"]
+variants = ["энвой"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -610,15 +603,14 @@ fuzzy = true
 
 [[entries]]
 canon = "Proxy"
-variants = ["прокси", "proxy"]
+variants = ["прокси"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
-fuzzy = true
 
 [[entries]]
 canon = "Sidecar"
-variants = ["сайдкар", "sidecar"]
+variants = ["сайдкар"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -626,7 +618,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Namespace"
-variants = ["неймспейс", "namespace", "нейм спейс"]
+variants = ["неймспейс", "нейм спейс"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -634,7 +626,7 @@ fuzzy = true
 
 [[entries]]
 canon = "ConfigMap"
-variants = ["конфигмэп", "configmap", "config map"]
+variants = ["конфигмэп", "config map"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -642,7 +634,7 @@ fuzzy = true
 
 [[entries]]
 canon = "StatefulSet"
-variants = ["стейтфулсет", "statefulset", "stateful set"]
+variants = ["стейтфулсет", "stateful set"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -650,7 +642,7 @@ fuzzy = true
 
 [[entries]]
 canon = "DaemonSet"
-variants = ["демонсет", "daemonset", "daemon set"]
+variants = ["демонсет", "daemon set"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -658,7 +650,7 @@ fuzzy = true
 
 [[entries]]
 canon = "CronJob"
-variants = ["кронджоб", "cronjob", "cron job"]
+variants = ["кронджоб", "cron job"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -666,7 +658,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Harbor"
-variants = ["харбор", "harbor"]
+variants = ["харбор"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -674,7 +666,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Nexus"
-variants = ["нексус", "nexus"]
+variants = ["нексус"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -682,7 +674,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Artifactory"
-variants = ["артифактори", "artifactory"]
+variants = ["артифактори"]
 category = "it-infra"
 weight = 1.0
 whole_word = true
@@ -690,6 +682,7 @@ fuzzy = true
 
 [[entries]]
 canon = "Artifact Registry"
-variants = ["артифакт реджистри", "artifact registry"]
+variants = ["артифакт реджистри"]
 category = "it-infra"
 weight = 1.0
+

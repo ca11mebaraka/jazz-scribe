@@ -1,0 +1,378 @@
+# Legal / contracting terms for RU business meetings
+[pack]
+name = "legal"
+layer = "builtin"
+category = "legal"
+notes = "Contracts/compliance; avoid short oмоnim variants"
+
+[[entries]]
+canon = "оферта"
+variants = ["оферта", "оферты", "оферту", "оферте"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "лицензия"
+variants = ["лицензия", "лицензии", "лицензию"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "NDA"
+variants = ["нда соглашение", "эндиай", "соглашение о неразглашении"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "договор"
+variants = ["договор", "договора", "договору", "договоре", "договоры"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "допсоглашение"
+variants = ["доп соглашение", "дополнительное соглашение", "ДС"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "акт сдачи-приёмки"
+variants = ["акт сдачи приемки", "акт выполненных работ", "авр"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "счёт на оплату"
+variants = ["счет на оплату", "инвойс", "invoice"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "счёт-фактура"
+variants = ["счет фактура", "счёт фактура"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "УПД"
+variants = ["упд", "универсальный передаточный документ"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЭДО"
+variants = ["эдо", "электронный документооборот"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ГК РФ"
+variants = ["гражданский кодекс", "гк рф"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ФЗ-152"
+variants = ["152 фз", "персональные данные закон"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ФЗ-115"
+variants = ["115 фз"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "персональные данные"
+variants = ["пдн", "персданные"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "оператор ПДн"
+variants = ["оператор персональных данных"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "обработка ПДн"
+variants = ["обработка персональных данных"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "согласие на обработку"
+variants = ["согласие субъекта пдн"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "правообладатель"
+variants = ["правообладатель", "правообладателя"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "интеллектуальная собственность"
+variants = ["ис права", "интеллектуальные права"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "товарный знак"
+variants = ["торговая марка", "trademark"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "конфиденциальная информация"
+variants = ["конфиденциалка", "confidential"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "коммерческая тайна"
+variants = ["комтайна"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "штрафные санкции"
+variants = ["штрафы по договору", "неустойка"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "форс-мажор"
+variants = ["форс мажор", "force majeure"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "юрисдикция"
+variants = ["подсудность", "юрисдикция"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "арбитраж"
+variants = ["арбитражный суд", "arbitrage court"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "претензия"
+variants = ["претензионный порядок", "претензия"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "рекламация"
+variants = ["рекламация", "рекламации"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "гарантийный срок"
+variants = ["гарантия по договору"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "уровень сервиса"
+variants = ["service level", "слу"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "заказчик"
+variants = ["заказчик по договору", "customer party"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "исполнитель"
+variants = ["исполнитель по договору", "contractor party"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "сублицензия"
+variants = ["сублицензия", "sublicense"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "аутсорсинг"
+variants = ["аутсорс", "outsourcing"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "аутстаффинг"
+variants = ["аутстафф", "outstaffing"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ТЗ"
+variants = ["техническое задание", "техзадание"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЧТЗ"
+variants = ["частное техническое задание"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "спецификация"
+variants = ["спека", "specification"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "календарный план"
+variants = ["календарный план-график", "кпг"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "этап работ"
+variants = ["этапность", "milestone этап"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "приёмка"
+variants = ["приемка работ", "acceptance"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "гарантийное письмо"
+variants = ["гарантийное письмо"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "доверенность"
+variants = ["доверенность", "мчд"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "МЧД"
+variants = ["машиночитаемая доверенность", "мчд"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ЭЦП"
+variants = ["электронная подпись", "эцп"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "КЭП"
+variants = ["квалифицированная подпись", "кэп"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "НЭП"
+variants = ["неквалифицированная подпись", "нэп"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "реквизиты"
+variants = ["банковские реквизиты", "payment details"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "НДС"
+variants = ["ндс", "налог на добавленную стоимость"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "УСН"
+variants = ["усн", "упрощёнка", "упрощенка"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ООО"
+variants = ["общество с ограниченной ответственностью"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "АО"
+variants = ["акционерное общество"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
+[[entries]]
+canon = "ИП"
+variants = ["индивидуальный предприниматель"]
+category = "legal"
+weight = 1.0
+whole_word = true
+
