@@ -1,0 +1,78 @@
+# Утренний чеклист заказчика (после ночи 2026-12-06)
+
+Короткие ручные шаги. Агент **не может** закрывать issues (GitHub App 403 на PATCH) и запускать Release `workflow_dispatch` (403).
+
+## 1. Закрыть issues в GitHub UI
+
+Код уже в `main`; закрыть вручную со ссылкой на коммит/отчёт:
+
+- [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) — `peak_rss_mb` / latency в `run_meta` (wave 11)
+- Probe/housekeeping (если ещё open): [#1](https://github.com/ca11mebaraka/jazz-scribe/issues/1), [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42), [#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43), [#115](https://github.com/ca11mebaraka/jazz-scribe/issues/115), [#116](https://github.com/ca11mebaraka/jazz-scribe/issues/116)
+- Epic research [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) — чеклист выполнен (см. `docs/backlog.md`)
+
+## 2. Release dry-run 0.1.22 candidate
+
+GitHub → Actions → **Release** → Run workflow:
+
+- `dry_run=true`
+- `candidate_label=0.1.22-candidate`
+- опционально `compare_builds=true`
+
+Локально до клика:
+
+```bash
+python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+```
+
+Репетиция: [`docs/verification/qa-release-rehearsal-0.1.22-ru.md`](verification/qa-release-rehearsal-0.1.22-ru.md).
+
+## 3. Проверить Ollama (protocol LLM)
+
+На машине с Ollama (не cloud-agent):
+
+```bash
+ollama serve
+ollama pull qwen2.5:1.5b-instruct-q4_K_M
+python scripts/eval_protocol_llm.py --provider none
+python scripts/eval_protocol_llm.py --provider ollama \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
+python scripts/eval_protocol_llm.py --provider hybrid \
+  --model qwen2.5:1.5b-instruct-q4_K_M --split probe \
+  --out docs/verification/protocol-llm-morning-eval.json
+```
+
+Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md) §7.
+
+## 4. Windows-прогон кандидата 0.1.22
+
+После dry-run artifact / или текущий `v0.1.21` zip + tip `main`:
+
+```powershell
+# из распакованного portable
+.\jazz-scribe.cmd doctor
+.\jazz-scribe.cmd --help
+.\jazz-scribe.cmd --version
+.\jazz-scribe.cmd selftest --mode offline --perfect-hyp --asr mock
+# полевой latency (#55): см. docs/verification/windows-asr-latency-procedure-ru.md
+```
+
+Updater smoke:
+
+```powershell
+pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir <extract> -Force -DryRun
+```
+
+## 5. Сверить CI tip
+
+Проверить **по SHA последнего пуша на main**, не по имени ветки: Lint + Test 3.11/3.12/3.13 + pwsh — success. Цель wall основного CI &lt; 10 мин (эталон ~4.5–5 мин).
+
+## 6. Отчёты ночи (чтение)
+
+| Область | Отчёт |
+|---------|-------|
+| Core/CLI | [`docs/verification/qa-night-core-cli-2026-12-06-ru.md`](verification/qa-night-core-cli-2026-12-06-ru.md) |
+| Регрессия vs 0.1.21 | [`docs/verification/qa-regression-vs-0.1.21-2026-12-06-ru.md`](verification/qa-regression-vs-0.1.21-2026-12-06-ru.md) |
+| Protocol | [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](verification/qa-night-protocol-2026-12-06-ru.md) |
+| Live/bridge | [`docs/verification/qa-night-live-2026-12-06-ru.md`](verification/qa-night-live-2026-12-06-ru.md) |
+| CI duty | [`docs/verification/qa-ci-duty-2026-12-06-ru.md`](verification/qa-ci-duty-2026-12-06-ru.md) |
+| Board | [`docs/backlog.md`](backlog.md) · процесс [`docs/tracker-process-ru.md`](tracker-process-ru.md) |

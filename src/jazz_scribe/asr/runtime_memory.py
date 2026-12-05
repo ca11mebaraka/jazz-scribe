@@ -20,6 +20,7 @@ def rss_mb() -> float | None:
 
     On Linux prefer ``/proc/self/status`` VmRSS so plateau checks can see reclaim;
     ``ru_maxrss`` only climbs and hides malloc_trim / GC wins.
+    On Windows use ``GetProcessMemoryInfo`` WorkingSetSize (issue #52 peak_rss).
     """
     if sys.platform.startswith("linux"):
         try:
@@ -28,6 +29,35 @@ def rss_mb() -> float | None:
                     if line.startswith("VmRSS:"):
                         return int(line.split()[1]) / 1024.0
         except OSError:
+            pass
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                ]
+
+            counters = PROCESS_MEMORY_COUNTERS()
+            counters.cb = ctypes.sizeof(counters)
+            handle = ctypes.windll.kernel32.GetCurrentProcess()
+            ok = ctypes.windll.psapi.GetProcessMemoryInfo(
+                handle, ctypes.byref(counters), counters.cb
+            )
+            if ok:
+                return float(counters.WorkingSetSize) / (1024.0 * 1024.0)
+        except Exception:  # noqa: BLE001 — best-effort on odd Windows builds
             pass
     try:
         import resource

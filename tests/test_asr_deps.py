@@ -194,7 +194,6 @@ def test_live_checks_asr_before_secrets(tmp_path: Path, monkeypatch, capsys) -> 
         "JAZZ_ROOM_PASSWORD",
     ):
         monkeypatch.delenv(key, raising=False)
-
     monkeypatch.setattr(
         "jazz_scribe.asr_deps.ensure_faster_whisper",
         lambda auto_install=False: "9.9.9-test",
