@@ -14,22 +14,22 @@
 
 ## 2. Исследование SaluteJazz Web SDK (чат)
 
-Проверено на `@salutejs/jazz-sdk-web@26.11.23` (актуальный npm на дату дизайна) и публичной документации developers.sber.ru (справка модулей / управление встречей / overview / plugins).
+Проверено на `@salutejs/jazz-sdk-web@26.11.23` + `@salutejs/jazz-sdk-web-plugins@26.11.23`, публичной документации developers.sber.ru и live headless-probe (см. [`chat-spike-result-ru.md`](chat-spike-result-ru.md), issue #62).
 
-| Возможность | Факт в публичном API `JazzRoom` | Примечание |
-|-------------|----------------------------------|------------|
-| События текстового чата (входящие) | **Нет** в `JazzRoomEvent*` | В UI SaluteJazz чат есть; в SDK-событиях комнаты — нет |
-| Отправка текста в чат | **Нет** `sendMessage` на `JazzRoom` | Внутренние типы Jitsi в `.d.ts` содержат `sendMessage` / `xmpp.message_received`, но они **не экспортированы** как публичный API комнаты |
-| История чата при входе | **Не документирована** | Нет метода «getChatHistory» в публичных типах |
-| Реакции | В доке: `sendReaction` + `reactionReceived`; в типах **26.11.23** на `JazzRoom` — отсутствует | Документация и пакет расходятся; не использовать как замену текстовому чату |
-| Права | `canSendReaction` в доке подписан как «отправка сообщения в чат» | Скорее ошибка/наследие формулировки; фактически набор — реакции/медиа/модерация |
-| Ограничения комнаты | `roomRestrictions.chatAllowed` | Флаг есть в `getDetails`; не даёт API сообщений |
-| Плагины `@salutejs/jazz-sdk-web-plugins` | Audio / Video pool / Logs | Чата нет |
-| Headless (Playwright + Chromium) | Уже используется мостом | Чат-API всё равно нужен; UI-scraping **запрещён** (ADR-0001 / ToS) |
+| Возможность | Факт | Примечание |
+|-------------|------|------------|
+| События текстового чата (входящие) | **Да** через `getChatService(room).event$` → `messageReceived` | На самом `JazzRoom` / в `JazzRoomEvent*` — **нет** |
+| Отправка текста в чат | **Да** — `ChatRoomService.sendMessage` | Не `JazzRoom.sendMessage` (его нет в публичном API комнаты) |
+| История чата при входе | **Да** — `getMessages()` | Live: пустая комната → `[]`; после send → длина растёт |
+| Плагин | **`chatPlugin()`** в `@salutejs/jazz-sdk-web-plugins` | Публичный plugins overview (Audio/Video/Logs) **не упоминает** chat — доки отстают от npm |
+| Feature / права | `userInfo.features.chatAvailable`; `canSendMessage` / `canViewMessage` | Live на ключе Studio: `chatAvailable=true`, `canSendMessage=true` |
+| Реакции | В доке: `sendReaction`; в types `JazzRoom` 26.11.23 — нет | Есть `activityPlugin` / `setReaction`; не замена текстовому чату |
+| Private / edit / delete / reply | **Нет** в типах `ChatMessage` / `ChatEvents` | IPC-типы edit/delete оставить опциональными; v1 адаптер не эмитит |
+| Ограничения комнаты | `roomRestrictions.chatAllowed` в types `getDetails` | Live createRoom: restrictions не пришли; опираться на `chatAvailable` + chat permissions |
+| Headless | **Подтверждён** | Бандл с plugins — **ESM** (`type=module`); IIFE ломает `import.meta.url` плагинов |
+| Внутренний Jitsi/XMPP | `sendMessage` / `xmpp.message_*` в `.d.ts` ядра | **Не использовать** (ADR-0001) |
 
-**Вывод:** штатный путь «слушать и писать текстовый чат встречи через Web SDK» **на текущем пакете не подтверждён**. Обращение к внутреннему Jitsi/XMPP слою = reverse engineering → out of scope (ADR-0001).
-
-Поэтому реализация делится на **фазу 0 (spike capability)** и **фазу 1+ (продукт за адаптером)**. Без зелёного spike продуктовый чат в комнате не обещаем; IPC, артефакты, ACL и оркестрация паузы проектируются сразу, чтобы не переписывать пайплайн.
+**Вывод (после spike #62):** штатный путь — **`createJazzWebSdk({ plugins: [chatPlugin()] })` → join → `getChatService(room)`**. Продуктовый live-чат разблокирован; IPC/mock/ACL всё равно нужны для CI и fallback.
 
 ## 3. Рекомендуемый подход
 
@@ -246,7 +246,7 @@ CI не требует живой комнаты. Live — отдельный ve
 
 | Фаза | Содержание | DoD |
 |------|------------|-----|
-| **0. Spike SDK chat** | Живой probe: есть ли способ **официально** получить/отправить текст чата в headless join; зафиксировать API/ограничения/историю | Отчёт в `docs/verification/` или `docs/research/`; go/no-go для live-адаптера |
+| **0. Spike SDK chat** | Живой probe: есть ли способ **официально** получить/отправить текст чата в headless join; зафиксировать API/ограничения/историю | **Done (#62):** go через `chatPlugin` — [`chat-spike-result-ru.md`](chat-spike-result-ru.md) |
 | **1. IPC + control channel** | Спека ipc.md v1.1, encode/decode `control`, двунаправленный TCP | Юнит-тесты транспорта |
 | **2. Chat store** | `chat.jsonl`/`chat.md` + events mirror | Симулятор пишет фикстурный чат |
 | **3. Command parser + ACL** | Чистый модуль + конфиг | Юнит-тесты без bridge |
@@ -254,11 +254,11 @@ CI не требует живой комнаты. Live — отдельный ve
 | **5. Leave/status + replies** | Confirm flow, `chat_send` / fallback log | Mock + (если go) live |
 | **6. Docs** | privacy, runbook, user-guide, config | Ссылки на этот дизайн |
 
-Если spike = **no-go**: фазы 1–4 и mock остаются (ценность для будущего API и локального control); live-чат и ответы в комнату переносятся в backlog «blocked on vendor chat API»; fallback-канал (localhost control) документируется как временный UX.
+Spike = **go** (`chatPlugin`). Фазы 1–6 идут по плану; #67 включает live `chat_send` через `getChatService`. Fallback localhost остаётся запасным UX (CI / `chatAvailable=false`). Edit/delete/private в SDK отсутствуют — урезать ожидания в #64 v1.
 
 ## 12. Риски и открытые вопросы
 
-1. **Отсутствие публичного chat API** — главный риск; закрывается фазой 0.
+1. **Docs↔npm расхождение по `chatPlugin`** — mitigated spike #62; следить за breaking changes plugins.
 2. Стабильность `participant_id` / имён для whitelist при реконнекте.
 3. Приватные сообщения и вложения (файлы) — out of scope v1, кроме явного флага.
 4. Двунаправленный TCP vs второй порт — выбрать в issue фазы 1 (рекомендация: один сокет).

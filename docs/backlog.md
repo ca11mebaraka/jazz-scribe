@@ -30,22 +30,22 @@
 | Field test Windows v0.1.7 (Николай/Антон) | #51 (captions OK; hallucination + session mix → v0.1.8) |
 | Portable ASR zip / cp1252 / launcher trail | #45 / #46 / #44 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
+| [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike SDK text chat — **go** via `chatPlugin`; report [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн: [`docs/design/chat-and-control-ru.md`](design/chat-and-control-ru.md) |
+| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic: чат встречи и команды протоколисту | Дизайн + spike go: [`chat-and-control-ru.md`](design/chat-and-control-ru.md), [`chat-spike-result-ru.md`](design/chat-spike-result-ru.md) |
 
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62) | Spike: capability probe текстового чата SDK | Фаза 0; go/no-go для live chat |
-| [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Двунаправленный TCP |
-| [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | + events mirror |
+| [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Unblocked; edit/delete optional |
+| [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | v1: create-only (SDK без edit/delete) |
 | [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | Парсер `/scribe` + ACL + leave confirm | Unit-first |
 | [#66](https://github.com/ca11mebaraka/jazz-scribe/issues/66) | Pause/resume: PCM gate + ASR queue | Depends #63 #65 |
-| [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies | Depends #66; live after #62 go |
-| [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide | Чат и команды |
+| [#67](https://github.com/ca11mebaraka/jazz-scribe/issues/67) | Leave/status + bot replies | **Live go:** `chatPlugin` / `getChatService` |
+| [#68](https://github.com/ca11mebaraka/jazz-scribe/issues/68) | Docs: privacy / runbook / user-guide | + chatPlugin / ESM note |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta.json: utterance latency + peak RAM on Windows | Deferred from v0.1.8 |
 | [#53](https://github.com/ca11mebaraka/jazz-scribe/issues/53) | Windows LLM: portable Ollama (no admin) + GigaChat | Not verified yet |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local participant bot flag still null | Follow-up to #18 |
@@ -76,4 +76,4 @@
 | Real ASR live transcript | Done (#21) |
 | Release tag `v0.1.0` | Ready after merge of #24, green CI on `main`, and successful release workflow |
 | Release tag `v0.1.1` | After merge of #27 (turbo profiles), green CI on `main`, then tag + release workflow |
-| SDK text chat API | **Unknown** — tracked by [#62](https://github.com/ca11mebaraka/jazz-scribe/issues/62); public JazzRoom types lack send/receive chat |
+| SDK text chat API | **Go** — `chatPlugin`/`getChatService` (#62); customer UI-room secrets optional for retest |
