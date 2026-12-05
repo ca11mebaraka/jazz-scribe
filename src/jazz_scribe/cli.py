@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
 
     live = sub.add_parser(
         "live",
-        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C → protocol.md)",
+        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
     )
     live.add_argument("--app-home", type=Path, default=None)
     live.add_argument("--meeting-id", default="live")
