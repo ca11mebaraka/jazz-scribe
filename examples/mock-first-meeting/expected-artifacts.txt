@@ -1,0 +1,10 @@
+# Files expected under meetings/mock-first/ after run.sh / run.cmd
+participants.json
+events.jsonl
+transcript.jsonl
+transcript.md
+protocol.json
+protocol.md
+run_meta.json
+chat.jsonl
+chat.md

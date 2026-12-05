@@ -370,7 +370,10 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         "--protocol",
         choices=["none", "openai_compatible", "skip"],
         default="none",
-        help="Build protocol after simulate (default: none/extractive)",
+        help=(
+            "После simulate: none=локальный extractive protocol.md (default); "
+            "openai_compatible=LLM; skip=не писать protocol"
+        ),
     )
     _add_asr_args(sim)
 
@@ -381,9 +384,23 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     fix.add_argument("--window-seconds", type=float, default=1.0)
     _add_asr_args(fix)
 
-    proto = sub.add_parser("protocol", help="Build protocol.md from an existing meeting folder")
+    proto = sub.add_parser(
+        "protocol",
+        help="Собрать protocol.md из папки встречи (путь или --meeting-id)",
+    )
+    proto.add_argument(
+        "meeting",
+        nargs="?",
+        type=Path,
+        default=None,
+        help="Путь к meetings/<id>/ (альтернатива --meeting-id)",
+    )
     proto.add_argument("--meetings-root", type=Path, default=Path("meetings"))
-    proto.add_argument("--meeting-id", required=True)
+    proto.add_argument(
+        "--meeting-id",
+        default=None,
+        help="Id встречи под --meetings-root (если не указан positional path)",
+    )
     proto.add_argument(
         "--provider",
         choices=["none", "openai_compatible", "gigachat"],
@@ -1487,17 +1504,50 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             write_protocol_fn=_proto,
         )
 
-    store = MeetingStore(args.meetings_root, args.meeting_id)
-    _write_protocol(
-        store,
-        provider=args.provider,
-        allow_cloud=args.allow_cloud,
-        base_url=args.base_url,
-        model=args.model,
-        prompts_dir=args.prompts_dir,
-    )
-    print(f"Wrote protocol to {store.protocol_md_path}")
-    return 0
+    if args.cmd == "protocol":
+        try:
+            store = _meeting_store_from_protocol_args(args)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return EXIT_USAGE
+        _write_protocol(
+            store,
+            provider=args.provider,
+            allow_cloud=args.allow_cloud,
+            base_url=args.base_url,
+            model=args.model,
+            prompts_dir=args.prompts_dir,
+        )
+        print(f"Wrote protocol to {store.protocol_md_path}")
+        return EXIT_OK
+
+    emit_cli_error(cli_unknown_command(str(args.cmd)), debug=debug)
+    return EXIT_USAGE
+
+
+def _meeting_store_from_protocol_args(args: argparse.Namespace) -> MeetingStore:
+    """Resolve ``protocol`` target from path and/or ``--meeting-id``."""
+    meeting_path = getattr(args, "meeting", None)
+    if meeting_path is not None:
+        path = Path(meeting_path).expanduser().resolve()
+        if path.is_dir():
+            return MeetingStore(path.parent, path.name)
+        # Allow bare id as positional when folder exists under meetings-root.
+        candidate = Path(args.meetings_root).expanduser() / Path(meeting_path).name
+        if candidate.is_dir():
+            return MeetingStore(candidate.parent, candidate.name)
+        raise FileNotFoundError(
+            f"protocol: папка встречи не найдена: {meeting_path}\n"
+            "→ укажите путь meetings/<id>/ или --meeting-id ID --meetings-root …"
+        )
+    mid = getattr(args, "meeting_id", None)
+    if not mid:
+        raise FileNotFoundError(
+            "protocol: нужен путь к папке встречи или --meeting-id\n"
+            "→ пример: jazz-scribe protocol meetings/sim-demo\n"
+            "→ или: jazz-scribe protocol --meeting-id sim-demo"
+        )
+    return MeetingStore(args.meetings_root, str(mid))
 
 
 def _write_protocol(
