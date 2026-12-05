@@ -1,0 +1,9 @@
+# Pinned ASR stack for portable Windows packaging (CPU-only torch).
+# Kept in sync with scripts/package-windows.ps1 install lines.
+# Do not install CUDA wheels from default PyPI for these pins.
+torch==2.5.1
+torchaudio==2.5.1
+# Install torch/torchaudio from https://download.pytorch.org/whl/cpu then:
+#   pip install "jazz-scribe[asr-whisper,asr-gigaam]"
+# gigaam / faster-whisper versions follow the extras at build time; freeze the
+# resulting portable env with: runtime\python\python.exe -m pip freeze

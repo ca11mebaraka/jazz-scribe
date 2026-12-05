@@ -149,7 +149,7 @@ if ($SkipGigaAM) {
   Write-Host "Skipping GigaAM/CPU torch (-SkipGigaAM); CI smoke uses Whisper-only zip"
 } else {
   # CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
-  # gigaam pins torch/torchaudio <=2.5.1; install matching CPU wheels, then the extra.
+  # Pins mirrored in requirements/portable-asr.txt (keep in sync).
   Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
   & "$EmbedPy" -m pip install --no-warn-script-location `
     "torch==2.5.1" "torchaudio==2.5.1" `

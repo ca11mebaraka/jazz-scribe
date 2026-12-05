@@ -2,7 +2,8 @@
 
 | File | Purpose |
 |------|---------|
-| `ci.txt` | Pinned `pytest` / `ruff` for CI and local lint/test reproducibility |
+| `ci.txt` | Pinned `pytest` / `ruff` / coverage tooling for CI |
+| `portable-asr.txt` | Pinned CPU `torch`/`torchaudio` for Windows portable packaging |
 | `../bridge/package-lock.json` | Exact Node bridge tree (`npm ci`) |
 
 Product ASR stacks (`asr-whisper`, `asr-gigaam`) remain optional extras in `pyproject.toml` so portable packaging can install CPU torch from the PyTorch index.

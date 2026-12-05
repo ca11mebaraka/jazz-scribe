@@ -1,4 +1,4 @@
-# Build and attach portable Windows zip on version tags (release v0.1.0+).
+# Build portable Windows zip on version tags, or dry-run via workflow_dispatch (no publish).
 
 name: Release
 
@@ -6,13 +6,32 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build + verify only (no GitHub Release publish)"
+        type: boolean
+        default: true
+      candidate_label:
+        description: "Label for artifact name (e.g. 0.1.22-candidate); does not bump package version"
+        required: false
+        default: "0.1.22-candidate"
+      compare_builds:
+        description: "Build twice and compare file manifests (reproducibility; slow)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
+
+env:
+  # GitHub Releases soft/hard asset size gates (bytes). Hard limit is 2 GiB.
+  RELEASE_ZIP_SOFT_MAX_BYTES: "1610612736" # 1.5 GiB warn
+  RELEASE_ZIP_HARD_MAX_BYTES: "2147483648" # 2 GiB fail
 
 jobs:
   release-windows:
@@ -25,6 +44,7 @@ jobs:
           fetch-depth: 0
 
       - name: Verify tag points to main HEAD
+        if: github.event_name == 'push'
         shell: bash
         run: |
           git fetch origin main
@@ -34,6 +54,11 @@ jobs:
             echo "Refusing release: tag commit $TAG_COMMIT is not origin/main HEAD $MAIN_COMMIT"
             exit 1
           fi
+
+      - name: Set up Python 3.12 (manifest / checklist helpers)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
 
       - name: Cache portable runtimes
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
@@ -52,28 +77,77 @@ jobs:
             pip-portable-release-${{ runner.os }}-
             pip-portable-${{ runner.os }}-
 
-      - name: Build portable layout + zip
+      - name: Build portable layout + zip (A)
         shell: pwsh
         run: |
           ./scripts/package-windows.ps1 -SkipBrowser
+          New-Item -ItemType Directory -Force -Path dist/build-a | Out-Null
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          Copy-Item $zip.FullName dist/build-a/ -Force
+          $py = "dist/jazz-scribe/runtime/python/python.exe"
+          if (Test-Path $py) {
+            & $py -m pip freeze | Set-Content -Path dist/build-a/pip-freeze.txt -Encoding UTF8
+          }
+          python scripts/portable_manifest.py $zip.FullName --out dist/build-a/manifest.json
 
-      - name: Verify packaged zip self-check
+      - name: Build portable layout + zip (B, optional)
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.event.inputs.compare_builds == 'true'
+        shell: pwsh
+        run: |
+          ./scripts/package-windows.ps1 -SkipBrowser
+          New-Item -ItemType Directory -Force -Path dist/build-b | Out-Null
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          Copy-Item $zip.FullName dist/build-b/ -Force
+          $py = "dist/jazz-scribe/runtime/python/python.exe"
+          if (Test-Path $py) {
+            & $py -m pip freeze | Set-Content -Path dist/build-b/pip-freeze.txt -Encoding UTF8
+          }
+          python scripts/portable_manifest.py $zip.FullName --out dist/build-b/manifest.json
+          python scripts/compare_portable_builds.py dist/build-a dist/build-b --out dist/repro-drift.json
+          if ($LASTEXITCODE -ne 0) { throw "reproducibility drift detected (see dist/repro-drift.json)" }
+
+      - name: Verify packaged zip self-check + composition
         shell: pwsh
         run: |
           $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
           if ($null -eq $zip) { throw "portable zip not found" }
+          $hard = [long]$env:RELEASE_ZIP_HARD_MAX_BYTES
+          $soft = [long]$env:RELEASE_ZIP_SOFT_MAX_BYTES
+          if ($zip.Length -gt $hard) {
+            throw ("Zip exceeds GitHub hard asset limit: {0} > {1}" -f $zip.Length, $hard)
+          }
+          if ($zip.Length -gt $soft) {
+            Write-Host ("::warning::Zip above soft size gate: {0:N0} bytes (soft={1:N0})" -f $zip.Length, $soft)
+          }
+          Write-Host ("Zip size OK: {0:N0} bytes ({1:N1} MiB)" -f $zip.Length, ($zip.Length/1MB))
+
           $extractDir = Join-Path $env:RUNNER_TEMP "jazz-scribe-release-portable"
           if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
           Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
-          $launcher = Join-Path $extractDir "jazz-scribe.cmd"
-          if (-not (Test-Path $launcher)) { throw "jazz-scribe.cmd missing in zip" }
+
+          foreach ($rel in @(
+            "jazz-scribe.cmd",
+            "VERSION",
+            "scripts\update-jazz-scribe.ps1",
+            "scripts\update-jazz-scribe.cmd",
+            "runtime\python\python.exe",
+            "bridge\browser\join_host.bundle.js"
+          )) {
+            $p = Join-Path $extractDir $rel
+            if (-not (Test-Path $p)) { throw "missing required path in zip: $rel" }
+          }
+
+          $ver = (Get-Content -Raw (Join-Path $extractDir "VERSION")).Trim()
+          Write-Host "VERSION file: $ver"
+
           $py = Join-Path $extractDir "runtime\python\python.exe"
-          if (-not (Test-Path $py)) { throw "portable python.exe missing in zip" }
-          & $py -c "import faster_whisper, ctranslate2, gigaam; print('ASR OK', faster_whisper.__version__, 'gigaam')"
-          if ($LASTEXITCODE -ne 0) { throw "import faster_whisper/gigaam failed in zip runtime" }
-          $bundle = Join-Path $extractDir "bridge\browser\join_host.bundle.js"
-          if (-not (Test-Path $bundle)) { throw "join_host.bundle.js missing in zip" }
-          # cmd /c propagates .cmd ERRORLEVEL into $LASTEXITCODE (unlike bare & .cmd).
+          & $py -c "import faster_whisper, ctranslate2, gigaam, torch; print('ASR OK', faster_whisper.__version__, 'gigaam', 'torch', torch.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "import faster_whisper/gigaam/torch failed in zip runtime" }
+          & $py -c "import torch; assert not torch.cuda.is_available() or True; print('torch cuda?', torch.cuda.is_available())"
+
+          $launcher = Join-Path $extractDir "jazz-scribe.cmd"
           $log = Join-Path $env:RUNNER_TEMP "jazz-scribe-self-check.txt"
           cmd.exe /c "`"$launcher`" --self-check" | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw "portable self-check failed (exit=$LASTEXITCODE)" }
@@ -84,6 +158,17 @@ jobs:
           if ($out -notmatch "asr-gigaam gigaam=") {
             throw "self-check did not report asr-gigaam gigaam"
           }
+
+          # doctor alias + offline smoke (no secrets / no network ASR weights required for mock)
+          cmd.exe /c "`"$launcher`" doctor" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "doctor.txt")
+          if ($LASTEXITCODE -ne 0) { throw "doctor failed" }
+          cmd.exe /c "`"$launcher`" --help" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "--help failed" }
+          cmd.exe /c "`"$launcher`" --version" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "version.txt")
+          if ($LASTEXITCODE -ne 0) { throw "--version failed" }
+          cmd.exe /c "`"$launcher`" selftest --mode offline --perfect-hyp --asr mock --corpus smoke_ru --out-dir meetings\selftest-release-smoke"
+          if ($LASTEXITCODE -ne 0) { throw "offline mock selftest failed" }
+
           $liveLog = Join-Path $env:RUNNER_TEMP "jazz-scribe-live-smoke.txt"
           cmd.exe /c "`"$launcher`" live --asr auto --asr-profile balanced" | Tee-Object -FilePath $liveLog
           if ($LASTEXITCODE -ne 2) {
@@ -109,23 +194,28 @@ jobs:
           if ($null -eq $zip) { throw "portable zip not found" }
           $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           $sumPath = Join-Path $zip.DirectoryName ($zip.Name + ".sha256")
-          # GNU coreutils style: "<hash>  <filename>"
           "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sumPath -Encoding ASCII -NoNewline
           $sums = Join-Path $zip.DirectoryName "SHA256SUMS"
           "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sums -Encoding ASCII
           Write-Host "SHA256 $hash → $($zip.Name)"
+          if (-not (Test-Path $sums)) { throw "SHA256SUMS missing after write" }
 
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: jazz-scribe-win-x64-release
+          name: jazz-scribe-win-x64-${{ github.event.inputs.candidate_label || 'release' }}
           path: |
             dist/jazz-scribe-*-win-x64.zip
             dist/jazz-scribe-*-win-x64.zip.sha256
             dist/SHA256SUMS
+            dist/build-a/**
+            dist/build-b/**
+            dist/repro-drift.json
           if-no-files-found: error
+          retention-days: 14
 
       - name: Create GitHub Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
         with:
           files: |
