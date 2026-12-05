@@ -37,6 +37,19 @@ test("pcm frame carries base64 payload", () => {
   assert.equal(Buffer.from(obj.payload.data_b64, "base64").equals(pcm), true);
 });
 
+test("pcm frame sample_rate tags bridge→Python contract rates", () => {
+  for (const rate of [8000, 16000, 24000, 44100, 48000]) {
+    const line = encodePcmFrame({
+      participant_id: "bob",
+      seq: rate,
+      sample_rate: rate,
+      pcm16_le: Buffer.alloc(32),
+    });
+    const obj = JSON.parse(line);
+    assert.equal(obj.payload.sample_rate, rate);
+  }
+});
+
 test("control chat_send roundtrip", () => {
   const line = encodeControl(CONTROL_CHAT_SEND, { text: "status ok" });
   const { type, payload } = decodeMessage(line);

@@ -38,3 +38,15 @@ test("resampleFloat32 48k→16k keeps duration and energy", () => {
   assert.ok(Math.abs(out.length / 16000 - seconds) < 0.005);
   assert.ok(rmsFloat32(out) > 0.05);
 });
+
+for (const srcRate of [8000, 16000, 24000, 44100, 48000]) {
+  test(`resampleFloat32 ${srcRate}→16000 boundary`, () => {
+    const seconds = 0.04;
+    const n = Math.round(srcRate * seconds);
+    const tone = new Float32Array(n);
+    for (let i = 0; i < n; i++) tone[i] = 0.25 * Math.sin((2 * Math.PI * 330 * i) / srcRate);
+    const out = resampleFloat32(tone, srcRate, 16000);
+    assert.equal(srcRate === 16000 ? out.length : Math.round(n * (16000 / srcRate)), out.length);
+    assert.ok(Math.abs(out.length / 16000 - seconds) < 0.01);
+  });
+}
