@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -104,7 +105,7 @@ class MeetingStore:
     def append_transcript_segment(self, segment: TranscriptSegment) -> None:
         with self._io_lock:
             self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
-            with self.transcript_md_path.open("a", encoding="utf-8") as fh:
+            with self.transcript_md_path.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(segment.markdown_line() + "\n")
                 fh.flush()
 
@@ -117,7 +118,7 @@ class MeetingStore:
                 self._seen_chat_ids.add(record.message_id)
             ensure_chat_md_header(self.chat_md_path, self.meeting_id)
             self._append_jsonl(self.chat_jsonl_path, record.to_dict())
-            with self.chat_md_path.open("a", encoding="utf-8") as fh:
+            with self.chat_md_path.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(record.markdown_line() + "\n")
                 fh.flush()
             restrict_file(self.chat_jsonl_path)
@@ -127,32 +128,89 @@ class MeetingStore:
     def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
         with self._io_lock:
             self._write_json(self.protocol_json_path, protocol_dict)
-            self.protocol_md_path.write_text(markdown, encoding="utf-8")
+            self._write_text_atomic(self.protocol_md_path, markdown)
             restrict_file(self.protocol_md_path)
+
+    def read_meta(self) -> dict[str, Any]:
+        """Load run_meta.json; empty dict on missing/corrupt/truncated files."""
+        return self._read_json_object(self.meta_path)
 
     def read_transcript_lines(self) -> list[str]:
         if not self.transcript_md_path.exists():
             return []
-        return [
-            ln.rstrip("\n")
-            for ln in self.transcript_md_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip()
-        ]
+        try:
+            text = self.transcript_md_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return []
+        return [ln.rstrip("\r\n") for ln in text.splitlines() if ln.strip()]
 
     def read_participants_raw(self) -> list[dict[str, Any]]:
         if not self.participants_path.exists():
             return []
-        data = json.loads(self.participants_path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(self.participants_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+            return []
         return data if isinstance(data, list) else []
+
+    def read_jsonl_objects(self, path: Path) -> list[dict[str, Any]]:
+        """Read JSONL skipping blank/corrupt/truncated lines (no raise)."""
+        if not path.is_file():
+            return []
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return []
+        out: list[dict[str, Any]] = []
+        for line in text.splitlines():
+            raw = line.strip()
+            if not raw:
+                continue
+            try:
+                obj = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                out.append(obj)
+        return out
+
+    def read_transcript_segments(self) -> list[dict[str, Any]]:
+        """Soft-load transcript.jsonl including legacy 0.1.x rows (no raw_text)."""
+        return self.read_jsonl_objects(self.transcript_jsonl_path)
+
+    def read_events(self) -> list[dict[str, Any]]:
+        return self.read_jsonl_objects(self.events_path)
+
+    @staticmethod
+    def _read_json_object(path: Path) -> dict[str, Any]:
+        if not path.is_file():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    @staticmethod
+    def _write_text_atomic(path: Path, text: str) -> None:
+        """Write via ``*.tmp`` + ``os.replace`` so a mid-write kill keeps the old file."""
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
 
     @staticmethod
     def _write_json(path: Path, payload: Any) -> None:
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+        MeetingStore._write_text_atomic(path, text)
         restrict_file(path)
 
     @staticmethod
     def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
-        with path.open("a", encoding="utf-8") as fh:
+        with path.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
             fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
         restrict_file(path)

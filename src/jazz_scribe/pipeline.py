@@ -54,14 +54,17 @@ RecordingState = str  # recording | paused | leaving | left
 
 
 def _console(msg: str) -> None:
-    """Print without crashing on Windows cp1252 consoles (emoji in names)."""
+    """Print without crashing on Windows cp1252/cp866 consoles (emoji / RU names)."""
     stream = sys.stdout
     encoding = getattr(stream, "encoding", None) or "utf-8"
     enc = encoding.casefold().replace("-", "")
     if enc.startswith("utf"):
         print(msg, flush=True)
         return
-    safe = msg.encode(encoding, errors="replace").decode(encoding, errors="replace")
+    try:
+        safe = msg.encode(encoding, errors="replace").decode(encoding, errors="replace")
+    except (LookupError, ValueError):
+        safe = msg.encode("ascii", errors="replace").decode("ascii")
     print(safe, flush=True)
 
 _CHAT_EVENT_TYPES = frozenset(
