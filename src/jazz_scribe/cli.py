@@ -43,6 +43,7 @@ from jazz_scribe.simulator import (
     run_contention_emulation,
     run_load_simulation,
     run_long_meeting_emulation,
+    run_resilience_load,
     run_stress_simulation,
 )
 
@@ -391,6 +392,28 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         help="Disable async backlog",
     )
     _add_asr_args(contend)
+
+    resil = sub.add_parser(
+        "resilience-load",
+        help="30+ speakers, churn, silence→speech, noise, reconnect flap (no SaluteJazz)",
+    )
+    resil.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    resil.add_argument("--meeting-id", default="resilience-load")
+    resil.add_argument("--speakers", type=int, default=32)
+    resil.add_argument("--window-seconds", type=float, default=1.0)
+    resil.add_argument("--max-queued-audio-seconds", type=float, default=120.0)
+    resil.add_argument(
+        "--silence-minutes",
+        type=float,
+        default=0.5,
+        help="Accelerated silence span marker (use 30 for true 30+ min idle)",
+    )
+    resil.add_argument(
+        "--sync-asr",
+        action="store_true",
+        help="Disable async backlog",
+    )
+    _add_asr_args(resil)
 
     meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
     meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
@@ -835,6 +858,22 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
             async_asr=not bool(getattr(args, "sync_asr", False)),
             cpu_contention_threads=int(getattr(args, "cpu_contention_threads", 8) or 0),
             mixed_language=bool(getattr(args, "mixed_language", False)),
+        )
+        print(metrics)
+        return 0
+
+    if args.cmd == "resilience-load":
+        asr = build_asr_engine(_asr_config_from_args(args))
+        metrics = run_resilience_load(
+            meetings_root=args.meetings_root,
+            meeting_id=args.meeting_id,
+            asr=asr,
+            speakers=args.speakers,
+            window_seconds=args.window_seconds,
+            asr_profile=args.asr_profile,
+            async_asr=not bool(getattr(args, "sync_asr", False)),
+            max_queued_audio_seconds=args.max_queued_audio_seconds,
+            silence_minutes=float(getattr(args, "silence_minutes", 0.5) or 0.5),
         )
         print(metrics)
         return 0

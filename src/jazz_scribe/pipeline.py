@@ -155,6 +155,11 @@ class MeetingPipeline:
         self._seen_chat_message_ids: set[str] = set()
         self._release_every = env_release_every()
         self._peak_rss_mb: float | None = rss_mb()
+        self._rss_before_mb: float | None = self._peak_rss_mb
+        self._last_lag_alert_mono = 0.0
+        self._last_alert_codes: set[str] = set()
+        # Skip identical consecutive transcript lines (reconnect PCM double-fire).
+        self._last_transcript_key: tuple[str, str] | None = None
         self._lock = threading.Lock()
         self._async = async_asr
         # Queue items: (segment, enqueued_mono, audio_seconds) or None sentinel.
@@ -488,15 +493,52 @@ class MeetingPipeline:
                 peak = self._peak_rss_mb
                 self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
         self._write_run_metrics()
+        self._emit_finish_alerts()
+
+    def _emit_finish_alerts(self) -> None:
+        from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
+
+        snap = self.metrics_snapshot()
+        alerts = evaluate_alerts(
+            snap,
+            thresholds=thresholds_from_env(),
+            rss_before_mb=self._rss_before_mb,
+        )
+        for alert in alerts:
+            if alert.code in self._last_alert_codes:
+                continue
+            self._last_alert_codes.add(alert.code)
+            _console(f"[scribe] {alert.format()}")
 
     def note_queue_lag(self, lag_seconds: float) -> None:
         """Record lag and schedule a profile downgrade (applied on the ASR worker)."""
         from jazz_scribe.asr.profiles import suggest_profile_downgrade
+        from jazz_scribe.errors_ru import queue_lag_high
+        from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
 
         with self._lock:
             self._max_queue_lag = max(self._max_queue_lag, float(lag_seconds))
             current = self.asr_profile
             ended = self._ended or self.recording_state in {"leaving", "left"}
+            median = None
+            if self._rtf_samples:
+                import statistics as _stats
+
+                median = _stats.median(list(self._rtf_samples))
+        # Live-log warn (throttled) when lag crosses alert threshold.
+        th = thresholds_from_env()
+        if lag_seconds >= th.lag_seconds:
+            now_mono = time.monotonic()
+            if now_mono - self._last_lag_alert_mono >= 5.0:
+                self._last_lag_alert_mono = now_mono
+                _console(
+                    f"[scribe] {queue_lag_high(lag_s=float(lag_seconds), rtf=median).format()}"
+                )
+                for alert in evaluate_alerts(
+                    {"max_queue_lag_seconds": lag_seconds},
+                    thresholds=th,
+                ):
+                    _console(f"[scribe] {alert.format()}")
         # Always keep max lag for run_meta; do not reload models after Ctrl+C/leave
         # while the ASR queue is draining — that caused balanced→fast after left.
         if ended or lag_seconds < self.lag_downgrade_seconds:
@@ -740,6 +782,12 @@ class MeetingPipeline:
                     self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
         if not text and not raw_text:
             return
+        body = text or raw_text
+        # Reconnect / double PCM: skip exact consecutive duplicate for same speaker.
+        dedupe_key = (segment.participant_id, body)
+        if dedupe_key == self._last_transcript_key:
+            return
+        self._last_transcript_key = dedupe_key
         now = _utc_now()
         self.store.append_transcript_segment(
             TranscriptSegment(
@@ -747,10 +795,10 @@ class MeetingPipeline:
                 ts_end=now,
                 participant_id=segment.participant_id,
                 participant_name=name,
-                text=text or raw_text,
+                text=body,
                 engine=engine_name,
                 model=model,
-                raw_text=raw_text if raw_text != (text or raw_text) else None,
+                raw_text=raw_text if raw_text != body else None,
             )
         )
 

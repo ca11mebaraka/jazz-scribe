@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -381,8 +383,25 @@ def run_live(
 
     exit_code = 0
     bridge_died = False
+    stop_flag = threading.Event()
+
+    def _request_stop(signum: int, _frame) -> None:  # noqa: ANN001
+        # SIGTERM / SIGINT → same path as Ctrl+C (finish + protocol).
+        name = signal.Signals(signum).name if signum else "SIGNAL"
+        print(f"\n{name} — корректное завершение live-сессии...", flush=True)
+        stop_flag.set()
+
+    prev_int = signal.getsignal(signal.SIGINT)
+    prev_term = None
+    signal.signal(signal.SIGINT, _request_stop)
+    if hasattr(signal, "SIGTERM"):
+        prev_term = signal.getsignal(signal.SIGTERM)
+        try:
+            signal.signal(signal.SIGTERM, _request_stop)
+        except (ValueError, OSError):
+            prev_term = None
     try:
-        while True:
+        while not stop_flag.is_set():
             code = bridge.poll()
             if code is not None:
                 print(f"Bridge exited with code {code}", flush=True)
@@ -393,10 +412,21 @@ def run_live(
                 exit_code = code
                 break
             time.sleep(0.4)
+        else:
+            exit_code = 0
     except KeyboardInterrupt:
         print("\nCtrl+C — корректное завершение live-сессии...", flush=True)
         exit_code = 0
     finally:
+        try:
+            signal.signal(signal.SIGINT, prev_int)
+        except (ValueError, OSError):
+            pass
+        if prev_term is not None and hasattr(signal, "SIGTERM"):
+            try:
+                signal.signal(signal.SIGTERM, prev_term)
+            except (ValueError, OSError):
+                pass
         if bridge.poll() is None:
             bridge.terminate()
             try:

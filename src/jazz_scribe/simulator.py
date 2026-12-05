@@ -26,6 +26,25 @@ def _tone_pcm(sample_rate: int, seconds: float, freq: float, amplitude: float = 
     return b"".join(samples)
 
 
+def _silence_pcm(sample_rate: int, seconds: float) -> bytes:
+    return b"\x00\x00" * int(sample_rate * seconds)
+
+
+def _noise_pcm(sample_rate: int, seconds: float, amplitude: float = 0.15) -> bytes:
+    """Deterministic pseudo-noise (music/noise stand-in for VAD/hallucination tests)."""
+    n = int(sample_rate * seconds)
+    samples = []
+    state = 0x12345679
+    for i in range(n):
+        state = (1103515245 * state + 12345) & 0x7FFFFFFF
+        # Mix broadband noise with a few inharmonic tones (music-ish).
+        noise = ((state / 0x7FFFFFFF) * 2.0 - 1.0) * amplitude
+        tone = 0.05 * math.sin(2 * math.pi * (110 + (i % 7) * 37) * (i / sample_rate))
+        value = int(max(-1.0, min(1.0, noise + tone)) * 32767)
+        samples.append(struct.pack("<h", value))
+    return b"".join(samples)
+
+
 def build_demo_meeting_lines(
     *,
     sample_rate: int = 16_000,
@@ -949,6 +968,262 @@ def _start_cpu_contention(n_threads: int):
             t.join(timeout=2.0)
 
     return _stop
+
+
+def build_resilience_load_lines(
+    *,
+    speakers: int = 32,
+    sample_rate: int = 16_000,
+    chunk_seconds: float = 0.5,
+    rapid_churn: int = 8,
+    speaker_switch_seconds: float = 2.5,
+    silence_minutes: float = 0.5,
+    loud_amplitude: float = 0.9,
+    quiet_amplitude: float = 0.005,
+    include_noise: bool = True,
+    include_network_flap: bool = True,
+) -> list[bytes]:
+    """30+ participants, rapid churn, silence→speech, loud/quiet, noise, reconnect flap.
+
+    ``silence_minutes`` is accelerated (default 0.5 ≈ long idle without wall-clock 30 min).
+    Pass ``silence_minutes=30`` for a true 30+ minute silence span when needed.
+    """
+    speakers = max(2, int(speakers))
+    lines: list[bytes] = []
+    lines.append(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T14:00:00Z",
+                "type": "meeting_started",
+                "detail": {
+                    "room": "resilience-load",
+                    "speakers": speakers,
+                    "silence_minutes": silence_minutes,
+                },
+            },
+        )
+    )
+    for i in range(speakers):
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": f"2026-12-06T14:00:{(i % 50):02d}Z",
+                    "type": "participant_joined",
+                    "participant_id": f"p{i}",
+                    "participant_name": f"Участник-{i + 1}",
+                },
+            )
+        )
+
+    # Rapid join/leave churn on the last few participants.
+    for c in range(max(0, rapid_churn)):
+        pid = f"p{(speakers - 1 - (c % min(5, speakers)))}"
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": "2026-12-06T14:05:00Z",
+                    "type": "participant_left",
+                    "participant_id": pid,
+                    "participant_name": pid,
+                },
+            )
+        )
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": "2026-12-06T14:05:01Z",
+                    "type": "participant_joined",
+                    "participant_id": pid,
+                    "participant_name": pid,
+                },
+            )
+        )
+
+    if include_network_flap:
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": "2026-12-06T14:06:00Z",
+                    "type": "bridge_reconnected",
+                    "detail": {"attempt": 2, "reason": "network_flap", "resumed": True},
+                },
+            )
+        )
+        # Duplicate join after reconnect must bump rejoin_count, not create a 2nd row.
+        lines.append(
+            encode_message(
+                "event",
+                {
+                    "ts": "2026-12-06T14:06:01Z",
+                    "type": "participant_joined",
+                    "participant_id": "p0",
+                    "participant_name": "Участник-1",
+                },
+            )
+        )
+
+    seq = 0
+    # Fast speaker switches every ~2–3 s across a subset of speakers.
+    switches = max(4, int(12 / max(0.5, speaker_switch_seconds)))
+    for s in range(switches):
+        pid = f"p{s % min(8, speakers)}"
+        lines.append(
+            encode_pcm_frame(
+                participant_id=pid,
+                seq=seq,
+                sample_rate=sample_rate,
+                pcm16_le=_tone_pcm(
+                    sample_rate, speaker_switch_seconds, 220.0 + 15 * (s % 5), amplitude=0.2
+                ),
+            )
+        )
+        seq += 1
+
+    # Long silence (no PCM) then speech — VAD must not hang.
+    lines.append(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T14:20:00Z",
+                "type": "bridge_status",
+                "detail": {"phase": "long_silence", "minutes": silence_minutes},
+            },
+        )
+    )
+    # One silent frame (not 30 min of zeros — that would bloat fixtures); span is in the event.
+    lines.append(
+        encode_pcm_frame(
+            participant_id="p0",
+            seq=seq,
+            sample_rate=sample_rate,
+            pcm16_le=_silence_pcm(sample_rate, min(2.0, max(0.5, silence_minutes))),
+        )
+    )
+    seq += 1
+    lines.append(
+        encode_pcm_frame(
+            participant_id="p0",
+            seq=seq,
+            sample_rate=sample_rate,
+            pcm16_le=_tone_pcm(sample_rate, 1.0, 440.0, amplitude=0.25),
+        )
+    )
+    seq += 1
+
+    # Very loud / very quiet speech proxies.
+    lines.append(
+        encode_pcm_frame(
+            participant_id="p1",
+            seq=seq,
+            sample_rate=sample_rate,
+            pcm16_le=_tone_pcm(sample_rate, 1.0, 330.0, amplitude=loud_amplitude),
+        )
+    )
+    seq += 1
+    lines.append(
+        encode_pcm_frame(
+            participant_id="p2" if speakers > 2 else "p0",
+            seq=seq,
+            sample_rate=sample_rate,
+            pcm16_le=_tone_pcm(sample_rate, 1.0, 500.0, amplitude=quiet_amplitude),
+        )
+    )
+    seq += 1
+
+    if include_noise:
+        lines.append(
+            encode_pcm_frame(
+                participant_id="p0",
+                seq=seq,
+                sample_rate=sample_rate,
+                pcm16_le=_noise_pcm(sample_rate, 1.5, amplitude=0.2),
+            )
+        )
+        seq += 1
+
+    lines.append(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T15:00:00Z",
+                "type": "meeting_ended",
+                "detail": {"speakers": speakers},
+            },
+        )
+    )
+    return lines
+
+
+def run_resilience_load(
+    *,
+    meetings_root: Path,
+    meeting_id: str,
+    asr: AsrEngine,
+    speakers: int = 32,
+    window_seconds: float = 1.0,
+    asr_profile: str = "fast",
+    async_asr: bool = True,
+    max_queued_audio_seconds: float = 120.0,
+    silence_minutes: float = 0.5,
+) -> dict[str, float | int | str | None]:
+    """Drive resilience load lines through the pipeline; return metrics."""
+    from jazz_scribe import __version__
+    from jazz_scribe.meeting_store import MeetingStore
+    from jazz_scribe.pipeline import MeetingPipeline
+
+    lines = build_resilience_load_lines(
+        speakers=speakers, silence_minutes=silence_minutes
+    )
+    store_path = meetings_root / meeting_id
+    if store_path.exists():
+        shutil.rmtree(store_path)
+    store = MeetingStore(meetings_root, meeting_id)
+    pipeline = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=window_seconds,
+        asr_profile=asr_profile,
+        async_asr=async_asr,
+        max_queued_audio_seconds=max_queued_audio_seconds,
+        segment_mode="fixed",
+    )
+    started = time.perf_counter()
+    for line in lines:
+        pipeline.handle_line(line)
+    pipeline.finish()
+    elapsed = time.perf_counter() - started
+    snap = pipeline.metrics_snapshot()
+    roster = store.read_participants_raw()
+    metrics: dict[str, float | int | str | None] = {
+        "mode": "resilience-load",
+        "speakers": speakers,
+        "lines": len(lines),
+        "elapsed_seconds": round(elapsed, 4),
+        "meeting_id": meeting_id,
+        "participant_rows": len(roster),
+        "rejoin_total": sum(int(p.get("rejoin_count") or 0) for p in roster),
+        "median_rtf": snap.get("median_rtf"),
+        "max_queue_lag_seconds": snap.get("max_queue_lag_seconds"),
+        "lost_audio_seconds": snap.get("lost_audio_seconds"),
+        "asr_chunks": snap.get("asr_chunks"),
+        "asr_errors": snap.get("asr_errors"),
+        "overflow_drop_count": snap.get("overflow_drop_count"),
+        "peak_rss_mb": snap.get("peak_rss_mb"),
+        "rss_mb": snap.get("rss_mb"),
+    }
+    store.write_meta(
+        {
+            "source": "resilience-load",
+            "app_version": __version__,
+            **{k: v for k, v in metrics.items()},
+        }
+    )
+    return metrics
 
 
 def iter_fixture_file(path: str) -> Iterable[bytes]:
