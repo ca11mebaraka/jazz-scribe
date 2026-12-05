@@ -15,7 +15,8 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 ## 2. Mutation testing (mutmut)
 
 - `scripts/run-mutmut-core.sh` — polish/factory/config/dotenv (+vad/memory в source_paths).
-- Раунд 5 focused: `scripts/run-mutmut-vad-memory.sh` → **123 killed / 102 survived** (~55%); остаток в основном Win32 `ctypes` / Silero `torch.hub` / эквивалентные мутанты.
+- Раунд 5 focused: `scripts/run-mutmut-vad-memory.sh` → **123 killed / 102 survived** (~55%).
+- Раунд 6 focused: тот же скрипт → **173 killed / 63 survived** (~**73%**); остаток в основном Win32 `ctypes` / Silero `torch.hub` / эквивалентные мутанты.
 
 ## 3. Раунд 3 — evals runner / PowerShell / CLI UX
 
@@ -47,16 +48,31 @@ CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 | Compat 0.1.x | Фикстуры `tests/fixtures/compat_0_1/` — run_meta 0.1.0/0.1.12, transcript без `raw_text`, events, participants, evals state без `schema`; protocol CLI читает legacy folder. |
 | CI fix | `test_cold_help_under_budget` — UTF-8 capture (`PYTHONUTF8` + `encoding=utf-8`) после jargon help с RU/стрелками на Windows cp1252. |
 
-Локально: **663 passed, 1 skipped** до docs-коммита.
+Локально (раунд 5): **663 passed, 1 skipped** до docs-коммита.
 
-## 6. Совместимость / tooling
+## 6. Раунд 6 — mutmut 70%+ / CLI UX / doctor / docs consistency
+
+| Тема | Что сделано |
+|------|-------------|
+| Mutmut | Рефактор `vad.py` / `asr/memory.py` (silero_env, load_silero_model, `_ram_from_*`); killers → **~73%** kill rate. |
+| CLI UX | `cli_suggest` + did-you-mean; `completion bash/zsh`; RU hints missing ffmpeg/model/mic/write; exit codes USAGE/ERROR. |
+| Doctor | `jazz-scribe doctor` (extends self-check): extras, disk, ffmpeg, mic info, secrets set/missing (без значений), `--json` / `--no-network`; `--doctor` → full doctor. `self-check` остаётся slim smoke. |
+| Docs↔code | `tests/test_docs_consistency_round6.py` — флаги/команды из cli-reference vs `--help`. |
+| Cleanup/speed | `helpers_portable_home`; monkeypatch `time.sleep` в models_fetch retries; общие фикстуры Windows self-check. |
+
+Локально (раунд 6): **736 passed, 2 skipped**.
+
+CI policy: после `158bee2` concurrency на main **не** отменяет чужие push-runs; проверять статус **по SHA пуша**, не по tip.
+
+## 7. Совместимость / tooling
 
 - Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu; **Test/Lint на windows-latest**.  
 - Dev deps: `pytest-randomly`, `pytest-xdist`, `hypothesis` in `requirements/ci.txt` + `pyproject`.
 
-## 7. Коммиты
+## 8. Коммиты
 
 Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: `c70d418`…`735b62f`.  
-Раунд 5: `16912ae`…`3a25c4c` + docs pins после пуша.
+Раунд 5: `16912ae`…`3a25c4c` + docs pins после пуша.  
+Раунд 6: см. tip после пуша (база `158bee2` concurrency fix).
 
-Примечание: CI на `735b62f` был superseded concurrency'ей merge jargon (`24b8f2b`); база раунда 5 — `origin/main` после jargon + фикс Windows `--help`.
+Примечание: CI на `735b62f`/`a399d96` был superseded concurrency'ей до `158bee2`; с `158bee2` отмена чужих main-push прогонов отключена.
