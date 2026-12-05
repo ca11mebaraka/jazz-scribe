@@ -34,6 +34,7 @@
 | [#72](https://github.com/ca11mebaraka/jazz-scribe/issues/72) | Spike selftest audio publish — **go** via `MediaStreamDestination` → `setUserAudioInput`; report [`selftest-spike-result-ru.md`](design/selftest-spike-result-ru.md) |
 | [#74](https://github.com/ca11mebaraka/jazz-scribe/issues/74) | Selftest TTS + corpus fixtures — merged #84 |
 | [#75](https://github.com/ca11mebaraka/jazz-scribe/issues/75) | Selftest offline WER/CER scorer — merged #88 |
+| [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness — merged #90 |
 
 ### In progress
 | ID | Task | Notes |
@@ -44,12 +45,11 @@
 ### Ready
 | ID | Task | Notes |
 |----|------|-------|
-| [#73](https://github.com/ca11mebaraka/jazz-scribe/issues/73) | Selftest dual-join harness | **In PR #90** — path C; createRoom + два контекста |
-| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | Unblocked; depends #73–#75 |
-| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | Связь #52/#55; latency от `tPlayStart` |
-| [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | 2 спикера |
-| [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook | Offline always / live manual |
-| [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure | Имена ролей |
+| [#76](https://github.com/ca11mebaraka/jazz-scribe/issues/76) | Selftest live-оркестратор + report json/md | **In PR** — live dual-join → report |
+| [#77](https://github.com/ca11mebaraka/jazz-scribe/issues/77) | Selftest latency + audio loss | **In PR** — metrics from dual-join |
+| [#78](https://github.com/ca11mebaraka/jazz-scribe/issues/78) | Selftest multi-speaker attribution | **In PR** — multi_speaker_ru scorer |
+| [#79](https://github.com/ca11mebaraka/jazz-scribe/issues/79) | Selftest пороги + CI + Windows runbook | Offline in CI; live workflow_dispatch |
+| [#80](https://github.com/ca11mebaraka/jazz-scribe/issues/80) | Docs: privacy/testing selftest disclosure | **In PR** |
 | [#63](https://github.com/ca11mebaraka/jazz-scribe/issues/63) | IPC v1.1: chat events + control channel | Unblocked; edit/delete optional |
 | [#64](https://github.com/ca11mebaraka/jazz-scribe/issues/64) | Артефакты `chat.jsonl` / `chat.md` | v1: create-only (SDK без edit/delete) |
 | [#65](https://github.com/ca11mebaraka/jazz-scribe/issues/65) | Парсер `/scribe` + ACL + leave confirm | Unit-first |

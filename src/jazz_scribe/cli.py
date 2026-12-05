@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
 
     st = sub.add_parser(
         "selftest",
-        help="Selftest / eval: offline scorer (+ optional ASR) or live room (later)",
+        help="Selftest / eval: offline scorer or live dual-join room",
     )
     st.add_argument(
         "--mode",
@@ -216,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
         help="TTS for offline wav→ASR path (default silence)",
     )
     st.add_argument("--require-audio", action="store_true", default=False)
+    st.add_argument("--app-home", type=Path, default=None)
     _add_asr_args(st)
 
     dj = sub.add_parser(
@@ -469,12 +470,24 @@ def main(argv: list[str] | None = None) -> int:
         from jazz_scribe.selftest.offline import run_offline_eval
 
         if args.mode == "live":
+            from jazz_scribe.selftest.live import run_live_selftest
+
+            out_dir = args.out_dir or Path("meetings") / f"selftest-live-{int(time.time())}"
+            report, code = run_live_selftest(
+                corpus_id=args.corpus,
+                fixtures_dir=args.fixtures_dir,
+                asr_profile=args.asr_profile,
+                out_dir=out_dir,
+                app_home=getattr(args, "app_home", None),
+                score_text=bool(args.perfect_hyp),
+            )
+            print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
             print(
-                "Live selftest mode requires dual-join harness (#73/#76). "
-                "Use --mode offline for CI scoring.",
+                f"pass={report.pass_} rms={report.metrics.get('remote_max_rms')} "
+                f"failed={report.failed_checks}",
                 flush=True,
             )
-            return 2
+            return code
         out_dir = args.out_dir or Path("meetings") / f"selftest-offline-{int(time.time())}"
         # Default: pure text score of corpus vs itself (CI-safe, no models).
         # wav→ASR only when --asr is not the placeholder and not --perfect-hyp/--hyp-jsonl.
