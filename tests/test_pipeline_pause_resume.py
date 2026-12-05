@@ -146,7 +146,16 @@ def test_mock_bridge_style_control_frames(tmp_path: Path) -> None:
     )
     assert pipe.recording_state == "paused"
     assert controls
-    msg_type, payload = decode_message(controls[0])
-    assert msg_type == "control"
-    assert payload["action"] == "set_pcm_capture"
-    assert payload["enabled"] is False
+    actions = []
+    for raw in controls:
+        msg_type, payload = decode_message(raw)
+        assert msg_type == "control"
+        actions.append(payload["action"])
+    assert "set_pcm_capture" in actions
+    assert "set_display_name" in actions
+    pcm = next(
+        p
+        for p in (decode_message(c)[1] for c in controls)
+        if p["action"] == "set_pcm_capture"
+    )
+    assert pcm["enabled"] is False

@@ -592,6 +592,45 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     await chatService.sendMessage(String(text || ""));
     return { ok: true };
   };
+  /**
+   * Live rename via SDK ``setUserName`` / ``updateParticipantName`` when
+   * ``canEditOwnName`` allows (typical for meeting member).
+   */
+  window.__jazzScribeSetDisplayName = async (name) => {
+    const next = String(name || "").trim();
+    if (!next) {
+      return { ok: false, reason: "empty_name" };
+    }
+    try {
+      if (typeof room.setUserName === "function") {
+        room.setUserName(next);
+        report("bridge_status", {
+          detail: { phase: "display_name_set", via: "setUserName", name: next.slice(0, 80) },
+        });
+        return { ok: true, via: "setUserName" };
+      }
+      if (typeof room.updateParticipantName === "function") {
+        await room.updateParticipantName(next);
+        report("bridge_status", {
+          detail: {
+            phase: "display_name_set",
+            via: "updateParticipantName",
+            name: next.slice(0, 80),
+          },
+        });
+        return { ok: true, via: "updateParticipantName" };
+      }
+      return { ok: false, reason: "no_rename_api" };
+    } catch (e) {
+      report("bridge_status", {
+        detail: {
+          phase: "display_name_failed",
+          message: String(e?.message || e).slice(0, 300),
+        },
+      });
+      return { ok: false, reason: String(e?.message || e).slice(0, 200) };
+    }
+  };
   window.__jazzScribeLeave = async ({ endConference = false } = {}) => {
     try {
       if (typeof room.leave === "function") {

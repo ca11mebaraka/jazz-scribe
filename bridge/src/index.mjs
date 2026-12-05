@@ -54,6 +54,7 @@ const sessionHooks = {
   onChatSend: null,
   onLeaveRoom: null,
   onSetPcmCapture: null,
+  onSetDisplayName: null,
 };
 
 const controlReader = attachControlReader(socket, {
@@ -79,6 +80,19 @@ const controlReader = attachControlReader(socket, {
         await sessionHooks.onLeaveRoom(Boolean(fields.end_conference));
       } else {
         console.error("[control] leave_room received (no handler yet)");
+      }
+      return;
+    }
+    if (action === "set_display_name") {
+      const name = String(fields.name ?? "").trim();
+      if (!name) {
+        console.error("[control] set_display_name missing name");
+        return;
+      }
+      if (typeof sessionHooks.onSetDisplayName === "function") {
+        await sessionHooks.onSetDisplayName(name);
+      } else {
+        console.error(`[control] set_display_name (no handler yet): ${name.slice(0, 80)}`);
       }
       return;
     }

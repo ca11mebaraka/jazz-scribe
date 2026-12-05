@@ -10,6 +10,7 @@ import {
   decodeControlPayload,
   MSG_CONTROL,
   CONTROL_CHAT_SEND,
+  CONTROL_SET_DISPLAY_NAME,
   KNOWN_CONTROL_ACTIONS,
 } from "../src/ipc.mjs";
 
@@ -44,6 +45,16 @@ test("control chat_send roundtrip", () => {
   assert.equal(action, CONTROL_CHAT_SEND);
   assert.equal(rest.text, "status ok");
   assert.equal(KNOWN_CONTROL_ACTIONS.has(action), true);
+});
+
+test("control set_display_name is known", () => {
+  const line = encodeControl(CONTROL_SET_DISPLAY_NAME, { name: "🔴 Протоколист (запись)" });
+  const { type, payload } = decodeMessage(line);
+  assert.equal(type, MSG_CONTROL);
+  const { action, rest } = decodeControlPayload(payload);
+  assert.equal(action, CONTROL_SET_DISPLAY_NAME);
+  assert.equal(rest.name.startsWith("🔴"), true);
+  assert.equal(KNOWN_CONTROL_ACTIONS.has(CONTROL_SET_DISPLAY_NAME), true);
 });
 
 test("chat_message event helper", () => {

@@ -207,7 +207,12 @@ class ChatCommandsConfig:
         else:
             names = _split_csv(ops_raw)
         ids = _split_csv(env.get(ENV_OPERATOR_IDS))
-        bot = (env.get("JAZZ_BOT_NAME") or "").strip() or "Протоколист (запись)"
+        from jazz_scribe.display_name import DEFAULT_BASE_NAME, canonical_bot_base_name
+
+        bot = (
+            canonical_bot_base_name((env.get("JAZZ_BOT_NAME") or "").strip())
+            or DEFAULT_BASE_NAME
+        )
         return cls(
             allow=allow,
             whitelist_names=names,
@@ -342,7 +347,12 @@ def is_bot_self_message(
 ) -> bool:
     if bot_id and participant_id and participant_id == bot_id:
         return True
-    return normalize_display_name(participant_name) == normalize_display_name(bot_display_name)
+    from jazz_scribe.display_name import canonical_bot_base_name
+
+    # Mode prefixes / (пауза)|(выход) must not break bot-self detection.
+    left = normalize_display_name(canonical_bot_base_name(participant_name))
+    right = normalize_display_name(canonical_bot_base_name(bot_display_name))
+    return bool(left) and left == right
 
 
 def check_acl(

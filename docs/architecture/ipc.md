@@ -31,7 +31,7 @@ One JSON object per line (UTF-8), terminated by `\n`:
 | `event` | bridge → python | Roster, chat, scribe audit |
 | `pcm_frame` | bridge → python | Unchanged; python may drop while `paused` |
 | `shutdown` | bridge → python | Flush + stop |
-| `control` | **python → bridge** | `chat_send`, `leave_room`, `set_pcm_capture`, `ack` |
+| `control` | **python → bridge** | `chat_send`, `leave_room`, `set_pcm_capture`, `set_display_name`, `ack` |
 
 ## `event`
 
@@ -95,6 +95,7 @@ Empty payload `{}`. Pipeline flushes remaining segments and stops accepting audi
 | `chat_send` | `text` (string) | Send text into room chat (or mock/fallback) |
 | `leave_room` | `end_conference?` (bool) | Leave / end room, then bridge shutdown |
 | `set_pcm_capture` | `enabled` (bool) | Pause/resume PCM emit from bridge |
+| `set_display_name` | `name` (string) | Live rename via SDK `setUserName` / `updateParticipantName` (mode 🔴/⏸) |
 | `ack` | `of?`, `ok?` | Optional acknowledgement |
 
 Bridge handlers for unknown `action` values: log and ignore (do not crash the session).
