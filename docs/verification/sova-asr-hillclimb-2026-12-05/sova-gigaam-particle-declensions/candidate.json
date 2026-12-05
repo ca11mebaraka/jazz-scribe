@@ -1,0 +1,11 @@
+{
+  "name": "sova-gigaam-particle-declensions",
+  "lever": "particle_declensions",
+  "wer": 0.078669,
+  "cer": 0.051853,
+  "rtf": 0.0666,
+  "empty_hyp": 7,
+  "n": 160,
+  "pass": null,
+  "failed_checks": []
+}

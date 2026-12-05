@@ -749,6 +749,25 @@
         "length_drift": 25,
         "anglicisms": 2
       }
+    },
+    {
+      "name": "sova-gigaam-particle-declensions",
+      "lever": "particle_declensions",
+      "wer": 0.078669,
+      "cer": 0.051853,
+      "rtf": 0.0666,
+      "empty_hyp": 7,
+      "n": 160,
+      "pass": null,
+      "failed_checks": [],
+      "engine": "gigaam",
+      "model": "v2_rnnt",
+      "profile": "balanced",
+      "vad": "energy",
+      "corpus_id": "sova_rudevices",
+      "report": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-declensions/selftest-report.json"
     }
-  ]
+  ],
+  "updated_at": "2026-12-05T21:34:30Z",
+  "best_sova_wer": 0.078669
 }

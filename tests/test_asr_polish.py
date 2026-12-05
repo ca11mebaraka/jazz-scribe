@@ -50,11 +50,32 @@ def test_normalize_ru_particles_from_sova_errors() -> None:
     )
 
 
+def test_normalize_ru_particles_declined_forms_from_sova() -> None:
+    """Declined какой-/какие-то and -нибудь (SOVA spaced hyphens)."""
+    assert normalize_ru_particles("или там каким то ну локальным") == (
+        "или там каким-то ну локальным"
+    )
+    assert normalize_ru_particles("а что есть какие то предложения") == (
+        "а что есть какие-то предложения"
+    )
+    assert normalize_ru_particles("какой то ребёнок") == "какой-то ребёнок"
+    assert normalize_ru_particles("я с какими то ребятулями") == (
+        "я с какими-то ребятулями"
+    )
+    assert normalize_ru_particles("какой нибудь болезни") == "какой-нибудь болезни"
+    # Stable when already hyphenated.
+    assert normalize_ru_particles("какие-то сомнения") == "какие-то сомнения"
+
+
 def test_polish_particles_improve_sova_like_wer() -> None:
     ref = "теперь ты знаешь чуть-чуть больше"
     raw = "теперь ты знаешь чуть чуть больше"
     assert wer(ref, raw) > 0
     assert wer(ref, polish_asr_text(raw)) == 0.0
+    ref2 = "а что есть какие-то предложения у тебя"
+    raw2 = "а что есть какие то предложения у тебя"
+    assert wer(ref2, raw2) > 0
+    assert wer(ref2, polish_asr_text(raw2)) == 0.0
 
 
 def test_normalize_ru_numbers_keeps_non_numeric_text() -> None:

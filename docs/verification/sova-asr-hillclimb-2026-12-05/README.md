@@ -9,7 +9,8 @@ Scripts: `scripts/measure_sova_asr_hillclimb.py`, `scripts/measure_sova_longform
 
 | Candidate | WER | CER | RTF | empty | Verdict |
 |-----------|----:|----:|----:|------:|---------|
-| **GigaAM v2_rnnt + particle polish** | **0.086** | **0.056** | **0.058** | 8/160 | **keep / promote polish** |
+| **GigaAM v2_rnnt + declined particle polish** | **0.079** | **0.052** | **0.067** | 7/160 | **promote** (какой-/какие-то) |
+| GigaAM v2_rnnt + base particle polish | 0.086 | 0.056 | 0.058 | 8/160 | prior promote |
 | GigaAM v2_rnnt (pre-particle) | 0.097 | 0.058 | 0.057 | 8/160 | baseline before polish |
 | GigaAM v2_ctc | 0.131 | 0.065 | 0.046 | 9/160 | slower quality; faster RTF |
 | GigaAM silero VAD | 0.097→same | — | 0.058 | 8 | no gain vs energy |
@@ -21,13 +22,14 @@ Scripts: `scripts/measure_sova_asr_hillclimb.py`, `scripts/measure_sova_longform
 | FW medium temp=0.2 | 0.312 | 0.237 | 0.544 | 23 | worse |
 | FW medium Silero | 0.320 | 0.251 | 0.553 | 24 | worse |
 
-Strata mean WER (GigaAM + particle polish): core 0.110 · numbers 0.11 · fast 0.10 · noisy **0.15** · long 0.07 · expansion 0.10.
+Strata mean WER (GigaAM + declined particle polish): overall **0.079**; prior base-particle run: core 0.110 · numbers 0.11 · fast 0.10 · noisy **0.15** · long 0.07 · expansion 0.10.
 
-### Error taxonomy (GigaAM + particle polish)
+### Error taxonomy (GigaAM + declined particle polish)
 
-Classes on non-zero WER: `empty_hyp` 8 · `numbers` 9 · `other` 39 · `joins` 1.  
-Worst remaining: empty_hyp (outer energy VAD), ASR substitutions on numbers/names, rare anglicisms.  
-Particle polish fixed spaced `чуть-чуть` / `что-то` / `всё-таки` / `как-то` (**~−0.011 WER**, 0 SOVA regressions, golden smoke/meeting unchanged).
+Classes on non-zero WER: `empty_hyp` 7 · `numbers` 9 · `other` 36 · `joins` 1.  
+Worst remaining: quiet-clip empty_hyp (RMS≲0.01), ASR substitutions on numbers/names, rare anglicisms.  
+Particle polish: base forms `чуть-чуть` / `что-то` / `всё-таки` / `как-то`, then declined `какой-/какие-/каким-/какими-то` and `-нибудь` (**0.086→0.079 WER**, 5 improved / 0 regressions; golden smoke 0.0 / meeting 0.204 unchanged).  
+empty_hyp note: offline SOVA does not use outer VAD; re-probe shows 2/8 historical empties are true quiet audio, others decode when re-run — Silero still no default win.
 
 ## Longform concat (chunk lever — real signal)
 
@@ -56,7 +58,7 @@ Particle polish fixed spaced `чуть-чуть` / `что-то` / `всё-та�
 
 | Lever | Change default? | Why |
 |-------|:---------------:|-----|
-| Particle hyphen polish | **yes** (shipped) | SOVA −0.01 WER, golden OK |
+| Particle hyphen polish (incl. declined) | **yes** (shipped) | SOVA 0.097→0.079 WER, golden OK |
 | Teen/тысяч number maps | **yes** (shipped, safe set) | display + scorer canonicalize; skipped ambiguous «двадцать три» |
 | GigaAM chunk 25 s / overlap | **no** | longform regression |
 | Silero outer VAD | **no** | neutral/worse |

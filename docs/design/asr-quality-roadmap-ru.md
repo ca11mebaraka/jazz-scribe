@@ -25,7 +25,7 @@
 | Engine | WER | CER | RTF (4 vCPU) | empty_hyp |
 |--------|----:|----:|-------------:|----------:|
 | FW medium + polish | 0.298 | 0.216 | 0.52 | 19/160 |
-| **GigaAM v2_rnnt + particle polish** | **0.086** | **0.056** | **0.058** | **8/160** |
+| **GigaAM v2_rnnt + declined particle polish** | **0.079** | **0.052** | **0.067** | **7/160** |
 | GigaAM v2_ctc | 0.131 | 0.065 | 0.046 | 9/160 |
 
 Выборка: core 80 (v1 ids) + strata numbers/fast/noisy/long. Аудио вне git.  
@@ -35,8 +35,8 @@
 
 - **Термины / бренды** — пост-глоссарий (v0.1.19); jargon packs opt-in (отдельный воркер).
 - **Числа/даты** — нормализация слово↔цифра; teens/тысяч расширены; ambiguous «двадцать три» не трогаем.
-- **Частицы с дефисом** — `чуть-чуть` / `что-то` / `всё-таки` / `как-то` (particle polish, SOVA −0.01 WER).
-- **VAD / empty_hyp** — 8/160 у GigaAM; Whisper чаще глотает; silero не помогает.
+- **Частицы с дефисом** — base + declined `какой-/какие-то` / `-нибудь` (particle polish, SOVA 0.097→0.079 WER).
+- **VAD / empty_hyp** — 7/160 у GigaAM (тихие клипы RMS≲0.01); Whisper чаще глотает; silero не помогает; offline SOVA без outer VAD.
 - **Longform chunk joins** — 20 s/0 overlap лучше 25 s+overlap; дефолт не менять.
 - **Жаргон EN на espeak** — не гейт для RU-default.
 - **Склейка live-чанков** — отдельный класс; offline longform только частично.
@@ -73,8 +73,8 @@
 | Шаг | Рычаг | Promote, если |
 |-----|-------|---------------|
 | 0 | SOVA n=160 + golden regress в nightly | нет роста WER на SOVA GigaAM / smoke |
-| 0b | Particle polish | **сделано** (SOVA −0.01, golden OK) |
-| 1 | empty_hyp / outer VAD калибровка | empty↓ без роста WER |
+| 0b | Particle polish (base + declined) | **сделано** (SOVA 0.097→0.079, golden OK) |
+| 1 | empty_hyp / quiet-clip + live VAD | empty↓ без роста WER (тихие RMS; live path) |
 | 2 | Live chunk join / attribution | live smoke без расползания сегментов |
 | 3 | hard_terms на реальном IT-аудио (не espeak) | честный EN/jargon gate |
 | 3b | Opt-in jargon packs ([`jargon-sets-ru.md`](jargon-sets-ru.md)) | SOVA не хуже; затем решать default |
@@ -92,12 +92,12 @@ Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 /
 ## 5. Выводы для заказчика
 
 1. На **реальной RU** (SOVA n=160) GigaAM v2_rnnt ≈ **3.5× лучше** medium по WER и ≈ **9× быстрее** по RTF.
-2. Particle polish даёт **~−0.01 WER** на SOVA без регрессии golden.
+2. Particle polish (включая склонения) даёт **0.097→0.079 WER** на SOVA без регрессии golden.
 3. Beam≠3, temp>0, Silero, chunk 25 s+overlap — **не** улучшают (longform overlap регрессит).
 4. Дефолт: `asr=auto`, `ru` → GigaAM v2_rnnt; Whisper medium fallback; chunk **20 s / overlap 0**.
 5. GigaAM v3 в текущем пакете **нет**; отдельной punct-модели нет.
 6. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X.
-7. Следующее: empty_hyp, live join, реальный IT jargon audio.
+7. Следующее: quiet-clip empty_hyp / live join, реальный IT jargon audio.
 
 ## 6. Сделано в продукте
 
@@ -105,3 +105,4 @@ Long concat (~64 s / ~121 s): GigaAM WER **0.17 / 0.15**, FW medium **0.37 /
 - v0.1.20: GigaAM profile ids `v2_ctc`/`v2_rnnt`; `auto` RU-first; live default `auto`; portable chunking >25 s без pyannote.
 - v0.1.21: portable GigaAM; Whisper balanced→medium.
 - Night 2026-12-05: SOVA schema 2 (n=160); particle polish; configurable chunk/beam/temp knobs (defaults unchanged except polish).
+- Night follow-up: declined particle polish (`какой-/какие-то`, `-нибудь`) — SOVA **0.079** WER.
