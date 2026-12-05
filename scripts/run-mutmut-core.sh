@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Focused mutation testing for polish / factory / config / dotenv (night QA).
+# Mutation testing for polish / factory / config / dotenv / vad / memory (night QA).
+# For vad+memory only, see scripts/run-mutmut-vad-memory.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"

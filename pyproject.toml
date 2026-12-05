@@ -93,6 +93,8 @@ source_paths = [
   "src/jazz_scribe/asr/factory.py",
   "src/jazz_scribe/asr/config.py",
   "src/jazz_scribe/dotenv_util.py",
+  "src/jazz_scribe/vad.py",
+  "src/jazz_scribe/asr/memory.py",
 ]
 pytest_add_cli_args_test_selection = [
   "tests/test_asr_polish.py",
@@ -108,6 +110,8 @@ pytest_add_cli_args_test_selection = [
   "tests/test_paths_profiles_edges.py",
   "tests/test_mutmut_killers.py",
   "tests/test_asr_factory_vad.py",
+  "tests/test_mutmut_vad_memory.py",
+  "tests/test_asr_memory.py",
 ]
 also_copy = ["src/", "config/", "prompts/"]
 mutants_dir = "mutants"
