@@ -1,9 +1,35 @@
 import { encodeEvent, encodePcmFrame, encodeShutdown, encodeChatMessageEvent } from "./ipc.mjs";
 import { writeLine } from "./tcp_client.mjs";
 
-/** Emit a short synthetic multi-speaker session over IPC (no SDK). */
-export async function runMockSession(socket, { sampleRate = 16000, sessionHooks = null } = {}) {
+/**
+ * Emit a short synthetic multi-speaker session over IPC (no SDK).
+ *
+ * @param {import("node:net").Socket} socket
+ * @param {{
+ *   sampleRate?: number,
+ *   sessionHooks?: object | null,
+ *   scenario?: "default" | "leave_before_join" | "double_leave" | "same_name_join",
+ *   dwellMs?: number,
+ * }} [opts]
+ */
+export async function runMockSession(
+  socket,
+  { sampleRate = 16000, sessionHooks = null, scenario = "default", dwellMs = 150 } = {},
+) {
   let mockDisplayName = "Протоколист (запись)";
+  let leftOnce = false;
+
+  const emitLeave = () => {
+    if (leftOnce) {
+      // Idempotent: second leave_room must not emit another meeting_ended/shutdown.
+      return;
+    }
+    leftOnce = true;
+    if (sessionHooks) sessionHooks.leaveRequested = true;
+    writeLine(socket, encodeEvent({ type: "meeting_ended", detail: { reason: "leave_room" } }));
+    writeLine(socket, encodeShutdown());
+  };
+
   if (sessionHooks) {
     sessionHooks.onChatSend = async (text) => {
       writeLine(
@@ -61,29 +87,55 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
       sessionHooks.pcmCaptureEnabled = enabled;
     };
     sessionHooks.onLeaveRoom = async (_endConference) => {
-      sessionHooks.leaveRequested = true;
-      writeLine(socket, encodeEvent({ type: "meeting_ended", detail: { reason: "leave_room" } }));
-      writeLine(socket, encodeShutdown());
+      emitLeave();
     };
   }
 
-  writeLine(socket, encodeEvent({ type: "meeting_started", detail: { mode: "mock" } }));
-  writeLine(
-    socket,
-    encodeEvent({
-      type: "participant_joined",
-      participant_id: "alice",
-      participant_name: "Алиса",
-    }),
-  );
-  writeLine(
-    socket,
-    encodeEvent({
-      type: "participant_joined",
-      participant_id: "bob",
-      participant_name: "Боб",
-    }),
-  );
+  // Race: control leave arrived before session hooks / join completed.
+  if (scenario === "leave_before_join" || (sessionHooks && sessionHooks.leaveRequested)) {
+    emitLeave();
+    await new Promise((r) => setTimeout(r, dwellMs));
+    return;
+  }
+
+  writeLine(socket, encodeEvent({ type: "meeting_started", detail: { mode: "mock", scenario } }));
+
+  if (scenario === "same_name_join") {
+    // Two distinct participant_ids share one display name (roster keys by id).
+    writeLine(
+      socket,
+      encodeEvent({
+        type: "participant_joined",
+        participant_id: "alice-a",
+        participant_name: "Алиса",
+      }),
+    );
+    writeLine(
+      socket,
+      encodeEvent({
+        type: "participant_joined",
+        participant_id: "alice-b",
+        participant_name: "Алиса",
+      }),
+    );
+  } else {
+    writeLine(
+      socket,
+      encodeEvent({
+        type: "participant_joined",
+        participant_id: "alice",
+        participant_name: "Алиса",
+      }),
+    );
+    writeLine(
+      socket,
+      encodeEvent({
+        type: "participant_joined",
+        participant_id: "bob",
+        participant_name: "Боб",
+      }),
+    );
+  }
 
   // Synthetic chat (fixture for chat store / command tests).
   writeLine(
@@ -92,7 +144,7 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
       message_id: "mock-msg-1",
       text: "привет",
       created_at: new Date().toISOString(),
-      participant_id: "alice",
+      participant_id: scenario === "same_name_join" ? "alice-a" : "alice",
       participant_name: "Алиса",
       source: "mock",
     }),
@@ -106,14 +158,16 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
   }
 
   let seq = 0;
+  const pidA = scenario === "same_name_join" ? "alice-a" : "alice";
+  const pidB = scenario === "same_name_join" ? "alice-b" : "bob";
   for (let i = 0; i < 4; i++) {
-    if (sessionHooks && sessionHooks.pcmCaptureEnabled === false) {
-      continue;
+    if (sessionHooks && (sessionHooks.pcmCaptureEnabled === false || sessionHooks.leaveRequested || leftOnce)) {
+      break;
     }
     writeLine(
       socket,
       encodePcmFrame({
-        participant_id: "alice",
+        participant_id: pidA,
         seq: seq++,
         sample_rate: sampleRate,
         pcm16_le: tone,
@@ -122,7 +176,7 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
     writeLine(
       socket,
       encodePcmFrame({
-        participant_id: "bob",
+        participant_id: pidB,
         seq: seq++,
         sample_rate: sampleRate,
         pcm16_le: i % 2 === 0 ? tone : silence,
@@ -130,10 +184,19 @@ export async function runMockSession(socket, { sampleRate = 16000, sessionHooks 
     );
   }
 
-  writeLine(socket, encodeEvent({ type: "meeting_ended" }));
-  writeLine(socket, encodeShutdown());
+  if (scenario === "double_leave") {
+    emitLeave();
+    emitLeave(); // second must be no-op
+    await new Promise((r) => setTimeout(r, dwellMs));
+    return;
+  }
+
+  if (!leftOnce) {
+    writeLine(socket, encodeEvent({ type: "meeting_ended" }));
+    writeLine(socket, encodeShutdown());
+  }
 
   // Brief dwell so duplex control frames (python→bridge) can be delivered
   // before index.mjs closes the control reader / socket.
-  await new Promise((r) => setTimeout(r, 150));
+  await new Promise((r) => setTimeout(r, dwellMs));
 }
