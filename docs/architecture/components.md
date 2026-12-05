@@ -1,52 +1,71 @@
 # C3 — Components
 
-**Status:** proposed (pending ADR)
+**Статус:** поставлено (v0.1.21). Обзорный граф: [`README.md`](README.md).
 
-## Jazz Bridge (Node/Electron or Chromium)
+## Jazz Bridge
 
 ```mermaid
-C4Component
-    title Jazz Bridge — Components (proposed)
+flowchart TB
+  subgraph Bridge["Jazz Bridge (Node)"]
+    IDX["index.mjs"]
+    LAUNCH["browser_launch.mjs"]
+    SESS["sdk_session.mjs"]
+    JH["join_host.bundle.js"]
+    IPC["ipc.mjs"]
+    CTRL["control_channel.mjs"]
+    TCP["tcp_client.mjs"]
+  end
+  SDK["@salutejs/jazz-sdk-web"]
+  PY["Python ingest"]
 
-    Container_Boundary(bridge, "Jazz Bridge") {
-        Component(session, "Session Controller", "JS", "Join/leave, reconnect, bot display name, disclosure message if chat available")
-        Component(roster, "Roster Tracker", "JS", "Participant join/leave/rename → events")
-        Component(audio, "Per-track Audio Capture", "Web Audio / Worklet", "Separate MediaStreamTrack → PCM 16 kHz mono frames")
-        Component(transport, "Local Transport Client", "WS or stdio", "Frames + events to Python pipeline")
-    }
-
-    Component_Ext(sdk, "SaluteJazz Web SDK", "Vendor")
-    Component_Ext(pipe, "Python Pipeline", "Python")
-
-    Rel(session, sdk, "Auth / room join")
-    Rel(roster, sdk, "Participant events")
-    Rel(audio, sdk, "Media tracks")
-    Rel(session, transport, "Lifecycle signals")
-    Rel(roster, transport, "Roster events")
-    Rel(audio, transport, "PCM chunks")
-    Rel(transport, pipe, "Local channel")
+  IDX --> TCP
+  IDX --> SESS
+  SESS --> LAUNCH
+  SESS --> JH
+  JH --> SDK
+  SESS --> IPC
+  CTRL --> SESS
+  TCP <-->|newline JSON| PY
+  IPC --> TCP
 ```
+
+| Компонент | Роль |
+|-----------|------|
+| Session | Join/leave, dwell, reconnect, display name rename |
+| Roster/chat | participant_* events, chatPlugin → chat_message / scribe |
+| Audio | Per remote track → PCM s16le 16 kHz base64 frames |
+| Control | `chat_send`, `leave_room`, `set_pcm_capture`, `set_display_name`, `ack` |
 
 ## Python Pipeline
 
 ```mermaid
-C4Component
-    title Python Pipeline — Components (proposed)
-
-    Container_Boundary(py, "Python Pipeline") {
-        Component(ingest, "Ingest Server", "Python", "Accept PCM + events from bridge")
-        Component(vad, "VAD / Segmenter", "Python", "Silence trim; N-second / speech segments")
-        Component(asr, "ASR Worker Pool", "Python", "CPU ASR per participant queue (model TBD via ADR)")
-        Component(transcript, "Transcript Writer", "Python", "Incremental transcript.md / transcript.jsonl")
-        Component(protocol, "Protocol Builder", "Python", "LLM provider interface → protocol.md (+ optional structured JSON)")
-        Component(meetings, "Meeting Store IO", "Python", "participants.json, events.jsonl, metadata")
-    }
-
-    Rel(ingest, vad, "PCM per participant")
-    Rel(ingest, meetings, "Roster / lifecycle events")
-    Rel(vad, asr, "Segments")
-    Rel(asr, transcript, "Partial / final text")
-    Rel(transcript, meetings, "Flush to disk")
-    Rel(transcript, protocol, "Full timeline after meeting")
-    Rel(protocol, meetings, "Write protocol artifacts")
+flowchart TB
+  subgraph Py["Python Pipeline"]
+    ING["ingest_server"]
+    PIPE["pipeline"]
+    VAD["vad + segmenter"]
+    ASR["ASR factory + engines + polish"]
+    ROSTER["roster"]
+    CHAT["chat_store + scribe_commands"]
+    TRANS["transcript writers"]
+    PROTO["llm ProtocolBuilder"]
+    STORE["meeting_store"]
+    ST["selftest / evals / jev"]
+  end
+  ING --> PIPE
+  PIPE --> ROSTER --> STORE
+  PIPE --> CHAT --> STORE
+  PIPE --> VAD --> ASR --> TRANS --> STORE
+  PIPE --> PROTO --> STORE
+  ST --> ASR
 ```
+
+| Компонент | Роль |
+|-----------|------|
+| Ingest | ThreadedTCPServer duplex; fan-out `send_line` |
+| VAD/Segmenter | energy/silero gate; vad utterances или fixed windows |
+| ASR | auto/gigaam/faster_whisper/mock; polish; memory fallback |
+| Transcript | `transcript.jsonl` (`text` + optional `raw_text`) / `.md` |
+| Protocol | none/extractive или openai_compatible/gigachat |
+| Meeting store | participants, events, chat, protocol, run_meta |
+| Selftest/evals | offline/live/dual-join, loop, hillclimb, Jev |

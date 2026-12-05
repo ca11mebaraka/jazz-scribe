@@ -3,21 +3,27 @@
 Формат: [MADR](https://adr.github.io/madr/). Файлы: `NNNN-short-title.md`.  
 Статусы: `proposed` → `accepted` | `rejected` | `superseded by NNNN`.
 
-Значимые решения — **новым** ADR; accepted не переписываются.
+Значимые решения — **новым** ADR; тела `accepted` не переписываются молча (дополнения — новым ADR или явным supersede).
 
 ## Index
 
 | ID | Title | Status |
 |----|-------|--------|
 | [0000](0000-template.md) | Template | — |
-| [0001](0001-salutejazz-connection.md) | SaluteJazz join / per-participant audio (Web SDK); `JAZZ_SDK_KEY` | proposed |
-| [0002](0002-asr-on-cpu.md) | Default CPU ASR (GigaAM-v3 + Silero; whisper fallback) | proposed |
-| [0003](0003-llm-provider-layer.md) | LLM provider abstraction + protocol JSON (local default; cloud optional) | **accepted** |
+| [0001](0001-salutejazz-connection.md) | SaluteJazz join / per-participant audio (Web SDK); `JAZZ_SDK_KEY` | **accepted** (with follow-ups) |
+| [0002](0002-asr-on-cpu.md) | Default CPU ASR (исторический draft: GigaAM-v3 / turbo) | **superseded by [0007](0007-gigaam-ru-auto.md)** |
+| [0003](0003-llm-provider-layer.md) | LLM provider abstraction + protocol JSON | **accepted** |
 | [0004](0004-windows-portable-packaging.md) | No-admin portable Windows packaging | **accepted** |
 | [0005](0005-implementation-language.md) | Python pipeline + JS/Chromium bridge | **accepted** |
 | [0006](0006-ipc-v1.1-control-channel.md) | IPC v1.1 duplex control channel (chat / scribe) | **accepted** |
+| [0007](0007-gigaam-ru-auto.md) | GigaAM RU default + `asr=auto` + Whisper medium fallback | **accepted** |
+| [0008](0008-asr-polish-pipeline.md) | Post-ASR polish (numbers + glossary, `raw_text`) | **accepted** |
+| [0009](0009-sova-secondary-gate.md) | SOVA RuDevices as secondary eval gate (tier 5) | **accepted** |
+| [0010](0010-jev-protocol-judge.md) | Jev protocol judge via Selectel `/decisions` | **accepted** |
+| [0011](0011-direct-push-main.md) | Prefer PR; on 403 — direct push to `main` | **accepted** |
 
 ## Notes
 
-- Live join / PCM: **pending** тестовой комнаты; прототипы SDK — на новых агентах с `JAZZ_SDK_KEY` в окружении.
-- Ключ Studio: только env / gitignored file; ротация при утечке — [runbook](../runbook/README.md).
+- Live join / PCM / Whisper ASR: verified (2026-12-04+); см. `docs/verification/`.
+- Архитектурный снимок v0.1.21: [`docs/architecture/README.md`](../architecture/README.md).
+- Ключ Studio: только env / gitignored file; ротация — [runbook](../runbook/README.md).

@@ -30,14 +30,15 @@ Chosen option: **Option 1**.
 
 - **Bridge (JS):** join через `@salutejs/jazz-sdk-web`, события участников, захват PCM, уведомление о записи.
 - **Pipeline (Python package `jazz_scribe`):** VAD/ASR, transcript store, LLM protocol, CLI.
-- **IPC:** WebSocket localhost или stdio; контракт версионируется в `docs/architecture/`.
+- **IPC:** продуктовый канал — **TCP newline-JSON duplex** (IPC v1.1, ADR-0006); framing совместим со stdio. WebSocket — возможное расширение envelope, не текущий default.
 - Секреты (`JAZZ_SDK_KEY`, пароль комнаты, LLM keys) читает тот процесс, которому они нужны; не логировать.
 
 ### Consequences
 
 - Good: лучший fit для SDK и ASR экосистем
 - Bad: два рантайма в zip (см. ADR-0004)
-- Neutral: возможен поздний перенос части bridge в Electron shell
+- Neutral: Electron shell не выбран; shipped = Node + Playwright Chromium
+
 
 ## Links
 

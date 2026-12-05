@@ -1,30 +1,34 @@
 # C1 — System context
 
-**Status:** proposed (pending ADR)
+**Статус:** поставлено (v0.1.21). Полный снимок: [`README.md`](README.md).
 
 ```mermaid
 C4Context
-    title jazz-scribe — System Context (proposed)
+    title jazz-scribe — System Context (shipped)
 
-    Person(host, "Организатор / пользователь", "Запускает бота на Windows без админ-прав; хранит секреты локально")
-    Person(participants, "Участники встречи", "Видят бота в комнате; их речь транскрибируется")
+    Person(host, "Организатор / пользователь", "Windows 10/11 без админ-прав; локальные секреты")
+    Person(participants, "Участники встречи", "Видят бота; речь транскрибируется подорожно")
 
-    System(jazz_scribe, "jazz-scribe", "Бот-протоколист: join SaluteJazz, per-participant ASR (CPU), протокол через настраиваемый LLM")
+    System(jazz_scribe, "jazz-scribe", "Бот-протоколист: SaluteJazz join, per-participant ASR CPU, LLM-протокол")
 
-    System_Ext(salutejazz, "SaluteJazz", "ВКС: комната, участники, медиапотоки")
-    System_Ext(llm_remote, "LLM API (опционально)", "OpenAI-совместимый endpoint / GigaChat / др.")
-    System_Ext(llm_local, "Локальный LLM (опционально)", "Ollama / llama.cpp / LM Studio на машине пользователя")
+    System_Ext(salutejazz, "SaluteJazz", "ВКС: комната, участники, медиа")
+    System_Ext(llm_remote, "LLM API (опционально)", "GigaChat / OpenAI-совместимый remote при allow_cloud")
+    System_Ext(llm_local, "Локальный LLM (опционально)", "Ollama / llama.cpp / LM Studio")
+    System_Ext(hf, "Model downloads", "GigaAM / Hugging Face Whisper weights")
+    System_Ext(jev, "Selectel AIG Jev", "Opt-in protocol judge /decisions")
 
-    Rel(host, jazz_scribe, "Конфиг, ссылка/пароль комнаты, запуск")
-    Rel(jazz_scribe, salutejazz, "Гостевой вход как видимый участник; аудио и события")
+    Rel(host, jazz_scribe, "Конфиг, комната, запуск")
+    Rel(jazz_scribe, salutejazz, "Guest join + PCM/events")
     Rel(participants, salutejazz, "Участвуют во встрече")
-    Rel(jazz_scribe, llm_remote, "Запрос протокола (если выбран облачный провайдер)")
-    Rel(jazz_scribe, llm_local, "Запрос протокола (если выбран локальный провайдер)")
-    Rel(jazz_scribe, host, "Папка meetings/: транскрипт, протокол, журналы")
+    Rel(jazz_scribe, llm_remote, "Протокол при allow_cloud")
+    Rel(jazz_scribe, llm_local, "Протокол на loopback")
+    Rel(jazz_scribe, hf, "Первый download весов")
+    Rel(jazz_scribe, jev, "evals loop --jev")
+    Rel(jazz_scribe, host, "meetings/, logs/, models/")
 ```
 
 ## Границы
 
-- Внутри системы: join/bridge, ASR, формирование протокола, локальные артефакты.
-- Снаружи: SaluteJazz, опциональные LLM, пользователь и участники.
-- Секреты и записи встреч не покидают машину пользователя, кроме явного вызова внешнего LLM API (настраивается).
+- Внутри: bridge/Chromium, ASR, polish, protocol, selftest/evals, локальные артефакты.
+- Снаружи: SaluteJazz, опциональные LLM, загрузки весов, opt-in Jev.
+- Секреты и записи не покидают машину, кроме явного облачного LLM / Jev.

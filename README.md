@@ -146,7 +146,11 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 
 | Раздел | Содержание |
 |--------|------------|
+| [`docs/README.md`](docs/README.md) | Оглавление документации |
+| [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура v0.1.21 (компоненты, потоки, eval/release) |
 | [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md) | Пользовательское руководство на русском |
+| [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md) | CLI-справочник (сверка с `--help`) |
+| [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md) | Типовые ошибки (ENOENT, RAM, cp1252, …) |
 | [`docs/runbook/portable-windows.md`](docs/runbook/portable-windows.md) | Портативная упаковка и эксплуатация на Windows |
 | [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md) | Обновление portable zip с GitHub Releases |
 | [`docs/privacy.md`](docs/privacy.md) | Приватность, retention, правила обращения с секретами |

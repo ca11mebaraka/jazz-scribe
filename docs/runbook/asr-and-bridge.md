@@ -1,6 +1,6 @@
 # ASR + SaluteJazz bridge
 
-## ASR (ADR-0002)
+## ASR ([ADR-0007](../adr/0007-gigaam-ru-auto.md); ADR-0002 superseded)
 
 | Engine | Install | When |
 |--------|---------|------|
@@ -46,6 +46,6 @@ See [`bridge/README.md`](../../bridge/README.md).
 
 `--status-only` prints env **presence** (and `JAZZ_SDK_KEY` length only).
 
-## Live room request
+## Live room
 
-When the bridge is ready for a real join, ask the customer to put **test room id + password** into Cursor Secrets (not chat). Tracked as issue #4.
+Секреты комнаты — только Cursor Secrets / локальный `.env` (не чат). Live join verified; чек-лист: [`live-join-verification.md`](live-join-verification.md). Сбои: [`troubleshooting-ru.md`](troubleshooting-ru.md).

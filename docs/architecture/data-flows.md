@@ -1,6 +1,6 @@
 # Data flows
 
-**Status:** proposed (pending ADR)
+**Статус:** поставлено (v0.1.21). Live sequence — в [`README.md`](README.md#поток-live-встречи).
 
 ## Join → incremental transcript
 
@@ -12,40 +12,43 @@ sequenceDiagram
     participant Pipe as Python Pipeline
     participant Disk as Meeting Store
 
-    User->>Bridge: Start (room URL, password from local secrets)
-    User->>Pipe: Start ingest / workers
-    Bridge->>SJ: Guest join as visible bot
+    User->>Bridge: live spawn (secrets from .env)
+    User->>Pipe: serve-ingest + pipeline
+    Bridge->>SJ: Guest join (visible bot)
     SJ-->>Bridge: Roster + per-participant tracks
-    Bridge->>Pipe: events (join/leave) + PCM frames
-    Pipe->>Disk: append events.jsonl / participants.json
-    loop Every segment (VAD / N seconds)
-        Pipe->>Pipe: ASR on CPU (per participant queue)
-        Pipe->>Disk: append transcript.jsonl / update transcript.md
+    Bridge->>Pipe: events + pcm_frame (TCP IPC)
+    Pipe->>Disk: events.jsonl / participants.json
+    loop VAD / window segments
+        Pipe->>Pipe: ASR CPU + polish
+        Pipe->>Disk: transcript.jsonl / transcript.md
     end
-    SJ-->>Bridge: Meeting end / User stop
-    Bridge->>Pipe: shutdown signal
-    Pipe->>Pipe: LLM protocol (optional provider)
-    Pipe->>Disk: protocol.md (+ metadata)
+    Note over Pipe,Bridge: control: chat_send / pause capture / rename / leave
+    SJ-->>Bridge: end / User stop
+    Bridge->>Pipe: shutdown
+    Pipe->>Pipe: LLM protocol (optional)
+    Pipe->>Disk: protocol.md (+ meta)
 ```
 
 ## Artifacts per meeting
 
-Типовая папка `meetings/<meeting-id>/` (пути настраиваются):
+Типовая папка `meetings/<meeting-id>/`:
 
 | Файл | Содержание |
 |------|------------|
 | `participants.json` | Состав, вход/выход |
-| `events.jsonl` | Журнал событий с метками времени |
-| `transcript.md` | Хронологическая лента `[time] Speaker: text` |
-| `transcript.jsonl` | Сырые сегменты по участникам |
-| `protocol.json` | Структурированный протокол (MeetingProtocol v1) |
-| `protocol.md` | Человекочитаемый рендер протокола |
-| метаданные запуска | Версия конфига / приложения |
+| `events.jsonl` | Журнал событий (roster, chat, scribe, bridge_status, …) |
+| `transcript.md` | Хронологическая лента |
+| `transcript.jsonl` | Сегменты; `text` после polish, `raw_text` при отличии |
+| `chat.jsonl` / `chat.md` | Лента чата (если доступен chatPlugin) |
+| `protocol.json` / `protocol.md` | MeetingProtocol + рендер |
+| `run_meta.json` | Версия, ASR engine/model, RTF proxies, … |
 
-CLI: `python -m jazz_scribe protocol --meeting-id <id> --provider none` (default extractive); local OpenAI-compatible with `--provider openai_compatible --base-url http://127.0.0.1:11434/v1`.
+CLI: `python -m jazz_scribe protocol --meeting-id <id>` (default extractive `none`); local LLM: `--provider openai_compatible`.
 
-## Privacy notes on flows
+Также: `meetings/LATEST`, `logs/bridge-<session>.log`, selftest reports под `evals/reports/` / out-dir.
 
-- Пароль комнаты и ключи LLM читаются только из локального config/env; не пишутся в транскрипт и issues.
-- Внешний LLM получает текст транскрипта только если пользователь явно выбрал облачного провайдера.
+## Privacy notes
+
+- Пароль комнаты и ключи — только локальный config/env; не в транскрипт/issues.
+- Внешний LLM / Jev — только явный opt-in.
 - См. [`docs/privacy.md`](../privacy.md).

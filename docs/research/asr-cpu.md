@@ -1,8 +1,10 @@
 # Spike 2. ASR on CPU for jazz-scribe (Russian-first)
 
+> **Устарело как продуктовый контракт.** Актуальные defaults: [ADR-0007](../adr/0007-gigaam-ru-auto.md) (RU GigaAM `v2_*`, Whisper `balanced→medium`, VAD `energy`). ADR-0002 superseded. Ниже — исторический spike + synthetic turbo bench; SOVA real-speech см. `docs/verification/sova-*`.
+
 Date: 2026-12-04.  
 Scope: local CPU transcription for per-participant PCM streams from SaluteJazz (no diarization). Compare engines/models for WER, RTF, memory; define fast/quality profiles; sketch VAD, incremental write, and silence-hallucination mitigations.  
-Related ADR: [docs/adr/0002-asr-on-cpu.md](../adr/0002-asr-on-cpu.md).
+Related ADR: [docs/adr/0002-asr-on-cpu.md](../adr/0002-asr-on-cpu.md) (historical) → [0007](../adr/0007-gigaam-ru-auto.md).
 
 ## 2026-12-05 update (synthetic RU benchmark)
 

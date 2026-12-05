@@ -1,0 +1,23 @@
+# Troubleshooting (практика)
+
+Операторский список по симптомам из релизов 0.1.x. Секреты в issue не вставлять.
+
+| Симптом | Типичная причина | Что сделать |
+|---------|------------------|-------------|
+| **ENOENT** `SELFTEST_RESULT_JSON` / result file под `bridge/meetings/…` | Node cwd = `bridge/`, относительный путь | Нужен абсолютный path + `mkdir` parent (исправлено в 0.1.20+). Обновите zip; смотрите `dual-join-stderr.txt` |
+| Dual-join hang / timeout | leave/UTF-8 pipe / долгий dwell | Увеличить `--timeout` / `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`; проверить `logs/`; 0.1.16+ drain UTF-8 |
+| **Turbo / ~5 ГБ RAM** / OOM / очень медленно | `quality` или явный `large-v3-turbo` | `--asr-profile balanced` (Whisper→`medium`) или `--asr-low-memory` / `fast`; RU `auto`→GigaAM легче |
+| **Silence hallucination** (субтитры, «Продолжение следует», мусор на тишине) | Whisper на тихих/коротких чанках | Обновите ≥0.1.x с post-filter; не используйте turbo без нужды; VAD energy; при RU — GigaAM |
+| **Windows cp1252** / UnicodeEncodeError на `≈` `—` | Консоль cmd | Launcher задаёт `PYTHONUTF8=1` (0.1.x); не печатать unicode в «сырой» cp1252 pipe |
+| `JAZZ_SDK_KEY` missing / live exit 2 | Нет секрета | `.env` рядом с cmd / env / Cursor Secrets; не просить ключ в чат |
+| Пустой транскрипт, roster есть | PCM не идёт / pause / старый headless mute | `events.jsonl` на `set_pcm_capture`; bridge log; обновление после #20 |
+| `/scribe` «нет прав» | Пустой whitelist | `JAZZ_SCRIBE_OPERATORS=Имя` в `.env` |
+| GigaAM не выбирается при `auto` | Нет `[asr-gigaam]` (zip &lt;0.1.21) | Обновить portable 0.1.21+ или `pip install` extras; смотреть fallback-сообщение |
+| Первый RU-запуск «висит» на сети | Download GigaAM ~449 МиБ | Дождаться / `fetch-models`; offline pack в `models/` |
+| `display_name_failed` | API rename комнаты | Имя всё же в join `userName` + префиксы в чате; смотреть `bridge_status` |
+| Jev skipped / fail | Нет `TYPESAFE_API_KEY` или Selectel error | Ключ в Secrets; `--jev` только opt-in; не слать chat-completions на `/decisions` |
+| SOVA fetch fail в nightly | HF/сеть | Ожидаемо non-blocking; `evals fetch-corpus sova --force` локально |
+| Release workflow reject tag | Тег ≠ HEAD `main` | Переставить тег на актуальный green `main` |
+| PR create **403** | Нет прав App на PR | Прямой push в `main` по [ADR-0011](../adr/0011-direct-push-main.md) |
+
+См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md).

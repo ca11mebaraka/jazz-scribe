@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.16-win-x64.zip`.
+1. Скачайте `jazz-scribe-0.1.21-win-x64.zip`.
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -222,16 +222,16 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 
 - В SaluteJazz Web SDK есть bot-related типы, но отдельный bot flag в `createSdkToken` отсутствует; статус бота определяется отображаемым именем.
 - Проект опирается только на официальный Web SDK и не предназначен для обхода ToS.
-- Релизный тег `v0.1.16` ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
-- Live selftest: при зависании смотрите `dual-join-stderr.txt` в каталоге прогона и stage-логи; таймаут: `--timeout` или `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`.
-- В portable zip должны быть Python-зависимости ASR (`faster-whisper`); `self-check` показывает `asr-whisper faster_whisper=…`.
-- Модель Whisper лежит плоско в `models\faster-whisper\<имя>\` (с `model.bin`). При обрыве загрузки каталог перекачивается. Опционально `HF_TOKEN` / `HF_API_KEY` в `.env`.
+- Релизный тег `v0.1.21` (и далее) ставится только с актуального зелёного `main` (release workflow проверяет, что тег указывает на HEAD `main`).
+- Live selftest: при зависании смотрите `dual-join-stderr.txt` в каталоге прогона и stage-логи; таймаут: `--timeout` или `JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S`. Типовые сбои: [`troubleshooting-ru.md`](troubleshooting-ru.md).
+- В portable zip **v0.1.21+** — Python-зависимости Whisper **и** GigaAM; `self-check` показывает `asr-whisper` и `asr-gigaam`.
+- Модель Whisper лежит плоско в `models\faster-whisper\<имя>\` (с `model.bin`). GigaAM веса качает пакет при первом RU `auto` (~449 МиБ). Опционально `HF_TOKEN` / `HF_API_KEY` в `.env`.
 
 ## 11. Самотест (корпус и TTS)
 
-Модуль самотестирования (#71) сверяет эталонный русский текст с распознаванием. Пока живая публикация аудио в комнату подключается отдельно (#72+), уже доступны:
+Модуль самотестирования сверяет эталонный русский текст с распознаванием. Доступны offline, live dual-join path C и `selftest-dual-join` (#71/#72/#73 Done):
 
-- корпусы в `tests\fixtures\selftest\` (без ПДн);
+- корпусы в `tests\fixtures\selftest\` и packaged fixtures (без ПДн);
 - локальный TTS: `espeak-ng` / `piper` / предгенерированные WAV; облачный TTS только по явному opt-in.
 
 Генерация WAV (если установлен локальный TTS). Корпусы входят в пакет (`jazz_scribe.selftest.fixtures`); опционально `--fixtures-dir` или `%JAZZ_SELFTEST_FIXTURES%`:
@@ -281,9 +281,15 @@ jazz-scribe.cmd evals status
 REM One-lever hillclimb (offline; пишет черновик PR, без auto-merge):
 jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
 REM → evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.md
+
+REM Opt-in Jev protocol judge (TYPESAFE_API_KEY):
+jazz-scribe.cmd evals loop --analyze --jev
+
+REM SOVA RuDevices (secondary gate, audio в app-home cache):
+jazz-scribe.cmd evals fetch-corpus sova
 ```
 
-Рычаги: `glossary_hotwords`, `yo_to_ye`. Победитель с флагом «меняет дефолт заказчика» требует явного апрува. Облако не default.
+Рычаги: `glossary_hotwords`, `yo_to_ye`. Победитель с флагом «меняет дефолт заказчика» требует явного апрува. Облако не default. CLI: [`../cli-reference-ru.md`](../cli-reference-ru.md).
 
 ## 12. Минимальный сценарий проверки
 
@@ -302,12 +308,12 @@ copy .env.example .env
 notepad .env
 REM заполните JAZZ_SDK_KEY и JAZZ_ROOM_URL (или ROOM_ID + ROOM_PASSWORD)
 
-jazz-scribe.cmd --self-check
-jazz-scribe.cmd --fetch-models --profile balanced
-jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced
+jazz-scribe.cmd self-check
+jazz-scribe.cmd fetch-models --profile balanced
+jazz-scribe.cmd live
 ```
 
-При нехватке ~5 ГБ RAM:
+`live` по умолчанию использует `--asr auto` (RU → GigaAM при наличии deps). Явный Whisper:
 
 ```bat
 jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
@@ -318,7 +324,7 @@ jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memor
 - Указатель на последнюю сессию: `meetings\LATEST` (см. `jazz-scribe.cmd meetings list`).
 - Лог bridge: `logs\bridge-<session-id>.log`.
 - Первый live может скачать Chromium в `runtime\browser\` (нужна сеть).
-- Веса turbo подтягиваются при первом ASR (или уже лежат в кэше моделей).
+- Первый RU `auto` может скачать GigaAM ≈449 МиБ; Whisper `quality`/turbo — только при явном профиле/модели.
 
 Офлайн-проверка моста без комнаты:
 

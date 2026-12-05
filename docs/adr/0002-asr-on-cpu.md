@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: superseded by 0007
 date: 2026-12-04
 deciders:
   - Audio/ASR engineer (author)
@@ -17,7 +17,11 @@ tags:
   - vad
 ---
 
-# ADR 0002: Default CPU ASR engine and profiles
+# ADR 0002: Default CPU ASR engine and profiles (HISTORICAL)
+
+> **Superseded by [ADR-0007](0007-gigaam-ru-auto.md)** (2026-12-05).  
+> Текст ниже сохранён как история: GigaAM-v3 / `e2e_*`, Silero-default и turbo-as-primary **не** описывают код v0.1.20+. Актуальные ids: GigaAM `v2_ctc`/`v2_rnnt`, Whisper `balanced→medium`, VAD `energy`, RU `auto` → GigaAM first.
+
 
 ## Context and Problem Statement
 

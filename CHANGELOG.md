@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.
+- Docs hub [`docs/README.md`](docs/README.md); architecture snapshot [`docs/architecture/README.md`](docs/architecture/README.md); CLI [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md); troubleshooting [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md).
+- ADRs 0007–0011 (GigaAM RU/`auto`, polish, SOVA secondary gate, Jev judge, direct-push on PR 403); ADR-0002 superseded.
+
+### Changed
+
+- Architecture/C4/runbook/config/testing/CONTRIBUTING синхронизированы с кодом v0.1.21 (TCP IPC, GigaAM-first RU, Whisper `balanced→medium`).
 
 ## [0.1.21] - 2026-12-05
 
