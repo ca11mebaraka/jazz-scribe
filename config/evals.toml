@@ -1,0 +1,30 @@
+# Eval-loop tier defaults (docs/design/autonomous-eval-loop-ru.md).
+# Per-corpus / per-utterance max_wer/max_cer in JSON override these.
+
+promote_after_n = 3
+default_asr_profile = "balanced"
+
+[tier.0]
+max_wer = 0.35
+max_cer = 0.20
+description = "clean short single-speaker (smoke)"
+
+[tier.1]
+max_wer = 0.30
+max_cer = 0.18
+description = "longer phrases, numbers/dates/names"
+
+[tier.2]
+max_wer = 0.45
+max_cer = 0.28
+description = "IT/jazz terms, abbreviations, code-switch"
+
+[tier.3]
+max_wer = 0.45
+max_cer = 0.28
+description = "fast/dense speech (TTS rate at synth time)"
+
+[tier.4]
+max_wer = 0.40
+max_cer = 0.25
+description = "two speakers / overlap / noise tags"

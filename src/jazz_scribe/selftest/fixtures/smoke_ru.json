@@ -2,6 +2,11 @@
   "id": "smoke_ru",
   "language": "ru",
   "description": "Короткий smoke-корпус без ПДн для CI и live smoke",
+  "tier": 0,
+  "golden": true,
+  "tags": ["clean", "short"],
+  "max_wer": 0.35,
+  "max_cer": 0.20,
   "speakers": {
     "speaker_a": {
       "display_name": "Спикер (самотест)",
@@ -13,31 +18,36 @@
       "id": "s1",
       "speaker": "speaker_a",
       "text": "Добрый день, коллеги. Начинаем встречу.",
-      "pause_ms_after": 400
+      "pause_ms_after": 400,
+      "tags": ["clean", "short"]
     },
     {
       "id": "s2",
       "speaker": "speaker_a",
       "text": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
-      "pause_ms_after": 400
+      "pause_ms_after": 400,
+      "tags": ["clean", "names"]
     },
     {
       "id": "s3",
       "speaker": "speaker_a",
       "text": "Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
-      "pause_ms_after": 400
+      "pause_ms_after": 400,
+      "tags": ["clean", "jazz"]
     },
     {
       "id": "s4",
       "speaker": "speaker_a",
       "text": "Ответственный — Иван Петров, срок — пятнадцатое декабря.",
-      "pause_ms_after": 400
+      "pause_ms_after": 400,
+      "tags": ["names", "dates"]
     },
     {
       "id": "s5",
       "speaker": "speaker_a",
       "text": "Вопросы по качеству распознавания русской речи?",
-      "pause_ms_after": 200
+      "pause_ms_after": 200,
+      "tags": ["clean", "short"]
     }
   ]
 }

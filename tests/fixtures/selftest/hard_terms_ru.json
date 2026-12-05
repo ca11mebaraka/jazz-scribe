@@ -1,0 +1,55 @@
+{
+  "id": "hard_terms_ru",
+  "language": "ru",
+  "description": "T2: ИТ/джаз термины, аббревиатуры, английские вкрапления (без ПДн)",
+  "tier": 2,
+  "golden": false,
+  "tags": ["it", "jazz", "abbr", "code_switch"],
+  "max_wer": 0.45,
+  "max_cer": 0.28,
+  "speakers": {
+    "speaker_a": {
+      "display_name": "Спикер (самотест)",
+      "role": "speaker"
+    }
+  },
+  "utterances": [
+    {
+      "id": "h1",
+      "speaker": "speaker_a",
+      "text": "Поднимаем CI на GitHub Actions и публикуем portable zip для win-x64.",
+      "pause_ms_after": 450,
+      "tags": ["it", "abbr", "code_switch"]
+    },
+    {
+      "id": "h2",
+      "speaker": "speaker_a",
+      "text": "В СалютДжаз включаем WebRTC и проверяем MediaStreamDestination для setUserAudioInput.",
+      "pause_ms_after": 450,
+      "tags": ["jazz", "it", "code_switch"]
+    },
+    {
+      "id": "h3",
+      "speaker": "speaker_a",
+      "text": "Профиль ASR: faster-whisper large-v3-turbo, VAD on, RTF ниже единицы.",
+      "pause_ms_after": 450,
+      "tags": ["it", "abbr"]
+    },
+    {
+      "id": "h4",
+      "speaker": "speaker_a",
+      "text": "Глоссарий: SDK, PCM, WER, CER, TTS, LLM, IPC jsonl.",
+      "pause_ms_after": 400,
+      "tags": ["abbr", "code_switch"],
+      "max_wer": 0.50,
+      "max_cer": 0.30
+    },
+    {
+      "id": "h5",
+      "speaker": "speaker_a",
+      "text": "Джазовый aside: swing feel и walking bass не должны ломать атрибуцию спикера.",
+      "pause_ms_after": 350,
+      "tags": ["jazz", "code_switch"]
+    }
+  ]
+}

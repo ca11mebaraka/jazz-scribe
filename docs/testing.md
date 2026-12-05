@@ -27,7 +27,7 @@
 - Только синтетика или добровольно записанные образцы без ПДн.
 - Не коммитить длинные сырые записи встреч; держать короткие клипы в `tests/fixtures/` при необходимости.
 - Эталоны для WER и качества протокола версионируются рядом с метриками.
-- Selftest корпусы (RU): `tests/fixtures/selftest/` (`smoke_ru`, `meeting_ru`, `multi_speaker_ru`) — тексты без ПДн; опциональные WAV 16 kHz mono в `audio/<corpus_id>/`. Генерация: `python -m jazz_scribe.selftest.tts_cli --corpus smoke_ru` (локальный espeak-ng/piper; cloud TTS выключен по умолчанию). Дизайн: [`docs/design/selftest-ru.md`](design/selftest-ru.md).
+- Selftest корпусы (RU): `tests/fixtures/selftest/` и packaged `src/jazz_scribe/selftest/fixtures/` — `smoke_ru` (T0, golden), `meeting_ru` (T1, golden), `hard_terms_ru` (T2), `fast_speech_ru` (T3), `multi_speaker_ru` (T4). Метаданные: `tier`, `tags`, `max_wer`/`max_cer`, `golden`. Пороги tier: `config/evals.toml`. Опциональные WAV 16 kHz mono в `audio/<corpus_id>/`. Генерация: `python -m jazz_scribe.selftest.tts_cli --corpus smoke_ru` (локальный TTS; cloud выключен по умолчанию). Дизайн: [`selftest-ru.md`](design/selftest-ru.md), eval loop: [`autonomous-eval-loop-ru.md`](design/autonomous-eval-loop-ru.md).
 
 ## Room simulator
 
