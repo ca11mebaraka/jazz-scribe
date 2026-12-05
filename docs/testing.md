@@ -37,7 +37,7 @@
 - Только синтетика или добровольные образцы без ПДн.
 - Не коммитить длинные сырые записи встреч.
 - Selftest: `smoke_ru` (T0 golden), `meeting_ru` (T1 golden), `hard_terms_ru` (T2), `fast_speech_ru` (T3), `multi_speaker_ru` / `noise_ru` / `interruptions_ru` / `three_speakers_ru` / `five_speakers_ru` (T4), `sova_rudevices` (T5, audio вне git).
-- Stress без SaluteJazz: `stress-sim`, `load-sim --async-asr --measure-ram`, `long-meeting-sim` (ускоренные 2–3 ч + GigaAM >25 с stitch + VmRSS plateau / `--resume`), `contention-sim` (4 трека + `--cpu-contention-threads` / `--mixed-language`), `resilience-load` (30+ speakers / churn / silence / noise / flap).
+- Stress без SaluteJazz: `stress-sim`, `load-sim --async-asr --measure-ram`, `long-meeting-sim` (ускоренные 2–3 ч + GigaAM >25 с stitch + VmRSS plateau / `--resume`), `contention-sim` (4 трека + `--cpu-contention-threads` / `--mixed-language`), `resilience-load` (30+ speakers / churn / silence / noise / flap), **`chaos-soak --seed N --hours H`** (seeded failure injection + invariants; mock only; см. [`docs/runbook/chaos-soak-ru.md`](runbook/chaos-soak-ru.md)). Nightly: seeds `1,8,21` `--ci-short` в `evals-nightly.yml`.
 - Bridge Node: `npm test` / `npm run lint` / `npm run test:coverage` (c8 floors); mock races + bad IPC + process guards.
 - Wave5 resilience: `tests/test_wave5_resilience.py` (watchdogs, deferred ASR, word attribution, mock cycle).
 - Wave6: `tests/test_wave6_resilience.py` (150 м long-sim gates, deferred stitch, glossary/participants, SOVA baseline ceiling); live selftest asserts 5 utt + engine/model/version.

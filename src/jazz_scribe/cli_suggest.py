@@ -20,6 +20,7 @@ TOP_LEVEL_COMMANDS: tuple[str, ...] = (
     "long-meeting-sim",
     "contention-sim",
     "resilience-load",
+    "chaos-soak",
     "meetings",
     "selftest",
     "evals",

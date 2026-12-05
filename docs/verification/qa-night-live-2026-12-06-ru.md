@@ -307,7 +307,35 @@ jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если не
 
 Регрессий относительно волн 6–10 по этим воротам нет (WER live ~3% на fixture; long-sim/resilience стабильны). Protocol golden CI — зона воркера протокола (не дублировали).
 
-## Итог ночи (live/resilience, волны 1–11)
+## Волна 12: chaos-soak
+
+| Область | Сделано |
+|---------|---------|
+| CLI | `jazz-scribe chaos-soak --seed N --hours H [--matrix] [--ci-short]` (mock only) |
+| Инъекции | network_drop, asr_hang, load_spike, overflow, force_defer, sigterm_resume, bad_frame, participant_churn |
+| Инварианты | lost logged, transcript monotonic, no consecutive dupes, protocol assembled, RSS bound, no hung workers |
+| Bugfix | overflow → **всегда** `asr_queue_overflow` в events (консоль по-прежнему throttle) |
+| Nightly | seeds `1,8,21` `--ci-short` в `evals-nightly.yml` (не push CI) |
+| Docs | [`docs/runbook/chaos-soak-ru.md`](../runbook/chaos-soak-ru.md) |
+
+### Матрица 10 сидов (`--hours 3`, ускоренно)
+
+| seed | ok | overflow_drops | lost_s | asr_chunks | elapsed_s |
+|------|----|----------------|--------|------------|-----------|
+| 1 | ✓ | 1 | 0.5 | 265 | ≈6.0 |
+| 2 | ✓ | 0 | 0 | 289 | ≈5.3 |
+| 3 | ✓ | 0 | 0 | 196 | ≈4.7 |
+| 5 | ✓ | 0 | 0 | 231 | ≈4.9 |
+| 8 | ✓ | 1 | 0.5 | 293 | ≈5.5 |
+| 13 | ✓ | 1 | 0.5 | 293 | ≈6.0 |
+| 21 | ✓ | 0 | 0 | 293 | ≈5.7 |
+| 34 | ✓ | 1 | 0.5 | 228 | ≈5.2 |
+| 55 | ✓ | 0 | 0 | 252 | ≈4.8 |
+| 89 | ✓ | 1 | 0.5 | 287 | ≈5.1 |
+
+Все 10 сидов: **pass** (инварианты зелёные).
+
+## Итог ночи (live/resilience, волны 1–12)
 
 - Аудио: 48 кГц WebRTC без ресемпла = WER cliff → bridge+Python 16 кГц, warn `sample_rate_mismatch`.
 - Security: scrub секретов, scanner артефактов, meetings `0700`.
@@ -315,4 +343,5 @@ jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если не
 - Deferred/overload под нагрузкой; 4 параллельных ASR + protocol.
 - Preflight перед встречей + RTF probe.
 - Backlog #52 закрыт по коду/docs; bridge coverage; live path re-verify.
-- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-11}-*.md`.
+- Chaos-soak 10 seeds + overflow log fix; nightly short seeds.
+- Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-12}-*.md`.

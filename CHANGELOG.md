@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wave 9: overload→deferred under async backlog; 4 concurrent ASR workers with per-meeting protocol/recording; night docs/runbook sync.
 - Wave 10: `jazz-scribe preflight` (disk→WAV hours, RAM, models, SaluteJazz DNS/TLS without secrets, env presence, Windows sleep, ASR RTF self-probe); live runs lightweight preflight (warnings only).
 - Wave 11: live `run_meta` aggregates `p50_latency_ms`/`max_latency_ms`/`peak_rss_mb` (#52); Windows ASR latency procedure doc (#55 partial); `--asr none` UX line; bridge `display_name_rename` coverage >98%.
+- Wave 12: `jazz-scribe chaos-soak --seed/--hours` (mock chaos matrix + invariants); overflow always logged to `events.jsonl`; nightly short seeds `1,8,21`.
 
 ### Live / bridge
 

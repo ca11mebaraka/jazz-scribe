@@ -851,33 +851,34 @@ class MeetingPipeline:
                         limit_s=limit,
                         dropped_s=dropped,
                     )
-                    # Throttle console + events during overflow storms; metrics always update.
+                    # Always record each drop in events.jsonl (chaos-soak invariant:
+                    # no lost audio without a log line). Throttle console only.
+                    self.store.append_event(
+                        MeetingEvent(
+                            ts=_utc_now(),
+                            type=EventType.ASR_QUEUE_OVERFLOW.value,
+                            detail={
+                                "code": err.code,
+                                "message": err.message,
+                                "hint": err.hint,
+                                "dropped_audio_seconds": round(dropped, 3),
+                                "limit_seconds": limit,
+                                "overflow_drop_count": drops_total,
+                            },
+                        )
+                    )
                     now_mono = time.monotonic()
                     if now_mono - self._last_overflow_console_mono >= 5.0 or drops_total <= 1:
                         self._last_overflow_console_mono = now_mono
                         _console(f"[scribe] {err.format()}")
-                        self.store.append_event(
-                            MeetingEvent(
-                                ts=_utc_now(),
-                                type=EventType.ASR_QUEUE_OVERFLOW.value,
-                                detail={
-                                    "code": err.code,
-                                    "message": err.message,
-                                    "hint": err.hint,
-                                    "dropped_audio_seconds": round(dropped, 3),
-                                    "limit_seconds": limit,
-                                    "overflow_drop_count": drops_total,
-                                },
-                            )
-                        )
-                        from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
+                    from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
 
-                        self._maybe_auto_defer_asr(
-                            evaluate_alerts(
-                                {"overflow_drop_count": drops_total},
-                                thresholds=thresholds_from_env(),
-                            )
+                    self._maybe_auto_defer_asr(
+                        evaluate_alerts(
+                            {"overflow_drop_count": drops_total},
+                            thresholds=thresholds_from_env(),
                         )
+                    )
             with self._lock:
                 self._queued_audio_seconds += audio_seconds
                 self._queue_depth += 1

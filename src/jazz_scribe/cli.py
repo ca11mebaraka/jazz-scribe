@@ -618,6 +618,44 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     )
     _add_asr_args(resil)
 
+    chaos = sub.add_parser(
+        "chaos-soak",
+        help="Seeded chaos injection on one accelerated meeting (mock only; invariants)",
+    )
+    chaos.add_argument("--meetings-root", type=Path, default=Path("meetings"))
+    chaos.add_argument("--meeting-id", default=None)
+    chaos.add_argument("--seed", type=int, default=1, help="RNG seed (fixed for reproducibility)")
+    chaos.add_argument(
+        "--hours",
+        type=float,
+        default=3.0,
+        help="Simulated meeting wall hours (PCM sparse via --audio-budget-minutes)",
+    )
+    chaos.add_argument("--speakers", type=int, default=4)
+    chaos.add_argument(
+        "--audio-budget-minutes",
+        type=float,
+        default=None,
+        help="Actual PCM minutes (default ≈0.5 × hours; small for --ci-short)",
+    )
+    chaos.add_argument("--window-seconds", type=float, default=0.5)
+    chaos.add_argument("--max-queued-audio-seconds", type=float, default=2.0)
+    chaos.add_argument(
+        "--ci-short",
+        action="store_true",
+        help="Tiny budget for nightly CI (still injects all chaos kinds)",
+    )
+    chaos.add_argument(
+        "--matrix",
+        action="store_true",
+        help="Run DEFAULT_SEEDS (10) or --seeds list and print aggregate",
+    )
+    chaos.add_argument(
+        "--seeds",
+        default=None,
+        help="Comma-separated seeds for --matrix (default: 1,2,3,5,8,13,21,34,55,89)",
+    )
+
     meetings = sub.add_parser("meetings", help="List / purge local meeting folders (retention)")
     meetings_sub = meetings.add_subparsers(dest="meetings_cmd", required=True)
     m_list = meetings_sub.add_parser("list", help="List meetings under meetings-root")
@@ -1173,6 +1211,39 @@ def _cmd_resilience_load(args: argparse.Namespace, *, debug: bool = False) -> in
     return 0
 
 
+def _cmd_chaos_soak(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``chaos-soak`` CLI command (mock-only)."""
+    from jazz_scribe.chaos_soak import DEFAULT_SEEDS, run_chaos_soak, run_seed_matrix
+
+    kwargs = {
+        "meetings_root": args.meetings_root,
+        "speakers": int(args.speakers),
+        "hours": float(args.hours),
+        "audio_budget_minutes": getattr(args, "audio_budget_minutes", None),
+        "window_seconds": float(args.window_seconds),
+        "max_queued_audio_seconds": float(args.max_queued_audio_seconds),
+        "ci_short": bool(getattr(args, "ci_short", False)),
+    }
+    if bool(getattr(args, "matrix", False)):
+        raw = getattr(args, "seeds", None)
+        if raw:
+            seeds = tuple(int(x.strip()) for x in str(raw).split(",") if x.strip())
+        else:
+            seeds = DEFAULT_SEEDS
+        summary = run_seed_matrix(seeds=seeds, **kwargs)
+        print(summary)
+        return 0 if summary.get("ok") else 1
+    report = run_chaos_soak(
+        meeting_id=getattr(args, "meeting_id", None),
+        seed=int(args.seed),
+        **kwargs,
+    )
+    # Keep console readable: drop full chaos_log.
+    printable = {k: v for k, v in report.items() if k != "chaos_log"}
+    print(printable)
+    return 0 if report.get("ok") else 1
+
+
 def _cmd_meetings(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``meetings`` CLI command."""
     if args.meetings_cmd == "list":
@@ -1685,6 +1756,7 @@ _COMMAND_HANDLERS: dict[str, Callable[..., int]] = {
     "long-meeting-sim": _cmd_long_meeting_sim,
     "contention-sim": _cmd_contention_sim,
     "resilience-load": _cmd_resilience_load,
+    "chaos-soak": _cmd_chaos_soak,
     "meetings": _cmd_meetings,
     "serve-ingest": _cmd_serve_ingest,
     "selftest": _cmd_selftest,
