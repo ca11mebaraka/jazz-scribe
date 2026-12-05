@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -14,12 +15,64 @@ DEFAULT_PREFIX = "/scribe"
 DEFAULT_LEAVE_CONFIRM_TTL_SECONDS = 60
 DEFAULT_ALLOW: AllowMode = "whitelist"
 
+# Primary portable override: comma-separated display names in .env
+ENV_OPERATORS = "JAZZ_SCRIBE_OPERATORS"
+ENV_OPERATOR_IDS = "JAZZ_SCRIBE_OPERATOR_IDS"
+ENV_COMMAND_ALLOW = "JAZZ_SCRIBE_COMMAND_ALLOW"
+
 REPLY_PAUSE = "⏸ Запись на паузе. /scribe resume — продолжить."
 REPLY_RESUME = "▶ Запись возобновлена."
 REPLY_LEAVE_PROMPT = "Для выхода отправьте: /scribe leave confirm"
 REPLY_LEAVE_CONFIRM = "Выхожу из встречи. Протокол будет сохранён локально."
 REPLY_DENIED = "Команда отклонена: нет прав."
+REPLY_DENIED_HINT = (
+    "Команда отклонена: нет прав. "
+    "Разрешите оператора в .env рядом с jazz-scribe.cmd: "
+    "JAZZ_SCRIBE_OPERATORS=Николай"
+)
 REPLY_UNKNOWN = "Неизвестная команда. Доступно: pause, resume, status, leave."
+
+DEFAULT_DISCLOSURE = "Ведётся локальная транскрибация и сохранение чата для протокола."
+# Appended to first chat disclosure when allow=any / OPERATORS=*
+DISCLOSURE_ANY_WARNING = (
+    "⚠ Внимание: команды /scribe (включая leave) доступны любому участнику встречи; "
+    "leave по-прежнему требует /scribe leave confirm."
+)
+LOG_ANY_WARNING = (
+    "WARNING: /scribe allow=any (JAZZ_SCRIBE_OPERATORS=* or "
+    "JAZZ_SCRIBE_COMMAND_ALLOW=any) — commands including leave are available to "
+    "ALL participants; leave still needs confirm."
+)
+
+
+def _split_csv(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def is_operators_any_token(raw: str | None) -> bool:
+    """True for ``*`` / ``any`` — portable «все участники» operator mode."""
+    token = (raw or "").strip().casefold()
+    return token in {"*", "any"}
+
+
+def denied_reply_text(*, operators_configured: bool) -> str:
+    """Denial text; include .env hint when no operators are configured yet."""
+    if operators_configured:
+        return REPLY_DENIED
+    return REPLY_DENIED_HINT
+
+
+def disclosure_with_any_warning(
+    *,
+    allow: AllowMode,
+    base: str | None = None,
+) -> str:
+    text = (base or DEFAULT_DISCLOSURE).strip()
+    if allow == "any":
+        return f"{text} {DISCLOSURE_ANY_WARNING}"
+    return text
 
 
 def normalize_display_name(name: str | None) -> str:
@@ -40,6 +93,70 @@ class ChatCommandsConfig:
     owner_ids: list[str] = field(default_factory=list)
     owner_names: list[str] = field(default_factory=list)
     bot_display_name: str = "Протоколист (запись)"
+    disclosure_message: str | None = None
+
+    def operators_configured(self) -> bool:
+        """True when at least one allow-list / owner entry is set (or allow=any)."""
+        if self.allow == "any":
+            return True
+        return bool(
+            self.whitelist_names
+            or self.whitelist_ids
+            or self.owner_ids
+            or self.owner_names
+        )
+
+    def with_disclosure(self) -> ChatCommandsConfig:
+        """Ensure disclosure_message includes any-mode warning when needed."""
+        msg = disclosure_with_any_warning(
+            allow=self.allow,
+            base=self.disclosure_message or DEFAULT_DISCLOSURE,
+        )
+        if msg == self.disclosure_message:
+            return self
+        return ChatCommandsConfig(
+            enabled=self.enabled,
+            store_private=self.store_private,
+            prefix=self.prefix,
+            leave_confirm_ttl_seconds=self.leave_confirm_ttl_seconds,
+            allow=self.allow,
+            whitelist_names=list(self.whitelist_names),
+            whitelist_ids=list(self.whitelist_ids),
+            owner_ids=list(self.owner_ids),
+            owner_names=list(self.owner_names),
+            bot_display_name=self.bot_display_name,
+            disclosure_message=msg,
+        )
+
+    def merge_operators(
+        self,
+        *,
+        names: list[str] | None = None,
+        ids: list[str] | None = None,
+        allow: AllowMode | None = None,
+    ) -> ChatCommandsConfig:
+        """Return a copy with extra operator names/ids (deduped, order preserved)."""
+        merged_names = list(self.whitelist_names)
+        for name in names or []:
+            if name not in merged_names:
+                merged_names.append(name)
+        merged_ids = list(self.whitelist_ids)
+        for pid in ids or []:
+            if pid not in merged_ids:
+                merged_ids.append(pid)
+        return ChatCommandsConfig(
+            enabled=self.enabled,
+            store_private=self.store_private,
+            prefix=self.prefix,
+            leave_confirm_ttl_seconds=self.leave_confirm_ttl_seconds,
+            allow=allow if allow is not None else self.allow,
+            whitelist_names=merged_names,
+            whitelist_ids=merged_ids,
+            owner_ids=list(self.owner_ids),
+            owner_names=list(self.owner_names),
+            bot_display_name=self.bot_display_name,
+            disclosure_message=self.disclosure_message,
+        )
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any] | None = None) -> ChatCommandsConfig:
@@ -67,7 +184,101 @@ class ChatCommandsConfig:
                 if isinstance(data.get("bot"), dict)
                 else chat.get("bot_display_name", "Протоколист (запись)")
             ),
+        ).with_disclosure()
+
+    @classmethod
+    def from_environ(cls, environ: dict[str, str] | None = None) -> ChatCommandsConfig:
+        """Build config from process env (``.env`` loaded into os.environ by live).
+
+        ``JAZZ_SCRIBE_OPERATORS`` — comma-separated display names (e.g. ``Николай``),
+        or ``*`` / ``any`` for all participants (default off — empty whitelist).
+        ``JAZZ_SCRIBE_OPERATOR_IDS`` — optional participant ids.
+        ``JAZZ_SCRIBE_COMMAND_ALLOW`` — ``whitelist`` (default) | ``owner`` | ``any``.
+        """
+        env = environ if environ is not None else os.environ
+        allow_raw = str(env.get(ENV_COMMAND_ALLOW, DEFAULT_ALLOW)).strip().lower()
+        allow: AllowMode = (
+            allow_raw if allow_raw in {"owner", "whitelist", "any"} else DEFAULT_ALLOW
         )
+        ops_raw = (env.get(ENV_OPERATORS) or "").strip()
+        if is_operators_any_token(ops_raw):
+            allow = "any"
+            names: list[str] = []
+        else:
+            names = _split_csv(ops_raw)
+        ids = _split_csv(env.get(ENV_OPERATOR_IDS))
+        bot = (env.get("JAZZ_BOT_NAME") or "").strip() or "Протоколист (запись)"
+        return cls(
+            allow=allow,
+            whitelist_names=names,
+            whitelist_ids=ids,
+            # owner mode: same env lists act as owner allow-list for portable use
+            owner_names=list(names) if allow == "owner" else [],
+            owner_ids=list(ids) if allow == "owner" else [],
+            bot_display_name=bot,
+        ).with_disclosure()
+
+    @classmethod
+    def resolve(
+        cls,
+        *,
+        mapping: dict[str, Any] | None = None,
+        environ: dict[str, str] | None = None,
+    ) -> ChatCommandsConfig:
+        """Merge optional TOML mapping with env operators (env names/ids always add)."""
+        base = cls.from_mapping(mapping) if mapping else cls()
+        env_cfg = cls.from_environ(environ)
+        env = environ if environ is not None else os.environ
+        allow: AllowMode = base.allow
+        # Env allow mode wins when explicitly set, or OPERATORS=* / any.
+        if ENV_COMMAND_ALLOW in env and str(env.get(ENV_COMMAND_ALLOW, "")).strip():
+            allow = env_cfg.allow
+        if env_cfg.allow == "any":
+            allow = "any"
+        bot_name = base.bot_display_name
+        if env.get("JAZZ_BOT_NAME", "").strip():
+            bot_name = env_cfg.bot_display_name
+        if allow == "any":
+            return cls(
+                enabled=base.enabled,
+                store_private=base.store_private,
+                prefix=base.prefix,
+                leave_confirm_ttl_seconds=base.leave_confirm_ttl_seconds,
+                allow="any",
+                whitelist_names=[],
+                whitelist_ids=[],
+                owner_ids=[],
+                owner_names=[],
+                bot_display_name=bot_name,
+            ).with_disclosure()
+        merged = base.merge_operators(
+            names=env_cfg.whitelist_names,
+            ids=env_cfg.whitelist_ids,
+            allow=allow,
+        )
+        # Env operators always fill owner_* too so allow=owner (TOML or env) works
+        # with the same JAZZ_SCRIBE_OPERATORS line.
+        for name in env_cfg.whitelist_names:
+            if name not in merged.owner_names:
+                merged.owner_names.append(name)
+        for pid in env_cfg.whitelist_ids:
+            if pid not in merged.owner_ids:
+                merged.owner_ids.append(pid)
+        if bot_name != merged.bot_display_name:
+            merged = ChatCommandsConfig(
+                enabled=merged.enabled,
+                store_private=merged.store_private,
+                prefix=merged.prefix,
+                leave_confirm_ttl_seconds=merged.leave_confirm_ttl_seconds,
+                allow=merged.allow,
+                whitelist_names=list(merged.whitelist_names),
+                whitelist_ids=list(merged.whitelist_ids),
+                owner_ids=list(merged.owner_ids),
+                owner_names=list(merged.owner_names),
+                bot_display_name=bot_name,
+                disclosure_message=merged.disclosure_message,
+            )
+        return merged.with_disclosure()
 
 
 @dataclass(slots=True)
@@ -251,7 +462,9 @@ class ScribeCommandHandler:
                 parsed=parsed,
                 accepted=False,
                 reason=deny_reason,
-                reply_text=REPLY_DENIED,
+                reply_text=denied_reply_text(
+                    operators_configured=self.config.operators_configured()
+                ),
                 effect="none",
             )
 

@@ -123,6 +123,52 @@ def test_pipeline_mirrors_chat_into_events_and_files(tmp_path: Path) -> None:
     assert "Боб: из пайплайна" in store.chat_md_path.read_text(encoding="utf-8")
 
 
+def test_pipeline_dedupes_chat_message_by_message_id(tmp_path: Path) -> None:
+    """SDK echo: messageSent (name=null) + messageReceived (named) share message_id."""
+    store = MeetingStore(tmp_path, "pipe-dedupe")
+    pipe = MeetingPipeline(
+        store,
+        build_asr_engine(AsrConfig(engine="mock", vad="energy")),
+        window_seconds=0.5,
+        names={"bot": "Протоколист (запись)"},
+    )
+    pipe.commands.bot_id = "bot"
+    pipe.handle_line(
+        encode_chat_message_event(
+            message_id="same-id",
+            text="Команда отклонена: нет прав.",
+            created_at="2026-12-05T12:10:05.331Z",
+            participant_id="bot",
+            participant_name=None,
+            source="sdk-chat-plugin",
+        )
+    )
+    pipe.handle_line(
+        encode_chat_message_event(
+            message_id="same-id",
+            text="Команда отклонена: нет прав.",
+            created_at="2026-12-05T12:10:05.000Z",
+            participant_id="bot",
+            participant_name="Протоколист (запись)",
+            source="sdk-chat-plugin",
+        )
+    )
+    event_rows = [
+        json.loads(x)
+        for x in store.events_path.read_text(encoding="utf-8").splitlines()
+        if x.strip()
+    ]
+    chat_msgs = [e for e in event_rows if e.get("type") == "chat_message"]
+    assert len(chat_msgs) == 1
+    assert chat_msgs[0]["participant_name"] == "Протоколист (запись)"
+    chat_lines = [
+        json.loads(x)
+        for x in store.chat_jsonl_path.read_text(encoding="utf-8").splitlines()
+        if x.strip()
+    ]
+    assert len(chat_lines) == 1
+
+
 def test_simulator_demo_writes_chat(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "sim-chat")
     pipe = MeetingPipeline(
