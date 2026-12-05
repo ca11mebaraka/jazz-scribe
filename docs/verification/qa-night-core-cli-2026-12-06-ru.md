@@ -1,64 +1,45 @@
 # Ночной QA: Python-ядро и CLI (2026-12-06)
 
 Репозиторий: `ca11mebaraka/jazz-scribe` @ `main` (база **v0.1.21**, версию/теги не трогали).  
-Область: тестовое покрытие и регрессии Python-ядра + CLI. **Не трогали** `bridge/` и формулы метрик evals (SOVA/hillclimb — другая смена). Раунд 3: тесты evals-раннера, Pester для ps1, UX ошибок CLI, clean-room README.
+Область: Python-ядро + CLI. **Не трогали** `bridge/` и формулы метрик evals (SOVA/hillclimb — другая смена).
 
 ## 1. Покрытие (coverage)
 
-| Срез | Старт ночи | После раунда 1 | После раунда 2 |
-|------|------------|----------------|----------------|
-| TOTAL (omit evals_*/tts_cli) | ~73% | ~76% | **~84.5%** |
-| `cli` | ~59% | ~70% | **94.1%** |
-| `asr` (пакет) | — | — | **90.5%** |
-| `protocol` (`llm/`) | — | — | **90.1%** |
-| `postprocess` | ~82% | ~85% | **94.6%** |
-| `config` (asr+llm) | — | — | **100%** |
+| Срез | После раунда 2+ |
+|------|-----------------|
+| TOTAL (omit evals_*/tts_cli) | **~84.5–85%** |
+| `cli` / `asr` / `protocol` / `postprocess` / `config` | все **≥85%** (CI gate) |
 
-### CI floors (не ломают зелёный CI)
-
-- `tool.coverage.report.fail_under = 70` + `--cov-fail-under=70` в Test job  
-- `scripts/check-critical-coverage.py`: cli/asr/protocol_llm/postprocess/config **≥ 85%**  
-- omit: `selftest/evals_{analyze,hillclimb,loop}.py`, `tts_cli.py`
+CI: `fail_under=70` + `scripts/check-critical-coverage.py` (≥85% critical).
 
 ## 2. Mutation testing (mutmut)
 
-Фокус: `polish.py`, `factory.py`, `asr/config.py`, `dotenv_util.py` (`scripts/run-mutmut-core.sh`).
+`scripts/run-mutmut-core.sh` — 362 killed / 286 survived (эквивалентные в основном).
 
-| Прогон | Killed 🎉 | Survived 🙁 | Timeout |
-|--------|-----------|-------------|---------|
-| До killer-тестов | 332 | 309 | 9 |
-| После `tests/test_mutmut_killers.py` | **362** | **286** | 9 |
+## 3. Раунд 3 — evals runner / PowerShell / CLI UX
 
-Оставшиеся survivors в основном эквивалентны.
+| Тема | Статус |
+|------|--------|
+| Evals history/streak/toml/corrupt/status | **Закрыто** |
+| Pester update/package + ubuntu pwsh CI | **Закрыто** |
+| CLI RU errors + `--debug` + exit codes | **Закрыто** |
+| README quickstart verifier | **Закрыто** |
 
-## 3. Follow-ups backlog (ядро/CLI, без решений заказчика)
-
-| Follow-up | Статус |
-|-----------|--------|
-| MockAsrEngine `set_profile` vs `PROFILE_MODELS` | **Закрыто** |
-| Silero VAD / gigaam mocks / CLI dispatch | **Закрыто** |
-| Peak RSS / GigaChat Win / SDK bot / AudioWorklet | **Не трогали** (заказчик) |
-
-## 4. Совместимость
-
-- CI Test matrix: **Python 3.11 + 3.12** (Package job только 3.12).  
-- Clean install: `scripts/verify_clean_install.py` (CI light).  
-- README quickstart: `scripts/verify_readme_quickstart.py` (snippets в CI; полный clean venv локально).
-
-## 5. Раунд 3 — evals runner / PowerShell / CLI UX
+## 4. Раунд 4 — flakes / e2e / perf / privacy
 
 | Тема | Что сделано |
 |------|-------------|
-| Evals runner tests | history parse + corrupt lines; promote/rollback streak/cap; `config/evals.toml` thresholds; corrupt `state.json` → defaults; CLI `evals status`; hillclimb `yo_to_ye` artifacts |
-| PowerShell | Pester: `tests/powershell/*` — version/semver, zip-slip, preserve models/meetings/logs, DryRun; package-windows layout/version. CI job **ubuntu + pwsh** (не удлиняет Package-build) |
-| Zip-slip fix | `Expand-SafeArchive` нормализует `/` vs `\` (Linux CI) |
-| CLI errors | RU + hint + `[code]` на stderr; `--debug` для traceback; коды 0/1/2 в `docs/cli-reference-ru.md` |
-| Clean-room README | snippets gate в CI; полный empty-venv smoke в скрипте |
+| Flake hunt | `pytest-randomly` + `pytest-xdist`; **16+ seeds** green locally (`scripts/run-flake-hunt.sh`). Ingest tests marked `@pytest.mark.network`. |
+| E2E mock | `tests/test_e2e_pipeline_mock.py` — simulate→protocol→artifacts, resume, idempotent second run; sockets banned |
+| E2E GigaAM | `tests/test_e2e_gigaam_short.py` — short fixture; **skipped** без `gigaam`/`torch` extras |
+| Perf budgets | `tests/test_perf_budgets.py` — cold `--help` (<1s local / <2.5s CI), lazy import (no torch/whisper), offline socket ban on mock simulate/protocol |
+| Privacy | `tests/test_privacy_scrub.py` — scrub_secrets, run_meta/events без env secrets, no traceback dump without `--debug` |
 
-## 6. CLI-справочник
+## 5. Совместимость / tooling
 
-Раунд 3: добавлены `--debug` и таблица кодов выхода / формат ошибок.
+- Matrix 3.11+3.12; Package 3.12; PowerShell job ubuntu.  
+- Dev deps: `pytest-randomly`, `pytest-xdist` in `requirements/ci.txt` + `pyproject`.
 
-## 7. Коммиты
+## 6. Коммиты
 
-Раунд 1: `555570c`…`fee9fbe`. Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: см. git log на `main` после пуша.
+Раунд 2: `47a5ad1`…`946eb07`. Раунд 3: `2e3a987`…`9bf7f36`. Раунд 4: см. git log на `main` после пуша.

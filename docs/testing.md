@@ -12,6 +12,8 @@
 | Mutation (local) | `scripts/run-mutmut-core.sh` — polish / factory / asr config / dotenv | Manual / night QA |
 | PowerShell | Pester `tests/powershell` via `scripts/run-powershell-tests.ps1` | CI job `powershell-tests` (ubuntu + pwsh) |
 | README quickstart | `scripts/verify_readme_quickstart.py` (snippets in CI; full empty-venv locally) | Test job + local |
+| Flake hunt | `scripts/run-flake-hunt.sh` — randomly + xdist across seeds | Manual / night QA |
+| E2E / perf / privacy | mock pipeline e2e, help/import budgets, scrub_secrets, offline socket ban | Unit CI |
 | Fixtures | PCM/события/эталонные транскрипты без ПДн | ASR/NLP regressions |
 | Room simulator | Synthetic roster + PCM → pipeline | Integration CI |
 | Windows CI | `windows-latest`: ruff, pytest, package zip + self-check | CI workflow |
