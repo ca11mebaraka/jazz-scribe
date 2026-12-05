@@ -1,0 +1,59 @@
+{
+  "id": "g13_numbers_deadlines",
+  "style": "numbers",
+  "topic_must_include": [
+    "биллинг"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "тариф"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выборк",
+        "3000"
+      ],
+      "owner": "Зоя",
+      "deadline_must_include": [
+        "17.12"
+      ]
+    },
+    {
+      "must_include": [
+        "мониторинг"
+      ],
+      "owner": "Егор",
+      "deadline_must_include": [
+        "18.12"
+      ]
+    },
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Ринат",
+      "deadline_must_include": [
+        "20.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "0.8"
+      ]
+    }
+  ],
+  "preserve_numbers": [
+    "2.4",
+    "0.5",
+    "3000",
+    "17.12",
+    "18.12",
+    "20.12"
+  ]
+}

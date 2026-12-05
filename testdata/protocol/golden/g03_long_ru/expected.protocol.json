@@ -1,0 +1,60 @@
+{
+  "id": "g03_long_ru",
+  "style": "long_mix",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "поэтапн"
+      ]
+    },
+    {
+      "must_include": [
+        "дедлайн"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "документац"
+      ],
+      "owner": "Алиса",
+      "deadline_must_include": [
+        "15.12"
+      ]
+    },
+    {
+      "must_include": [
+        "нагрузоч"
+      ],
+      "owner": "Борис",
+      "deadline_must_include": [
+        "16.12"
+      ]
+    },
+    {
+      "must_include": [
+        "логирован"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "недел"
+      ],
+      "optional": true
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "ресурс"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение"
+  ],
+  "dedup_hint": "повторы в хвосте не должны давать дубликаты поручений"
+}

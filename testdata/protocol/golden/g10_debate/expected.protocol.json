@@ -1,0 +1,44 @@
+{
+  "id": "g10_debate",
+  "style": "debate",
+  "topic_must_include": [
+    "feature flags"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "feature flags"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "коммуникац"
+      ],
+      "owner": "Инна",
+      "deadline_must_include": [
+        "сред"
+      ]
+    },
+    {
+      "must_include": [
+        "rollback"
+      ],
+      "owner": "Лера",
+      "deadline_must_include": [
+        "четверг"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "go/no-go"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "утвердили монолитный релиз"
+  ]
+}

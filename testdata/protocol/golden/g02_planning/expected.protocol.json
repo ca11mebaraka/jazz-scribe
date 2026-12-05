@@ -1,0 +1,61 @@
+{
+  "id": "g02_planning",
+  "style": "planning",
+  "topic_must_include": [
+    "спринт"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "API"
+      ]
+    },
+    {
+      "must_include": [
+        "демо",
+        "пятниц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "контракт",
+        "API"
+      ],
+      "owner": "Павел",
+      "deadline_must_include": [
+        "сред"
+      ]
+    },
+    {
+      "must_include": [
+        "макет"
+      ],
+      "owner": "Света",
+      "deadline_must_include": [
+        "четверг"
+      ]
+    },
+    {
+      "must_include": [
+        "нагрузоч"
+      ],
+      "owner": "Игорь",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "feature flag"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "уволить",
+    "штраф"
+  ]
+}

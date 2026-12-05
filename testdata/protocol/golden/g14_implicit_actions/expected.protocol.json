@@ -1,0 +1,52 @@
+{
+  "id": "g14_implicit_actions",
+  "style": "implicit",
+  "topic_must_include": [
+    "FAQ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "FAQ",
+        "релиз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "FAQ"
+      ],
+      "owner": null,
+      "optional": true
+    },
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owner": "Вера",
+      "deadline_must_include": [
+        "завтра"
+      ]
+    },
+    {
+      "must_include": [
+        "статистик"
+      ],
+      "owner": "Илья",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "скриншот"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "Вера уволилась"
+  ]
+}

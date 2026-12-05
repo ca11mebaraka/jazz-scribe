@@ -1,0 +1,46 @@
+{
+  "id": "g15_asr_noise",
+  "style": "asr_noise",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "пятниц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "changelog"
+      ],
+      "owner": "Даша",
+      "deadline_must_include": [
+        "пятниц"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "smoke"
+      ],
+      "owner": "Пётр",
+      "deadline_must_include": [
+        "12.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "хотфикс"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение"
+  ],
+  "asr_artifacts_ok": true
+}

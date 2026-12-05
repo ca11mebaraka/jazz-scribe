@@ -1,0 +1,46 @@
+{
+  "id": "g01_standup",
+  "style": "standup",
+  "topic_must_include": [
+    "релиз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "релиз",
+        "пятниц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "changelog"
+      ],
+      "owner": "Алиса",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "smoke"
+      ],
+      "owner": "Борис",
+      "deadline_must_include": [
+        "12.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "hotfix"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "увольнение",
+    "бюджет 50"
+  ]
+}

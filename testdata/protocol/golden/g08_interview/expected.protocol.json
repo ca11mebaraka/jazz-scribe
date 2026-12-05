@@ -1,0 +1,46 @@
+{
+  "id": "g08_interview",
+  "style": "interview",
+  "topic_must_include": [
+    "интервью"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "следующ",
+        "этап"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "задани"
+      ],
+      "owner": "Тимлид Олег",
+      "deadline_must_include": [
+        "сред"
+      ]
+    },
+    {
+      "must_include": [
+        "слот"
+      ],
+      "owner": "HR Марина",
+      "deadline_must_include": [
+        "четверг"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "ноутбук"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "оффер подписан",
+    "зарплата 500"
+  ]
+}

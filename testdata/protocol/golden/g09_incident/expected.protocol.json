@@ -1,0 +1,52 @@
+{
+  "id": "g09_incident",
+  "style": "incident",
+  "topic_must_include": [
+    "инцидент"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "откатить",
+        "конфиг"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "rollback"
+      ],
+      "owner": "Никита"
+    },
+    {
+      "must_include": [
+        "постмортем"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "завтра"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "timeline"
+      ],
+      "owner": "Дежурный Макс",
+      "deadline_must_include": [
+        "10:00"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "SEV-2"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "уволили дежурного"
+  ]
+}

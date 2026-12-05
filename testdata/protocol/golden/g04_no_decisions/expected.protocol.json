@@ -1,0 +1,15 @@
+{
+  "id": "g04_no_decisions",
+  "style": "brainstorm",
+  "topic_must_include": [
+    "письм"
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [],
+  "forbidden_facts": [
+    "утвердили шаблон",
+    "Оля подготовит"
+  ],
+  "allow_empty_structured": true
+}

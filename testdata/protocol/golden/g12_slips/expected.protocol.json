@@ -1,0 +1,48 @@
+{
+  "id": "g12_slips",
+  "style": "slips",
+  "topic_must_include": [
+    "бюджет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "150"
+      ],
+      "must_not_include": [
+        "100 тысяч"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "договор"
+      ],
+      "owner": "Варя",
+      "deadline_must_include": [
+        "08.12"
+      ]
+    },
+    {
+      "must_include": [
+        "реквизит"
+      ],
+      "owner": "Костя",
+      "deadline_must_include": [
+        "09.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "НДС"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "100 тысяч",
+    "срок 10.12"
+  ]
+}

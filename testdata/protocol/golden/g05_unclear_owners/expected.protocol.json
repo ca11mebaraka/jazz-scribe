@@ -1,0 +1,43 @@
+{
+  "id": "g05_unclear_owners",
+  "style": "unclear_owners",
+  "topic_must_include": [
+    "инструкц"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "инструкц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "инструкц"
+      ],
+      "owner": null
+    },
+    {
+      "must_include": [
+        "лиценз"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "20.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "PDF"
+      ]
+    }
+  ],
+  "forbidden_owners": [
+    "Вася",
+    "Unknown"
+  ],
+  "owner_null_ok": true
+}

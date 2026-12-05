@@ -1,0 +1,42 @@
+{
+  "id": "g07_retro",
+  "style": "retro",
+  "topic_must_include": [
+    "ретро"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "DoR"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "чеклист"
+      ],
+      "owner": "Аня",
+      "deadline_must_include": [
+        "пятниц"
+      ]
+    },
+    {
+      "must_include": [
+        "mid-sprint",
+        "sync"
+      ],
+      "owner": "Сергей"
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "45"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "штраф команде"
+  ]
+}

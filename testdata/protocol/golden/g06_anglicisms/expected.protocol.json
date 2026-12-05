@@ -1,0 +1,49 @@
+{
+  "id": "g06_anglicisms",
+  "style": "anglicisms",
+  "topic_must_include": [
+    "feature flag"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "canary",
+        "5"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "runbook"
+      ],
+      "owner": "Рома",
+      "deadline_must_include": [
+        "вторник"
+      ]
+    },
+    {
+      "must_include": [
+        "Grafana"
+      ],
+      "owner": "Настя",
+      "deadline_must_include": [
+        "сред"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "SLA"
+      ]
+    }
+  ],
+  "preserve_terms": [
+    "feature flag",
+    "canary",
+    "runbook",
+    "Grafana",
+    "rollback"
+  ]
+}

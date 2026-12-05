@@ -1,0 +1,59 @@
+{
+  "id": "g16_two_hour",
+  "style": "two_hour",
+  "topic_must_include": [
+    "платформ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "архитектур",
+        "шлюз"
+      ]
+    },
+    {
+      "must_include": [
+        "релиз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ADR"
+      ],
+      "owner": "Алина",
+      "deadline_must_include": [
+        "20.12"
+      ]
+    },
+    {
+      "must_include": [
+        "нагрузоч"
+      ],
+      "owner": "Богдан",
+      "deadline_must_include": [
+        "недел"
+      ]
+    },
+    {
+      "must_include": [
+        "матриц",
+        "риск"
+      ],
+      "owner": "Кира",
+      "deadline_must_include": [
+        "18.12"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "квот"
+      ]
+    }
+  ],
+  "long_meeting": true,
+  "min_transcript_lines": 60
+}

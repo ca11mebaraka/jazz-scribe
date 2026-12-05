@@ -1,0 +1,38 @@
+{
+  "id": "g11_interruptions",
+  "style": "interruptions",
+  "topic_must_include": [
+    "кэш"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "TTL"
+      ]
+    },
+    {
+      "must_include": [
+        "миграц",
+        "завтра"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "TTL"
+      ],
+      "owner": "Женя"
+    }
+  ],
+  "open_questions": [
+    {
+      "must_include": [
+        "дежур"
+      ]
+    }
+  ],
+  "forbidden_facts": [
+    "миграция сегодня ночью"
+  ]
+}
