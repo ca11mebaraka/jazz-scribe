@@ -7,7 +7,7 @@
 | `mock` | default | CI / offline |
 | `gigaam` | `pip install "jazz-scribe[asr-gigaam]"` | **Default product** when available |
 | `faster_whisper` | `pip install "jazz-scribe[asr-whisper]"` | Fallback / multilingual |
-| `auto` | tries gigaam → faster_whisper → mock | Convenience |
+| `auto` | tries faster_whisper → gigaam → mock | Convenience (turbo profiles first) |
 
 Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles`; при лаге очереди — `suggest_profile_downgrade`). VAD: `--vad energy` (default) or `silero` (`JAZZ_SILERO=1` enables hub model).
 

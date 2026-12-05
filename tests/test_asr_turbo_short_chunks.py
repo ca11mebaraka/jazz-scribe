@@ -66,9 +66,34 @@ def test_engine_skips_short_chunk_before_decode(monkeypatch: pytest.MonkeyPatch)
     assert engine.transcribe(short) == ""
     assert engine._whisper.calls == 0
 
+
+def test_engine_postfilters_hallucination_when_numpy_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    np = pytest.importorskip("numpy")
+
+    class FakeModel:
+        def __init__(self, *args, **kwargs) -> None:
+            self.calls = 0
+
+        def transcribe(self, *args, **kwargs):
+            self.calls += 1
+            return iter([SimpleNamespace(text="Продолжение следует")]), None
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeModel))
+    monkeypatch.setenv("JAZZ_AVAILABLE_RAM_MB", "16000")
+
+    from jazz_scribe.asr.faster_whisper_engine import FasterWhisperEngine
+
+    engine = FasterWhisperEngine(
+        AsrConfig(engine="faster_whisper", profile="balanced", model="large-v3-turbo")
+    )
     long_enough = AudioSegment("alice", 0, 0, 16000, _pcm_tone(seconds=1.0))
     assert engine.transcribe(long_enough) == ""
     assert engine._whisper.calls == 1
+    assert np is not None
 
 
 def test_silence_energy_gate_before_asr() -> None:

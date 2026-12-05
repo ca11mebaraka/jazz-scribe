@@ -71,7 +71,7 @@ Profile defaults in code:
 |---|---|---|
 | **default (= balanced / quality)** | faster-whisper **`large-v3-turbo` int8** | Customer decision after synthetic RU bench (best WER); requires ~5 GB RAM and turbo-specific VAD/post-filters |
 | **fast** | faster-whisper **`small` int8** `beam_size=1` | Low memory (~1.5 GB) and better concurrent-speaker headroom; do not put turbo here |
-| **optional RU plugin** | GigaAM-v3 **`e2e_rnnt`** (ONNX, prefer int8) | Still valuable when packaged; `auto` prefers GigaAM if installed |
+| **optional RU plugin** | GigaAM-v3 **`e2e_rnnt`** (ONNX, prefer int8) | Still valuable when packaged; `auto` tries FW first, then GigaAM if installed |
 | **RAM fallback** | `medium` then `small` int8 | Triggered by free-RAM probe or `--asr-low-memory` / `--asr-model` |
 
 Vosk `small-ru-0.22` is allowed for CI smoke / extreme low-resource only — **not** a product quality default. Vosk big models are rejected as portable defaults (RAM).

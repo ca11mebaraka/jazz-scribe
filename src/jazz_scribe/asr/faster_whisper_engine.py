@@ -69,15 +69,18 @@ class FasterWhisperEngine:
         )
 
     def transcribe(self, segment: AudioSegment) -> str:
+        # Duration / empty checks must not require numpy (CI [dev] has no ASR extras).
+        if not segment.pcm16_le:
+            return ""
+        duration_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        if duration_s < self._decode.min_chunk_s:
+            return ""
         # Pass float32 PCM directly — avoids PyAV decode of in-memory WAV
         # (newer PyAV breaks faster-whisper's decode_audio metadata_errors kw).
         import numpy as np
 
         pcm = np.frombuffer(segment.pcm16_le, dtype=np.int16)
         if pcm.size == 0:
-            return ""
-        duration_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
-        if duration_s < self._decode.min_chunk_s:
             return ""
         audio = pcm.astype(np.float32) / 32768.0
         kwargs: dict = {
