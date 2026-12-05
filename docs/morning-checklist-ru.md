@@ -62,6 +62,16 @@ Updater smoke:
 pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir <extract> -Force -DryRun
 ```
 
+### 4a. Апгрейд каталога 0.1.21 + путь с кириллицей (опционально)
+
+Автотесты: [`docs/verification/qa-upgrade-paths-negatives-2026-12-06-ru.md`](verification/qa-upgrade-paths-negatives-2026-12-06-ru.md).
+
+На Windows вручную:
+
+1. Открыть существующую папку встречи от **v0.1.21** (или 0.1.19) актуальным `main` / portable: `protocol --meeting-id …`, убедиться что `transcript.*` / `run_meta.json` на месте.
+2. Прогнать doctor/preflight/selftest из каталога с пробелами и кириллицей, например `%USERPROFILE%\Документы Jazz\portable`.
+3. Негатив: битый `config\jazz-scribe.toml` не должен ронять CLI (settings fallback); при полном диске — сообщение `disk_low` / `disk_full` на русском.
+
 ## 5. Сверить CI tip
 
 Проверить **по SHA последнего пуша на main**, не по имени ветки: Lint + Test 3.11/3.12/3.13 + pwsh — success. Цель wall основного CI &lt; 10 мин (эталон ~4.5–5 мин).
@@ -72,6 +82,7 @@ pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir <extract> -Force -DryRun
 |---------|-------|
 | Core/CLI | [`docs/verification/qa-night-core-cli-2026-12-06-ru.md`](verification/qa-night-core-cli-2026-12-06-ru.md) |
 | Регрессия vs 0.1.21 | [`docs/verification/qa-regression-vs-0.1.21-2026-12-06-ru.md`](verification/qa-regression-vs-0.1.21-2026-12-06-ru.md) |
+| Апгрейд/unicode/негативы | [`docs/verification/qa-upgrade-paths-negatives-2026-12-06-ru.md`](verification/qa-upgrade-paths-negatives-2026-12-06-ru.md) |
 | Protocol | [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](verification/qa-night-protocol-2026-12-06-ru.md) |
 | Live/bridge | [`docs/verification/qa-night-live-2026-12-06-ru.md`](verification/qa-night-live-2026-12-06-ru.md) |
 | CI duty | [`docs/verification/qa-ci-duty-2026-12-06-ru.md`](verification/qa-ci-duty-2026-12-06-ru.md) |
