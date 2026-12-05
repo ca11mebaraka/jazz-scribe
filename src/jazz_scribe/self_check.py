@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +49,11 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         faster_whisper_status,
         looks_like_portable_home,
         portable_install_hint,
+    )
+    from jazz_scribe.selftest.dual_join import (
+        live_runtime_hints,
+        prebuilt_spike_bundle,
+        resolve_node_exe,
     )
 
     fw_ok, fw_info = faster_whisper_status()
@@ -108,16 +112,35 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         except OSError as exc:
             result.failures.append(f"not writable {path}: {exc}")
 
-    node = shutil.which("node")
-    if node:
-        result.checks.append(f"node on PATH: {node}")
+    node_path = resolve_node_exe(home)
+    if node_path is not None:
+        result.checks.append(f"node={node_path}")
+    elif looks_like_portable_home(home):
+        result.failures.append(
+            "Node missing for live/bridge (expected runtime\\node\\node.exe in portable zip)"
+        )
     else:
-        runtime_node = home / "runtime" / "node" / "node.exe"
-        runtime_node_unix = home / "runtime" / "node" / "bin" / "node"
-        if runtime_node.is_file() or runtime_node_unix.is_file():
-            result.checks.append("portable node under runtime/node")
+        result.warnings.append("node not found (bridge launch needs portable or system Node)")
+
+    # Live selftest deps: portable prunes esbuild, so prebuilt host ESM is required.
+    for line in live_runtime_hints(home):
+        lower = line.lower()
+        if "missing" in lower or "pruned" in lower:
+            if looks_like_portable_home(home) or "node missing" in lower:
+                result.failures.append(line)
+            else:
+                result.warnings.append(line)
+        elif line.startswith("live selftest: node="):
+            # Already reported via resolve_node_exe above.
+            continue
         else:
-            result.warnings.append("node not found (bridge launch needs portable or system Node)")
+            result.checks.append(line)
+
+    if looks_like_portable_home(home) and not prebuilt_spike_bundle(bridge).is_file():
+        if not any("selftest_audio_spike_host.esm.js" in f for f in result.failures):
+            result.failures.append(
+                "live selftest: missing bridge/scripts/selftest_audio_spike_host.esm.js"
+            )
 
     runtime_py = home / "runtime" / "python" / "python.exe"
     if runtime_py.is_file():

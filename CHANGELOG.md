@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-05
+
+### Fixed
+
+- Portable Windows live selftest: do not invoke pruned `esbuild`/`npx.cmd` (WinError 2); ship/use prebuilt `selftest_audio_spike_host.esm.js`, resolve portable `runtime\node\node.exe`, and return exit 2 with a hint instead of a traceback. `--self-check` fails when the live host bundle/Node is missing.
+
 ## [0.1.12] - 2026-12-05
 
 ### Added
