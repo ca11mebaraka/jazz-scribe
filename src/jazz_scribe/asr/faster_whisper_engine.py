@@ -125,7 +125,8 @@ class FasterWhisperEngine:
             logprobs.append(alp)
         text = " ".join(parts).strip()
         avg_lp = sum(logprobs) / len(logprobs) if logprobs else None
-        max_nsp = max(no_speech) if no_speech else None
+        # Mean (not max): one borderline silence segment must not veto siblings.
+        mean_nsp = sum(no_speech) / len(no_speech) if no_speech else None
         return clean_asr_text(
             text,
             profile=self._profile,
@@ -133,5 +134,5 @@ class FasterWhisperEngine:
             model=self.model,
             pcm_rms_value=pcm_rms(segment.pcm16_le),
             avg_logprob=avg_lp,
-            no_speech_prob=max_nsp,
+            no_speech_prob=mean_nsp,
         )

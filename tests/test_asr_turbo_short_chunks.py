@@ -178,6 +178,18 @@ def test_no_speech_and_logprob_gates() -> None:
         )
         == ""
     )
+    # Short real phrase: logprob gate needs >=4 words (do not wipe).
+    assert (
+        clean_asr_text(
+            "важный тезис",
+            profile="balanced",
+            segment_duration_s=1.0,
+            model="large-v3-turbo",
+            avg_logprob=-1.06,
+            pcm_rms_value=0.05,
+        )
+        == "важный тезис"
+    )
     assert (
         clean_asr_text(
             "согласовать сроки поставки с подрядчиком",
@@ -190,3 +202,44 @@ def test_no_speech_and_logprob_gates() -> None:
         )
         == "согласовать сроки поставки с подрядчиком"
     )
+
+
+def test_regex_does_not_drop_real_speech_with_keyword() -> None:
+    """Unbounded regex must not kill real utterances that mention a cue word."""
+    kept = clean_asr_text(
+        "после доклада были аплодисменты коллег",
+        profile="balanced",
+        segment_duration_s=2.0,
+        model="large-v3-turbo",
+        pcm_rms_value=0.05,
+    )
+    assert kept == "после доклада были аплодисменты коллег"
+
+
+def test_caption_dump_still_filtered() -> None:
+    assert (
+        clean_asr_text(
+            "Редактор субтитров А.Семкин Корректор А.Егорова",
+            profile="balanced",
+            segment_duration_s=1.0,
+            model="large-v3-turbo",
+        )
+        == ""
+    )
+
+
+def test_energy_vad_default_allows_soft_backchannel() -> None:
+    """Soft square wave ~RMS 0.009–0.012 must still pass default EnergyVad."""
+    import array
+    import math
+
+    # amp=330 → RMS ≈ 0.010 (above restored 0.01 threshold).
+    amp = 330
+    samples = array.array("h", [amp if (i // 40) % 2 == 0 else -amp for i in range(8000)])
+    pcm = samples.tobytes()
+    vad = EnergyVad(min_speech_ms=100)
+    assert vad.is_speech(pcm, 16000) is True
+    # Document soft floor: amp=300 → RMS≈0.009 still below threshold (expected).
+    soft = array.array("h", [300 if (i // 40) % 2 == 0 else -300 for i in range(8000)])
+    rms = math.sqrt(sum((s / 32768.0) ** 2 for s in soft) / len(soft))
+    assert rms < 0.01

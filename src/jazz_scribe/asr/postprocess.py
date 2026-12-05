@@ -92,6 +92,19 @@ def _is_keep_short(text: str) -> bool:
     return _normalize(text).strip(".,!?…") in _KEEP_SHORT
 
 
+def _regex_is_near_exact_dump(lowered: str, matched: str) -> bool:
+    """Drop only near-exact dumps — not real speech that mentions a keyword."""
+    if not matched:
+        return False
+    # Same slack as the historical substring blocklist (+24).
+    if len(lowered) <= len(matched) + 24:
+        return True
+    # Short caption-credit dumps where the hit dominates the utterance.
+    if len(lowered) <= 72 and len(matched) / max(len(lowered), 1) >= 0.4:
+        return True
+    return False
+
+
 def _is_blocklisted(text: str) -> bool:
     lowered = _normalize(text)
     if not lowered:
@@ -101,13 +114,16 @@ def _is_blocklisted(text: str) -> bool:
     if lowered in _HALLUCINATION_BLOCKLIST:
         return True
     for phrase in _HALLUCINATION_BLOCKLIST:
-        if phrase and phrase in lowered and len(lowered) <= len(phrase) + 40:
+        if phrase and phrase in lowered and len(lowered) <= len(phrase) + 24:
             return True
     for pattern in _HALLUCINATION_REGEXES:
-        if pattern.search(text):
-            # Keep short backchannels even if a pattern somehow overlaps.
-            if _is_keep_short(lowered):
-                return False
+        match = pattern.search(text)
+        if not match:
+            continue
+        if _is_keep_short(lowered):
+            return False
+        matched = _normalize(match.group(0))
+        if _regex_is_near_exact_dump(lowered, matched):
             return True
     return False
 
@@ -145,9 +161,16 @@ def clean_asr_text(
         return ""
 
     # Whisper segment confidence: drop low-confidence / likely-silence dumps.
+    # avg_logprob uses a word-count floor (same idea as the engine segment gate)
+    # so short real phrases outside _KEEP_SHORT are not wiped.
     if no_speech_prob is not None and no_speech_prob >= 0.65 and not _is_keep_short(cleaned):
         return ""
-    if avg_logprob is not None and avg_logprob <= -1.05 and not _is_keep_short(cleaned):
+    if (
+        avg_logprob is not None
+        and avg_logprob <= -1.05
+        and len(cleaned.split()) >= 4
+        and not _is_keep_short(cleaned)
+    ):
         return ""
 
     if _is_blocklisted(cleaned):
