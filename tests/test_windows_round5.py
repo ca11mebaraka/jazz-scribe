@@ -11,9 +11,9 @@ import pytest
 
 from jazz_scribe.errors_ru import disk_full, path_not_writable
 from jazz_scribe.meeting_store import MeetingStore
-from jazz_scribe.pipeline import MeetingPipeline, _console
+from jazz_scribe.pipeline import _console
 from jazz_scribe.session_id import sanitize_meeting_folder_name
-from jazz_scribe.types import MeetingEvent, TranscriptSegment
+from jazz_scribe.types import MeetingEvent
 
 
 @pytest.mark.parametrize(
@@ -60,7 +60,7 @@ def test_crlf_transcript_and_events_round_trip(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "crlf-1")
     # Pre-seed Windows-style CRLF content (legacy / editor save).
     store.transcript_md_path.write_bytes(
-        "[t0] Алиса: привет\r\n[t1] Боб: пока\r\n".encode("utf-8")
+        "[t0] Алиса: привет\r\n[t1] Боб: пока\r\n".encode()
     )
     store.events_path.write_bytes(
         (
