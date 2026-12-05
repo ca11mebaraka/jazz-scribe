@@ -78,3 +78,20 @@ def test_empty_key_in_glossary_skipped() -> None:
         options=PolishOptions(term_map={"": "X", "hello": "hi"}),
     )
     assert out == "hi"
+
+
+def test_load_term_glossary_legacy_empty_pack_json(tmp_path: Path) -> None:
+    """When pack.entries is empty, polish falls back to legacy flat JSON parse."""
+    path = tmp_path / "legacy.json"
+    # Empty object → no entries from load_pack_file; legacy branch still runs.
+    path.write_text("{}", encoding="utf-8")
+    data = load_term_glossary(path)
+    assert "faster whisper" in data  # defaults preserved
+
+
+def test_load_term_glossary_legacy_toml_flat(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.toml"
+    # Non-string values prevent flat entry extraction in load_pack_file.
+    path.write_text("n = 1\n", encoding="utf-8")
+    data = load_term_glossary(path)
+    assert isinstance(data, dict)
