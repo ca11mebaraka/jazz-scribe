@@ -57,7 +57,7 @@ def run_self_check(*, app_home: Path | None = None) -> SelfCheckResult:
         result.checks.append(f"asr-whisper faster_whisper={fw_info}")
     elif looks_like_portable_home(home):
         result.failures.append(
-            "faster-whisper missing in portable runtime — live ASR will fail. "
+            "faster-whisper missing in portable runtime - live ASR will fail. "
             + portable_install_hint()
         )
     else:

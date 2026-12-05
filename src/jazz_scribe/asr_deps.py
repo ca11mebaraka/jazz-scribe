@@ -43,7 +43,7 @@ def ensure_faster_whisper(*, auto_install: bool = False) -> str:
         raise ImportError(portable_install_hint()) from None
 
     print(
-        "Installing faster-whisper into the current Python (one-time, needs network)…",
+        "Installing faster-whisper into the current Python (one-time, needs network)...",
         flush=True,
     )
     cmd = [

@@ -22,12 +22,13 @@
 | #27 turbo ASR profiles | Merged #28; tag v0.1.1 |
 | #29 cmd trailing-slash | Merged #30; tag v0.1.2 |
 | #31 live one-command | Merged #32; tag v0.1.3 |
+| #33 portable ASR zip | Merged #34; tag v0.1.4 |
 | v0.1.0 prep | Release docs/security/CI alignment for tag and portable zip |
 
 ### In progress
 | ID | Task | Notes |
 |----|------|-------|
-| #33 | portable faster-whisper in zip + v0.1.4 | ImportError on v0.1.3 live |
+| — | Windows cp1252 console UTF-8 hotfix → v0.1.5 | catch from v0.1.4 release logs |
 
 ### Ready
 | ID | Task | Notes |
