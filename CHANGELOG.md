@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Live resilience / night QA: RU operator errors with action hints (`errors_ru`); ASR worker crash recovery (`asr_error`); soft ASR queue overflow with drop-oldest + metrics; disk free-space check; bridge log rotation; safe WAV IO (empty/corrupt/unusual rate); `stress-sim` / **`long-meeting-sim`** / **`contention-sim`**; **language router** (RU↔EN); RSS plateau (VmRSS + cache release); meeting `--resume`; bridge-crash / corrupt `run_meta` / ENOSPC / Ctrl+C → partial protocol; selftest corpora `noise_ru`, `interruptions_ru`, `three_speakers_ru`, **`five_speakers_ru`**; Windows `--self-check`. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
 - Protocol golden suite expanded to 16 synthetic scenarios (`testdata/protocol/golden/`) with expected labels; local judge `jazz_scribe.llm.golden_score`; night QA report [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
-- Additional Jev protocol fixtures (owner/deadline, slips, empty brainstorm, ASR noise).
+- Protocol golden round 2: hard `h*` + held-out `ho*` splits, negative hallucination cases, `by_split` metrics, Jev stability artifact.
+- Additional Jev protocol fixtures (owner/deadline, slips, empty brainstorm, ASR noise, retract, neg-empty).
 - Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/) (manifest + categories; legal/tools/loan-inflections); FP/ROC gates; `jazz-scribe glossary suggest` (local-only); fuzzy helpers in `jazz_scribe.asr.glossary_packs`. **Not** product default — see [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
 - Windows updater: `scripts/update-jazz-scribe.cmd` / `.ps1` — download latest `jazz-scribe-*-win-x64.zip` from GitHub Releases with resume, size/SHA256 checks, preserve `models/`/`meetings/`/`logs/`/`runtime/browser`/`.env`; docs [`docs/runbook/update-windows-ru.md`](docs/runbook/update-windows-ru.md). Copied into portable zip under `scripts/`.
 - Docs hub [`docs/README.md`](docs/README.md); architecture snapshot [`docs/architecture/README.md`](docs/architecture/README.md); CLI [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md); troubleshooting [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md).
@@ -19,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Extractive protocol builder: 1st-person commitments, weekday/relative deadlines, implicit assignees, dedupe; prompt rules for self-corrections / interruptions / ASR noise.
+- Extractive protocol builder: 1st-person commitments, weekday/relative deadlines, implicit assignees, dedupe; hedge/retract/multi-owner/ASR-soft levers; prompt rules for self-corrections / interruptions / ASR noise / retract / hedges.
 - Architecture/C4/runbook/config/testing/CONTRIBUTING синхронизированы с кодом v0.1.21 (TCP IPC, GigaAM-first RU, Whisper `balanced→medium`).
 - Bridge TCP reconnect failure and dual-join launch errors use Russian hints (antivirus / localhost / paths).
 - `load-sim` gains `--async-asr` / `--measure-ram`; live Ctrl+C / window-close messaging clarified.

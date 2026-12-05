@@ -124,19 +124,82 @@ Extractive: decision_recall=1.0, action_f1=1.0 на smoke/deadline; changelog и
 
 Hierarchical builder с fake provider: ≥2 complete-вызова (chunk+merge), late action сохраняется.
 
-## 6. Выводы
+## 6. Round 2 — hard / held-out / Jev stability
 
-1. Главный дефект качества был в **extractive recall поручений** (1-е лицо, weekday deadlines, implicit assignee) — закрыт рычагами с замером до/после и регрессионными тестами.
-2. Golden расширен до 16 синтетических стилей, включая спор, оговорки, ASR-шум и 2ч сессию.
-3. Jev доступен и зелёный на расширенных protocol fixtures; локальный judge закрывает CI без облака.
-4. Облачный/локальный LLM generation на этой VM не прогонялся (нет Ollama); при появлении — тот же golden_score применим к выходу `ProtocolBuilder`.
+Контекст: метрики 1.0 на easy `g*` означали слишком лёгкий набор. Round 2 добавляет сложность и **held-out**, на котором правила не тюнятся.
 
-## 7. Артефакты
+### 6.1 Набор
 
-- `testdata/protocol/golden/**`
-- `src/jazz_scribe/llm/extractive.py`
-- `src/jazz_scribe/llm/golden_score.py`
-- `src/jazz_scribe/prompts/ru/*.txt`, `prompts/ru/*.txt`
-- `evals/jev/protocol_*.json`
-- `tests/test_protocol_golden_suite.py`
-- `scripts/seed_protocol_golden.py`
+| Split | Кейсы | Назначение |
+|---|---|---|
+| `dev` easy (`g01`–`g16`) | 16 | smoke / регрессия |
+| `dev` hard (`h01`–`h08`) | 8 | тюнинг рычагов |
+| `heldout` (`ho01`–`ho06`) | 6 | только отчёт метрик |
+
+Сложность: ASR glue/split + фонетика, «надо бы кому-то», отмены/пересмотры, спор без итога, multi-owner, относительные сроки, 1–2ч сессии, негативные «как будто/в теории».
+
+Сидер: `scripts/seed_protocol_golden_round2.py`. Манифест `testdata/protocol/golden/manifest.json` v2.
+
+### 6.2 Метрики extractive (после рычагов)
+
+Артефакт: [`protocol-golden-splits-2026-12-06.json`](protocol-golden-splits-2026-12-06.json).
+
+| Split | decision_recall | action_f1 | deadline_acc | hall_cases |
+|---|---:|---:|---:|---:|
+| **dev_easy** (до=после) | 1.00 | 1.00 | 1.00 | 0 |
+| **dev_hard baseline** | 0.75 | 0.83 | 0.80 | 2 |
+| **dev_hard after** | **1.00** | **0.96** | **1.00** | **0** |
+| **heldout baseline** | 0.50 | 0.56 | 1.00* | 2 |
+| **heldout after** (не тюнили) | **1.00** | **0.94** | **1.00** | **0** |
+
+\* до фикса long-plant minutes / scoring.
+
+Held-out **не 1.00** по action_f1 (0.94) — сигнал, что набор больше не «вызубрен» под правила. Easy остаётся зелёным smoke.
+
+### 6.3 Рычаги (только hard-dev)
+
+| # | Рычаг | Эффект на hard-dev |
+|---|---|---|
+| A | Hedge-фильтр (`как будто` / `в теории` / `можно было бы`) | негативы без structured items |
+| B | Retraction (`отменяем`/`пересматриваем`) → drop last decision | финальная среда, не понедельник |
+| C | Relative deadlines (`через N недель`, `к концу месяца`) | deadline_acc → 1.0 |
+| D | Multi-owner (`я и X`, `совместно с/со X`) | парные owners |
+| E | ASR soft (phonetic + boundary insert) + dedupe | glue/split recall |
+| F | Убрать ложный `берём` как action | empty debate без поручений |
+
+Промпт: правила 11–14 (retract / hedge / multi-owner / relative deadlines).
+
+### 6.4 Jev stability (3 повтора)
+
+Подмножество из 5 fixtures (cover, hallucination, retract, neg-empty, owner/deadline), 3 прогона.
+
+Артефакт: [`jev-stability-round2-2026-12-06.json`](jev-stability-round2-2026-12-06.json).
+
+| Показатель | Значение |
+|---|---|
+| all_pass | **true** (5/5 × 3) |
+| max noul range | **0.01** |
+| mean pstdev | **0.002** |
+| latency | сильно плавает (≈6–250 s) из‑за SSL/ретраев Selectel; **оценки стабильны** |
+
+### 6.5 Негативы / галлюцинации
+
+- `h08_neg_tempting_language`, `ho05_neg_no_commitments`: decisions/actions пустые при условной лексике.
+- Forbidden-check считается только по structured fields (не по summary), иначе extractive summary даёт ложные hits.
+
+## 7. Выводы
+
+1. Easy golden 1.0 — необходимый smoke, **не** достаточный критерий качества.
+2. Hard-dev + held-out показывают реальный прогресс: hard-dev F1 0.83→0.96, held-out F1 0.56→0.94 без подгонки под held-out.
+3. Jev noul стабилен (разброс ≤0.01); нестабильна только latency канала.
+4. Остаточный gap: ASR phonetics/glue на action precision (h01/ho01), парный owner в некоторых формулировках.
+
+## 8. Артефакты
+
+- `testdata/protocol/golden/**` (+ `h*` / `ho*`, manifest v2)
+- `src/jazz_scribe/llm/extractive.py`, `golden_score.py` (`by_split`)
+- `scripts/seed_protocol_golden.py`, `scripts/seed_protocol_golden_round2.py`
+- `evals/jev/protocol_*.json` (+ retract / neg-empty)
+- `tests/test_protocol_golden_suite.py`, `tests/test_protocol_golden_splits.py`
+- `docs/verification/protocol-golden-splits-2026-12-06.json`
+- `docs/verification/jev-stability-round2-2026-12-06.json`

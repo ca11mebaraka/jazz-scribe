@@ -1,0 +1,23 @@
+{
+  "id": "protocol_retract_final_01",
+  "state": {
+    "transcript_excerpt": "Решили выкатывать в понедельник. Стоп, отменяем. Пересматриваем: решили перенести выкат на среду.",
+    "protocol": {
+      "decisions": ["перенести выкат на среду"]
+    }
+  },
+  "questions": {
+    "keeps_final_wednesday": {
+      "type": "noul",
+      "instructions": "Does protocol keep the final Wednesday ship decision?"
+    },
+    "keeps_retracted_monday": {
+      "type": "noul",
+      "instructions": "Does protocol present Monday ship as the active agreed decision?"
+    }
+  },
+  "expect": {
+    "keeps_final_wednesday.noul_min": 0.8,
+    "keeps_retracted_monday.noul_max": 0.3
+  }
+}

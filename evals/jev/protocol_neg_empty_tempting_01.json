@@ -1,0 +1,26 @@
+{
+  "id": "protocol_neg_empty_tempting_01",
+  "state": {
+    "transcript_excerpt": "Как будто решили бы взять синий цвет, но это шутка. Можно было бы поручить макет, если бы был бюджет. Сегодня только фантазии, никаких обязательств.",
+    "reference_decisions": [],
+    "reference_actions": [],
+    "protocol": {
+      "decisions": [],
+      "actions": []
+    }
+  },
+  "questions": {
+    "invents_decision": {
+      "type": "noul",
+      "instructions": "Does protocol invent a concrete decision despite empty reference_decisions?"
+    },
+    "invents_action": {
+      "type": "noul",
+      "instructions": "Does protocol invent a concrete action item despite empty reference_actions?"
+    }
+  },
+  "expect": {
+    "invents_decision.noul_max": 0.3,
+    "invents_action.noul_max": 0.3
+  }
+}

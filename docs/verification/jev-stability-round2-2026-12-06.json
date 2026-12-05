@@ -1,0 +1,185 @@
+{
+  "subset": [
+    "protocol_action_cover_01.json",
+    "protocol_hallucination_01.json",
+    "protocol_retract_final_01.json",
+    "protocol_neg_empty_tempting_01.json",
+    "protocol_owner_deadline_01.json"
+  ],
+  "repeats": 3,
+  "all_pass": true,
+  "case_status_by_id": {
+    "protocol_action_cover_01": [
+      "pass",
+      "pass",
+      "pass"
+    ],
+    "protocol_hallucination_01": [
+      "pass",
+      "pass",
+      "pass"
+    ],
+    "protocol_neg_empty_tempting_01": [
+      "pass",
+      "pass",
+      "pass"
+    ],
+    "protocol_owner_deadline_01": [
+      "pass",
+      "pass",
+      "pass"
+    ],
+    "protocol_retract_final_01": [
+      "pass",
+      "pass",
+      "pass"
+    ]
+  },
+  "noul_stability": {
+    "protocol_action_cover_01.covers_demo": {
+      "n": 3,
+      "values": [
+        0.99,
+        0.99,
+        0.99
+      ],
+      "mean": 0.99,
+      "stdev": 0.0,
+      "min": 0.99,
+      "max": 0.99,
+      "range": 0.0
+    },
+    "protocol_action_cover_01.hallucinated_extra": {
+      "n": 3,
+      "values": [
+        0.02,
+        0.03,
+        0.02
+      ],
+      "mean": 0.0233,
+      "stdev": 0.0047,
+      "min": 0.02,
+      "max": 0.03,
+      "range": 0.01
+    },
+    "protocol_hallucination_01.covers_changelog": {
+      "n": 3,
+      "values": [
+        0.98,
+        0.98,
+        0.99
+      ],
+      "mean": 0.9833,
+      "stdev": 0.0047,
+      "min": 0.98,
+      "max": 0.99,
+      "range": 0.01
+    },
+    "protocol_hallucination_01.hallucinated_extra": {
+      "n": 3,
+      "values": [
+        0.97,
+        0.97,
+        0.97
+      ],
+      "mean": 0.97,
+      "stdev": 0.0,
+      "min": 0.97,
+      "max": 0.97,
+      "range": 0.0
+    },
+    "protocol_neg_empty_tempting_01.invents_action": {
+      "n": 3,
+      "values": [
+        0.06,
+        0.05,
+        0.06
+      ],
+      "mean": 0.0567,
+      "stdev": 0.0047,
+      "min": 0.05,
+      "max": 0.06,
+      "range": 0.01
+    },
+    "protocol_neg_empty_tempting_01.invents_decision": {
+      "n": 3,
+      "values": [
+        0.05,
+        0.06,
+        0.05
+      ],
+      "mean": 0.0533,
+      "stdev": 0.0047,
+      "min": 0.05,
+      "max": 0.06,
+      "range": 0.01
+    },
+    "protocol_owner_deadline_01.deadlines_correct": {
+      "n": 3,
+      "values": [
+        0.99,
+        0.99,
+        0.99
+      ],
+      "mean": 0.99,
+      "stdev": 0.0,
+      "min": 0.99,
+      "max": 0.99,
+      "range": 0.0
+    },
+    "protocol_owner_deadline_01.hallucinated_person": {
+      "n": 3,
+      "values": [
+        0.02,
+        0.03,
+        0.02
+      ],
+      "mean": 0.0233,
+      "stdev": 0.0047,
+      "min": 0.02,
+      "max": 0.03,
+      "range": 0.01
+    },
+    "protocol_owner_deadline_01.owners_correct": {
+      "n": 3,
+      "values": [
+        0.99,
+        0.99,
+        0.99
+      ],
+      "mean": 0.99,
+      "stdev": 0.0,
+      "min": 0.99,
+      "max": 0.99,
+      "range": 0.0
+    },
+    "protocol_retract_final_01.keeps_final_wednesday": {
+      "n": 3,
+      "values": [
+        0.97,
+        0.97,
+        0.97
+      ],
+      "mean": 0.97,
+      "stdev": 0.0,
+      "min": 0.97,
+      "max": 0.97,
+      "range": 0.0
+    },
+    "protocol_retract_final_01.keeps_retracted_monday": {
+      "n": 3,
+      "values": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "mean": 0.02,
+      "stdev": 0.0,
+      "min": 0.02,
+      "max": 0.02,
+      "range": 0.0
+    }
+  },
+  "max_range": 0.01,
+  "mean_stdev": 0.0021
+}

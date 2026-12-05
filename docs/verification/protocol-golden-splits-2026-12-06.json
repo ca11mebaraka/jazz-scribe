@@ -1,0 +1,56 @@
+{
+  "case_count": 30,
+  "decision_recall": 1.0,
+  "action_f1": 0.9777777777777777,
+  "owner_accuracy": 1.0,
+  "deadline_accuracy": 1.0,
+  "format_ok_rate": 1.0,
+  "hallucination_cases": 0,
+  "by_split": {
+    "dev": {
+      "case_count": 24,
+      "decision_recall": 1.0,
+      "action_f1": 0.9861111111111112,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_hard": {
+      "case_count": 8,
+      "decision_recall": 1.0,
+      "action_f1": 0.9583333333333334,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "dev_easy": {
+      "case_count": 16,
+      "decision_recall": 1.0,
+      "action_f1": 1.0,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "heldout": {
+      "case_count": 6,
+      "decision_recall": 1.0,
+      "action_f1": 0.9444444444444445,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "heldout_hard": {
+      "case_count": 6,
+      "decision_recall": 1.0,
+      "action_f1": 0.9444444444444445,
+      "owner_accuracy": 1.0,
+      "deadline_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    }
+  }
+}
