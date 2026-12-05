@@ -9,6 +9,7 @@ from typing import Any
 
 from jazz_scribe.chat_store import ChatRecord, ensure_chat_md_header
 from jazz_scribe.fs_security import restrict_dir, restrict_file
+from jazz_scribe.session_id import sanitize_meeting_folder_name
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
 
 
@@ -16,8 +17,8 @@ class MeetingStore:
     """Owns ``meetings/<id>/`` artifacts. Appends are flushed immediately."""
 
     def __init__(self, root: Path, meeting_id: str) -> None:
-        self.meeting_id = meeting_id
-        self.path = root / meeting_id
+        self.meeting_id = sanitize_meeting_folder_name(meeting_id)
+        self.path = root / self.meeting_id
         self.path.mkdir(parents=True, exist_ok=True)
         restrict_dir(self.path)
         self.participants_path = self.path / "participants.json"

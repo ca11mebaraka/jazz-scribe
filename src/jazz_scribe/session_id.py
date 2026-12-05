@@ -10,11 +10,42 @@ from urllib.parse import urlparse
 
 _LATEST_NAME = "LATEST"
 _SAFE = re.compile(r"[^a-zA-Z0-9._-]+")
+# NTFS / Windows CreateFile forbidden characters (keep Unicode letters intact).
+_WIN_FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_WIN_RESERVED = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
 
 
 def sanitize_slug(value: str, *, fallback: str = "live", max_len: int = 40) -> str:
     cleaned = _SAFE.sub("-", (value or "").strip()).strip("-._")
     if not cleaned:
+        return fallback
+    return cleaned[:max_len]
+
+
+def sanitize_meeting_folder_name(
+    value: str,
+    *,
+    fallback: str = "meeting",
+    max_len: int = 120,
+) -> str:
+    """Make a meeting folder id safe on Windows without stripping Cyrillic/Unicode.
+
+    Replaces ``<>:"/\\|?*`` and control chars with ``-``, trims trailing dots/spaces
+    (invalid on Win32), and rejects reserved device names (``CON``, ``NUL``, …).
+    """
+    cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip()).rstrip(" .")
+    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-")
+    if not cleaned:
+        return fallback
+    stem = cleaned.split(".")[0].upper()
+    if stem in _WIN_RESERVED:
         return fallback
     return cleaned[:max_len]
 
@@ -69,5 +100,5 @@ def resolve_meeting_id(explicit: str | None) -> str:
     if explicit and explicit.strip() and explicit.strip().lower() not in {"auto", "new"}:
         # Preserve explicit custom ids (tests / load-sim). Treat bare "live" as auto.
         if explicit.strip() != "live":
-            return explicit.strip()
+            return sanitize_meeting_folder_name(explicit.strip())
     return allocate_session_id()
