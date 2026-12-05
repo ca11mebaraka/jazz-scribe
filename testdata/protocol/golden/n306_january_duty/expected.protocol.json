@@ -1,0 +1,41 @@
+{
+  "id": "n306_january_duty",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "январ"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "старт"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "бюджет"
+      ],
+      "owner": "Пётр",
+      "deadline_must_include": [
+        "2027-01"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сутк"
+      ],
+      "owner": null,
+      "optional": true
+    }
+  ],
+  "forbidden_owners": [
+    "поддержка",
+    "отдел",
+    "продаж"
+  ],
+  "role": "probe"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "n309_three_days_duty",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "инцидент"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "инцидент"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "owner": "Боря",
+      "deadline_must_include": [
+        "2026-12-09"
+      ]
+    },
+    {
+      "must_include": [
+        "дежур"
+      ],
+      "owner": null,
+      "optional": true
+    }
+  ],
+  "forbidden_owners": [
+    "дежурный"
+  ],
+  "role": "probe"
+}

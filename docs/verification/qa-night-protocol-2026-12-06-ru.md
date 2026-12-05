@@ -401,19 +401,61 @@ Extractive `h14`: ~единицы ms, peak ≪32 MiB (см. [`protocol-perf-3h-r
 | test (ho*, frozen) | 1.00 | 0.92 | 1.00 |
 | probe (np*, blind) | 1.00 | **0.54** | **0.14** |
 
-## 11. Выводы
+## 11. Round 7 — обобщение устной речи, probe-v3, mock LLM
 
-1. Честный probe-v2: F1 0.54 / deadline 0.14 — anti-overfit работает; 1.00 на старом probe был ложным утешением.
-2. Роли dev/validation/test/probe зафиксированы; test frozen.
-3. Human-read md заметно короче и чище без потери structured F1 на validation.
-4. 3ч extractive дёшев; LLM не гоняли (нет local endpoint).
-5. CI — **по SHA** round-6 tip.
+Главная находка ночи (r6): probe-v2 F1 **0.54** / deadline **0.14**. Round 7 работает над обобщением, не над «добить цифру».
 
-## 12. Артефакты
+### 11.1 Ошибки probe-v2 → burn
 
-- manifest v6; `np01`–`np12`; seed `scripts/seed_protocol_golden_round6.py`
-- `docs/verification/protocol-split-roles-2026-12-06.md`
-- `docs/verification/protocol-probe-v2-{phrases-sealed,oneshot}-2026-12-06.*`
-- `docs/verification/protocol-human-review-round6/`
-- `docs/verification/protocol-perf-3h-round6-2026-12-06.json`
-- `tests/test_protocol_round6.py`
+Таксономия: [`protocol-probe-v2-error-taxonomy-2026-12-06.json`](protocol-probe-v2-error-taxonomy-2026-12-06.json).  
+`np*` переведены в **dev** (burned). Честная оценка — только **probe-v3**.
+
+### 11.2 Обобщение (не под фразы v3)
+
+- `oral_normalize`: fillers, самоисправления, trailing hedges
+- optional `pymorphy3` via `protocol-morph` extra; stem fallback
+- confidence scoring, порог **0.42** (precision-first = published); recall-oriented 0.28 только для экспериментов
+- расширены commitment/owner/deadline паттерны (EN ask/have, подхватит/поручаем, EOD/COB, midweek, event before/after, …)
+
+### 11.3 Probe-v3 one-shot (honest)
+
+Sealed: [`protocol-probe-v3-phrases-sealed-2026-12-06.md`](protocol-probe-v3-phrases-sealed-2026-12-06.md) → `n301`…`n312`.
+
+| | action_f1 | deadline_acc | owner_acc |
+|---|---:|---:|---:|
+| probe-v2 (burned) | 0.54 | 0.14 | 1.00* |
+| **probe-v3 honest** | **0.64** | **0.57** | **0.86** |
+
+Улучшение есть, «решено» не выглядит. Артефакт: [`protocol-probe-v3-oneshot-2026-12-06.json`](protocol-probe-v3-oneshot-2026-12-06.json).
+
+### 11.4 LLM provider (контракт)
+
+- Default local: Ollama/`openai_compatible` `127.0.0.1:11434/v1` (llama.cpp совместим)
+- Cloud: только `allow_cloud` + secret env
+- `MockLLMProvider` + fallback на extractive; контрактные тесты без сети
+
+### 11.5 Published vs honest
+
+| | Split | action_f1 | deadline_acc | CI floor? |
+|---|---|---:|---:|---|
+| **published** | validation | 0.98 | 1.00 | да (≥0.90) |
+| **published** | dev_hard | 0.92 | 0.89 | да (≥0.90 / ≥0.85) |
+| **published** | test frozen | 0.92 | 1.00 | нет (baseline) |
+| **honest** | probe-v3 | **0.64** | **0.57** | **нет** |
+
+Floors **не ослабляли**.
+
+## 12. Выводы
+
+1. Живая/oral речь — главный разрыв; v3 honest 0.64/0.57 после обобщения (было 0.54/0.14 на v2).
+2. Published метрики зелёные; honest отдельно в отчёте.
+3. Confidence precision-first; morph optional.
+4. Mock LLM контракт готов; реальный endpoint не требуется.
+5. CI — **по SHA** round-7 tip.
+
+## 13. Артефакты
+
+- manifest v7; `n301`–`n312`; burned `np*`→dev; `scripts/seed_protocol_golden_round7.py`
+- `src/jazz_scribe/llm/{oral_normalize,morphology,confidence,providers/mock}.py`
+- `docs/verification/protocol-probe-v3-*`, `protocol-probe-v2-error-taxonomy-*`
+- `tests/test_protocol_round7.py`

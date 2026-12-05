@@ -1,6 +1,6 @@
 {
   "id": "np11_soft_hedge_control",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v2",
   "topic_must_include": [
@@ -19,5 +19,6 @@
     "остров",
     "переписать модуль"
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v2"
 }

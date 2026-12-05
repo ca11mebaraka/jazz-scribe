@@ -34,6 +34,7 @@ class ActionItem:
     deadline: str | None = None
     status: str = "open"
     source_ts: str | None = None
+    confidence: float | None = None
 
 
 @dataclass(slots=True)

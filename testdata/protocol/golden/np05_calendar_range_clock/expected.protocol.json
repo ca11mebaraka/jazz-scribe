@@ -1,6 +1,6 @@
 {
   "id": "np05_calendar_range_clock",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v2",
   "topic_must_include": [
@@ -42,5 +42,6 @@
       ]
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v2"
 }

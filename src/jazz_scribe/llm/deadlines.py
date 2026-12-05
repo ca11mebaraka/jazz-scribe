@@ -127,29 +127,47 @@ _ORD_ALT = "|".join(sorted(_ORDINAL_DAY, key=len, reverse=True))
 # Broad span finder used by extractive (raw label before resolve).
 DEADLINE_SPAN_RE = re.compile(
     r"(?i)\b(?:"
-    r"послезавтра|завтра|"
-    r"(?:до|к|на|срок)\s+"
+    r"послезавтра|завтра(?:-послезавтра)?"
+    r"|середине?\s+недели|середина\s+недели"
+    r"|конц[ауе]?\s+(?:этой\s+)?(?:рабочего\s+)?(?:недели|месяца|квартала|дня)"
+    r"|концу\s+рабочего\s+дня"
+    r"|(?:до|к|на|срок|не\s+позже)\s+"
     r"(?:"
     rf"{_WD_RU_ALT}"
     r"|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?"
     r"|\d{1,2}:\d{2}"
-    r"|конц[ауе]?\s+(?:недели|месяца|квартала|дня)"
+    r"|конц[ауе]?\s+(?:недели|месяца|квартала|дня|рабочего\s+дня)"
     rf"|{_ORD_ALT}(?:\s+числ\w*)?"
-    r"|утра|вечера"
+    r"|утра|вечера|обеда"
+    r"|вечера\s+(?:" + _WD_RU_ALT + r")"
     r")"
+    r"|до\s+обеда\s+(?:" + _WD_RU_ALT + r")"
     rf"|by\s+(?:end\s+of\s+)?(?:{_WD_EN_ALT}|week|month|quarter|evening|tomorrow|"
     rf"the\s+(?:{_ORD_ALT})|\d{{1,2}}:\d{{2}}|\d{{1,2}}(?:[./]\d{{1,2}})?)"
-    r"|через\s+(?:(?:\d+|две|одну)\s+)?(?:недел\w*|дня|дней|день)"
-    r"|in\s+\d+\s+weeks?"
+    r"|no\s+later\s+than\s+(?:dec(?:ember)?\s+)?(?:the\s+)?\d{1,2}(?:th|st|nd|rd)?"
+    r"|eod(?:\s+(?:" + _WD_EN_ALT + r"|tomorrow))?"
+    r"|cob(?:\s+(?:" + _WD_EN_ALT + r"))?"
+    r"|early\s+next\s+week|sometime\s+next\s+(?:" + _WD_EN_ALT + r")"
+    r"|within\s+a\s+day|in\s+a\s+day"
+    r"|через\s+(?:(?:\d+|две|одну|полтор\w*)\s+)?(?:недел\w*|дня|дней|день)"
+    r"|через\s+дня\s+\d+|в\s+течение\s+(?:трёх|трех|\d+)\s+дн"
+    r"|в\s+течение\s+суток"
+    r"|in\s+(?:\d+|two|one)\s+weeks?"
     r"|на\s+следующ\w*\s+неделе(?:\s+в\s+(?:" + _WD_RU_ALT + r"))?"
     r"|в\s+(?:" + _WD_RU_ALT + r")\s+на\s+следующ\w*\s+неделе"
     r"|(?:на\s+)?следующ\w*\s+(?:" + _WD_RU_ALT + r")"
     r"|next\s+(?:" + _WD_EN_ALT + r")"
-    r"|после\s+(?:релиза|запуска|старта|деплоя)"
-    r"|after\s+(?:release|launch|start|deploy(?:ment)?)"
-    r"|к\s+концу\s+дня|by\s+end\s+of\s+(?:the\s+)?day|eod"
+    r"|после\s+(?:релиза|запуска|старта|деплоя|праздник\w*|legal|юридич\w*)"
+    r"|after\s+(?:the\s+)?(?:release|launch|start|deploy(?:ment)?|holidays?|q&a|qa|legal)"
+    r"|once\s+\w+\s+signs?\s+off"
+    r"|перед\s+(?:демо|созвон\w*|клиент\w*|kickoff)"
+    r"|before\s+(?:the\s+)?(?:kickoff|demo|call|client)"
+    r"|к\s+концу\s+дня|by\s+end\s+of\s+(?:the\s+)?day|eod|by\s+cob"
+    r"|начал[оеу]\s+январ\w*|средин[еаы]\s+январ\w*|перв\w*\s+числ\w*"
+    r"|в\s+двадцатых\s+числ\w*"
     r"|с\s+\d{1,2}[./]\d{1,2}\s*(?:по|-|–|—)\s*\d{1,2}[./]\d{1,2}"
-    r"|between\s+\w+\s+and\s+\w+"
+    r"|between\s+(?:the\s+)?\w+\s+and\s+(?:the\s+)?\w+"
+    r"|к\s+\d{1,2}:\d{2}\s+в\s+(?:" + _WD_RU_ALT + r")"
     r")\b"
 )
 
@@ -166,7 +184,7 @@ _REL_RE = re.compile(
     rf"|к\s+концу\s+дня|eod"
     rf"|через\s+(?:(?P<n_weeks>\d+|две|одну)\s+)?недел\w*"
     rf"|через\s+(?P<n_days>\d+)\s*(?:дня|дней|день)"
-    rf"|in\s+(?P<en_weeks>\d+)\s+weeks?"
+    rf"|in\s+(?P<en_weeks>\d+|two|one)\s+weeks?"
     rf"|(?:до|к)\s+конц[ауе]?\s+(?P<end>недели|месяца|квартала|дня)"
     rf"|на\s+следующ\w*\s+неделе\s+в\s+(?P<next_wd_ru_b>{_WD_RU_ALT})"
     rf"|в\s+(?P<next_wd_ru_a>{_WD_RU_ALT})\s+на\s+следующ\w*\s+неделе"
@@ -292,9 +310,12 @@ def resolve_deadline(
     """Return ISO date (YYYY-MM-DD) or time token when resolvable."""
     if not text:
         return None
+    # Prefer specific oral/EN extended patterns over coarse EOD/COB tokens.
+    extra = _resolve_extended(text, anchor=anchor)
+    if extra:
+        return extra
     m = _REL_RE.search(text)
     if not m:
-        # Clock-only fallback already captured as span.
         tm = re.search(r"(?i)\b(\d{1,2}:\d{2})\b", text)
         if tm:
             return tm.group(1)
@@ -339,9 +360,17 @@ def resolve_deadline(
         # Event-relative: keep symbolic marker (not a calendar guess).
         return f"after:{g.get('after_ru') or g.get('after_en')}"
 
-    if "недел" in token or g.get("en_weeks") or re.search(r"(?i)in\s+\d+\s+weeks?", text):
+    if "недел" in token or g.get("en_weeks") or re.search(
+        r"(?i)in\s+(?:\d+|two|one)\s+weeks?", text
+    ):
         if g.get("en_weeks"):
-            n = int(g["en_weeks"])
+            raw_en = str(g["en_weeks"]).lower()
+            if raw_en == "two":
+                n = 2
+            elif raw_en == "one":
+                n = 1
+            else:
+                n = int(raw_en)
         else:
             raw = g.get("n_weeks")
             if raw in {None, ""}:
@@ -368,6 +397,94 @@ def resolve_deadline(
         return _end_of_quarter(anchor).isoformat()
     if end in {"дня"}:
         return anchor.isoformat()
+    return None
+
+
+def _resolve_extended(text: str, *, anchor: date) -> str | None:
+    """Oral/EN deadline patterns beyond the core relative regex."""
+    t = text.lower().replace("ё", "е")
+
+    if re.search(r"середин\w*\s+недел", t):
+        return _next_weekday(anchor, 2, skip_today=False).isoformat()  # Wed
+    if re.search(r"конц\w*\s+рабочего\s+дня|by\s+cob\b|\bcob\b", t) and not re.search(
+        r"cob\s+(monday|tuesday|wednesday|thursday|friday)", t
+    ):
+        return anchor.isoformat()
+    m = re.search(r"\bcob\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", t)
+    if m:
+        return _next_weekday(anchor, _WEEKDAYS_EN[m.group(1)]).isoformat()
+    m = re.search(r"\beod\s+(tomorrow)\b", t)
+    if m:
+        return (anchor + timedelta(days=1)).isoformat()
+    m = re.search(
+        r"\beod\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", t
+    )
+    if m:
+        return _next_weekday(anchor, _WEEKDAYS_EN[m.group(1)]).isoformat()
+    if re.search(r"\beod\b|к\s+концу\s+дня|end\s+of\s+(?:the\s+)?day", t):
+        return anchor.isoformat()
+    if re.search(r"early\s+next\s+week", t):
+        return _next_week_weekday(anchor, 0).isoformat()
+    m = re.search(
+        r"sometime\s+next\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)", t
+    )
+    if m:
+        return _next_week_weekday(anchor, _WEEKDAYS_EN[m.group(1)]).isoformat()
+    if re.search(r"within\s+a\s+day|in\s+a\s+day|в\s+течение\s+суток", t):
+        return (anchor + timedelta(days=1)).isoformat()
+    m = re.search(r"через\s+дня\s+(\d+)|в\s+течение\s+(?:трёх|трех|(\d+))\s+дн", t)
+    if m:
+        n = int(m.group(1) or m.group(2) or 3)
+        return (anchor + timedelta(days=n)).isoformat()
+    if re.search(r"через\s+полтор\w*\s+недел", t):
+        return (anchor + timedelta(days=10)).isoformat()
+    if re.search(r"не\s+позже\s+вечера\s+(\w+)", t):
+        wd = re.search(r"не\s+позже\s+вечера\s+(" + _WD_RU_ALT + r")", t)
+        if wd:
+            return _next_weekday(anchor, _WEEKDAYS_RU[wd.group(1)]).isoformat()
+    m = re.search(r"до\s+обеда\s+(" + _WD_RU_ALT + r")", t)
+    if m:
+        return _next_weekday(anchor, _WEEKDAYS_RU[m.group(1)]).isoformat()
+    if re.search(r"конц\w*\s+этой\s+недел", t):
+        return _end_of_week(anchor).isoformat()
+    if re.search(r"в\s+двадцатых\s+числ", t):
+        return _day_in_month(anchor, 20).isoformat()
+    if re.search(r"начал\w*\s+январ|перв\w*\s+числ|средин\w*\s+январ", t):
+        return f"{anchor.year + (1 if anchor.month == 12 else 0)}-01"
+    m = re.search(
+        r"no\s+later\s+than\s+(?:dec(?:ember)?\s+)?(?:the\s+)?(\d{1,2})", t
+    )
+    if m:
+        return _day_in_month(anchor, int(m.group(1))).isoformat()
+    m = re.search(
+        r"between\s+(?:the\s+)?(\w+)\s+and\s+(?:the\s+)?(\w+)", t
+    )
+    if m:
+        b = _ORDINAL_DAY.get(m.group(2).lower())
+        if b:
+            return _day_in_month(anchor, b).isoformat()
+    # Event-relative
+    m = re.search(
+        r"(?:после|after(?:\s+the)?)\s+"
+        r"(релиза|запуска|старта|деплоя|праздник\w*|release|launch|holidays?|"
+        r"q&a|qa|legal|юридич\w*)",
+        t,
+    )
+    if m:
+        return f"after:{m.group(1)}"
+    m = re.search(r"once\s+(\w+)\s+signs?\s+off", t)
+    if m:
+        return f"after:{m.group(1)}"
+    m = re.search(
+        r"(?:перед|before(?:\s+the)?)\s+"
+        r"(демо|созвон\w*|клиент\w*|kickoff|demo|call|client)",
+        t,
+    )
+    if m:
+        return f"before:{m.group(1)}"
+    m = re.search(r"к\s+(\d{1,2}:\d{2})\s+в\s+(" + _WD_RU_ALT + r")", t)
+    if m:
+        return _next_weekday(anchor, _WEEKDAYS_RU[m.group(2)]).isoformat()
     return None
 
 

@@ -96,11 +96,19 @@ def test_inject_asr_noise_changes_text() -> None:
 def test_extractive_determinism() -> None:
     case_dir = GOLDEN_ROOT / "g01_standup"
     builder = ProtocolBuilder(default_config(provider="none"))
+
+    def _strip_timing(d: dict) -> dict:
+        meta = dict(d.get("meta") or {})
+        meta.pop("elapsed_ms", None)
+        return {**d, "meta": meta}
+
     runs = [
-        builder.build(
-            transcript_lines=load_transcript(case_dir),
-            participants=load_participants(case_dir),
-        ).to_dict()
+        _strip_timing(
+            builder.build(
+                transcript_lines=load_transcript(case_dir),
+                participants=load_participants(case_dir),
+            ).to_dict()
+        )
         for _ in range(3)
     ]
     assert runs[0] == runs[1] == runs[2]

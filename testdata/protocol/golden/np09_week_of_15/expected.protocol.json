@@ -1,6 +1,6 @@
 {
   "id": "np09_week_of_15",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v2",
   "topic_must_include": [
@@ -33,5 +33,6 @@
       ]
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v2"
 }

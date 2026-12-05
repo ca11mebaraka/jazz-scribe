@@ -1,0 +1,39 @@
+{
+  "id": "n305_range_delegate",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "выгруз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "выгруз"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "выгруз"
+      ],
+      "owner": "Вика",
+      "deadline_must_include": [
+        "2026-12-11"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "лог"
+      ],
+      "owner": "Максим",
+      "deadline_must_include": [
+        "2026-12-10"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

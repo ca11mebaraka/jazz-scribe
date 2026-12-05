@@ -9,18 +9,16 @@ from typing import Any
 
 from jazz_scribe.llm.golden_score import SuiteMetrics, run_extractive_suite
 
-# Round-6 roles:
-#   dev        — tuning
-#   validation — threshold/floor selection (former probe pp*)
-#   test       — frozen; open only before release (former heldout)
-#   probe      — blind one-shot (np*); recorded, NOT used to raise floors this round
+# Round-7 roles:
+#   published metrics → dev / validation / test(frozen baseline)
+#   honest metrics    → probe (blind v3)
+# CI floors: never weakened; validation + dev only.
 DEFAULT_FLOORS: dict[str, dict[str, float]] = {
     "dev_easy": {"decision_recall": 0.95, "action_f1": 0.95, "deadline_accuracy": 0.90},
     "dev_hard": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.85},
     "validation": {"decision_recall": 0.90, "action_f1": 0.90, "deadline_accuracy": 0.90},
 }
 
-# Frozen test baseline recorded at freeze time; CI does not gate on these until release.
 FROZEN_TEST_BASELINE: dict[str, float] = {
     "decision_recall": 1.0,
     "action_f1": 0.92,
@@ -66,13 +64,20 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
         "test_hard",
         "probe",
         "probe_hard",
-        # legacy aliases if still present
         "heldout",
         "heldout_hard",
     ):
         if key in suite.by_split:
             rows[key] = suite.by_split[key]
     rows["adversarial"] = adversarial_false_positive_rate(suite)
+
+    published = {
+        k: rows[k]
+        for k in ("dev_easy", "dev_hard", "validation", "test", "adversarial")
+        if k in rows
+    }
+    honest = {k: rows[k] for k in ("probe", "probe_hard") if k in rows}
+
     return {
         "case_count": suite.to_dict()["case_count"],
         "overall": {
@@ -84,11 +89,13 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
             "hallucination_cases": suite.hallucination_cases,
         },
         "by_split": rows,
+        "published": published,
+        "honest": honest,
         "roles": {
-            "dev": "tuning",
-            "validation": "threshold selection",
+            "dev": "tuning (incl. burned probe-v2)",
+            "validation": "threshold selection / CI floors",
             "test": "frozen until release",
-            "probe": "blind anti-overfit (one-shot)",
+            "probe": "blind anti-overfit (honest)",
         },
     }
 
@@ -158,6 +165,14 @@ def dump_summary(path: Path) -> dict[str, Any]:
         "floors": floors,
         "floor_defs": DEFAULT_FLOORS,
         "frozen_test_baseline": FROZEN_TEST_BASELINE,
+        "published_vs_honest": {
+            "published": summary.get("published"),
+            "honest": summary.get("honest"),
+            "note": (
+                "published = CI/release narrative (dev/validation/test); "
+                "honest = blind probe (must not set floors)"
+            ),
+        },
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -166,7 +181,7 @@ def dump_summary(path: Path) -> dict[str, Any]:
 
 def main() -> None:
     payload = dump_summary(Path("docs/verification/protocol-suite-metrics-2026-12-06.json"))
-    print(json.dumps(payload["summary"]["by_split"], ensure_ascii=False, indent=2))
+    print(json.dumps(payload["published_vs_honest"], ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

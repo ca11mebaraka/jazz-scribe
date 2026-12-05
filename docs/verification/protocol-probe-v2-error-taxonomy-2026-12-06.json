@@ -1,0 +1,97 @@
+{
+  "round": 7,
+  "source": "probe-v2 oneshot (np*)",
+  "policy": "burned_after_analysis → move to dev",
+  "aggregate": {
+    "action_f1": 0.54,
+    "deadline_accuracy": 0.14,
+    "owner_accuracy_on_matched": 1.0
+  },
+  "categories": [
+    {
+      "id": "miss_commitment_verb_ru",
+      "label": "Пропуск commitment: устные/редкие RU-глаголы",
+      "kind": "false_negative",
+      "examples": [
+        "Артём подхватит выгрузку",
+        "Поручаем Сергею подготовить FAQ",
+        "На мне с Димой чеклист",
+        "пришлю статус",
+        "соберу пакет",
+        "Team design подхватит макет"
+      ],
+      "cases": ["np01", "np02", "np07", "np05", "np09"],
+      "vs_dev": "dev в основном «возьму/сделаю/подготовлю»; живая речь — «подхватит/поручаем/на мне»"
+    },
+    {
+      "id": "miss_commitment_verb_en",
+      "label": "Пропуск EN commitment / ask-to / will take",
+      "kind": "false_negative",
+      "examples": [
+        "I'll own the rollout",
+        "Ask Pavel to draft the note",
+        "Jon will take minutes",
+        "Someone on ops should watch"
+      ],
+      "cases": ["np03", "np10", "np12"],
+      "vs_dev": "dev EN узкий (I'll take/prepare); probe — own/ask X to/will take"
+    },
+    {
+      "id": "miss_deadline_oral_en",
+      "label": "Срок не извлечён: oral/EN относительные",
+      "kind": "false_negative_deadline",
+      "examples": [
+        "к середине недели",
+        "не позже вечера четверга",
+        "к концу рабочего дня / by COB / EOD Wednesday",
+        "early next week",
+        "sometime next Friday",
+        "within a day",
+        "через полторы недели",
+        "начало января",
+        "в двадцатых числах",
+        "до обеда вторника"
+      ],
+      "cases": ["np01", "np03", "np06", "np08", "np09", "np12"],
+      "vs_dev": "dev: к пятнице/через N недель/конец квартала; probe: midweek/EOD/COB/ordinals-of-month"
+    },
+    {
+      "id": "miss_deadline_event",
+      "label": "Срок-событие before/after не нормализуется",
+      "kind": "false_negative_deadline",
+      "examples": [
+        "перед демо",
+        "before the kickoff",
+        "once legal signs off",
+        "после праздников",
+        "after the release"
+      ],
+      "cases": ["np04", "np07", "np12"],
+      "vs_dev": "dev знает «после релиза»; probe — before X / once Y / after holidays"
+    },
+    {
+      "id": "partial_pair_owner",
+      "label": "Парный owner частично (только спикер)",
+      "kind": "partial",
+      "examples": ["Мы с Леной сделаем черновик → только Настя"],
+      "cases": ["np01"],
+      "vs_dev": "dev: «я и X» / «Маша с Петей»; probe: «мы с Леной» от 1st person"
+    },
+    {
+      "id": "action_what_keeps_deadline_chrome",
+      "label": "what содержит хвост срока → deadline null",
+      "kind": "quality",
+      "examples": ["ревью к концу рабочего дня.", "черновик не позже вечера четверга."],
+      "cases": ["np01", "np08"],
+      "vs_dev": "после r6 polish лучше, но нерезолвенный span остаётся в what"
+    },
+    {
+      "id": "fp_control_ok",
+      "label": "Контроль hedges/шуток — без FP",
+      "kind": "true_negative_ok",
+      "examples": ["остров", "переписать модуль"],
+      "cases": ["np11"],
+      "vs_dev": "совпадает с adversarial/hedge политикой"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "id": "np10_mixed_ru_en_owners",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v2",
   "topic_must_include": [
@@ -39,5 +39,6 @@
       "owner": null
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v2"
 }

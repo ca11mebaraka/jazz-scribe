@@ -1,6 +1,6 @@
 {
   "id": "np12_within_day_pair_en",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v2",
   "topic_must_include": [
@@ -38,5 +38,6 @@
       "optional": true
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v2"
 }

@@ -1,0 +1,38 @@
+{
+  "id": "n307_cob_friday_two_weeks",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "freeze"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "freeze"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "checklist"
+      ],
+      "owner": "Omar",
+      "deadline_must_include": [
+        "2026-12-11"
+      ]
+    },
+    {
+      "must_include": [
+        "status"
+      ],
+      "owner": "Dana",
+      "deadline_must_include": [
+        "2026-12-20"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

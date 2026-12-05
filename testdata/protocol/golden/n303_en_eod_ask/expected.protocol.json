@@ -1,0 +1,44 @@
+{
+  "id": "n303_en_eod_ask",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "metric"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "metric"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "metric"
+      ],
+      "owner": "Tess",
+      "deadline_must_include": [
+        "2026-12-07"
+      ]
+    },
+    {
+      "must_include": [
+        "RFC"
+      ],
+      "owner": "Nikita",
+      "deadline_must_include": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "must_include": [
+        "build"
+      ],
+      "owner": null,
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

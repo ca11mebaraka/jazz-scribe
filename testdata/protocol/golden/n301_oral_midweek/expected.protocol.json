@@ -1,0 +1,38 @@
+{
+  "id": "n301_oral_midweek",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "чеклист"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "чеклист"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "тикет"
+      ],
+      "owner": "Саша",
+      "deadline_must_include": [
+        "2026-12-09"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owners_any": [
+        "Олег",
+        "Ира"
+      ]
+    }
+  ],
+  "role": "probe"
+}

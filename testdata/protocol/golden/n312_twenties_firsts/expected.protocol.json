@@ -1,0 +1,39 @@
+{
+  "id": "n312_twenties_firsts",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "календар"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "дат"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "оценк"
+      ],
+      "owner": "Ника",
+      "deadline_must_include": [
+        "2026-12-20"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "план"
+      ],
+      "owner": "Лёша",
+      "deadline_must_include": [
+        "2027-01"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

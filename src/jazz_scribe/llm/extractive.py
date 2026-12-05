@@ -6,11 +6,17 @@ import re
 from datetime import date
 from typing import Any
 
+from jazz_scribe.llm.confidence import (
+    DEFAULT_ACTION_THRESHOLD,
+    filter_actions_by_confidence,
+    score_action,
+)
 from jazz_scribe.llm.deadlines import (
     enrich_deadline_label,
     find_deadline_span,
     parse_meeting_anchor,
 )
+from jazz_scribe.llm.oral_normalize import normalize_oral
 from jazz_scribe.llm.types import (
     ActionItem,
     Decision,
@@ -33,9 +39,13 @@ _ACTION_VERB_RE = re.compile(
     r"сделаю|сделает|сделаем|"
     r"подготовлю|подготовит|подготовим|подготовь|"
     r"напишу|напишет|проверю|проверит|посмотрит|посмотрим|отправлю|отправит|"
-    r"исправлю|заведу|внесу|доделаю|закрываю|"
+    r"пришлю|пришлёт|пришлет|соберу|соберёт|соберет|"
+    r"подхватит|подхвачу|поручаем|поручим|делегируем|"
+    r"исправлю|заведу|внесу|доделаю|закрываю|закрой|"
     r"ответственный|задача|"
-    r"i'?ll\s+(?:take|prepare|make|do)|i\s+will\s+(?:take|prepare|make|do)"
+    r"i'?ll\s+(?:take|prepare|make|do|own|grab)|"
+    r"i\s+will\s+(?:take|prepare|make|do|own|grab)|"
+    r"will\s+(?:take|prepare|draft|own|grab)"
     r")\b[:\s,—-]*(.+)"
 )
 _IMPLICIT_ACTION_RE = re.compile(
@@ -49,12 +59,33 @@ _ADDRESSED_RE = re.compile(
     r"(?:пожалуйста[, ]*)?(?P<body>.+)"
 )
 _MULTI_OWNER_RE = re.compile(
-    r"(?i)\bя\s+и\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+"
-    r"(?P<verb>возьм\w+|сделаем|подготовим)\b[:\s,—-]*(?P<body>.+)"
+    r"(?i)\b(?:я\s+и\s+(?P<other>[А-ЯЁA-Z][\w\-]+)|мы\s+с(?:о)?\s+(?P<other2>[А-ЯЁA-Z][\w\-]+)|"
+    r"на\s+мне\s+с(?:о)?\s+(?P<other3>[А-ЯЁA-Z][\w\-]+)|"
+    r"мы\s+вдвоём\s+с(?:о)?\s+(?P<other4>[А-ЯЁA-Z][\w\-]+))\s+"
+    r"(?P<verb>возьм\w+|сделаем|подготовим|допилим|закроем)\b[:\s,—-]*(?P<body>.+)"
+)
+_ON_ME_PAIR_RE = re.compile(
+    r"(?i)\bна\s+мне\s+с(?:о)?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+(?P<body>.+)"
+)
+_ASK_TO_RE = re.compile(
+    r"(?i)\b(?:ask|have)\s+(?P<name>[A-Z][\w\-]+)\s+to\s+(?P<body>.+)"
+)
+_DELEGATE_RE = re.compile(
+    r"(?i)\b(?:поручаем|поручим|делегируем)\s+(?:это\s+)?(?P<name>[А-ЯЁA-Z][\w\-]+)\w*\b"
+    r"[:\s,—-]*(?P<body>.+)?"
+)
+# Require comma/vocative pause after the name so «Маша с Петей …» is not eaten.
+_ADDRESS_IMPERATIVE_RE = re.compile(
+    r"(?i)^(?:слушай[, ]*)?(?:ну[, ]*)?(?:возьми\s+ты[, ]*)?(?P<name>[А-ЯЁA-Z][\w\-]+)\s*,\s*"
+    r"(?:пожалуйста[, ]*)?(?P<body>.+)"
 )
 _JOINT_OWNER_RE = re.compile(
     r"(?i)\bсовместно\s+со?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+"
     r"(?P<verb>сделаем|возьмём|возьмем|подготовим)\b[:\s,—-]*(?P<body>.+)"
+)
+_EN_PAIR_OWNER_RE = re.compile(
+    r"(?i)\b(?P<a>[A-Z][\w\-]+)\s+and\s+I\s+will\s+(?:jointly\s+)?"
+    r"(?P<verb>prepare|take|make|do|draft)\b[:\s,—-]*(?P<body>.+)"
 )
 _WITH_OWNER_RE = re.compile(
     r"(?i)\b(?P<a>[А-ЯЁA-Z][\w\-]+)\s+с(?:о)?\s+(?P<b>[А-ЯЁA-Z][\w\-]+)\s+"
@@ -62,11 +93,15 @@ _WITH_OWNER_RE = re.compile(
 )
 _THIRD_PERSON_RE = re.compile(
     r"(?i)^(?P<name>[А-ЯЁA-Z][\w\-]+)\s+"
-    r"(?P<verb>возьм[её]т|возьмет|сделает|подготовит|проверит|отправит)\b"
+    r"(?P<verb>возьм[её]т|возьмет|сделает|подготовит|проверит|отправит|"
+    r"подхватит|пришлёт|пришлет|соберёт|соберет)\b"
     r"[:\s,—-]*(?P<body>.+)"
 )
 _INDEFINITE_OWNER_RE = re.compile(
-    r"(?i)\b(кто-нибудь|кто\-то|кто\s+нибудь|someone|somebody|anybody)\b"
+    r"(?i)\b("
+    r"кто-нибудь|кто\-то|кто\s+нибудь|someone|somebody|anybody|"
+    r"can\s+someone|дежурный|поддержка|отдел\s+\w+|team\s+\w+"
+    r")\b"
 )
 _ACTION_CANCEL_RE = re.compile(
     r"(?i)\b("
@@ -224,7 +259,7 @@ def build_extractive_protocol(
     ]
     participant_names = [p.name for p in people]
     texts = [ln.strip() for ln in transcript_lines if ln.strip()]
-    bodies = [_normalize_asr(_strip_speaker(t)) for t in texts]
+    bodies = [normalize_oral(_normalize_asr(_strip_speaker(t))) for t in texts]
     anchor = parse_meeting_anchor(texts, explicit=meeting_date)
 
     decisions: list[Decision] = []
@@ -313,6 +348,23 @@ def build_extractive_protocol(
 
     decisions = _dedupe_decisions(decisions)
     actions = _dedupe_actions(actions)
+    # Score then apply precision-first confidence threshold.
+    scored: list[ActionItem] = []
+    for a in actions:
+        conf = score_action(a)
+        scored.append(
+            ActionItem(
+                what=a.what,
+                owner=a.owner,
+                deadline=a.deadline,
+                status=a.status,
+                source_ts=a.source_ts,
+                confidence=conf,
+            )
+        )
+    actions = filter_actions_by_confidence(
+        scored, threshold=DEFAULT_ACTION_THRESHOLD
+    )
     actions = _sort_actions(actions)
     questions = _dedupe_texts(questions)
 
@@ -342,6 +394,8 @@ def build_extractive_protocol(
             "themes": list(theme_buckets.keys()),
             "meeting_anchor": anchor.isoformat(),
             "timezone": "Europe/Moscow",
+            "action_confidence_threshold": DEFAULT_ACTION_THRESHOLD,
+            "confidence_orientation": "precision",
         },
     )
 
@@ -428,7 +482,17 @@ def _extract_action(
 
     m = _MULTI_OWNER_RE.search(body)
     if m:
-        other = _match_participant(m.group("other"), participant_names) or m.group("other")
+        other_raw = (
+            m.group("other")
+            or m.group("other2")
+            or m.group("other3")
+            or m.group("other4")
+        )
+        other = (
+            _match_participant(other_raw, participant_names)
+            or _match_dative(other_raw, participant_names)
+            or other_raw
+        )
         owners = " и ".join(x for x in [speaker, other] if x)
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
@@ -437,11 +501,75 @@ def _extract_action(
             source_ts=ts,
         )
 
+    m = _ON_ME_PAIR_RE.search(body)
+    if m:
+        other = (
+            _match_participant(m.group("other"), participant_names)
+            or _match_dative(m.group("other"), participant_names)
+            or m.group("other")
+        )
+        owners = " и ".join(x for x in [speaker, other] if x)
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=owners,
+            deadline=_deadline_for(body, meet_anchor),
+            source_ts=ts,
+        )
+
+    m = _ASK_TO_RE.search(body)
+    if m:
+        name = _match_participant(m.group("name"), participant_names) or m.group("name")
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=name,
+            deadline=_deadline_for(body, meet_anchor),
+            source_ts=ts,
+        )
+
+    m = _DELEGATE_RE.search(body)
+    if m:
+        name = (
+            _match_participant(m.group("name"), participant_names)
+            or _match_dative(m.group("name"), participant_names)
+            or m.group("name")
+        )
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=name,
+            deadline=_deadline_for(body, meet_anchor),
+            source_ts=ts,
+        )
+
+    m = _ADDRESS_IMPERATIVE_RE.match(body)
+    if m:
+        name = (
+            _match_participant(m.group("name"), participant_names)
+            or _match_dative(m.group("name"), participant_names)
+        )
+        if name and participant_names and name in participant_names:
+            return ActionItem(
+                what=_clean_tail(m.group("body") or body),
+                owner=name,
+                deadline=_deadline_for(body, meet_anchor),
+                source_ts=ts,
+            )
+
     m = _JOINT_OWNER_RE.search(body)
     if m:
         other = _match_participant(m.group("other"), participant_names) or m.group("other")
         # Dative/instrumental short forms: Настей → Настя
         other = _match_dative(m.group("other"), participant_names) or other
+        owners = " и ".join(x for x in [speaker, other] if x)
+        return ActionItem(
+            what=_clean_tail(m.group("body") or body),
+            owner=owners,
+            deadline=_deadline_for(body, meet_anchor),
+            source_ts=ts,
+        )
+
+    m = _EN_PAIR_OWNER_RE.search(body)
+    if m:
+        other = _match_participant(m.group("a"), participant_names) or m.group("a")
         owners = " и ".join(x for x in [speaker, other] if x)
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
@@ -513,7 +641,7 @@ def _extract_action(
         if owner and (
             "пожалуйста" in body.lower()
             or re.search(
-                r"(?i)\b(пришли|сделай|проверь|подготовь|возьми|обнови|посмотри)\b",
+                r"(?i)\b(пришли|сделай|проверь|подготовь|возьми|обнови|посмотри|закрой)\b",
                 what,
             )
         ):
@@ -771,6 +899,8 @@ def _near_dup(a: str, b: str, threshold: float = 0.55) -> bool:
 
 
 def _norm_tokens(text: str) -> set[str]:
+    from jazz_scribe.llm.morphology import lemma
+
     raw = tokens_approx(normalize_simple(text))
     out: set[str] = set()
     for t in raw:
@@ -780,7 +910,7 @@ def _norm_tokens(text: str) -> set[str]:
         if re.fullmatch(r"\d{1,2}(?:[./]\d{1,2})?", t):
             out.add(t.split(".")[0].split("/")[0])
             continue
-        out.add(t)
+        out.add(lemma(t))
     return out
 
 

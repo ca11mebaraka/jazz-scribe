@@ -1,0 +1,38 @@
+{
+  "id": "n302_self_correct_weekday",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "патч"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "патч"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "патч"
+      ],
+      "owner": "Глеб",
+      "deadline_must_include": [
+        "2026-12-08"
+      ]
+    },
+    {
+      "must_include": [
+        "ревью"
+      ],
+      "owner": "Вика",
+      "deadline_must_include": [
+        "2026-12-08"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

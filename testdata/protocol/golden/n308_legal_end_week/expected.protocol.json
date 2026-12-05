@@ -1,0 +1,38 @@
+{
+  "id": "n308_legal_end_week",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "договор"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "апрув"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "текст"
+      ],
+      "owner": "Федя",
+      "deadline_must_include": [
+        "after:"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "сводк"
+      ],
+      "owner": "Юля",
+      "deadline_must_include": [
+        "2026-12-1"
+      ]
+    }
+  ],
+  "role": "probe"
+}

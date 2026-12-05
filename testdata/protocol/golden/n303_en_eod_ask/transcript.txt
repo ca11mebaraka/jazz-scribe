@@ -1,0 +1,5 @@
+[2026-12-06T11:00:00Z] Tess: Topic — metrics.
+[2026-12-06T11:01:00Z] Tess: We decided to pull metrics.
+[2026-12-06T11:02:00Z] Tess: I'll grab the metrics dump — EOD tomorrow.
+[2026-12-06T11:03:00Z] Mara: Have Nikita write the RFC no later than the 18th.
+[2026-12-06T11:04:00Z] Tess: Can someone from QA poke the build?

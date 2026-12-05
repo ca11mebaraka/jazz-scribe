@@ -1,0 +1,4 @@
+[2026-12-06T15:00:00Z] Dana: Topic — freeze.
+[2026-12-06T15:01:00Z] Dana: We decided to freeze the branch.
+[2026-12-06T15:02:00Z] Omar: I'll prepare the checklist — COB Friday is hard stop.
+[2026-12-06T15:03:00Z] Dana: Status note на той неделе что после следующей… короче через две.

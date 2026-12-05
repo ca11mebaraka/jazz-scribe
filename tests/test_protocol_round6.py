@@ -25,7 +25,11 @@ def test_manifest_v6_roles() -> None:
     assert "validation" in manifest["splits"]
     assert "test" in manifest["splits"]
     assert "probe" in manifest["splits"]
-    assert any(x.startswith("np") for x in manifest["splits"]["probe"])
+    # Round-7+: probe is n3*; burned np* live under dev. pp* still validation.
+    probe_ids = manifest["splits"]["probe"]
+    assert any(x.startswith("n3") or x.startswith("np") for x in probe_ids) or any(
+        x.startswith("np") for x in manifest["splits"]["dev"]
+    )
     assert any(x.startswith("pp") for x in manifest["splits"]["validation"])
     assert any(x.startswith("ho") for x in manifest["splits"]["test"])
 

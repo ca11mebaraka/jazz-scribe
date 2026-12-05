@@ -1,0 +1,99 @@
+{
+  "round": 7,
+  "policy": "sealed-v3-after-generalization-one-shot",
+  "aggregate": {
+    "case_count": 12,
+    "decision_recall": 1.0,
+    "action_f1": 0.638888888888889,
+    "owner_accuracy": 0.8571428571428571,
+    "deadline_accuracy": 0.5714285714285714,
+    "format_ok_rate": 1.0,
+    "hallucination_cases": 0
+  },
+  "cases": [
+    {
+      "case_id": "n301_oral_midweek",
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n302_self_correct_weekday",
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n303_en_eod_ask",
+      "action_f1": 0.6666666666666666,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n304_event_before_after",
+      "action_f1": 1.0,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n305_range_delegate",
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n306_january_duty",
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n307_cob_friday_two_weeks",
+      "action_f1": 1.0,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n308_legal_end_week",
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n309_three_days_duty",
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n310_design_ask_fp",
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n311_hedge_control",
+      "action_f1": 1.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "case_id": "n312_twenties_firsts",
+      "action_f1": 1.0,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[2026-12-06T18:00:00Z] Helen: Topic — mockups.
+[2026-12-06T18:01:00Z] Helen: We decided to refresh mocks.
+[2026-12-06T18:02:00Z] Mark: Ask design to refresh the mock by kickoff Monday.
+[2026-12-06T18:03:00Z] Helen: В шутку: перепишем всё на Rust к пятнице.

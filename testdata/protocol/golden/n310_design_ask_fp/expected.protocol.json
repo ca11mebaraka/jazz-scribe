@@ -1,0 +1,33 @@
+{
+  "id": "n310_design_ask_fp",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "mock"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "mock"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "mock"
+      ],
+      "owner": null,
+      "deadline_must_include": [
+        "2026-12-07"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_facts": [
+    "Rust",
+    "перепишем"
+  ],
+  "role": "probe"
+}

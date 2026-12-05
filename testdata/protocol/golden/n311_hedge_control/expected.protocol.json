@@ -1,0 +1,23 @@
+{
+  "id": "n311_hedge_control",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "фантаз"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "не менять"
+      ],
+      "optional": true
+    }
+  ],
+  "action_items": [],
+  "forbidden_facts": [
+    "Марс",
+    "сервер"
+  ],
+  "role": "probe"
+}

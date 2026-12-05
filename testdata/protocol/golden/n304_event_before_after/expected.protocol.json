@@ -1,0 +1,42 @@
+{
+  "id": "n304_event_before_after",
+  "split": "probe",
+  "difficulty": "hard",
+  "style": "probe_v3",
+  "topic_must_include": [
+    "демо"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "демо"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "слайд"
+      ],
+      "owners_any": [
+        "Лена",
+        "Рома"
+      ],
+      "deadline_must_include": [
+        "before:"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "note"
+      ],
+      "owner": "Рома",
+      "deadline_must_include": [
+        "after:"
+      ],
+      "optional": true
+    }
+  ],
+  "role": "probe"
+}

@@ -2,7 +2,7 @@
   "case": "h14_three_hour_mid_decisions",
   "mode": "extractive",
   "transcript_lines": 37,
-  "elapsed_ms": 11.216,
+  "elapsed_ms": 29.081,
   "peak_mb": 0.011,
   "decisions": 2,
   "actions": 2,
