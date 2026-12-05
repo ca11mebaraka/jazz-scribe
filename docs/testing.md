@@ -10,6 +10,7 @@
 | Fixtures | Записанные PCM/события/эталонные транскрипты **без** конфиденциальных данных | ASR/NLP regressions |
 | Room simulator | Имитатор моста: synthetic roster + PCM → pipeline без SaluteJazz | Integration CI |
 | Windows CI | `windows-latest`: lint, tests, **package-windows** zip + `--self-check` | Every PR |
+| Offline selftest | Корпус + WER/CER scorer (`jazz-scribe selftest --mode offline`) | Every PR |
 | Live room acceptance | Реальная тестовая комната SaluteJazz | Manual / scheduled; **pending** dedicated test room |
 
 ## Current state (M5 / 1.0)

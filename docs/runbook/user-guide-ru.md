@@ -171,6 +171,14 @@ runtime\python\python.exe -m jazz_scribe.selftest.tts_cli --corpus smoke_ru --pr
 
 Без TTS-бинарника провайдер `silence` пишет валидный 16 kHz mono WAV для пайплайн-смоука (не для измерения WER на речи).
 
+Офлайн-оценка (без комнаты, подходит для CI):
+
+```bat
+jazz-scribe.cmd selftest --mode offline --perfect-hyp --corpus smoke_ru --asr-profile balanced
+```
+
+Отчёты: `meetings\selftest-offline-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (профили `fast` / `balanced` / `quality`). Сравнение с baseline: `--baseline path\to\selftest-report.json`.
+
 ## 12. Минимальный сценарий проверки
 
 ### Без живой комнаты

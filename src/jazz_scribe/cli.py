@@ -184,6 +184,40 @@ def main(argv: list[str] | None = None) -> int:
         help="Required for destructive purge (unless --dry-run)",
     )
 
+    st = sub.add_parser(
+        "selftest",
+        help="Selftest / eval: offline scorer (+ optional ASR) or live room (later)",
+    )
+    st.add_argument(
+        "--mode",
+        choices=["offline", "live"],
+        default="offline",
+        help="offline = no room (CI); live = speaker+scribe in createRoom",
+    )
+    st.add_argument("--corpus", default="smoke_ru")
+    st.add_argument("--fixtures-dir", type=Path, default=None)
+    st.add_argument("--out-dir", type=Path, default=None)
+    st.add_argument(
+        "--hyp-jsonl",
+        type=Path,
+        default=None,
+        help="Hypothesis transcript.jsonl for pure scoring (no ASR)",
+    )
+    st.add_argument(
+        "--perfect-hyp",
+        action="store_true",
+        help="Score corpus against itself (CI smoke for scorer/thresholds)",
+    )
+    st.add_argument("--baseline", type=Path, default=None, help="Prior selftest-report.json")
+    st.add_argument(
+        "--tts",
+        default="silence",
+        choices=["silence", "fixture", "espeak-ng", "espeak", "piper"],
+        help="TTS for offline wav→ASR path (default silence)",
+    )
+    st.add_argument("--require-audio", action="store_true", default=False)
+    _add_asr_args(st)
+
     live = sub.add_parser(
         "live",
         help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
@@ -418,6 +452,51 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Protocol write skipped: {exc}", flush=True)
             print("Ingest stopped", flush=True)
         return 0
+
+    if args.cmd == "selftest":
+        from jazz_scribe.selftest.offline import run_offline_eval
+
+        if args.mode == "live":
+            print(
+                "Live selftest mode requires dual-join harness (#73/#76). "
+                "Use --mode offline for CI scoring.",
+                flush=True,
+            )
+            return 2
+        out_dir = args.out_dir or Path("meetings") / f"selftest-offline-{int(time.time())}"
+        # Default: pure text score of corpus vs itself (CI-safe, no models).
+        # wav→ASR only when --asr is not the placeholder and not --perfect-hyp/--hyp-jsonl.
+        use_asr = (
+            not args.perfect_hyp
+            and args.hyp_jsonl is None
+            and getattr(args, "asr", "mock") != "mock"
+        )
+        asr_engine = build_asr_engine(_asr_config_from_args(args)) if use_asr else None
+        report, code = run_offline_eval(
+            corpus_id=args.corpus,
+            fixtures_dir=args.fixtures_dir,
+            asr=asr_engine,
+            asr_profile=args.asr_profile,
+            asr_engine_name=(
+                args.asr
+                if asr_engine
+                else ("fixture" if args.hyp_jsonl else "perfect")
+            ),
+            tts_provider_name=args.tts,
+            out_dir=out_dir,
+            hyp_jsonl=args.hyp_jsonl,
+            use_perfect_hyp=bool(args.perfect_hyp)
+            or (asr_engine is None and args.hyp_jsonl is None),
+            baseline_path=args.baseline,
+            require_audio=bool(args.require_audio),
+        )
+        print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
+        print(
+            f"pass={report.pass_} wer={report.metrics.get('wer')} "
+            f"cer={report.metrics.get('cer')} failed={report.failed_checks}",
+            flush=True,
+        )
+        return code
 
     if args.cmd == "live":
         from jazz_scribe.live import run_live
