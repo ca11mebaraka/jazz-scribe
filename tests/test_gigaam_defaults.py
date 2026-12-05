@@ -127,3 +127,41 @@ def test_auto_prefers_whisper_for_english_when_installed() -> None:
 def test_longform_threshold_is_25s_at_16k() -> None:
     assert _LONGFORM_SAMPLES == 400_000
     assert abs(_LONGFORM_SAMPLES / 16000 - 25.0) < 1e-6
+
+
+def test_chunk_s_30_clamps_below_longform_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """chunk_s=30 would exceed gigaam single-shot limit without clamp."""
+    from jazz_scribe.segmenter import AudioSegment
+
+    calls: list[int] = []
+
+    class FakeModel:
+        def transcribe(self, path: str) -> str:
+            import wave
+
+            with wave.open(path, "rb") as wf:
+                calls.append(wf.getnframes())
+            return "ok"
+
+    fake = SimpleNamespace(load_model=MagicMock(return_value=FakeModel()))
+    monkeypatch.setitem(sys.modules, "gigaam", fake)
+    eng = GigaAMEngine(
+        AsrConfig(
+            engine="gigaam",
+            profile="balanced",
+            gigaam_chunk_s=30.0,
+            gigaam_chunk_overlap_s=0.0,
+        )
+    )
+    # 40 s of silence @ 16 kHz → must chunk, each window ≤ LONGFORM.
+    pcm = b"\x00\x00" * (16_000 * 40)
+    seg = AudioSegment(
+        participant_id="a",
+        seq_start=0,
+        seq_end=len(pcm) // 2 - 1,
+        sample_rate=16_000,
+        pcm16_le=pcm,
+    )
+    assert eng.transcribe(seg) == "ok"
+    assert calls
+    assert max(calls) <= _LONGFORM_SAMPLES
