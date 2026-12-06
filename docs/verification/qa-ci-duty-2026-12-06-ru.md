@@ -191,7 +191,12 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 | 47586457414 | `57ea54a` | failure | Lint E501 (`hybrid_v2.py:54`, `test_protocol_round10…:102`); py3.13 ещё red до `efd6985` |
 | tip | `efd6985` | in_progress | фикс `follow_symlinks` в monkeypatch; E501 ещё на tip → дежурный чинит |
 
-Тривиальный Lint: wrap E501 в `hybrid_v2` + test (без смены логики hybrid_v2).
+Тривиальный Lint: wrap E501 в `hybrid_v2` + test (без смены логики hybrid_v2) → `cf506f9`.
+
+### Опрос ~03:20 MSK
+
+- Tip `cf506f9` **success** (run `47586789815`): Lint + py3.11/3.12/3.13 + pwsh + Package. Wall ~5–6.5 мин (в лимите &lt;10).
+- Закрыты: `follow_symlinks` (`efd6985`) + E501 (`cf506f9`). Новых открытых красных нет.
 
 ## Открыто на утро
 
