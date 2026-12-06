@@ -22,6 +22,7 @@ DOC_PATHS: tuple[Path, ...] = (
     REPO / "README.md",
     REPO / "docs" / "README.md",
     REPO / "docs" / "cli-reference-ru.md",
+    REPO / "docs" / "live-operator-runbook-ru.md",
     *(REPO / "docs" / "architecture").glob("*.md"),
     *(REPO / "docs" / "runbook").glob("*.md"),
 )

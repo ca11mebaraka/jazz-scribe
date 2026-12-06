@@ -18,6 +18,7 @@ def test_suggest_commands_typo() -> None:
     assert "simulate" in suggest_commands("simulte")
     assert "doctor" in suggest_commands("docter")
     assert suggest_commands("zzzz-nope") == []
+    assert suggest_commands("join")[0] == "live"
 
 
 def test_cli_unknown_command_did_you_mean(capsys) -> None:
@@ -26,6 +27,21 @@ def test_cli_unknown_command_did_you_mean(capsys) -> None:
     err = capsys.readouterr().err
     assert "cli_unknown_cmd" in err or "Неизвестная команда" in err
     assert "simulate" in err.lower() or "имели в виду" in err
+
+
+def test_cli_unknown_join_points_to_live(capsys) -> None:
+    rc = main(["join"])
+    assert rc == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "live" in err.lower()
+    assert "join" in err.lower()
+
+
+def test_cli_unknown_update_points_to_script(capsys) -> None:
+    rc = main(["update"])
+    assert rc == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "update-jazz-scribe" in err.lower() or "fetch-models" in err.lower()
 
 
 def test_completion_bash_lists_commands(capsys) -> None:

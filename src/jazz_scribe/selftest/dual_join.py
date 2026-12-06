@@ -658,7 +658,15 @@ def run_dual_join(
             raw={
                 "ok": False,
                 "missing": ["JAZZ_SDK_KEY"],
-                "note": "Set env / .env / Cursor Secrets; do not paste in chat.",
+                "note": (
+                    "Задайте JAZZ_SDK_KEY в .env / окружении / Cursor Secrets; "
+                    "не вставляйте ключ в чат. Проверка: jazz-scribe doctor."
+                ),
+                "hint": (
+                    "Скопируйте .env.example → .env рядом с jazz-scribe.cmd и "
+                    "заполните JAZZ_SDK_KEY (значение не логируется). "
+                    "Без ключа live selftest не запускает Chromium."
+                ),
             },
             exit_code=2,
         )

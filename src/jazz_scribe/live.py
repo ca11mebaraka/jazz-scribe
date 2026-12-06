@@ -126,7 +126,7 @@ def ensure_chromium(paths: LivePaths) -> None:
     env = os.environ.copy()
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
     print(
-        f"Installing Playwright Chromium into {paths.browser_dir} (first live run)...",
+        f"Устанавливаю Playwright Chromium в {paths.browser_dir} (первый live)…",
         flush=True,
     )
     proc = subprocess.run(
@@ -136,7 +136,10 @@ def ensure_chromium(paths: LivePaths) -> None:
         check=False,
     )
     if proc.returncode != 0:
-        raise RuntimeError("Chromium install failed (network / disk). See message above.")
+        raise RuntimeError(
+            "Установка Chromium не удалась (сеть / диск). "
+            "Проверьте сообщение выше; антивирус не должен блокировать runtime\\browser."
+        )
 
 
 def _probe_live_writable(paths: LivePaths) -> int | None:
@@ -166,11 +169,14 @@ def _load_live_env(paths: LivePaths) -> None:
 
     apply_hf_token_alias()
     if loaded:
-        print(f"Loaded .env keys: {', '.join(loaded)} (values hidden)", flush=True)
+        print(
+            f"Загружены ключи .env: {', '.join(loaded)} (значения скрыты)",
+            flush=True,
+        )
     elif not paths.env_file.is_file():
         print(
-            f"No {paths.env_file} - using process environment. "
-            "Copy .env.example to .env for portable use.",
+            f"Нет файла {paths.env_file} — беру переменные процесса. "
+            "Для portable: скопируйте .env.example → .env рядом с jazz-scribe.cmd.",
             flush=True,
         )
     os.environ.setdefault("JAZZ_SCRIBE_HOME", str(paths.home))
@@ -586,9 +592,23 @@ def run_live(
 
     missing = check_live_secrets(mock=mock)
     if missing:
-        print("Missing required secrets/env (set in .env, values never logged):", flush=True)
+        from jazz_scribe.errors_ru import missing_sdk_key
+
+        print(
+            "Не заданы обязательные секреты/env (пропишите в .env; значения не логируются):",
+            flush=True,
+        )
         for name in missing:
             print(f"  - {name}", flush=True)
+        if any("JAZZ_SDK_KEY" in m for m in missing):
+            print(f"  → {missing_sdk_key().hint}", flush=True)
+        else:
+            print(
+                "  → Добавьте JAZZ_ROOM_URL или JAZZ_ROOM_ID + JAZZ_ROOM_PASSWORD. "
+                "Проверка без комнаты: jazz-scribe live --mock. "
+                "См. docs/live-operator-runbook-ru.md.",
+                flush=True,
+            )
         return 2
 
     if not mock:

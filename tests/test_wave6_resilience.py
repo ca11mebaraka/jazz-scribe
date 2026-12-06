@@ -266,17 +266,25 @@ def test_dynamic_participant_join_updates_polish_without_breaking_asr(
 
 
 def test_cli_live_help_lists_glossary_and_participants() -> None:
-    # Smoke: flags exist on live subcommand.
+    # Smoke: flags exist on live subcommand (RU help needs UTF-8 on Windows CI).
+    import os
     import subprocess
     import sys
 
+    env = os.environ.copy()
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
     proc = subprocess.run(
         [sys.executable, "-m", "jazz_scribe", "live", "--help"],
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
     )
     assert proc.returncode == 0
-    assert "--glossary-file" in proc.stdout
-    assert "--participants" in proc.stdout
+    out = proc.stdout or ""
+    assert "--glossary-file" in out
+    assert "--participants" in out
     assert __version__

@@ -43,8 +43,8 @@ def cli_unexpected(exc: BaseException) -> RuError:
     return RuError(
         code="cli_unexpected",
         message=f"Неожиданная ошибка: {exc}",
-        hint="Повторите с --debug для traceback. Если падает стабильно — "
-        "сохраните вывод и откройте issue / смотрите logs/.",
+        hint="Повторите с --debug для traceback. Сохраните stderr + logs/ "
+        "(без .env) и передайте разработчику; см. docs/live-operator-runbook-ru.md.",
     )
 
 
@@ -53,7 +53,18 @@ def cli_usage(message: str, *, hint: str) -> RuError:
 
 
 def cli_unknown_command(cmd: str, *, suggestions: list[str]) -> RuError:
-    if suggestions:
+    low = (cmd or "").strip().lower()
+    if low == "join":
+        hint = (
+            "Вход в комнату — команда «live» (алиаса join нет). "
+            "См. jazz-scribe live -h и docs/live-operator-runbook-ru.md."
+        )
+    elif low == "update":
+        hint = (
+            "Обновление portable zip: scripts\\update-jazz-scribe.cmd "
+            "(не подкоманда CLI). Модели: jazz-scribe fetch-models. См. -h."
+        )
+    elif suggestions:
         hint = f"Возможно, вы имели в виду: {', '.join(suggestions)}. См. jazz-scribe -h."
     else:
         hint = "См. jazz-scribe -h для списка команд."
@@ -154,8 +165,27 @@ def protocol_write_skipped(exc: BaseException) -> RuError:
     return RuError(
         code="protocol_write_skipped",
         message=f"Протокол не записан: {exc}",
-        hint="Транскрипт в meetings/ сохранён. Проверьте --protocol-provider и "
-        "доступность LLM; повторите: jazz-scribe protocol --meeting-id …",
+        hint="Транскрипт в meetings/ сохранён. Проверьте --provider / "
+        "--protocol-provider и доступность LLM; повторите: "
+        "jazz-scribe protocol meetings/<id> (без секретов в командной строке).",
+    )
+
+
+def missing_sdk_key() -> RuError:
+    return RuError(
+        code="missing_sdk_key",
+        message="Нет JAZZ_SDK_KEY — live и selftest --mode live недоступны.",
+        hint="Добавьте ключ в .env рядом с jazz-scribe.cmd (или JAZZ_SDK_KEY_FILE). "
+        "Значение не логируется. Проверка: jazz-scribe doctor. Без комнаты: live --mock.",
+    )
+
+
+def empty_transcript_for_protocol(meeting_id: str) -> RuError:
+    return RuError(
+        code="empty_transcript",
+        message=f"Встреча «{meeting_id}»: транскрипт пуст — протокол будет почти пустым.",
+        hint="Сначала проверьте звук/PCM (events.jsonl, /scribe status). "
+        "После появления текста: jazz-scribe protocol --meeting-id …",
     )
 
 
@@ -270,9 +300,10 @@ def chromium_blocked(exc: BaseException) -> RuError:
     return RuError(
         code="chromium_blocked",
         message=f"Не удалось запустить Chromium для bridge: {exc}",
-        hint="Добавьте runtime\\browser в исключения антивируса и проверьте, "
-        "что chrome.exe не удалён карантином. Переустановите: "
-        "PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser + playwright-core cli install chromium.",
+        hint="Добавьте runtime\\browser в исключения антивируса. Из корня zip: "
+        "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
+        "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
+        "install chromium. Затем снова: jazz-scribe live.",
     )
 
 
@@ -280,8 +311,9 @@ def bridge_reconnect_failed(exc: BaseException) -> RuError:
     return RuError(
         code="bridge_reconnect_failed",
         message=f"Bridge не смог переподключиться к ingest: {exc}",
-        hint="Убедитесь, что Python ingest слушает порт (по умолчанию 8765) и "
-        "файрвол/антивирус не режет localhost. Перезапустите live.",
+        hint="Проверьте, что live/ingest слушает порт (по умолчанию 8765) и "
+        "файрвол не режет localhost. Частичный transcript.md уже в meetings/. "
+        "Перезапустите: jazz-scribe live --meeting-id <тот_же>.",
     )
 
 
@@ -307,9 +339,10 @@ def chromium_missing(path: str) -> RuError:
     return RuError(
         code="chromium_missing",
         message=f"Chromium не найден в {path}.",
-        hint="Возможен карантин антивируса. Добавьте runtime\\browser в исключения и "
-        "переустановите: PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser + "
-        "playwright-core cli install chromium. Admin не нужен.",
+        hint="Часто виноват карантин антивируса. Исключите runtime\\browser, затем: "
+        "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
+        "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
+        "install chromium. Admin не нужен. См. docs/live-operator-runbook-ru.md.",
     )
 
 
@@ -328,8 +361,17 @@ def bridge_crashed_mid_meeting(*, code: int | None = None) -> RuError:
         code="bridge_crashed",
         message=f"Bridge оборвался посреди встречи{code_part}.",
         hint="Частичная расшифровка уже в meetings/<id>/transcript.md. "
-        "Перезапустите live с тем же --meeting-id — папка не перезапишется, "
-        "новые реплики допишутся. Затем: jazz-scribe protocol --meeting-id <id>.",
+        "Не удаляйте папку. Снова: jazz-scribe live --meeting-id <id> "
+        "(допишет), затем jazz-scribe protocol --meeting-id <id>.",
+    )
+
+
+def network_interrupted() -> RuError:
+    return RuError(
+        code="network_interrupted",
+        message="Похоже на обрыв сети до SaluteJazz / WebRTC.",
+        hint="Уже сказанное обычно в transcript.md. Восстановите VPN/сеть и "
+        "перезапустите live с тем же --meeting-id. preflight --url … проверит DNS/TLS.",
     )
 
 

@@ -73,4 +73,4 @@
 | Long-sim overflow / lag | После deferred/watchdog | `tests/test_wave6_resilience.py` gates; снизьте бюджет или `max_queued_audio_seconds` |
 | SIGTERM убивает без протокола | Нет handler | `live.py` ловит SIGTERM/SIGINT → finish + protocol |
 
-См. также: [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).
+См. также: [`../live-operator-runbook-ru.md`](../live-operator-runbook-ru.md) (шпаргалка на лайв), [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](../verification/qa-night-live-2026-12-06-ru.md).

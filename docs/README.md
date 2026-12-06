@@ -16,6 +16,7 @@
 | [runbook/llm-local.md](runbook/llm-local.md) | Локальный LLM / hybrid |
 | [runbook/troubleshooting-ru.md](runbook/troubleshooting-ru.md) | preflight, 48 кГц, ASR-очередь, Windows RSS, … |
 | [runbook/user-guide-ru.md](runbook/user-guide-ru.md) | Руководство пользователя (doctor / preflight / live) |
+| [live-operator-runbook-ru.md](live-operator-runbook-ru.md) | Памятка оператора: лайв за 5 мин, сбои, диагностика |
 | [cli-reference-ru.md](cli-reference-ru.md) | CLI ↔ `--help` (doctor, preflight, chaos-soak, glossary) |
 | [config/](config/README.md) | Секреты, ASR, LLM, chat ACL |
 | [privacy.md](privacy.md) | Приватность и retention |
