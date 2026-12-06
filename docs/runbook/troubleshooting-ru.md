@@ -47,7 +47,8 @@
 | `preflight` FAIL `node` / `bridge_package` | Нет Node / не portable layout | Запуск из корня zip; `runtime\node` |
 | `preflight` WARN `bridge_deps` / `bridge_bundle` | Неполный `node_modules` / bundle | `npm ci` в bridge или переустановить zip |
 | `preflight` WARN `ram` / `models` | Мало RAM / нет весов | `--asr-profile fast` / `--asr-low-memory`; `fetch-models` |
-| `preflight` WARN RTF>0.7 (`asr_probe`) | ПК медленный для live ASR | `--asr-profile fast` / `--asr-low-memory` / deferred; `--no-asr-probe` только для offline CI |
+| `preflight` WARN RTF>0.7 (`asr_probe`) | ПК медленный для live ASR | `--asr-profile fast` / `JAZZ_ASR_CPU_THREADS` / `--asr-low-memory` / deferred; [`weak-machine-ru.md`](weak-machine-ru.md) |
+| `preflight` WARN/FAIL `cpu` | Мало физ. ядер | ≥2 ядра (лучше 4); 1 ядро — не live; см. weak-machine |
 | `preflight` FAIL `salutejazz_dns` / `salutejazz_tls` | Сеть/прокси до SaluteJazz | VPN/firewall; `--no-network` / `--mock` для локальной проверки |
 | `preflight` WARN `power` | Windows StandbyIdle ≠0 | `powercfg /change standby-timeout-ac 0`; иначе сон mid-meeting |
 | `preflight` FAIL `meetings_perms` | Нет записи в `meetings/` | ACL / антивирус; домашний каталог пользователя |

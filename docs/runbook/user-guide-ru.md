@@ -69,8 +69,9 @@ jazz-scribe.cmd preflight --asr mock --no-network
 ```
 
 Если RTF > 0.7 — снизьте профиль/модель или рассчитывайте на deferred ASR.  
+Слабый ПК (2–4 ядра, RAM): [`weak-machine-ru.md`](weak-machine-ru.md) (`JAZZ_ASR_CPU_THREADS`, диск МиБ/ч).  
 `live` сам печатает **облегчённый** preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.  
-Симптомы check id (`disk`, `env_sdk`, `asr_probe`, `power`, …): [`troubleshooting-ru.md`](troubleshooting-ru.md).
+Симптомы check id (`disk`, `cpu`, `env_sdk`, `asr_probe`, `power`, …): [`troubleshooting-ru.md`](troubleshooting-ru.md).
 
 Нагрузочная устойчивость **без** комнаты SaluteJazz:
 

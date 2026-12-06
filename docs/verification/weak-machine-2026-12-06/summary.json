@@ -1,0 +1,131 @@
+{
+  "gigaam_v2_rnnt": [
+    {
+      "threads": 1,
+      "model": "v2_rnnt",
+      "wav": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/meeting_ru/m2.wav",
+      "audio_s": 6.048,
+      "repeats": 2,
+      "rtf_samples": [
+        0.1355,
+        0.1303
+      ],
+      "rtf_median": 0.1329,
+      "rtf_mean": 0.1329,
+      "rtf_min": 0.1303,
+      "rtf_max": 0.1355,
+      "rss_before_mb": 363.5,
+      "rss_after_mb": 1822.1,
+      "omp_num_threads": "1",
+      "sample_text": "решение принять профиль балансет для фасты уиспер на сипию"
+    },
+    {
+      "threads": 2,
+      "model": "v2_rnnt",
+      "wav": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/meeting_ru/m2.wav",
+      "audio_s": 6.048,
+      "repeats": 2,
+      "rtf_samples": [
+        0.0824,
+        0.0808
+      ],
+      "rtf_median": 0.0816,
+      "rtf_mean": 0.0816,
+      "rtf_min": 0.0808,
+      "rtf_max": 0.0824,
+      "rss_before_mb": 363.3,
+      "rss_after_mb": 1823.8,
+      "omp_num_threads": "2",
+      "sample_text": "решение принять профиль балансет для фасты уиспер на сипию"
+    },
+    {
+      "threads": 4,
+      "model": "v2_rnnt",
+      "wav": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/meeting_ru/m2.wav",
+      "audio_s": 6.048,
+      "repeats": 2,
+      "rtf_samples": [
+        0.0529,
+        0.0528
+      ],
+      "rtf_median": 0.0528,
+      "rtf_mean": 0.0528,
+      "rtf_min": 0.0528,
+      "rtf_max": 0.0529,
+      "rss_before_mb": 363.2,
+      "rss_after_mb": 1852.2,
+      "omp_num_threads": "4",
+      "sample_text": "решение принять профиль балансет для фасты уиспер на сипию"
+    }
+  ],
+  "gigaam_v2_ctc_t2": {
+    "threads": 2,
+    "model": "v2_ctc",
+    "wav": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/meeting_ru/m2.wav",
+    "audio_s": 6.048,
+    "repeats": 2,
+    "rtf_samples": [
+      0.0687,
+      0.077
+    ],
+    "rtf_median": 0.0728,
+    "rtf_mean": 0.0728,
+    "rtf_min": 0.0687,
+    "rtf_max": 0.077,
+    "rss_before_mb": 363.3,
+    "rss_after_mb": 1812.3,
+    "omp_num_threads": "2",
+    "sample_text": "решение принять профиль балансе для фасты уиспер на сипи ю"
+  },
+  "queue_sims": {
+    "rtf_1.0": {
+      "target_rtf": 1.0,
+      "speakers": 3,
+      "sim_minutes": 0.4,
+      "median_rtf": 1.002,
+      "max_queue_lag_seconds": 8.222,
+      "overflow_drop_count": 1,
+      "lost_audio_seconds": 0.5,
+      "asr_mode": "deferred",
+      "asr_chunks": 143,
+      "deferred": true,
+      "overflow_events": 1,
+      "lag_alerts": 0,
+      "recording_state": "left"
+    },
+    "rtf_0.9": {
+      "target_rtf": 0.9,
+      "speakers": 3,
+      "sim_minutes": 0.35,
+      "median_rtf": 0.902,
+      "max_queue_lag_seconds": 6.585,
+      "overflow_drop_count": 1,
+      "lost_audio_seconds": 0.5,
+      "asr_mode": "deferred",
+      "asr_chunks": 125,
+      "deferred": true,
+      "overflow_events": 1,
+      "lag_alerts": 0,
+      "recording_state": "left"
+    },
+    "rtf_1.2": {
+      "target_rtf": 1.2,
+      "speakers": 3,
+      "sim_minutes": 0.35,
+      "median_rtf": 1.202,
+      "max_queue_lag_seconds": 8.808,
+      "overflow_drop_count": 1,
+      "lost_audio_seconds": 0.5,
+      "asr_mode": "deferred",
+      "asr_chunks": 125,
+      "deferred": true,
+      "overflow_events": 1,
+      "lag_alerts": 0,
+      "recording_state": "left"
+    }
+  },
+  "host": {
+    "nproc": 4,
+    "ram_gi": 15
+  }
+}

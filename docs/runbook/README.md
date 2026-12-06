@@ -13,6 +13,7 @@
 | [`asr-and-bridge.md`](asr-and-bridge.md) | ASR engines + bridge |
 | [`llm-local.md`](llm-local.md) | Локальный LLM / hybrid / ADR 0012 |
 | [`chaos-soak-ru.md`](chaos-soak-ru.md) | `chaos-soak` + live resilience mock-сценарии |
+| [`weak-machine-ru.md`](weak-machine-ru.md) | Слабый CPU: ядра/RAM/диск, потоки GigaAM, RTF≈1 |
 | [`live-join-verification.md`](live-join-verification.md) | Чек-лист live join |
 | [`troubleshooting-ru.md`](troubleshooting-ru.md) | preflight, 48 кГц, ASR-очередь, Windows RSS, … |
 | [`../cli-reference-ru.md`](../cli-reference-ru.md) | CLI ↔ `--help` (doctor / preflight / chaos-soak / glossary) |

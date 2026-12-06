@@ -1,0 +1,35 @@
+{
+  "host": {
+    "cpu_count": 4,
+    "omp_default": "2"
+  },
+  "gigaam_rtf": [
+    {
+      "threads": 2,
+      "model": "v2_ctc",
+      "wav": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/meeting_ru/m2.wav",
+      "audio_s": 6.048,
+      "repeats": 2,
+      "rtf_samples": [
+        0.0687,
+        0.077
+      ],
+      "rtf_median": 0.0728,
+      "rtf_mean": 0.0728,
+      "rtf_min": 0.0687,
+      "rtf_max": 0.077,
+      "rss_before_mb": 363.3,
+      "rss_after_mb": 1812.3,
+      "omp_num_threads": "2",
+      "sample_text": "решение принять профиль балансе для фасты уиспер на сипи ю"
+    }
+  ],
+  "queue_sim": null,
+  "preflight_rtf_warn": 0.7,
+  "profile_targets": {
+    "fast": 0.35,
+    "balanced": 0.6,
+    "quality": 0.9
+  },
+  "lag_downgrade_seconds": 8.0
+}
