@@ -31,30 +31,33 @@ python scripts/release_checklist.py --candidate 0.1.22 --skip-network
 
 ## 3. Проверить Ollama (protocol LLM)
 
-На машине с Ollama (не cloud-agent). Честный probe сейчас — **probe-v5** (`n5*`);
-v4 burned (ITN contamination). Baseline extractive:
+На машине с Ollama (не cloud-agent). Честный probe сейчас — **probe-v6** (`n6*`);
+v4/v5 burned. Defaults: `provider=none`; при локальном LLM рекомендовать `hybrid_v2`
+(ADR 0014). Cloud never default.
+
+Baseline extractive:
 
 ```bash
-PYTHONPATH=src python scripts/eval_probe_before_after.py --prefix n5 --label morning-rules
-# expect ~action_f1 0.36 / deadline_acc ~0.63 on tip after db6cbb6 (not v4's 0.83)
+PYTHONPATH=src python scripts/eval_probe_before_after.py --prefix n6 --label morning-rules
+# tip after commitment/EN fixes: ~action_f1 1.0 / deadline_acc ~0.95 on sealed v6
+# also record burned v5: --prefix n5 (expect ~0.90 / ~0.67)
 ```
 
-LLM/hybrid (opt-in local; cloud never default — ADR 0012):
+LLM/hybrid (opt-in local):
 
 ```bash
 ollama serve
-ollama pull qwen2.5:3b-instruct-q4_K_M   # или 1.5b; 7B если ≥10 GiB free
+ollama pull qwen2.5:3b-instruct-q4_K_M   # предпочтительно; 1.5b минимум; 7B при ≥10 GiB
 python scripts/eval_protocol_llm.py --provider none --split probe
-python scripts/eval_protocol_llm.py --provider ollama \
-  --model qwen2.5:3b-instruct-q4_K_M --split probe
 python scripts/eval_protocol_llm.py --provider hybrid_v2 \
   --base-url http://127.0.0.1:11434 \
   --model qwen2.5:3b-instruct-q4_K_M --split probe \
   --out docs/verification/protocol-llm-morning-eval.json
+# optional: --provider openai_compatible for full-LLM comparison (not default)
 ```
 
-Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md) §7–8;
-probe-v5: [`verification/protocol-probe-v5-oneshot-2026-12-06.md`](verification/protocol-probe-v5-oneshot-2026-12-06.md).
+Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md); ADR [`0014`](adr/0014-protocol-honest-baseline-and-defaults.md);
+probe-v6: [`verification/protocol-probe-v6-oneshot-2026-12-06.md`](verification/protocol-probe-v6-oneshot-2026-12-06.md).
 
 ## 4. Windows-прогон кандидата 0.1.22
 
