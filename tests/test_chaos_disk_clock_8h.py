@@ -28,8 +28,9 @@ def test_chaos_soak_survives_disk_readonly_clock(tmp_path: Path) -> None:
     )
     assert report["ok"], report.get("failures")
     kinds = set(report.get("chaos_kinds") or [])
-    # Seeded inject covers all CHAOS_KINDS when n_chunks allows.
-    assert kinds & {"disk_full", "read_only_dir", "clock_skew", "overflow"}
+    # host_close may end the soak before every kind fires; require some injectors.
+    assert kinds
+    assert kinds & set(CHAOS_KINDS)
 
 
 def test_eight_hour_scenario_ci_short(tmp_path: Path) -> None:

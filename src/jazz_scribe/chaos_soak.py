@@ -27,6 +27,8 @@ from jazz_scribe.types import EventType, MeetingEvent
 
 # Canonical seeds for the full 10-seed report (wave 12).
 DEFAULT_SEEDS: tuple[int, ...] = (1, 2, 3, 5, 8, 13, 21, 34, 55, 89)
+# Extra reliability-night seeds (round 3).
+EXTRA_SEEDS: tuple[int, ...] = (144, 233)
 # Short seeds for nightly CI (tiny hours budget).
 NIGHTLY_SEEDS: tuple[int, ...] = (1, 8, 21)
 
@@ -44,6 +46,7 @@ CHAOS_KINDS: tuple[str, ...] = (
     "disk_full",
     "read_only_dir",
     "clock_skew",
+    "low_ram",
 )
 
 _RSS_PEAK_HARD_MB = 2048.0
@@ -65,7 +68,7 @@ class ChaosMockAsr(MockAsrEngine):
     name = "mock"
     model = "chaos-fixture"
 
-    def __init__(self) -> None:
+    def __init__(self, *, rtf: float = 0.0) -> None:
         super().__init__(
             phrases={
                 "*": [
@@ -79,18 +82,29 @@ class ChaosMockAsr(MockAsrEngine):
         self._lock = threading.Lock()
         self.hang_seconds = 0.0
         self.calls = 0
+        # Wall-clock sleep ≈ audio_seconds * rtf (capped) — timed mock ASR.
+        self.rtf = max(0.0, float(rtf))
 
     def request_hang(self, seconds: float) -> None:
         with self._lock:
             self.hang_seconds = max(0.0, float(seconds))
+
+    def set_rtf(self, rtf: float) -> None:
+        with self._lock:
+            self.rtf = max(0.0, float(rtf))
 
     def transcribe(self, segment: AudioSegment) -> str:
         with self._lock:
             self.calls += 1
             delay = self.hang_seconds
             self.hang_seconds = 0.0
+            rtf = self.rtf
         if delay > 0:
             time.sleep(delay)
+        elif rtf > 0:
+            audio_s = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+            # Cap keeps CI/accelerated soaks bounded while still stressing the queue.
+            time.sleep(min(0.15, audio_s * rtf))
         return super().transcribe(segment)
 
 
@@ -332,6 +346,7 @@ def run_chaos_soak(
     window_seconds: float = 0.5,
     max_queued_audio_seconds: float = 2.0,
     ci_short: bool = False,
+    asr_rtf: float = 0.0,
 ) -> dict[str, Any]:
     """Run one seeded chaos-soak meeting; return metrics + invariant report."""
     rng = random.Random(int(seed))
@@ -349,7 +364,7 @@ def run_chaos_soak(
     if store_path.exists():
         shutil.rmtree(store_path)
     store = MeetingStore(meetings_root, mid)
-    asr = ChaosMockAsr()
+    asr = ChaosMockAsr(rtf=float(asr_rtf))
     pipe = _make_pipeline(
         store,
         asr,
@@ -664,6 +679,20 @@ def run_chaos_soak(
                     )
                 )
 
+        if kind == "low_ram":
+            # Simulate RSS overload alert → deferred (keep recording, catch-up later).
+            from jazz_scribe.live_alerts import Alert
+
+            note("low_ram", reason="rss_high")
+            pipe._maybe_auto_defer_asr(
+                [Alert(code="rss_high", level="warn", message="chaos low_ram")]
+            )
+            if pipe.asr_mode != "deferred":
+                pipe.enter_deferred_asr(reason="chaos_low_ram")
+            pid = next(iter(active)) if active else "p0"
+            _pcm(pipe, pid=pid, seq=seq, seconds=chunk_s)
+            seq += 1
+
         if kind == "participant_churn":
             note("participant_churn")
             victim = f"p{rng.randrange(speakers)}"
@@ -740,6 +769,7 @@ def run_chaos_soak(
         "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
         "log_rotated": log_rotated,
         "host_closed": host_closed,
+        "asr_rtf": float(asr_rtf),
         "recording_state": pipe.recording_state,
         "median_rtf": snap.get("median_rtf"),
         "p50_latency_ms": snap.get("p50_latency_ms"),
@@ -1098,6 +1128,53 @@ def run_eight_hour_scenario(
         meeting_id="long-meeting-8h",
         seed=20261208,
     )
+
+
+def run_eight_hour_timed_mock(
+    *,
+    meetings_root: Path,
+    ci_short: bool = False,
+    asr_rtf: float = 0.5,
+) -> dict[str, Any]:
+    """Accelerated 8h soak with timed mock ASR (sleep ≈ audio * rtf, capped)."""
+    hours_requested = 8.0
+    mid = "long-meeting-8h-timed"
+    report = run_chaos_soak(
+        meetings_root=meetings_root,
+        meeting_id=mid,
+        seed=20261208,
+        hours=hours_requested,
+        speakers=4,
+        ci_short=ci_short,
+        asr_rtf=asr_rtf if not ci_short else min(asr_rtf, 0.2),
+        audio_budget_minutes=None if not ci_short else 0.2,
+    )
+    report["hours_requested"] = hours_requested
+    report["require_log_rotation"] = True
+    report["require_rss_growth_soft"] = True
+    store = MeetingStore(meetings_root, mid)
+    chaos_log = json.loads((store.path / "chaos_log.json").read_text(encoding="utf-8"))
+    metrics = {
+        **{k: v for k, v in report.items() if k not in {"ok", "failures", "checks", "chaos_log"}},
+        "require_log_rotation": True,
+        "require_rss_growth_soft": True,
+        "log_rotated": report.get("log_rotated"),
+        "artifact_bytes": report.get("artifact_bytes") or _dir_bytes(store.path),
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+    }
+    inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
+    report["ok"] = inv.ok
+    report["failures"] = inv.failures
+    report["checks"] = inv.checks
+    (store.path / "scenario_report.json").write_text(
+        json.dumps(
+            {k: v for k, v in report.items() if k != "chaos_log"},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return report
 
 
 def run_dual_session_race(*, meetings_root: Path) -> dict[str, Any]:
