@@ -214,7 +214,9 @@ def test_latest_empty_whitespace_and_directory_conflict(tmp_path: Path) -> None:
     occupied.unlink()
     occupied.mkdir()
     (occupied / "заметка.txt").write_text("не стирать", encoding="utf-8")
-    with pytest.raises(IsADirectoryError):
+    # Linux: IsADirectoryError. Windows: PermissionError. Either way the
+    # directory and the file inside it must stay.
+    with pytest.raises((IsADirectoryError, PermissionError)):
         write_latest_pointer(root, "сессия")
     assert (occupied / "заметка.txt").read_text(encoding="utf-8") == "не стирать"
 
