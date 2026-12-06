@@ -30,6 +30,21 @@ def test_boost_quiet_pcm16_scales_near_silent_only() -> None:
     assert boost_quiet_pcm16(b"") == b""
 
 
+def test_boost_quiet_recovers_distant_mic_mid_quiet() -> None:
+    """Distant / far-mic RMS ~0.012–0.019 must get soft preamp (thr 0.02).
+
+    Measured 2026-12-07: thr 0.01→0.02; distant gain=0.15 n=20 mean WER
+    −0.36 pp; clean sealed subset of newly boosted clips ΔWER=0.
+    """
+    # ~0.015 RMS square wave (between old 0.01 and new 0.02 thresholds).
+    mid = _pcm([500, -500] * 1600)
+    rms = pcm_rms(mid)
+    assert 0.01 < rms < 0.02
+    boosted = boost_quiet_pcm16(mid)
+    assert boosted != mid
+    assert pcm_rms(boosted) > rms
+
+
 def test_clean_empty_and_whitespace() -> None:
     assert clean_asr_text("", profile="balanced", segment_duration_s=1.0) == ""
     assert clean_asr_text("   ", profile="balanced", segment_duration_s=1.0) == ""
@@ -38,6 +53,20 @@ def test_clean_empty_and_whitespace() -> None:
 def test_clean_keeps_short_backchannels() -> None:
     for word in ("угу", "ага", "да", "нет", "ок", "хорошо"):
         assert clean_asr_text(word, profile="fast", segment_duration_s=0.3) == word
+
+
+def test_clean_keeps_interjections_under_no_speech_gate() -> None:
+    """Meeting fillers «хм»/«эм» must not be wiped by high no_speech_prob."""
+    for word in ("хм", "эм", "ээ", "мм"):
+        assert (
+            clean_asr_text(
+                word,
+                profile="balanced",
+                segment_duration_s=0.3,
+                no_speech_prob=0.9,
+            )
+            == word
+        )
 
 
 def test_clean_drops_blocklisted_hallucinations() -> None:

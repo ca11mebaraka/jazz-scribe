@@ -203,6 +203,16 @@ def test_default_glossary_no_fp_on_ordinary_russian() -> None:
         raise AssertionError(f"DEFAULT FP on neutral: {text!r} -> {got!r}")
 
 
+def test_glossary_preserves_term_case_and_edge_punctuation() -> None:
+    """Canon casing comes from glossary; surrounding punct/spacing stay put."""
+    assert polish_asr_text("поднять Кубернетес в проде.") == (
+        "поднять Kubernetes в проде."
+    )
+    assert polish_asr_text("эй пи ай, контракт!") == "API, контракт!"
+    assert polish_asr_text("Эс эл эй на квартал.") == "SLA на квартал."
+    assert polish_asr_text("фаст апи сервис…") == "FastAPI сервис…"
+
+
 def test_glossary_is_configurable_override() -> None:
     custom = {"foo bar": "FooBar"}
     assert apply_term_glossary("say foo bar please", custom) == "say FooBar please"

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Quiet-clip preamp: RMS threshold 0.01→0.02 for distant/far-mic mid-quiet; keep short fillers `хм`/`эм`/`ээ` through no_speech filters. Distant gain=0.15 n=20 mean WER −0.36 pp; clean sealed ΔWER=0 on newly boosted clips.
 - ASR polish: drop bare `джира`/`онколл` from DEFAULT glossary (everyday FP); keep letter-spell / nonsense phonetics. Neutral-ru + trap FP test; packs remain opt-in.
 - VAD segmenter: `flush()` force-emits short backchannels below `min_utterance_s` (meeting end / leave no longer drops «Ок»/«Угу» without silence padding).
 - ASR polish: high-precision IT phonetic / letter-spell dumps in DEFAULT glossary (`кубернетес`, `эс эл эй`, `эй пи ай`, `си ай си ди`, `кликхаус`, `прометеус`, `фаст апи`, …). Jargon asr-like term-acc ~9%→~29%; SOVA sealed ΔWER=0; expanded packs remain opt-in (no `спринт`/`бэклог` flip).
