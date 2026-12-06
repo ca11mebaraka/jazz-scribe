@@ -49,10 +49,15 @@ def sanitize_meeting_folder_name(
     cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").rstrip(" .")
     if not cleaned or cleaned.strip(".") == "":
         return fallback
+    # A 120-char cut can end on `.`, space, or `-` (`А`*119 + `.хвост`).
+    # That name is illegal on Windows and the next sanitize shortens it.
+    cleaned = cleaned[:max_len].strip("-").rstrip(" .")
+    if not cleaned or cleaned.strip(".") == "":
+        return fallback
     stem = cleaned.split(".")[0].upper()
     if stem in _WIN_RESERVED:
         return fallback
-    return cleaned[:max_len]
+    return cleaned
 
 
 def room_slug_from_env() -> str:
