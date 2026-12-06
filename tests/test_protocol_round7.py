@@ -30,10 +30,23 @@ GOLDEN_ROOT = Path("testdata/protocol/golden")
 def test_manifest_v7_roles_and_burned_v2() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] >= 7
-    # After Round 8, n3* are burned into dev; np* remain burned-dev.
+    # Burned banks always live under hard-dev; never under active probe.
     assert any(x.startswith("np") for x in manifest["splits"]["dev"])
     assert not any(x.startswith("np") for x in manifest["splits"]["probe"])
-    if manifest["version"] >= 8:
+    ver = manifest["version"]
+    if ver >= 10:
+        # Active sealed = probe-v6; n3/n4/n5 burned into hard-dev.
+        assert any(x.startswith("n6") for x in manifest["splits"]["probe"])
+        for prefix in ("n3", "n4", "n5"):
+            assert any(x.startswith(prefix) for x in manifest["splits"]["dev"])
+            assert not any(x.startswith(prefix) for x in manifest["splits"]["probe"])
+        burned = [c for c in manifest["cases"] if c.get("burned_probe")]
+        assert {c.get("burned_probe") for c in burned} >= {"v2", "v3", "v4", "v5"}
+    elif ver >= 9:
+        assert any(x.startswith("n5") for x in manifest["splits"]["probe"])
+        assert any(x.startswith("n4") for x in manifest["splits"]["dev"])
+        assert not any(x.startswith("n4") for x in manifest["splits"]["probe"])
+    elif ver >= 8:
         assert any(x.startswith("n3") for x in manifest["splits"]["dev"])
         assert any(x.startswith("n4") for x in manifest["splits"]["probe"])
     else:
@@ -97,11 +110,25 @@ def test_ci_floors_unchanged_and_published_honest_split() -> None:
 
 
 def test_probe_honest_not_perfect() -> None:
+    """Anti-overfit accounting: burned banks ≠ sealed honest probe.
+
+    Active sealed probe may score high after general class fixes (see ADR 0014 /
+    round-8 ceiling). The not-perfect signal stays on burned hard-dev banks;
+    honest metrics must only surface the active sealed probe split.
+    """
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
     probe = suite.by_split["probe"]
+    burned = suite.by_split.get("dev_hard_burned")
     assert probe["case_count"] >= 12
-    # Honest signal: must not look fully solved.
-    assert probe["action_f1"] < 0.95
+    assert burned is not None and burned["case_count"] >= 12
+    # Active probe must be sealed n* only — no burned fixtures mixed in.
+    assert all(c.case_id.startswith("n") and not c.burned_probe for c in suite.cases if c.split == "probe")
+    assert all(c.burned_probe for c in suite.cases if c.case_id.startswith(("np", "n3", "n4", "n5")))
+    summary = build_summary_table(suite)
+    assert "probe" in summary["honest"]
+    assert summary["honest"]["probe"]["case_count"] == probe["case_count"]
+    # Burned banks remain the hard not-perfect signal (dev, not published floors).
+    assert burned["action_f1"] < 0.95
 
 
 def test_mock_llm_contract_and_fallback() -> None:

@@ -9,10 +9,11 @@ from typing import Any
 
 from jazz_scribe.llm.golden_score import SuiteMetrics, run_extractive_suite
 
-# Round-7 roles:
+# Split roles (Round-7+; active sealed bank rotates):
 #   published metrics → dev / validation / test(frozen baseline)
-#   honest metrics    → probe (blind v3)
-# CI floors: never weakened; validation + dev only.
+#   honest metrics    → active sealed probe only (+ report-only burned)
+#   burned probes     → hard-dev (`dev_hard_burned`); never CI floors / probe
+# CI floors: never weakened; validation + dev_hard_ci only.
 # Floors unchanged numerically. `dev_hard` resolves to `dev_hard_ci` when
 # burned probes are present (burned honest misses stay out of the gate).
 DEFAULT_FLOORS: dict[str, dict[str, float]] = {
@@ -107,10 +108,10 @@ def build_summary_table(suite: SuiteMetrics | None = None) -> dict[str, Any]:
         "published": published,
         "honest": honest,
         "roles": {
-            "dev": "tuning (incl. burned probe-v2/v3)",
+            "dev": "tuning (incl. burned probe banks as hard-dev)",
             "validation": "threshold selection / CI floors",
             "test": "frozen until release",
-            "probe": "blind anti-overfit (honest)",
+            "probe": "active sealed bank only (honest; burned excluded)",
         },
     }
 

@@ -35,13 +35,30 @@ def test_manifest_v6_roles() -> None:
 
 
 def test_probe_v2_oneshot_recorded_not_perfect() -> None:
-    """Honest anti-overfit: fresh probe must not look 'solved' after sealed measure."""
+    """Recorded probe-v2 oneshot stays imperfect; live burned-v2 stays hard-dev.
+
+    Active sealed probe is a later bank (n6*); do not re-gate honesty on it here.
+    """
+    recorded = json.loads(
+        Path("docs/verification/protocol-probe-v2-oneshot-2026-12-06.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    agg = recorded["aggregate"]
+    assert agg["case_count"] >= 12
+    assert agg["action_f1"] < 0.95
+    assert agg["deadline_accuracy"] is None or agg["deadline_accuracy"] < 0.85
+
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
-    probe = suite.by_split["probe"]
-    assert probe["case_count"] >= 12
-    # Deliberately NOT asserting high floors — one-shot gap is the signal.
-    assert probe["action_f1"] < 0.95
-    assert probe["deadline_accuracy"] is None or probe["deadline_accuracy"] < 0.85
+    burned_v2 = [c for c in suite.cases if c.burned_probe == "v2"]
+    assert len(burned_v2) >= 12
+    assert all(c.split == "dev" for c in burned_v2)
+    assert all(c.case_id.startswith("np") for c in burned_v2)
+    # Live extractive must not look fully solved on burned-v2 (anti-overfit to np*).
+    live_f1 = sum(c.action_f1 for c in burned_v2) / len(burned_v2)
+    assert live_f1 < 0.95
+    # Active sealed probe stays out of this gate.
+    assert not any(c.burned_probe == "v2" for c in suite.cases if c.split == "probe")
 
 
 def test_ci_floors_use_validation_not_probe() -> None:
