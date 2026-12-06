@@ -52,4 +52,6 @@ def test_chat_cap_keeps_hidden_tail_out_of_the_command(tmp_path: Path) -> None:
     assert "‹filtered›" in chat
     assert exact in chat
     assert exact + "…" not in chat
-    assert padded + "…" in chat
+    # Ellipsis stays inside the cap, so a second sanitize does not eat another character.
+    assert padded[:-1] + "…" in chat
+    assert padded + "…" not in chat
