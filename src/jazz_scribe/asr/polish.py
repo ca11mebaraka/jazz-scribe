@@ -74,12 +74,9 @@ DEFAULT_TERM_GLOSSARY: dict[str, str] = {
     "пулл реквест": "Pull Request",
     "пулреквест": "Pull Request",
     "арго сиди": "Argo CD",
-    "онколл": "On-call",
-    "он колл": "On-call",
     "фичефлаг": "Feature Flag",
     "фиче флаг": "Feature Flag",
-    "джиру": "Jira",
-    "джира": "Jira",
+    # Bare brands «джира»/«онколл» stay opt-in packs — everyday FP risk.
     "графану": "Grafana",
     "графана": "Grafana",
     "media stream destination": "MediaStreamDestination",
