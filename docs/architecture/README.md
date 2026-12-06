@@ -130,7 +130,8 @@ Whisper-only: `clean_asr_text` + turbo decode guards (silence hallucination).
 
 ### LLM-слой и протокол
 
-Провайдеры: `none` (extractive), `openai_compatible` (loopback без `allow_cloud`), `gigachat` (только с `allow_cloud`).  
+Провайдеры (`LlmConfig`): `none` (extractive), `openai_compatible` / `ollama` (loopback без `allow_cloud`), `hybrid` (rules→LLM verify), `hybrid_v2` (rules decisions + LLM actions; builder/`eval_protocol_llm.py`; CLI `--provider` пока без `hybrid_v2`), `gigachat` (только с `allow_cloud`).  
+**Дефолт продукта ([ADR 0012](../adr/0012-protocol-default-rules-vs-hybrid.md)):** без локального endpoint → `none`; при живом loopback LLM → рекомендовать `hybrid`. Честный выигрыш на sealed probe — ориентир **≥3B**; 1.5B ≈ rules на decisions.  
 Иерархия chunk→merge (`llm/builder.py`); при сбое — extractive + warning.  
 Jev (`jev/`): opt-in judge через Selectel `POST …/aig/v1/decisions` (`TYPESAFE_API_KEY`); additive gate в `evals loop --jev`, не chat-completions.
 

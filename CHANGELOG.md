@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ASR / глоссарии
 
-- GigaAM: configurable chunk length/overlap, longform stitch, `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / explain; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
+- GigaAM: configurable chunk length/overlap, longform stitch (default 20 s, hard-clamp ≤25 s), `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS / Windows `GetProcessMemoryInfo`) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / `explain`; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
 - Soft-load corrupt glossary/evals; MockAsrEngine `set_profile` aligned with `PROFILE_MODELS`; ASR timeout watchdog + deferred live ASR / catch-up; word attribution accuracy; long-sim regression gates + SOVA WER ceiling (wave 6).
 - Audio-path quality (wave 7): anti-alias 48k→16k resample before ASR; soft-limit / peak-normalize; VAD RMS 0.008; packet-loss→WER curve on SOVA-like subset; `--asr none` record-only + streaming WAV + header recover after SIGKILL; shared ASR pool for concurrent meetings.
 - Wave 8: path audit + boundary regressions; live vs offline WER gate; deferred/load still forces 16 кГц on catch-up.
@@ -27,40 +27,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wave 10: `jazz-scribe preflight` (disk→WAV hours, RAM, models, SaluteJazz DNS/TLS without secrets, env presence, Windows sleep, ASR RTF self-probe); live runs lightweight preflight (warnings only).
 - Wave 11: live `run_meta` aggregates `p50_latency_ms`/`max_latency_ms`/`peak_rss_mb` (#52); Windows ASR latency procedure doc (#55 partial); `--asr none` UX line; bridge `display_name_rename` coverage >98%.
 - Wave 12: `jazz-scribe chaos-soak --seed/--hours` (mock chaos matrix + invariants); overflow always logged to `events.jsonl`; nightly short seeds `1,8,21`.
+- SOVA channel robustness (noise/reverb/telephony) + soft degrade levers; **long-gap** concat diagnosis (**+3.7 п.п.** WER vs joined clips на default chunk 20/ov 0); nightly SOVA WER watch pin.
+- Glossary ASR-like term bench: packs vs default **+91 п.п.** term-acc, SOVA WER flat → packs остаются **opt-in** (не product default).
 
 ### Live / bridge
 
 - Mid-session reconnect + track-ended re-attach; bridge crash resume; `/scribe` rate-limit + chat sanitize; live alerts (`JAZZ_ALERT_*`); SIGTERM/Ctrl+C → protocol; `resilience-load`; transcript dedupe; RU operator errors with hints; mock-SFU leave/join races; Node c8/lint/process guards (wave 5); live `--glossary-file`/`--participants` + dynamic roster polish; deferred stitch E2E (wave 6).
 - Wave 7: browser resample to 16 kHz; soft overdrive clip; process_guards scrub secrets in logs/argv; artifact secret scanner; meetings root `0700`; concurrent meeting helpers.
 - Wave 11: Node display-name rename edge tests; record-only console hint.
+- Wave 12+: chaos scenarios auth-refresh / 3h soak / dual-session / host-close (mock helpers).
 
 ### Протокол
 
 - Golden suite rounds 2–8: hard/held-out/probe/adversarial, Moscow deadlines, taxonomy, ASR WER curve, format/determinism, Jev latency p95, deadline/owner/cancel floors, md/json/html export; extractive levers; ZoneInfo→UTC+3 fallback without tzdata; role remap (dev/validation/test/probe); sealed probe-v2/v3/v4; oral normalize + optional pymorphy3 + confidence threshold; Ollama `/api/chat` + OpenAI-compat providers with retries; hybrid rules→LLM verify; `eval_protocol_llm.py`; published vs honest metrics (`dev_hard_ci` floors).
+- Round 9–10: local LLM/hybrid eval; **ADR 0012** (default `none` без endpoint, `hybrid` при локальном LLM); **`hybrid_v2`** — rules для decisions + LLM для actions; CPU latency knobs (`max_tokens`/chunk). Честный выигрыш на probe ожидает **≥3B** (1.5B ≈ rules на decisions).
 
 ### CLI
 
-- `jazz-scribe doctor` (`--json`, secrets set/missing); `completion`; did-you-mean; RU exit codes/`--debug`; `protocol` accepts meeting folder path; `simulate --protocol none|skip` clarified; Windows cp1252-safe `--help`; meetings id sanitization; UTF-8 dotenv BOM strip.
+- `jazz-scribe doctor` (`--json` / `--no-network` / `--min-free-mb`); `preflight` (`--url` / `--hours` / `--no-asr-probe`); `chaos-soak` (`--seed` / `--matrix` / `--ci-short`); `glossary suggest|explain`; `completion`; did-you-mean; RU exit codes/`--debug`; `protocol` accepts meeting folder path; `simulate --protocol none|skip` clarified; Windows cp1252-safe `--help`; meetings id sanitization; UTF-8 dotenv BOM strip.
+- Settings SSoT (`jazz_scribe.settings`: CLI > env > toml > default) + logging setup (redaction/rotation).
 
 ### CI / релиз
 
 - Coverage floors + py3.11/3.12/3.13 matrix; pwsh Pester; main push concurrency no longer cancels sibling runs (`158bee2`); release dry-run/zip gates/repro manifests; pre-release checklist; dual_join env leak fix; clean-install + README snippet gates; Windows tzdata/coverage floor fixes.
+- Package push smoke: `-SkipGigaAM` + `JAZZ_SKIP_PREFLIGHT`; release zip по-прежнему полный Whisper+GigaAM/CPU torch **2.5.1** (bump torch — отдельный тикет; Authenticode — нет, только SHA256).
+- Docs drift autocheck (`tests/test_docs_cli_drift.py`); deps audit + SBOM refresh.
 
 ### QA
 
-- Night core/CLI rounds 2–7: mutmut vad+memory ≥70%, flake hunt, e2e mock, perf/privacy, Windows durability/fuzz/compat; `examples/mock-first-meeting/`; docs/runbook sync for newbie mock journey. Reports under [`docs/verification/`](docs/verification/).
+- Night core/CLI rounds 2–10: mutmut vad+memory ≥70%, flake hunt, e2e mock, perf/privacy, Windows durability/fuzz/compat; candidate gate; morning checklist; `examples/mock-first-meeting/`; docs/runbook sync. Reports under [`docs/verification/`](docs/verification/).
 
 ### Added (detail)
 
-- Live resilience / night QA (waves 1–7): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor`, mock-SFU races, deferred ASR, long-sim gates, glossary/participants live polish, selftest live engine/model/version, audio-path WER curve, bridge secret scrub, concurrent meetings, record-only WAV recover. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
-- Protocol golden suite + rounds 2–6 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
-- Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/); `glossary suggest`; [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
-- Windows updater `scripts/update-jazz-scribe.cmd` / `.ps1`; docs hub; ADRs 0007–0011.
+- Live resilience / night QA (waves 1–12): RU errors, ASR recovery/overflow, disk/log rotation, sims, language router, RSS plateau, reconnect, `/scribe` limits, alerts, SIGTERM→protocol, selftest corpora incl. **`five_speakers_ru`**, Windows `--self-check` / `doctor` / `preflight` / `chaos-soak`, mock-SFU races, deferred ASR, long-sim gates, glossary/participants live polish, selftest live engine/model/version, audio-path WER curve, bridge secret scrub, concurrent meetings, record-only WAV recover. Report: [`docs/verification/qa-night-live-2026-12-06-ru.md`](docs/verification/qa-night-live-2026-12-06-ru.md).
+- Protocol golden suite + rounds 2–10 + Jev fixtures; local judge `jazz_scribe.llm.golden_score`; hybrid_v2; [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](docs/verification/qa-night-protocol-2026-12-06-ru.md).
+- Opt-in RU jargon packs under [`config/glossaries/`](config/glossaries/); `glossary suggest` / `explain`; [`docs/design/jargon-sets-ru.md`](docs/design/jargon-sets-ru.md).
+- Windows updater `scripts/update-jazz-scribe.cmd` / `.ps1`; docs hub; ADRs 0007–**0012**.
 - Example project [`examples/mock-first-meeting/`](examples/mock-first-meeting/) (mock → protocol + test).
 
 ### Changed (detail)
 
-- Extractive protocol builder levers; architecture/runbook sync with v0.1.21; bridge RU reconnect hints; `load-sim --async-asr` / `--measure-ram`.
+- Extractive protocol builder levers; architecture/runbook/cli-reference sync with night tip; bridge RU reconnect hints; `load-sim --async-asr` / `--measure-ram`.
 
 ## [0.1.21] - 2026-12-05
 

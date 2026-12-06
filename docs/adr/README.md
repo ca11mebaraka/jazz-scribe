@@ -26,5 +26,6 @@
 ## Notes
 
 - Live join / PCM / Whisper ASR: verified (2026-12-04+); см. `docs/verification/`.
-- Архитектурный снимок v0.1.21: [`docs/architecture/README.md`](../architecture/README.md).
+- Архитектурный снимок v0.1.21+ (кандидат 0.1.22): [`docs/architecture/README.md`](../architecture/README.md).
+- Нумерация **без дыр**: 0001–0012 подряд (0000 = template).
 - Ключ Studio: только env / gitignored file; ротация — [runbook](../runbook/README.md).

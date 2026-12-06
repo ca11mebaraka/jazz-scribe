@@ -1,26 +1,34 @@
 # Документация jazz-scribe
 
 Актуально для релизов **0.1.x** (пакет **v0.1.21**, кандидат **0.1.22** в CHANGELOG Unreleased). Язык операторских документов — русский.  
-Главный архитектурный снимок: [`architecture/README.md`](architecture/README.md).
+Главный архитектурный снимок: [`architecture/README.md`](architecture/README.md).  
+Финальная синхронизация docs после ночи: [`verification/docs-final-sync-2026-12-06-ru.md`](verification/docs-final-sync-2026-12-06-ru.md).
 
 ## Оглавление
 
 | Раздел | Содержание |
 |--------|------------|
 | [architecture/](architecture/README.md) | Компоненты, потоки, eval/release mermaid, C4 |
-| [adr/](adr/README.md) | Architecture Decision Records |
+| [adr/](adr/README.md) | ADR 0001–0012 (0011 direct-push; 0012 protocol hybrid) |
 | [runbook/](runbook/README.md) | Установка, live, ASR/bridge, update, user guide |
-| [runbook/troubleshooting-ru.md](runbook/troubleshooting-ru.md) | Типовые ошибки (ENOENT, turbo RAM, cp1252, …) |
-| [cli-reference-ru.md](cli-reference-ru.md) | CLI ↔ `--help` |
+| [runbook/chaos-soak-ru.md](runbook/chaos-soak-ru.md) | Chaos-soak + live resilience mock |
+| [runbook/release-windows-ru.md](runbook/release-windows-ru.md) | Репетиция релиза / SHA256 / checklist |
+| [runbook/llm-local.md](runbook/llm-local.md) | Локальный LLM / hybrid |
+| [runbook/troubleshooting-ru.md](runbook/troubleshooting-ru.md) | preflight, 48 кГц, ASR-очередь, Windows RSS, … |
+| [runbook/user-guide-ru.md](runbook/user-guide-ru.md) | Руководство пользователя (doctor / preflight / live) |
+| [cli-reference-ru.md](cli-reference-ru.md) | CLI ↔ `--help` (doctor, preflight, chaos-soak, glossary) |
 | [config/](config/README.md) | Секреты, ASR, LLM, chat ACL |
 | [privacy.md](privacy.md) | Приватность и retention |
 | [testing.md](testing.md) | Слои тестов и acceptance |
-| [design/](design/) | Дизайн selftest / eval / chat / Jev / ASR roadmap |
-| [verification/](verification/) | Отчёты и evidence прогонов |
+| [design/](design/) | Дизайн selftest / eval / chat / Jev / jargon / ASR roadmap |
+| [verification/](verification/) | Отчёты и evidence прогонов (ночь 2026-12-06) |
+| [release-notes/v0.1.22-ru.md](release-notes/v0.1.22-ru.md) | Черновик notes кандидата 0.1.22 |
+| [morning-checklist-ru.md](morning-checklist-ru.md) | Утренний чеклист после ночной смены |
 | [plans/](plans/) | Планы реализации |
 | [research/](research/) | Исследования (могут содержать устаревшие model id) |
-| [backlog.md](backlog.md) | Трекер задач |
+| [backlog.md](backlog.md) | Трекер задач (Issues + Markdown) |
 | [tracker-process-ru.md](tracker-process-ru.md) | Процесс закрытия issues |
+| [licenses-ru.md](licenses-ru.md) | Лицензии / SBOM |
 | [`examples/mock-first-meeting/`](../examples/mock-first-meeting/) | Offline mock: doctor → simulate → protocol |
 
 Корневой [`README.md`](../README.md) — быстрый старт Windows portable.
