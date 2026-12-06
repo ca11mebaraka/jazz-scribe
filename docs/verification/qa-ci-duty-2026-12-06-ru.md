@@ -103,7 +103,8 @@
 | 47581427623 | 82a3cef | 02:15 | **success** (Package 79 с) | 366 с |
 | 47581739694 | 2aca2f0 | 02:18 | **success** (Package 87 с; py3.12 215 с) | 308 с |
 | 47582798882 | d946e0a | 02:30 | failure **Test py3.13** (`test_async_idle_gap_not_counted_as_queue_lag` 0.398&lt;0.2); 3.11/3.12/Lint/pwsh green; Package skipped | 296 с |
-| 47583989995 | 90e8ef2 | 02:44 | in_progress (flake harden idle queue-lag) | — |
+| 47583989995 | 90e8ef2 | 02:44 | **success** (flake harden) | 388 с |
+| 47584117898 | 9c70419 | 02:45 | **success** | 371 с |
 
 ### Опрос ~00:30 MSK
 
@@ -176,8 +177,13 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 - Tip `d946e0a` (docs duty poll): **py3.13** red — `tests/test_async_queue_lag_idle.py` flake на Windows (`max_queue_lag_seconds=0.398`, порог 0.2). 3.11/3.12 зелёные → тайминг/scheduling, не регресс метрик.
 - Фикс уже на tip: `90e8ef2` (ждать drain, idle 1.0 с, assert &lt; idle/2). CI in_progress; дежурный не дублировал.
 
+### Опрос ~03:00 MSK
+
+- Tip зелёный: `90e8ef2` / `9c70419` (Package ок). Новых красных нет.
+- Параллельно: аудит зависимостей, черновик release notes 0.1.22, статический разбор Release/updater → `docs/verification/qa-deps-audit-…`, `docs/release-notes/v0.1.22-ru.md`, `qa-release-workflow-static-…`.
+
 ## Открыто на утро
 
-- Подтвердить зелёный `90e8ef2`.
 - UI dry-run Release (`dry_run=true`) — API 403.
+- Опционально: bump torch&gt;2.5.1 (см. deps audit).
 - Дальше дежурство по опросу ~15 мин.
