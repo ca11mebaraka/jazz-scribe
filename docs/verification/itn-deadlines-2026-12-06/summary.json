@@ -1,0 +1,115 @@
+{
+  "n_phrases": 70,
+  "anchor": "2026-12-06",
+  "itn_accuracy": 1.0,
+  "deadline_accuracy": 1.0,
+  "sova_gate": {
+    "ok": true,
+    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-kto-pochemu/selftest-report.json",
+    "n": 160,
+    "wer_by_mode": {
+      "raw": 0.05598,
+      "polish_numbers": 0.05598,
+      "polish_no_numbers": 0.05598
+    },
+    "pin": 0.052,
+    "pin_ok": true,
+    "delta_numbers_vs_no_numbers": 0.0
+  },
+  "probe_v4_rules": {
+    "aggregate": {
+      "case_count": 12,
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.8333333333333334,
+      "owner_accuracy": 0.8333333333333334,
+      "decision_recall": 0.9166666666666666
+    },
+    "cases": [
+      {
+        "case_id": "n401_midweek_address",
+        "action_f1": 1.0,
+        "deadline_accuracy": 1.0,
+        "owner_accuracy": 1.0,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n402_thu_morning_self",
+        "action_f1": 1.0,
+        "deadline_accuracy": 1.0,
+        "owner_accuracy": 1.0,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n403_en_eod_tuesday",
+        "action_f1": 1.0,
+        "deadline_accuracy": 1.0,
+        "owner_accuracy": 1.0,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n404_event_before_after",
+        "action_f1": 0.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n405_range_delegate",
+        "action_f1": 0.6666666666666666,
+        "deadline_accuracy": 0.0,
+        "owner_accuracy": 0.0,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n406_january_finance",
+        "action_f1": 1.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n407_cob_monday_pair",
+        "action_f1": 0.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n408_month_end_legal_vibe",
+        "action_f1": 1.0,
+        "deadline_accuracy": 1.0,
+        "owner_accuracy": 1.0,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n409_five_days_duty",
+        "action_f1": 0.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n410_soft_ops_fp",
+        "action_f1": 0.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 1.0
+      },
+      {
+        "case_id": "n411_hedge_control",
+        "action_f1": 0.0,
+        "deadline_accuracy": null,
+        "owner_accuracy": null,
+        "decision_recall": 0.0
+      },
+      {
+        "case_id": "n412_week_of_twenties",
+        "action_f1": 1.0,
+        "deadline_accuracy": 1.0,
+        "owner_accuracy": 1.0,
+        "decision_recall": 1.0
+      }
+    ]
+  },
+  "baseline_probe_v4_deadline_acc": 0.1667
+}
