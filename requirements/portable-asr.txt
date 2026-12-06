@@ -3,7 +3,10 @@
 # Do not install CUDA wheels from default PyPI for these pins.
 torch==2.5.1
 torchaudio==2.5.1
+# gigaam → onnxruntime==1.17.3 needs NumPy 1.x ABI (Release run 47636792056).
+numpy>=1.26,<2
 # Install torch/torchaudio from https://download.pytorch.org/whl/cpu then:
 #   pip install "jazz-scribe[asr-whisper,asr-gigaam]"
+#   pip install "numpy>=1.26,<2"
 # gigaam / faster-whisper versions follow the extras at build time; freeze the
 # resulting portable env with: runtime\python\python.exe -m pip freeze

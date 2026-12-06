@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Portable: pin `numpy>=1.26,<2` after gigaam (onnxruntime 1.17.3 ABI; Release 47636792056).
 - Portable Release trim no longer deletes `numpy`/`torch` `testing/` modules (broke `import gigaam` after install in dry-run).
 - Portable trim: only strip `*/tests` outside ASR packages; pre/post-trim import gate for whisper/gigaam stack; Release rehearsal branch `cursor/release-rehearsal-ff11` (no publish).
 

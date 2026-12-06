@@ -78,6 +78,9 @@ def test_package_windows_script_installs_gigaam_extra() -> None:
     assert "NEVER delete directories named" in text
     assert '@("tests", "test", "testing")' not in text
     assert "faster_whisper" in text and "onnxruntime" in text and "gigaam" in text
+    # onnxruntime 1.17.3 (gigaam) vs numpy 2.x — pin after gigaam install.
+    assert "numpy>=1.26,<2" in text
+    assert "numpy_major=" in text
 
 
 def test_release_workflow_verifies_gigaam() -> None:

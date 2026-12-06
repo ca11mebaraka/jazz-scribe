@@ -72,9 +72,17 @@ function Test-PortableAsrImports {
       "onnxruntime", "hydra", "omegaconf", "sentencepiece", "gigaam"
     )
     $okMsg = "portable ASR imports OK"
+    $numpyGate = @"
+import numpy
+maj = int(str(numpy.__version__).split('.', 1)[0])
+if maj >= 2:
+    raise SystemExit(f'numpy {numpy.__version__} incompatible with onnxruntime 1.17.3; need numpy<2')
+print(f'numpy_major={maj}')
+"@
   } else {
     $mods = @("faster_whisper", "ctranslate2")
     $okMsg = "portable ASR imports OK (whisper-only)"
+    $numpyGate = ""
   }
   $modList = ($mods | ForEach-Object { "'$_'" }) -join ", "
   $code = @"
@@ -84,6 +92,7 @@ for name in mods:
     mod = importlib.import_module(name)
     ver = getattr(mod, '__version__', 'ok')
     print(f'{name}={ver}')
+$numpyGate
 print('$okMsg')
 "@
   $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-asr-imports-" + [guid]::NewGuid().ToString("n") + ".py")
@@ -210,6 +219,12 @@ if ($SkipGigaAM) {
   $GigaReq = "{0}[asr-gigaam]" -f $Root
   & "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
   if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
+  # gigaam pins onnxruntime==1.17.3 (NumPy 1.x ABI). Whisper/ctranslate2 may
+  # have pulled numpy 2.x first — force a compatible pin before import checks.
+  # Mirrored in requirements/portable-asr.txt.
+  Write-Host "Pinning numpy<2 for onnxruntime 1.17.3 (gigaam)"
+  & "$EmbedPy" -m pip install --no-warn-script-location "numpy>=1.26,<2"
+  if ($LASTEXITCODE -ne 0) { throw "pip install numpy<2 failed" }
   Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-gigaam-install" -RequireGigaAM
 }
 

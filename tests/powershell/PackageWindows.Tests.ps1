@@ -61,6 +61,8 @@ Describe "package-windows.ps1" {
     $text | Should -Not -Match '@\("tests", "test", "testing"\)'
     $text | Should -Not -Match '@\("tests", "test"\)'
     $text | Should -Match '"torch", "torchaudio", "numpy"'
+    $text | Should -Match 'numpy>=1\.26,<2'
+    $text | Should -Match 'numpy_major='
   }
 
   It "Remove-PortableBloat preserves ASR pkgs and testing/; only strips */tests" {
