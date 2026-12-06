@@ -287,6 +287,12 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - Tip `ddceda5` (ASR pause-snap docs) in_progress; ASR-логику дежурный не трогает.
 
 
+### Опрос ~06:45 MSK
+
+- Tip `350abd8` **success** (347 с). `ddceda5` (pause-snap) тоже success (391 с). Новых красных нет.
+- До утра (~07:00) — финальный morning summary на следующем опросе.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
