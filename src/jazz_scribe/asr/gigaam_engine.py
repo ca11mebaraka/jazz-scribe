@@ -2,8 +2,26 @@
 
 from __future__ import annotations
 
+import os
+
 from jazz_scribe.asr.config import AsrConfig, resolve_model
+from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.segmenter import AudioSegment
+
+
+def _apply_cpu_thread_cap(n: int) -> int:
+    """Cap torch/OpenMP threads for weak-CPU live (Chromium needs spare cores)."""
+    n = max(1, int(n))
+    os.environ.setdefault("OMP_NUM_THREADS", str(n))
+    os.environ.setdefault("MKL_NUM_THREADS", str(n))
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", str(n))
+    try:
+        import torch
+
+        torch.set_num_threads(n)
+    except Exception:  # noqa: BLE001 — torch optional / already initialized
+        pass
+    return n
 
 # gigaam.model.LONGFORM_THRESHOLD is 400_000 samples @ 16 kHz ≈ 25 s.
 # Stay under it with a small margin; official longform needs pyannote (heavy).
@@ -56,6 +74,14 @@ class GigaAMEngine:
                 "(or use engine=faster_whisper / mock)."
             ) from exc
         self.model = resolve_model(config)
+        # Match Whisper: physical cores, not SMT; leave headroom for bridge/Chromium.
+        env_threads = (os.environ.get("JAZZ_ASR_CPU_THREADS") or "").strip()
+        if env_threads.isdigit() and int(env_threads) > 0:
+            self.cpu_threads = _apply_cpu_thread_cap(int(env_threads))
+        else:
+            phys = max(1, int(physical_cpu_count()))
+            # On 2-core laptops keep 1–2; on 4+ leave one logical spare via phys count.
+            self.cpu_threads = _apply_cpu_thread_cap(phys)
         # Public API varies by gigaam version; keep load best-effort.
         self._model = gigaam.load_model(self.model)
         self._chunk_s = float(

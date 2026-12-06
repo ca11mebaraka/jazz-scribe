@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 from jazz_scribe import __version__
 from jazz_scribe.asr.config import GIGAAM_DISK_MB, MODEL_RAM_MB, AsrConfig, resolve_model
 from jazz_scribe.asr.memory import available_ram_mb
+from jazz_scribe.cpuinfo import physical_cpu_count
 from jazz_scribe.disk_util import disk_status
 from jazz_scribe.self_check import resolve_app_home
 
@@ -28,6 +29,9 @@ from jazz_scribe.self_check import resolve_app_home
 _WAV_BYTES_PER_SEC = 16_000 * 2
 _DEFAULT_HOST = "salutejazz.ru"
 _RTF_WARN = 0.7
+# Minimum physical cores for comfortable live (GigaAM + Chromium bridge).
+_MIN_CORES_WARN = 2
+_MIN_CORES_FAIL = 1
 
 
 @dataclass(slots=True)
@@ -304,6 +308,39 @@ def _check_meetings_perms(meetings: Path) -> list[PreflightCheck]:
     return out
 
 
+def _check_cpu() -> list[PreflightCheck]:
+    """Physical cores for ASR thread default + Chromium bridge headroom."""
+    cores = physical_cpu_count()
+    logical = os.cpu_count() or cores
+    if cores < _MIN_CORES_FAIL:
+        status = "fail"
+        hint = "Live ASR на 1 ядре нереален; используйте record-only / более мощный ПК"
+    elif cores < _MIN_CORES_WARN:
+        status = "warn"
+        hint = (
+            "Рекомендуется ≥2 физ. ядра (лучше 4). "
+            "См. docs/runbook/weak-machine-ru.md; --asr-profile fast; JAZZ_ASR_CPU_THREADS=1"
+        )
+    elif cores < 4:
+        status = "warn"
+        hint = (
+            "На 2 ядрах оставьте ASR на 1–2 потоках (JAZZ_ASR_CPU_THREADS); "
+            "Chromium bridge конкурирует за CPU. docs/runbook/weak-machine-ru.md"
+        )
+    else:
+        status = "ok"
+        hint = ""
+    return [
+        PreflightCheck(
+            id="cpu",
+            status=status,
+            message=f"CPU: ~{cores} физ. ядер (logical={logical})",
+            hint=hint,
+            detail={"physical_cores": cores, "logical_cpus": logical},
+        )
+    ]
+
+
 def _check_ram(asr: AsrConfig) -> list[PreflightCheck]:
     out: list[PreflightCheck] = []
     avail = available_ram_mb()
@@ -311,7 +348,7 @@ def _check_ram(asr: AsrConfig) -> list[PreflightCheck]:
     model = resolve_model(asr) if engine != "none" else None
     need: int | None = None
     if engine in {"gigaam", "auto"}:
-        # GigaAM ~2 GiB RSS typical
+        # GigaAM ~1.8–2.0 GiB RSS measured; keep 2200 + browser headroom messaging.
         need = 2200
         label = f"GigaAM (~{need} МиБ RSS)"
     elif engine in {"faster_whisper", "language_router", "mixed"}:
@@ -344,7 +381,11 @@ def _check_ram(asr: AsrConfig) -> list[PreflightCheck]:
             message=f"RAM: доступно ~{avail} МиБ, нужно ~{need} МиБ ({label})",
             hint=""
             if status == "ok"
-            else "--asr-profile fast / --asr-low-memory или закрыть браузеры",
+            else (
+                "--asr-profile fast / --asr-low-memory или закрыть браузеры; "
+                "минимум ~4 ГиБ свободной RAM под GigaAM+bridge "
+                "(docs/runbook/weak-machine-ru.md)"
+            ),
             detail={"available_mb": avail, "need_mb": need, "model": model},
         )
     )
@@ -616,8 +657,11 @@ def run_asr_self_probe(
         status = "warn"
         hint = (
             f"RTF={rtf:.2f} > {rtf_warn}: на длинной встрече возможен лаг. "
-            "Рекомендации: --asr-profile fast, меньшая модель / --asr-low-memory, "
-            "или положиться на deferred ASR (JAZZ_AUTO_DEFER_ASR=1)."
+            "При 3+ говорящих эффективная нагрузка ≈ RTF×N — очередь упрётся в "
+            "lag≥8 с (downgrade профиля) и overflow→deferred. "
+            "Рекомендации: --asr-profile fast, JAZZ_ASR_CPU_THREADS, "
+            "--asr-low-memory, JAZZ_AUTO_DEFER_ASR=1; "
+            "docs/runbook/weak-machine-ru.md."
         )
     return (
         PreflightCheck(
@@ -663,6 +707,7 @@ def run_preflight(
     checks.extend(disk_checks)
     report.hours_wav_estimate = hours
     checks.extend(_check_meetings_perms(home / "meetings"))
+    checks.extend(_check_cpu())
     checks.extend(_check_ram(asr_cfg))
     checks.extend(_check_models(home, asr_cfg))
     checks.extend(_check_secrets())

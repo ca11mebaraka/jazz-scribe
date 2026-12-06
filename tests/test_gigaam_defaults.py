@@ -64,7 +64,17 @@ def test_gigaam_init_applies_chunk_window(monkeypatch: pytest.MonkeyPatch) -> No
     assert eng.model == "v2_ctc"
     assert eng._chunk_s == 25.0
     assert eng._overlap_s == 2.5
+    assert isinstance(eng.cpu_threads, int) and eng.cpu_threads >= 1
     fake.load_model.assert_called_once_with("v2_ctc")
+
+
+def test_gigaam_cpu_threads_honors_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = SimpleNamespace(load_model=MagicMock(return_value=MagicMock()))
+    monkeypatch.setitem(sys.modules, "gigaam", fake)
+    monkeypatch.setenv("JAZZ_ASR_CPU_THREADS", "2")
+    eng = GigaAMEngine(AsrConfig(engine="gigaam", profile="balanced"))
+    assert eng.cpu_threads == 2
+    assert eng.model == "v2_rnnt"
 
 
 @pytest.mark.parametrize(
