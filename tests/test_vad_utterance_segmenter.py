@@ -58,3 +58,46 @@ def test_vad_flush_emits_remainder() -> None:
     assert seg.push("p1", 1, sr, _tone(sr, 0.9)) == []
     flushed = seg.flush()
     assert len(flushed) == 1
+
+
+def test_short_pause_does_not_split_utterance() -> None:
+    """Pauses shorter than silence_ms stay in one segment (meeting backchannels)."""
+    seg = VadUtteranceSegmenter(
+        min_utterance_s=0.4,
+        max_utterance_s=20.0,
+        silence_ms=700,
+        frame_ms=30,
+        rms_threshold=0.01,
+    )
+    sr = 16_000
+    out: list = []
+    out.extend(seg.push("p1", 1, sr, _tone(sr, 0.8)))
+    out.extend(seg.push("p1", 2, sr, _silence(sr, 0.25)))  # short pause
+    out.extend(seg.push("p1", 3, sr, _tone(sr, 0.6)))
+    out.extend(seg.push("p1", 4, sr, _silence(sr, 0.9)))  # end
+    assert len(out) == 1
+    dur = len(out[0].pcm16_le) / (2 * sr)
+    assert dur >= 1.4
+
+
+def test_device_rate_change_flushes_old_buffer() -> None:
+    """Capture device switch (16k→48k) must not mix rates in one segment."""
+    seg = VadUtteranceSegmenter(
+        min_utterance_s=0.4,
+        max_utterance_s=20.0,
+        silence_ms=700,
+        frame_ms=30,
+        rms_threshold=0.01,
+    )
+    out = []
+    out.extend(seg.push("p1", 1, 16_000, _tone(16_000, 1.0)))
+    # Device change mid-utterance.
+    out.extend(seg.push("p1", 2, 48_000, _tone(48_000, 0.8)))
+    out.extend(seg.push("p1", 3, 48_000, _silence(48_000, 0.9)))
+    assert len(out) >= 2
+    assert out[0].sample_rate == 16_000
+    assert out[1].sample_rate == 48_000
+    # No segment claims the wrong rate for its PCM density.
+    for chunk in out:
+        dur = len(chunk.pcm16_le) / (2 * chunk.sample_rate)
+        assert dur >= 0.4
