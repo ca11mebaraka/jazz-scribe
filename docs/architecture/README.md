@@ -1,6 +1,6 @@
-# Архитектура jazz-scribe (v0.1.21)
+# Архитектура jazz-scribe (v0.1.21+)
 
-**Статус:** поставлено (shipped) на `main` до релиза **v0.1.21**.  
+**Статус:** поставлено (shipped) на `main` (пакет **v0.1.21**, night-QA доработки поверх).  
 Это снимок фактической реализации, а не «proposed до ADR». Детали решений — в [`docs/adr/`](../adr/README.md). Гипотезы и планы помечены явно.
 
 ## Оглавление диаграмм
@@ -96,8 +96,11 @@ flowchart TB
 
 ### Python CLI
 
-Команды (сверка с `--help`): `self-check`, `fetch-models`, `simulate`, `replay`, `protocol`, `serve-ingest`, `load-sim`, `meetings`, `selftest`, `evals`, `selftest-dual-join`, `live`.  
-Справочник: [`docs/cli-reference-ru.md`](../cli-reference-ru.md).
+Команды (сверка с `--help` / `TOP_LEVEL_COMMANDS`):  
+`self-check`, `doctor`, `preflight`, `completion`, `fetch-models`, `simulate`, `replay`, `protocol`, `serve-ingest`, `load-sim`, `stress-sim`, `long-meeting-sim`, `contention-sim`, `resilience-load`, `chaos-soak`, `meetings`, `selftest`, `evals`, `selftest-dual-join`, `glossary`, `live`.  
+
+Launcher aliases: `jazz-scribe.cmd --self-check|--doctor|--preflight|--fetch-models` → те же subcommands.  
+Справочник: [`docs/cli-reference-ru.md`](../cli-reference-ru.md). Автотест дрейфа: `tests/test_docs_cli_drift.py`.
 
 ### ASR-слой
 
@@ -114,7 +117,7 @@ flowchart TB
 VAD: default `energy`; `silero` только при `JAZZ_SILERO=1|true|yes`.  
 **Не путать** с Whisper internal `vad_filter=True`.
 
-Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет** (длинный GigaAM режется на ≤20 s чанки без pyannote).
+Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет**. Длинный GigaAM: portable chunk stitch (default **20 s** окна, hard-clamp ≤**25 s** longform limit пакета `gigaam`, без pyannote).
 
 ### Post-processing (polish)
 
@@ -269,18 +272,21 @@ PR create у GitHub App может давать **403** — тогда прям�
 
 ## Конфигурация и профили
 
-Единый SSoT: `jazz_scribe.settings` — **CLI > env > toml > default** (см. [`config/README.md`](../config/README.md)).
+Единый SSoT: `jazz_scribe.settings` (`resolve_str` / `resolve_bool`) — **CLI > env > toml > default**.  
+TOML: `config/jazz-scribe.toml` или `JAZZ_SCRIBE_CONFIG` (битый TOML → default + warning, без краша). См. [`config/README.md`](../config/README.md).
 
 | Область | Источник |
 |---------|----------|
 | Секреты | `.env` / env / `JAZZ_SDK_KEY_FILE` — см. [`config/README.md`](../config/README.md) |
-| ASR CLI | `--asr`, `--asr-profile`, `--asr-model`, `--asr-low-memory`, `--vad`, `--no-asr-polish`, … |
+| ASR CLI | `--asr`, `--asr-profile`, `--asr-model`, `--asr-low-memory`, `--vad`, `--no-asr-polish`, `--glossary-file` / `--asr-glossary-file`, … |
 | Chat ACL | `JAZZ_SCRIBE_OPERATORS`, `JAZZ_SCRIBE_COMMAND_ALLOW` |
 | Logging | `JAZZ_LOG_LEVEL` / `[logging].level` → `logging_setup.configure_logging` (+ rotation в `logs/`) |
+| Disk / doctor | `disk_util` free-space; `doctor --min-free-mb`; RU `path_not_writable` / `disk_low` / `disk_full` |
 | Alerts | `JAZZ_ALERT_*`, `JAZZ_AUTO_DEFER_ASR` → `live_alerts` |
+| Watchdogs | `JAZZ_ASR_TIMEOUT_SECONDS` → `watchdog.run_with_timeout` |
 | Evals | `config/evals.toml`, `evals/state.json` |
 | Selftest thresholds | `config/selftest.toml` |
-| Glossary | `config/asr_glossary.toml` |
+| Glossary | `config/asr_glossary.toml` + `glossary suggest\|explain` |
 | Typing (soft) | mypy allowlist core (`scripts/run-mypy-core.*`); CI non-blocking |
 
 ---
