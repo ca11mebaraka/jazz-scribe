@@ -150,15 +150,22 @@ if ($SkipGigaAM) {
 } else {
   # CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
   # Pins mirrored in requirements/portable-asr.txt (keep in sync).
-  Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
+  # torch 2.13.0 = nearest pip-audit-clean; torchaudio 2.11.0 = latest CPU-index pair.
+  # PyPI gigaam 0.1.0 still caps torch<=2.5.1 — install upstream GigaAM 1.0.0 from git
+  # (torch optional >=2.6) until a PyPI release accepts the new torch pin.
+  Write-Host "Installing CPU PyTorch 2.13.0 + torchaudio 2.11.0 for GigaAM (pytorch.org cpu index)"
   & "$EmbedPy" -m pip install --no-warn-script-location `
-    "torch==2.5.1" "torchaudio==2.5.1" `
+    "torch==2.13.0" "torchaudio==2.11.0" `
     --index-url "https://download.pytorch.org/whl/cpu"
   if ($LASTEXITCODE -ne 0) { throw "pip install CPU torch/torchaudio failed" }
-  Write-Host "Installing ASR extras: jazz-scribe[asr-gigaam]"
+  Write-Host "Installing GigaAM from upstream git (1.0.0; avoids PyPI torch<=2.5.1 cap)"
+  & "$EmbedPy" -m pip install --no-build-isolation --no-warn-script-location `
+    "gigaam @ git+https://github.com/salute-developers/GigaAM.git"
+  if ($LASTEXITCODE -ne 0) { throw "pip install gigaam (git) failed" }
+  # Keep jazz-scribe editable metadata aware of the extra without re-resolving PyPI gigaam.
   $GigaReq = "{0}[asr-gigaam]" -f $Root
-  & "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
-  if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
+  & "$EmbedPy" -m pip install --no-build-isolation --no-deps $GigaReq --no-warn-script-location
+  if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] --no-deps failed" }
   & "$EmbedPy" -c "import gigaam, torch; print('gigaam OK torch', torch.__version__)"
   if ($LASTEXITCODE -ne 0) { throw "import gigaam failed after ASR install" }
 }
