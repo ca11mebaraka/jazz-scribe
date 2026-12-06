@@ -63,6 +63,14 @@ Describe "package-windows.ps1" {
     $text | Should -Match '"torch", "torchaudio", "numpy"'
     $text | Should -Match 'numpy>=1\.26,<2'
     $text | Should -Match 'numpy_major='
+    $text | Should -Match 'PYTHONUTF8'
+    $text | Should -Match 'utf8NoBOM'
+  }
+
+  It "sets PYTHONUTF8 for package smoke self-check" {
+    $text = Get-Content -Raw -Path $script:PackageScript
+    $text | Should -Match '\$env:PYTHONUTF8\s*=\s*"1"'
+    $text | Should -Match '\$env:PYTHONIOENCODING\s*=\s*"utf-8"'
   }
 
   It "Remove-PortableBloat preserves ASR pkgs and testing/; only strips */tests" {

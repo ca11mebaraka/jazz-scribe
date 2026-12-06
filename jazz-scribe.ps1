@@ -3,6 +3,9 @@
 $ErrorActionPreference = "Stop"
 $HomeDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:JAZZ_SCRIBE_HOME = $HomeDir
+# Match jazz-scribe.cmd: avoid UnicodeEncodeError on cp1252/cp866 consoles.
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
 $runtimePy = Join-Path $HomeDir "runtime\python\python.exe"
 $runtimeNode = Join-Path $HomeDir "runtime\node"
 if (Test-Path $runtimePy) {

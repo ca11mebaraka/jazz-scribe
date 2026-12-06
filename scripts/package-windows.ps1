@@ -97,7 +97,9 @@ print('$okMsg')
 "@
   $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-asr-imports-" + [guid]::NewGuid().ToString("n") + ".py")
   try {
-    Set-Content -LiteralPath $tmp -Value $code -Encoding UTF8
+    # utf8NoBOM on pwsh 6+; Windows PowerShell 5.1 UTF8 may add BOM (Python accepts it).
+    $enc = if ($PSVersionTable.PSVersion.Major -ge 6) { "utf8NoBOM" } else { "UTF8" }
+    Set-Content -LiteralPath $tmp -Value $code -Encoding $enc
     Write-Host "ASR import check ($Label)"
     & "$PythonExe" "$tmp"
     if ($LASTEXITCODE -ne 0) {
@@ -323,7 +325,7 @@ if (Test-Path (Join-Path $Root "prompts")) {
 
 # Pre-trim baseline (catches install issues before we blame trim).
 if ($SkipGigaAM) {
-  Test-PortableAsrImports -PythonExe $EmbedPy -Label "pre-trim" 
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "pre-trim"
 } else {
   Test-PortableAsrImports -PythonExe $EmbedPy -Label "pre-trim" -RequireGigaAM
 }
@@ -343,6 +345,9 @@ if ($SkipGigaAM) {
 Write-Host "Running --self-check"
 $env:JAZZ_SCRIBE_HOME = $OutDir
 $env:PATH = "$(Join-Path $OutDir 'runtime\python');$(Join-Path $OutDir 'runtime\node');$env:PATH"
+# Match portable launchers: UTF-8 stdio even on cp1252 runners / customer consoles.
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
 if ($SkipGigaAM) {
   # CI Whisper-only smoke: do not fail portable self-check on missing GigaAM.
   $env:JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM = "1"

@@ -87,5 +87,8 @@ def test_release_workflow_verifies_gigaam() -> None:
     root = Path(__file__).resolve().parents[1]
     text = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "import faster_whisper, ctranslate2, gigaam" in text
+    assert "onnxruntime" in text and "numpy" in text
+    assert "maj<2" in text or "maj < 2" in text
+    assert "selftest_audio_spike_host.esm.js" in text
     assert "asr-gigaam gigaam=" in text
     assert "live --asr auto" in text

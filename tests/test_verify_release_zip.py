@@ -1,0 +1,77 @@
+"""Structural gates for portable zip verifier (no Windows runtime)."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import sys
+import zipfile
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+_SPEC = importlib.util.spec_from_file_location(
+    "verify_release_zip",
+    _ROOT / "scripts" / "verify_release_zip.py",
+)
+assert _SPEC and _SPEC.loader
+_mod = importlib.util.module_from_spec(_SPEC)
+sys.modules["verify_release_zip"] = _mod
+_SPEC.loader.exec_module(_mod)
+REQUIRED_MARKERS = _mod.REQUIRED_MARKERS
+REQUIRED_SUFFIXES = _mod.REQUIRED_SUFFIXES
+verify = _mod.verify
+
+
+def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
+    names = [
+        "jazz-scribe.cmd",
+        "jazz-scribe.ps1",
+        "VERSION",
+        "scripts/update-jazz-scribe.ps1",
+        "scripts/update-jazz-scribe.cmd",
+        "runtime/python/python.exe",
+        "bridge/browser/join_host.bundle.js",
+        "bridge/scripts/selftest_audio_spike_host.esm.js",
+        "models/manifest.json",
+        "LICENSE",
+        "README.txt",
+        "runtime/python/Lib/site-packages/gigaam/__init__.py",
+        "runtime/python/Lib/site-packages/torch/__init__.py",
+        "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
+        "runtime/python/Lib/site-packages/ctranslate2/__init__.py",
+        "runtime/python/Lib/site-packages/onnxruntime/__init__.py",
+        "runtime/python/Lib/site-packages/numpy/__init__.py",
+    ]
+    with zipfile.ZipFile(path, "w") as zf:
+        for name in names:
+            data = b"0.1.22" if name == "VERSION" else b"x"
+            zf.writestr(name, data)
+        if with_numpy2_smell:
+            zf.writestr("runtime/python/Lib/site-packages/numpy/_core/x.py", b"x")
+
+
+def test_required_suffixes_include_spike_and_ps1() -> None:
+    assert "jazz-scribe.ps1" in REQUIRED_SUFFIXES
+    assert "bridge/scripts/selftest_audio_spike_host.esm.js" in REQUIRED_SUFFIXES
+    assert any("onnxruntime" in m for m in REQUIRED_MARKERS)
+    assert any("ctranslate2" in m for m in REQUIRED_MARKERS)
+    assert any("numpy" in m for m in REQUIRED_MARKERS)
+
+
+def test_verify_accepts_complete_layout(tmp_path: Path) -> None:
+    zpath = tmp_path / "jazz-scribe-0.1.22-win-x64.zip"
+    _write_minimal_zip(zpath)
+    errs = verify(zpath, expect_version="0.1.22")
+    hard = [e for e in errs if not e.startswith("WARNING")]
+    assert hard == [], hard
+
+
+def test_verify_flags_missing_spike(tmp_path: Path) -> None:
+    zpath = tmp_path / "bad.zip"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("jazz-scribe.cmd", b"x")
+        zf.writestr("VERSION", b"0.1.22")
+    zpath.write_bytes(buf.getvalue())
+    errs = verify(zpath, expect_version="0.1.22")
+    assert any("selftest_audio_spike_host.esm.js" in e for e in errs)
