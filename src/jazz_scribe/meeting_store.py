@@ -66,6 +66,10 @@ class MeetingStore:
         except OSError:
             return
 
+    def known_chat_message_ids(self) -> set[str]:
+        """Message ids already on disk (for pipeline resume dedupe)."""
+        return set(self._seen_chat_ids)
+
     def write_meta(self, meta: dict[str, Any]) -> None:
         with self._io_lock:
             self._write_json_atomic(self.meta_path, meta)
