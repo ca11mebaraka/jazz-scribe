@@ -93,6 +93,47 @@ def test_fetch_models_rejects_bad_hash(tmp_path: Path) -> None:
         server.shutdown()
 
 
+def test_fetch_models_rejects_path_traversal(tmp_path: Path) -> None:
+    """Manifest path must stay under models_dir (no zip-slip / .. escape)."""
+    payload = b"evil-outside-models"
+    digest = hashlib.sha256(payload).hexdigest()
+    server, url = _serve(payload)
+    try:
+        models_dir = tmp_path / "models"
+        models_dir.mkdir()
+        escape = tmp_path / "escape.bin"
+        assert not escape.exists()
+        manifest_path = tmp_path / "manifest.json"
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "profiles": {
+                        "evil": [
+                            {
+                                "id": "escape",
+                                "url": url,
+                                "sha256": digest,
+                                "path": "../escape.bin",
+                            }
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="path"):
+            fetch_models(
+                profile="evil",
+                models_dir=models_dir,
+                manifest_path=manifest_path,
+            )
+        assert not escape.exists()
+        assert not any(models_dir.rglob("*.bin"))
+    finally:
+        server.shutdown()
+
+
 def test_load_packaged_manifest() -> None:
     root = Path(__file__).resolve().parents[1]
     manifest = load_manifest(root / "packaging" / "models.manifest.json")
