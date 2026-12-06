@@ -56,6 +56,8 @@ NON_CLI_FLAGS = frozenset(
         "--mute-audio",
         "--connect-attempts",
         "--status-only",
+        # scripts/measure_gigaam_cpu_rtf.py (weak-machine runbook), not jazz-scribe CLI
+        "--threads",
     }
 )
 
