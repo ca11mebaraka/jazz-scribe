@@ -108,6 +108,7 @@ class MeetingStore:
     def append_transcript_segment(self, segment: TranscriptSegment) -> None:
         with self._io_lock:
             self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
+            MeetingStore._heal_trailing_partial(self.transcript_md_path)
             with self.transcript_md_path.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(segment.markdown_line() + "\n")
                 fh.flush()
@@ -121,6 +122,7 @@ class MeetingStore:
                 self._seen_chat_ids.add(record.message_id)
             ensure_chat_md_header(self.chat_md_path, self.meeting_id)
             self._append_jsonl(self.chat_jsonl_path, record.to_dict())
+            MeetingStore._heal_trailing_partial(self.chat_md_path)
             with self.chat_md_path.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(record.markdown_line() + "\n")
                 fh.flush()
@@ -208,13 +210,13 @@ class MeetingStore:
         restrict_file(path)
 
     @staticmethod
-    def _heal_jsonl_trailing_partial(path: Path) -> None:
-        """Seal a crash-truncated last line so the next append starts a new record.
+    def _heal_trailing_partial(path: Path) -> None:
+        """Seal a crash-truncated last line so the next append starts cleanly.
 
         Soft readers already skip corrupt JSONL rows. Without this heal, a
-        mid-write kill that left no trailing newline causes the next
-        ``json.dumps(...) + \"\\n\"`` to fuse into that partial line, and the new
-        record is lost on read.
+        mid-write kill that left no trailing newline causes the next JSONL or
+        markdown append to fuse into that partial line (lost record / glued
+        utterances).
         """
         try:
             if not path.is_file() or path.stat().st_size == 0:
@@ -240,7 +242,7 @@ class MeetingStore:
 
     @staticmethod
     def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
-        MeetingStore._heal_jsonl_trailing_partial(path)
+        MeetingStore._heal_trailing_partial(path)
         with path.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
             fh.flush()

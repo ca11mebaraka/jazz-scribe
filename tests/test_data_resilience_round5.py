@@ -67,6 +67,29 @@ def test_sigkill_child_mid_append_keeps_prior_lines(tmp_path: Path) -> None:
     assert segs and segs[0]["text"] == "сохранённый сегмент"
 
 
+def test_transcript_md_append_after_truncated_line(tmp_path: Path) -> None:
+    """Crash mid-md-write without trailing newline must not fuse utterances."""
+    store = MeetingStore(tmp_path, "md-trunc")
+    store.transcript_md_path.write_text("[00:00] Алиса: до падения", encoding="utf-8")
+    store.append_transcript_segment(
+        TranscriptSegment(
+            ts_start="t1",
+            ts_end="t2",
+            participant_id="p2",
+            participant_name="Борис",
+            text="после падения",
+            engine="mock",
+            model="n/a",
+        )
+    )
+    text = store.transcript_md_path.read_text(encoding="utf-8")
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    assert len(lines) >= 2
+    assert "до падения" in lines[0]
+    assert "после падения" in lines[1]
+    assert "до падения[" not in text
+
+
 def test_truncated_jsonl_skips_bad_tail(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "trunc-jsonl")
     store.transcript_jsonl_path.write_text(
