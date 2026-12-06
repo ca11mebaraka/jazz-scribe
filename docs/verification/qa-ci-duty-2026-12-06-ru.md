@@ -221,6 +221,17 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 
 - Tip `7809f94` **success** (375 с). Новых красных нет; зелёная серия держится.
 
+### Опрос ~04:45 MSK
+
+| Run | SHA | Итог | Причина |
+|-----|-----|------|---------|
+| 47593934722 | `c9a316a` | failure | docs CLI drift: `--threads` (weak-machine / `measure_gigaam_cpu_rtf.py`) |
+| 47593999817 | `35a6f34` | failure | то же `--threads` |
+| tip | `82e5bb3` | **success** (352 с) | allowlist `--threads` в `NON_CLI_FLAGS` |
+
+Дежурный не дублировал — фикс уже на tip; матрица + Package зелёные.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
