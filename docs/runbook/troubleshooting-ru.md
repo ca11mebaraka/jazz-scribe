@@ -59,6 +59,7 @@
 | Высокий lag / RTF при 4 треках | CPU занят Chromium/LLM | `contention-sim --cpu-contention-threads 8`; снизьте профиль / `max_queued_audio_seconds` |
 | Смешанная речь RU+EN | Нужен switch движка | `--asr language_router` / `--mixed-language`; RU→GigaAM, EN→Whisper |
 | Ingest socket closed mid-meeting | Сеть / proxy / sleep | Bridge `runSessionWithReconnect` (exponential); смотрите `bridge_reconnected` в events |
+| Traceback в stderr при peer RST (Windows) | `logging.emit` на закрытый stream после disconnect | Нормальный disconnect не должен печатать Traceback (≥`13fc88a`); DEBUG `ingest peer disconnected` — ок; иначе смотрите `test_ingest_disconnect` |
 | Нет PCM после unmute / network flap | Track ended без re-attach | join_host: `audio_track_ended` → requeue; leave освобождает capturer |
 | `/scribe` спам / отказ | Rate limit | По умолчанию ~12 команд/мин на участника; ответ «Слишком много команд» |
 | Подозрительные имена / chat XSS | Injection в display name | `chat_sanitize` снимает controls/`<script>`/prompt-markers |
