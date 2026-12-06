@@ -10,6 +10,33 @@ class Roster:
     def __init__(self, store: MeetingStore) -> None:
         self._store = store
         self._by_id: dict[str, ParticipantRecord] = {}
+        # Resume same meeting folder: seed rejoin history from disk so the
+        # first join after process restart increments rejoin_count instead of
+        # wiping participants.json.
+        self._seed_from_store()
+
+    def _seed_from_store(self) -> None:
+        for row in self._store.read_participants_raw():
+            if not isinstance(row, dict):
+                continue
+            pid = str(row.get("id") or "").strip()
+            if not pid:
+                continue
+            name = str(row.get("name") or pid)
+            joined_at = str(row.get("joined_at") or "")
+            left_raw = row.get("left_at")
+            left_at = str(left_raw) if left_raw not in (None, "") else None
+            try:
+                rejoin_count = int(row.get("rejoin_count") or 0)
+            except (TypeError, ValueError):
+                rejoin_count = 0
+            self._by_id[pid] = ParticipantRecord(
+                id=pid,
+                name=name,
+                joined_at=joined_at,
+                left_at=left_at,
+                rejoin_count=max(0, rejoin_count),
+            )
 
     @property
     def participants(self) -> list[ParticipantRecord]:
