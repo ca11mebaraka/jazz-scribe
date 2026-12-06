@@ -44,6 +44,21 @@ def test_clean_drops_blocklisted_hallucinations() -> None:
     assert clean_asr_text("продолжение следует", profile="balanced", segment_duration_s=2.0) == ""
     assert clean_asr_text("Thanks for watching", profile="balanced", segment_duration_s=2.0) == ""
     assert clean_asr_text("[музыка]", profile="balanced", segment_duration_s=1.0) == ""
+    assert clean_asr_text("like and subscribe", profile="balanced", segment_duration_s=2.0) == ""
+    assert (
+        clean_asr_text("Please like and subscribe!", profile="balanced", segment_duration_s=2.0)
+        == ""
+    )
+    assert clean_asr_text("Music", profile="balanced", segment_duration_s=1.0) == ""
+    assert clean_asr_text("[Music]", profile="balanced", segment_duration_s=1.0) == ""
+    assert clean_asr_text("(Music)", profile="balanced", segment_duration_s=1.0) == ""
+    assert clean_asr_text("Music.", profile="balanced", segment_duration_s=1.0) == ""
+    # Real speech mentioning music must survive (not near-exact dump).
+    keep = "обсудили фоновую music дорожку для демо ролика команды"
+    assert (
+        clean_asr_text(keep, profile="balanced", segment_duration_s=4.0, pcm_rms_value=0.05)
+        == keep
+    )
 
 
 def test_clean_drops_low_energy_long_text() -> None:

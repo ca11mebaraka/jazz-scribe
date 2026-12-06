@@ -13,6 +13,8 @@ _HALLUCINATION_BLOCKLIST = {
     "субтитры сделал dima",
     "thanks for watching",
     "thank you for watching",
+    "like and subscribe",
+    "please like and subscribe",
     "подписывайтесь на канал",
     "подпишитесь на канал",
     "подписывайтесь",
@@ -22,6 +24,8 @@ _HALLUCINATION_BLOCKLIST = {
     "[музыка]",
     "музыка",
     "♪",
+    # Bare EN "music" is regex-exact only (see _HALLUCINATION_REGEXES) —
+    # do not substring-match short everyday phrases like «no music here».
     "комментарии к видео",
     "dimatorzok",
     "dima torzok",
@@ -44,7 +48,11 @@ _HALLUCINATION_REGEXES = [
     re.compile(r"подпишитесь\s+на\s+канал", re.IGNORECASE),
     re.compile(r"thanks?\s+for\s+watching", re.IGNORECASE),
     re.compile(r"please\s+subscribe", re.IGNORECASE),
+    re.compile(r"like\s+and\s+subscribe", re.IGNORECASE),
+    re.compile(r"please\s+like\s+and\s+subscribe", re.IGNORECASE),
     re.compile(r"\[?\s*музыка\s*\]?", re.IGNORECASE),
+    # Caption dumps: bare / bracketed / lightly punctuated Music only.
+    re.compile(r"^\s*[\[\(\{]?\s*music\s*[\]\)\}]?\s*[.!?…]*\s*$", re.IGNORECASE),
     re.compile(r"аплодисменты", re.IGNORECASE),
     re.compile(r"комментарии\s+к\s+видео", re.IGNORECASE),
 ]
