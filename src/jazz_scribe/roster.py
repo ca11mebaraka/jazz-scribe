@@ -46,7 +46,10 @@ class Roster:
         self._store.append_event(event)
         if event.type == EventType.PARTICIPANT_JOINED.value:
             self._on_join(event)
-        elif event.type == EventType.PARTICIPANT_LEFT.value:
+        elif event.type in {
+            EventType.PARTICIPANT_LEFT.value,
+            EventType.PARTICIPANT_KICKED.value,
+        }:
             self._on_leave(event)
         elif event.type == EventType.PARTICIPANT_UPDATED.value:
             self._on_update(event)

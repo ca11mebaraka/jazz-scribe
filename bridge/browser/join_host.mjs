@@ -275,6 +275,8 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
 
   const seenParticipants = new Set();
   let localParticipantId = null;
+  // SDK `kicked` often has no participant and can fire before localParticipantId.
+  let pendingKick = null;
   const capturers = new Map();
   const pendingRemoteIds = new Set();
 
@@ -463,6 +465,52 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       detail: participantSnapshot(p, { local: isLocal }),
     });
   });
+  const currentLocalId = () => {
+    if (localParticipantId) return localParticipantId;
+    try {
+      const id = room.localParticipant?.get?.()?.id || null;
+      if (id) localParticipantId = id;
+      return id;
+    } catch (_) {
+      return null;
+    }
+  };
+  const reportKick = (pid, name, reason) => {
+    const why = String(reason || "kicked").slice(0, 200);
+    if (pid) {
+      seenParticipants.delete(pid);
+      pendingRemoteIds.delete(pid);
+      releaseCapturer(pid, { requeue: false, reason: "kicked" });
+    }
+    for (const other of [...capturers.keys()]) {
+      if (other !== pid) releaseCapturer(other, { requeue: false, reason: "kicked" });
+    }
+    if (!pid) return;
+    report("kicked", {
+      participant_id: pid,
+      participant_name: name || null,
+      detail: {
+        reason: why,
+        local: Boolean(localParticipantId && pid === localParticipantId),
+      },
+    });
+  };
+  // Local (and room) kick is a separate SDK event. Without it the roster
+  // keeps left_at empty, so the next live join is not a rejoin.
+  const unsubKicked = handleEvent(room.event$, "kicked", ({ payload }) => {
+    const reason = payload?.reason || "kicked";
+    const p = payload?.participant;
+    const pid = p?.id || currentLocalId();
+    if (!pid) {
+      pendingKick = { reason: String(reason).slice(0, 200), name: p?.name || null };
+      for (const other of [...capturers.keys()]) {
+        releaseCapturer(other, { requeue: false, reason: "kicked" });
+      }
+      return;
+    }
+    pendingKick = null;
+    reportKick(pid, p?.name || null, reason);
+  });
   const unsubUpdate = handleEvent(
     room.event$,
     "participantUpdate",
@@ -565,6 +613,14 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       const existing = existingAudioStream(room, p.id);
       if (existing) await attachAudio(p.id, existing, { source: "roster_sync" });
       else pendingRemoteIds.add(p.id);
+    }
+
+    // A kick during connect has no id yet. Flush after roster joins so
+    // left_at is set on the person who just joined, not before they exist.
+    if (pendingKick && localId) {
+      const saved = pendingKick;
+      pendingKick = null;
+      reportKick(localId, saved.name, saved.reason);
     }
 
     // Retry attach for remotes whose tracks arrive after join (e.g. unmuted later).
@@ -735,6 +791,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     } catch (_) {}
     try {
       unsubLeft();
+    } catch (_) {}
+    try {
+      unsubKicked();
     } catch (_) {}
     try {
       unsubUpdate();

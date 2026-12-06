@@ -47,7 +47,7 @@ One JSON object per line (UTF-8), terminated by `\n`:
 
 ### Roster / session `type` values
 
-`meeting_started`, `meeting_ended`, `participant_joined`, `participant_left`, `participant_updated`, `bridge_reconnected`.
+`meeting_started`, `meeting_ended`, `participant_joined`, `participant_left`, `kicked`, `participant_updated`, `bridge_reconnected`. `kicked` is a leave: the roster sets `left_at`, and the next join of that id increments `rejoin_count`.
 
 ### Chat / scribe `type` values (v1.1)
 

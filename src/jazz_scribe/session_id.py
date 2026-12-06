@@ -42,9 +42,12 @@ def sanitize_meeting_folder_name(
     """
     cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip()).rstrip(" .")
     # Neutralize parent-dir tokens so LATEST / folder joins cannot traverse.
+    # Strip dots before and after that replacement: `Анна...` must not
+    # become `Анна-` on the first pass and `Анна` on the second, and
+    # `.\x08` must not become `.` (the current directory).
     cleaned = cleaned.replace("..", "-")
-    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-")
-    if not cleaned:
+    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").rstrip(" .")
+    if not cleaned or cleaned.strip(".") == "":
         return fallback
     stem = cleaned.split(".")[0].upper()
     if stem in _WIN_RESERVED:

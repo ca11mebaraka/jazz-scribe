@@ -229,6 +229,7 @@ export async function runSdkSession(socket, options = {}) {
         "meeting_ended",
         "participant_joined",
         "participant_left",
+        "kicked",
         "participant_updated",
         "bridge_reconnected",
         "bridge_status",

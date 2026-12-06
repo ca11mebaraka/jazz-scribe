@@ -10,6 +10,7 @@ Expanded jargon packs live under ``config/glossaries/`` and are opt-in
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from jazz_scribe.asr.glossary_packs import (
     load_glossary_path,
     pack_to_exact_map,
 )
+
+_LOG = logging.getLogger(__name__)
 
 # Longest-first replacement keys (ASR variants → preferred product spelling).
 # Keep this small and high-precision; large domain packs are opt-in files.
@@ -269,6 +272,34 @@ class PolishOptions:
     glossary_pack: GlossaryPack | None = None
 
 
+def _legacy_flat_glossary(path: Path, text: str) -> dict[str, str]:
+    """Flat ``{variant: canon}`` JSON or TOML. Raises ValueError on broken text."""
+    if path.suffix.lower() == ".json":
+        import json
+
+        raw = json.loads(text)
+        if isinstance(raw, dict):
+            return {
+                str(k): str(v)
+                for k, v in raw.items()
+                if isinstance(v, str) and k not in {"pack", "entries", "manifest"}
+            }
+        return {}
+    import tomllib
+
+    raw = tomllib.loads(text)
+    section = raw.get("glossary") if isinstance(raw, dict) else None
+    if isinstance(section, dict):
+        return {str(k): str(v) for k, v in section.items() if isinstance(v, str)}
+    if isinstance(raw, dict):
+        return {
+            str(k): str(v)
+            for k, v in raw.items()
+            if isinstance(v, str) and k not in {"glossary", "pack", "manifest", "packs"}
+        }
+    return {}
+
+
 def load_term_glossary(path: Path | None = None) -> dict[str, str]:
     """Load glossary from TOML/JSON/manifest/dir if present; else defaults.
 
@@ -280,31 +311,27 @@ def load_term_glossary(path: Path | None = None) -> dict[str, str]:
     pack = load_glossary_path(path)
     data = pack_to_exact_map(pack) if pack.entries else {}
     if not data and path.is_file():
-        # Legacy flat JSON without ``entries`` / ``glossary`` section.
-        text = path.read_text(encoding="utf-8")
-        if path.suffix.lower() == ".json":
-            import json
-
-            raw = json.loads(text)
-            if isinstance(raw, dict):
-                data = {
-                    str(k): str(v)
-                    for k, v in raw.items()
-                    if isinstance(v, str) and k not in {"pack", "entries", "manifest"}
-                }
-        else:
-            import tomllib
-
-            raw = tomllib.loads(text)
-            section = raw.get("glossary") if isinstance(raw, dict) else None
-            if isinstance(section, dict):
-                data = {str(k): str(v) for k, v in section.items() if isinstance(v, str)}
-            elif isinstance(raw, dict):
-                data = {
-                    str(k): str(v)
-                    for k, v in raw.items()
-                    if isinstance(v, str) and k not in {"glossary", "pack", "manifest", "packs"}
-                }
+        # Legacy flat JSON/TOML. A broken or empty file must not abort live:
+        # soft pack load already returned nothing, so keep the built-in map.
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            text = ""
+            _LOG.info(
+                "glossary file unreadable, using built-in terms: %s (%s)",
+                path,
+                type(exc).__name__,
+            )
+        if text:
+            try:
+                data = _legacy_flat_glossary(path, text)
+            except (ValueError, TypeError) as exc:
+                data = {}
+                _LOG.info(
+                    "glossary file unreadable, using built-in terms: %s (%s)",
+                    path,
+                    type(exc).__name__,
+                )
     out = dict(DEFAULT_TERM_GLOSSARY)
     out.update(data)
     return out
