@@ -5,6 +5,7 @@ from __future__ import annotations
 import array
 import math
 import os
+import re
 import threading
 import wave
 from collections.abc import Iterator
@@ -51,6 +52,13 @@ def stitch_chunk_texts(parts: list[str], *, max_overlap_words: int = 12) -> str:
     return out.strip()
 
 
+def _overlap_token_key(word: str) -> str:
+    """Casefold + strip edge punctuation so «встрече.» matches «встрече»."""
+    # Keep letters/digits/hyphen/underscore inside; drop leading/trailing punct.
+    core = re.sub(r"^[^\w\-]+|[^\w\-]+$", "", word or "", flags=re.UNICODE)
+    return core.casefold()
+
+
 def _merge_overlap_text(left: str, right: str, *, max_overlap_words: int = 12) -> str:
     lw = left.split()
     rw = right.split()
@@ -60,7 +68,9 @@ def _merge_overlap_text(left: str, right: str, *, max_overlap_words: int = 12) -
         return left
     max_k = min(int(max_overlap_words), len(lw), len(rw))
     for k in range(max_k, 0, -1):
-        if [w.casefold() for w in lw[-k:]] == [w.casefold() for w in rw[:k]]:
+        left_keys = [_overlap_token_key(w) for w in lw[-k:]]
+        right_keys = [_overlap_token_key(w) for w in rw[:k]]
+        if left_keys and right_keys and left_keys == right_keys and all(left_keys):
             return " ".join(lw + rw[k:])
     return " ".join(lw + rw)
 

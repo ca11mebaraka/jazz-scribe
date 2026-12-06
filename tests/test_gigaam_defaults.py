@@ -55,6 +55,23 @@ def test_stitch_chunk_texts_dedupes_overlap() -> None:
     assert stitch_chunk_texts([]) == ""
 
 
+def test_stitch_overlap_ignores_edge_punctuation() -> None:
+    """Whisper/GigaAM often attach .,!? to the last overlapped token."""
+    assert (
+        stitch_chunk_texts(
+            [
+                "сегодня сорок два участника на встрече.",
+                "сорок два участника на встрече обсудили сроки",
+            ]
+        )
+        == "сегодня сорок два участника на встрече. обсудили сроки"
+    )
+    assert stitch_chunk_texts(["привет мир", "мир, коллеги"]) == "привет мир коллеги"
+    assert stitch_chunk_texts(["один два три!", "два три четыре"]) == "один два три! четыре"
+    # Exact casefold path still works.
+    assert stitch_chunk_texts(["А Б В", "б в г"]) == "А Б В г"
+
+
 def test_merge_overlap_text_empty_sides() -> None:
     assert _merge_overlap_text("", "справа") == "справа"
     assert _merge_overlap_text("слева", "") == "слева"
