@@ -403,8 +403,15 @@ def run_live_selftest(
             fatal = str(dj.raw.get("fatal") or "")
             hint = str(dj.raw.get("hint") or "")
             if dj.raw.get("missing") == ["JAZZ_SDK_KEY"]:
-                fatal = fatal or "JAZZ_SDK_KEY missing"
-                hint = hint or str(dj.raw.get("note") or "")
+                fatal = fatal or "JAZZ_SDK_KEY отсутствует"
+                hint = hint or str(
+                    dj.raw.get("hint")
+                    or dj.raw.get("note")
+                    or (
+                        "Добавьте ключ в .env (значение не логируется); "
+                        "проверка: jazz-scribe doctor"
+                    )
+                )
         checks = ["infra: dual-join unavailable"]
         if fatal:
             checks.append(f"infra: {fatal}")

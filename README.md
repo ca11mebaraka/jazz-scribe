@@ -45,7 +45,8 @@ jazz-scribe.cmd meetings list
 ```
 
 Готовый сценарий: [`examples/mock-first-meeting/`](examples/mock-first-meeting/).  
-Полное пошаговое руководство: [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md).
+Полное пошаговое руководство: [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md).  
+Перед живой конференцией (5 мин): [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md) — команда входа **`live`** (не `join`).
 
 ## Что лежит в архиве
 
@@ -153,6 +154,7 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 |--------|------------|
 | [`docs/README.md`](docs/README.md) | Оглавление документации |
 | [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура v0.1.22 (компоненты, потоки, eval/release) |
+| [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md) | Памятка оператора на лайве (5 мин, Windows) |
 | [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md) | Пользовательское руководство на русском |
 | [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md) | CLI-справочник (сверка с `--help`) |
 | [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md) | Типовые ошибки (ENOENT, RAM, cp1252, …) |

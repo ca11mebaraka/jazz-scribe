@@ -30,6 +30,13 @@ TOP_LEVEL_COMMANDS: tuple[str, ...] = (
 )
 
 
+# Operator synonyms → real subcommand (suggestion only; no alias execution).
+OPERATOR_ALIASES: dict[str, str] = {
+    "join": "live",
+    "update": "fetch-models",  # portable zip update: scripts/update-jazz-scribe.cmd
+}
+
+
 def suggest_commands(
     typed: str,
     *,
@@ -41,4 +48,8 @@ def suggest_commands(
     raw = (typed or "").strip()
     if not raw:
         return []
-    return difflib.get_close_matches(raw, list(choices), n=n, cutoff=cutoff)
+    alias = OPERATOR_ALIASES.get(raw.lower())
+    matches = difflib.get_close_matches(raw, list(choices), n=n, cutoff=cutoff)
+    if alias and alias not in matches:
+        matches = [alias, *[m for m in matches if m != alias]][:n]
+    return matches

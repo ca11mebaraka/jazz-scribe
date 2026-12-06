@@ -333,7 +333,10 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
 
     parser = argparse.ArgumentParser(
         prog="jazz-scribe",
-        description="jazz-scribe: транскрипт и протокол встреч SaluteJazz (CPU)",
+        description=(
+            "jazz-scribe: транскрипт и протокол встреч SaluteJazz (CPU). "
+            "Лайв: «live» (не join). Памятка оператора: docs/live-operator-runbook-ru.md"
+        ),
     )
     parser.add_argument("--version", action="version", version=f"jazz-scribe {__version__}")
     parser.add_argument(
@@ -370,34 +373,37 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
 
     pre = sub.add_parser(
         "preflight",
-        help="Проверка перед live-встречей (диск/RAM/модели/TLS/ASR RTF)",
+        help=(
+            "Перед live: диск/RAM/модели/TLS/ASR RTF (секреты только set/missing). "
+            "Код 1 = есть FAIL — чините до входа в комнату"
+        ),
     )
     pre.add_argument("--app-home", type=Path, default=None)
     pre.add_argument(
         "--url",
         default=None,
-        help="URL комнаты или сервера SaluteJazz (только DNS/TLS, без секретов)",
+        help="URL комнаты или сервера SaluteJazz (только DNS/TLS; ключи не отправляются)",
     )
     pre.add_argument(
         "--json",
         action="store_true",
-        help="JSON-отчёт (секреты только present/missing)",
+        help="JSON-отчёт в stdout (секреты только present/missing, без значений)",
     )
     pre.add_argument(
         "--no-network",
         action="store_true",
-        help="Не проверять DNS/TLS SaluteJazz",
+        help="Пропустить DNS/TLS SaluteJazz (offline / CI)",
     )
     pre.add_argument(
         "--no-asr-probe",
         action="store_true",
-        help="Не гонять 3 с синтетики через ASR",
+        help="Не гонять ~3 с синтетики через ASR (быстрее, без оценки RTF)",
     )
     pre.add_argument(
         "--hours",
         type=float,
         default=3.0,
-        help="Целевые часы mono WAV для оценки диска (default 3)",
+        help="Целевые часы mono WAV 16 кГц для оценки диска (default 3)",
     )
     _add_asr_args(pre)
 
@@ -438,27 +444,36 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
 
     proto = sub.add_parser(
         "protocol",
-        help="Собрать protocol.md из папки встречи (путь или --meeting-id)",
+        help=(
+            "Собрать protocol.md из папки встречи (путь или --meeting-id). "
+            "Default provider=none = локальный extractive; облако только с --allow-cloud"
+        ),
     )
     proto.add_argument(
         "meeting",
         nargs="?",
         type=Path,
         default=None,
-        help="Путь к meetings/<id>/ (альтернатива --meeting-id)",
+        help="Путь к meetings/<id>/ (пример: meetings\\2026-12-07_10-00-00_room)",
     )
     proto.add_argument("--meetings-root", type=Path, default=Path("meetings"))
     proto.add_argument(
         "--meeting-id",
         default=None,
-        help="Id встречи под --meetings-root (если не указан positional path)",
+        help="Id встречи под --meetings-root (если не указан путь)",
     )
     proto.add_argument(
         "--provider",
         choices=["none", "openai_compatible", "ollama", "hybrid", "gigachat"],
         default="none",
+        help="none=extractive без LLM (default); облако требует --allow-cloud",
     )
-    proto.add_argument("--allow-cloud", action="store_true", default=False)
+    proto.add_argument(
+        "--allow-cloud",
+        action="store_true",
+        default=False,
+        help="Явно разрешить облачный LLM (иначе отказ, код 2)",
+    )
     proto.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     proto.add_argument("--model", default="local-model")
     proto.add_argument("--prompts-dir", type=Path, default=None)
@@ -673,13 +688,16 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
 
     st = sub.add_parser(
         "selftest",
-        help="Selftest / eval: offline scorer or live dual-join room",
+        help=(
+            "Самотест: offline scorer (без комнаты) или live dual-join "
+            "(нужен JAZZ_SDK_KEY; значение ключа не печатается)"
+        ),
     )
     st.add_argument(
         "--mode",
         choices=["offline", "live"],
         default="offline",
-        help="offline = no room (CI); live = speaker+scribe in createRoom",
+        help="offline = без комнаты (CI); live = createRoom speaker+scribe",
     )
     st.add_argument("--corpus", default="smoke_ru")
     st.add_argument("--fixtures-dir", type=Path, default=None)
@@ -688,19 +706,24 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         "--hyp-jsonl",
         type=Path,
         default=None,
-        help="Hypothesis transcript.jsonl for pure scoring (no ASR)",
+        help="Готовый transcript.jsonl для чистого скоринга (без ASR)",
     )
     st.add_argument(
         "--perfect-hyp",
         action="store_true",
-        help="Score corpus against itself (CI smoke for scorer/thresholds)",
+        help="Сверить корпус сам с собой (CI smoke scorer/thresholds)",
     )
-    st.add_argument("--baseline", type=Path, default=None, help="Prior selftest-report.json")
+    st.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Предыдущий selftest-report.json для сравнения",
+    )
     st.add_argument(
         "--tts",
         default=None,
         choices=["silence", "fixture", "espeak-ng", "espeak", "piper"],
-        help="TTS: offline default silence; live default fixture (packaged WAV)",
+        help="TTS: offline default silence; live default fixture (WAV в пакете)",
     )
     st.add_argument("--require-audio", action="store_true", default=False)
     st.add_argument("--app-home", type=Path, default=None)
@@ -708,7 +731,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         "--timeout",
         type=float,
         default=None,
-        help=("Live dual-join wall timeout seconds (or env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)"),
+        help="Таймаут live dual-join, сек (или env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)",
     )
     _add_asr_args(st)
 
@@ -923,14 +946,19 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
 
     live = sub.add_parser(
         "live",
-        help="One command: ingest + SaluteJazz bridge (reads .env; Ctrl+C -> protocol.md)",
+        help=(
+            "Вход в комнату: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md). "
+            "Алиаса join нет — используйте live"
+        ),
     )
     live.add_argument("--app-home", type=Path, default=None)
     live.add_argument(
         "--meeting-id",
         default=None,
-        help="Meeting folder id (default: auto YYYY-MM-DD_HH-MM-SS_<room>; "
-        "'live' also allocates a new session)",
+        help=(
+            "Папка встречи (default: YYYY-MM-DD_HH-MM-SS_<room>). "
+            "Тот же id после обрыва — допишет transcript, не сотрёт"
+        ),
     )
     live.add_argument("--host", default="127.0.0.1")
     live.add_argument("--port", type=int, default=8765)
@@ -938,19 +966,23 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         "--window-seconds",
         type=float,
         default=20.0,
-        help="Max utterance length for VAD segmenter (default 20s)",
+        help="Макс. длина реплики для VAD-сегментации, сек (default 20)",
     )
     live.add_argument(
         "--mock",
         action="store_true",
-        help="Use bridge --mock (no room secrets; CI/offline)",
+        help="Bridge --mock без секретов комнаты (CI / офлайн-дым)",
     )
-    live.add_argument("--headed", action="store_true", help="Show Chromium window")
+    live.add_argument(
+        "--headed",
+        action="store_true",
+        help="Показать окно Chromium (отладка; по умолчанию headless)",
+    )
     live.add_argument(
         "--protocol-provider",
         choices=["none", "openai_compatible", "ollama", "hybrid", "gigachat"],
         default="none",
-        help="Protocol builder after stop (default: none/extractive)",
+        help="Сборщик протокола после Ctrl+C (default: none = extractive)",
     )
     _add_asr_args(live)
     # Product default for live is real ASR, not CI mock.
@@ -1780,14 +1812,17 @@ def _meeting_store_from_protocol_args(args: argparse.Namespace) -> MeetingStore:
             return MeetingStore(candidate.parent, candidate.name)
         raise FileNotFoundError(
             f"protocol: папка встречи не найдена: {meeting_path}\n"
-            "→ укажите путь meetings/<id>/ или --meeting-id ID --meetings-root …"
+            "→ укажите существующий путь meetings/<id>/ "
+            "или --meeting-id ID --meetings-root …\n"
+            "→ список: jazz-scribe meetings list"
         )
     mid = getattr(args, "meeting_id", None)
     if not mid:
         raise FileNotFoundError(
             "protocol: нужен путь к папке встречи или --meeting-id\n"
             "→ пример: jazz-scribe protocol meetings/sim-demo\n"
-            "→ или: jazz-scribe protocol --meeting-id sim-demo"
+            "→ или: jazz-scribe protocol --meeting-id sim-demo\n"
+            "→ пустой transcript → почти пустой protocol; сначала проверьте звук"
         )
     return MeetingStore(args.meetings_root, str(mid))
 

@@ -451,7 +451,13 @@ def _check_secrets() -> list[PreflightCheck]:
             id="env_sdk",
             status="ok" if sdk else "fail",
             message="JAZZ_SDK_KEY: задан" if sdk else "JAZZ_SDK_KEY: отсутствует",
-            hint="" if sdk else "Добавьте ключ в .env / Cursor Secrets (значение не логируется)",
+            hint=""
+            if sdk
+            else (
+                "Добавьте JAZZ_SDK_KEY в .env рядом с jazz-scribe.cmd "
+                "(или JAZZ_SDK_KEY_FILE). Значение не логируется. "
+                "Без ключа: live --mock. См. docs/live-operator-runbook-ru.md"
+            ),
             detail={"present": sdk},
         )
     )
@@ -460,7 +466,9 @@ def _check_secrets() -> list[PreflightCheck]:
             id="env_room",
             status="ok" if room else "warn",
             message="комната (ID/URL): задана" if room else "комната (ID/URL): не задана",
-            hint="" if room else "JAZZ_ROOM_URL или JAZZ_ROOM_ID",
+            hint=""
+            if room
+            else "Задайте JAZZ_ROOM_URL или JAZZ_ROOM_ID до live (WARN не блокирует --mock)",
             detail={"present": room},
         )
     )
@@ -475,7 +483,10 @@ def _check_secrets() -> list[PreflightCheck]:
             ),
             hint=""
             if password
-            else "JAZZ_ROOM_PASSWORD или psw= в JAZZ_ROOM_URL (значение скрыто)",
+            else (
+                "JAZZ_ROOM_PASSWORD или psw= в JAZZ_ROOM_URL "
+                "(значение скрыто в логах/doctor)"
+            ),
             detail={"present": password},
         )
     )

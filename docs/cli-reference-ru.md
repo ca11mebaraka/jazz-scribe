@@ -38,7 +38,7 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | `glossary suggest` | Локальные кандидаты в глоссарий |
 | `glossary explain` | Какие glossary/number rules сработали на тексте |
 | `selftest-dual-join` | createRoom speaker+scribe (нужен `JAZZ_SDK_KEY`) |
-| `live` | Ingest + bridge одной командой |
+| `live` | Ingest + bridge одной командой (вход в комнату; алиаса `join` нет) |
 
 Опечатка в имени команды → stderr с подсказкой «возможно, вы имели в виду…» и код `2`.
 

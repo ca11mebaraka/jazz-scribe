@@ -767,7 +767,11 @@ function Main {
   try {
     $release = Get-TargetRelease -WantedVersion $Version -AllowPrerelease:$Prerelease
   } catch {
-    Exit-WithCode -Code 2 -Message $_.Exception.Message
+    Exit-WithCode -Code 2 -Message (
+      "Сеть/GitHub API: $($_.Exception.Message). " +
+      "Проверьте интернет/прокси; для приватного репо задайте GITHUB_TOKEN (не в чат). " +
+      "Повтор: scripts\update-jazz-scribe.cmd -DryRun"
+    )
   }
 
   Write-Info "Найден релиз: $($release.Tag) (версия $($release.Version))"
@@ -806,13 +810,19 @@ function Main {
     try {
       Invoke-DownloadFile -Uri $release.DownloadUrl -OutFile $zipPath -ExpectedSize ([long]$release.Size) -ApiAssetUrl $release.ApiAssetUrl | Out-Null
     } catch {
-      Exit-WithCode -Code 2 -Message $_.Exception.Message
+      Exit-WithCode -Code 2 -Message (
+        "Загрузка zip не удалась: $($_.Exception.Message). " +
+        "Повторите позже или скачайте jazz-scribe-*-win-x64.zip вручную из Releases."
+      )
     }
 
     Write-Step "Проверка целостности"
     $actualSize = [long](Get-Item -LiteralPath $zipPath).Length
     if ($release.Size -gt 0 -and $actualSize -ne [long]$release.Size) {
-      Exit-WithCode -Code 3 -Message "Размер файла не совпал: $actualSize ≠ $($release.Size)"
+      Exit-WithCode -Code 3 -Message (
+        "Размер файла не совпал: $actualSize ≠ $($release.Size). " +
+        "Удалите битый zip и повторите; проверьте прокси/антивирус."
+      )
     }
     Write-Info ("Размер OK: {0:N0} байт" -f $actualSize)
 
@@ -827,7 +837,10 @@ function Main {
       $actualSha = Get-FileSha256Hex -Path $zipPath
       Write-Info "Фактический SHA256: $actualSha"
       if ($actualSha -ne $expectedSha) {
-        Exit-WithCode -Code 3 -Message "SHA256 не совпал."
+        Exit-WithCode -Code 3 -Message (
+          "SHA256 не совпал (файл повреждён или подменён). " +
+          "Удалите скачанный zip и повторите update; не игнорируйте с -Force без проверки."
+        )
       }
       Write-Info "SHA256 OK"
     } else {
@@ -863,6 +876,7 @@ function Main {
     Write-Host ""
     Write-Host "Готово. Установлена версия $($release.Version) → $install"
     Write-Host "Проверка: jazz-scribe.cmd --self-check"
+    Write-Host "Перед лайвом: jazz-scribe.cmd preflight  (памятка: docs\live-operator-runbook-ru.md)"
     Exit-WithCode -Code 0
   } finally {
     if (Test-Path $work) {

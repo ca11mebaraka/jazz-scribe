@@ -210,5 +210,10 @@ def test_live_checks_asr_before_secrets(tmp_path: Path, monkeypatch, capsys) -> 
     assert code == 2
     out = capsys.readouterr().out
     assert "ASR dependency OK: faster-whisper 9.9.9-test" in out
-    assert "Missing required secrets" in out
-    assert out.index("ASR dependency OK") < out.index("Missing required secrets")
+    assert "Не заданы обязательные секреты" in out or "JAZZ_SDK_KEY" in out
+    secret_marker = (
+        "Не заданы обязательные секреты"
+        if "Не заданы обязательные секреты" in out
+        else "JAZZ_SDK_KEY"
+    )
+    assert out.index("ASR dependency OK") < out.index(secret_marker)

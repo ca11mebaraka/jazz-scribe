@@ -44,15 +44,19 @@ def load_jazz_sdk_key(*, key_file_env: str = "JAZZ_SDK_KEY_FILE") -> str:
         path = Path(file_path)
         if not path.is_file():
             raise SecretMissingError(
-                f"{key_file_env} is set but file is missing or not a file"
+                f"{key_file_env} задан, но файл отсутствует (missing) или это не файл. "
+                "Проверьте путь; значение ключа в логи не попадёт."
             )
         text = path.read_text(encoding="utf-8").strip()
         if not text:
-            raise SecretMissingError(f"{key_file_env} points to an empty file")
+            raise SecretMissingError(
+                f"{key_file_env} указывает на пустой (empty) файл. "
+                "Запишите ключ Studio в файл вне git или задайте JAZZ_SDK_KEY."
+            )
         return text
 
     raise SecretMissingError(
-        "JAZZ_SDK_KEY is not set (and JAZZ_SDK_KEY_FILE is unset). "
-        "Configure the Studio key via environment or a gitignored file; "
-        "do not paste it into chat or commit it."
+        "JAZZ_SDK_KEY не задан (и JAZZ_SDK_KEY_FILE пуст). "
+        "Добавьте ключ Studio в .env / окружение / gitignored-файл; "
+        "не вставляйте в чат и не коммитьте. Проверка: jazz-scribe doctor."
     )
