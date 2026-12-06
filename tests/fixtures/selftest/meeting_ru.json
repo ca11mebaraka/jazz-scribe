@@ -1,15 +1,19 @@
 {
   "id": "meeting_ru",
   "language": "ru",
-  "description": "Реплики ближе к протоколу: решение, поручение, срок, термины (tier T1)",
+  "description": "Реплики ближе к протоколу: решение, поручение, срок, термины, перебивания, короткие ответы (tier T1)",
   "tier": 1,
   "golden": true,
-  "tags": ["numbers", "names", "dates"],
-  "max_wer": 0.30,
-  "max_cer": 0.18,
+  "tags": ["numbers", "names", "dates", "anglicisms", "interruptions", "short"],
+  "max_wer": 0.35,
+  "max_cer": 0.20,
   "speakers": {
     "speaker_a": {
       "display_name": "Спикер (самотест)",
+      "role": "speaker"
+    },
+    "speaker_b": {
+      "display_name": "Коллега (самотест)",
       "role": "speaker"
     }
   },
@@ -26,7 +30,7 @@
       "speaker": "speaker_a",
       "text": "Решение: принять профиль balanced для faster-whisper на CPU.",
       "pause_ms_after": 500,
-      "tags": ["it", "abbr"]
+      "tags": ["it", "abbr", "anglicisms"]
     },
     {
       "id": "m3",
@@ -47,7 +51,7 @@
       "speaker": "speaker_a",
       "text": "Термины для глоссария: СалютДжаз, jazz-scribe, GigaAM, Whisper.",
       "pause_ms_after": 500,
-      "tags": ["jazz", "it", "code_switch"]
+      "tags": ["jazz", "it", "code_switch", "anglicisms"]
     },
     {
       "id": "m6",
@@ -64,6 +68,55 @@
       "text": "Итог: протокол отправить команде после верификации.",
       "pause_ms_after": 200,
       "tags": ["clean"]
+    },
+    {
+      "id": "m8",
+      "speaker": "speaker_a",
+      "text": "Дедлайн — пятнадцатое января в половине третьего, бюджет сто двадцать восемь тысяч.",
+      "pause_ms_after": 400,
+      "tags": ["dates", "numbers", "itn"]
+    },
+    {
+      "id": "m9",
+      "speaker": "speaker_a",
+      "text": "Нужно согласовать SLA и CI/CD пайплайн с Иваном Петровым.",
+      "pause_ms_after": 300,
+      "tags": ["names", "anglicisms", "abbr"]
+    },
+    {
+      "id": "m10",
+      "speaker": "speaker_a",
+      "text": "Сделаем деплой в прод после ревью pull request.",
+      "pause_ms_after": 200,
+      "tags": ["anglicisms", "it"]
+    },
+    {
+      "id": "m11",
+      "speaker": "speaker_a",
+      "text": "Я предлагаю перенести релиз на —",
+      "pause_ms_after": 80,
+      "tags": ["interruptions"]
+    },
+    {
+      "id": "m12",
+      "speaker": "speaker_b",
+      "text": "Нет, оставляем текущую дату, двадцать шестое декабря.",
+      "pause_ms_after": 300,
+      "tags": ["interruptions", "dates", "names"]
+    },
+    {
+      "id": "m13",
+      "speaker": "speaker_a",
+      "text": "Ок.",
+      "pause_ms_after": 150,
+      "tags": ["short"]
+    },
+    {
+      "id": "m14",
+      "speaker": "speaker_b",
+      "text": "Угу, принято.",
+      "pause_ms_after": 150,
+      "tags": ["short"]
     }
   ]
 }
