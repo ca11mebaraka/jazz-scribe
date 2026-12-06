@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deferred/record ASR: release in-memory PCM after writing `deferred_pcm/*.wav` so long overload sessions do not double RSS; catch-up reloads from disk (RAM fallback if WAV write fails).
 - Silence hallucination filters: drop near-exact «like and subscribe» / bare «Music» dumps; keep real speech mentioning music. SOVA sealed unchanged (postprocess-only).
 - GigaAM longform stitch: overlap dedupe ignores edge punctuation (`.`, `,`, `!`), so chunk joins no longer double the overlapped words. Synthetic punct-broken overlap WER 0.57→0.00; SOVA sealed N/A (per-clip).
 - ASR polish: high-precision GigaAM phonetic variants for product terms (`салютжас`, `джаз скрип`, `джигаэм`, `фасты уиспер`, `даблюарт`, `сипию`, `уиспер`). Golden `meeting_ru` WER 0.204→0.037; SOVA sealed unchanged. Everyday collocations like «профиль баланса» not rewritten; expanded jargon packs remain opt-in.
