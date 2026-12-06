@@ -178,6 +178,8 @@ def ensure_whisper_model_dir(
         flush=True,
     )
     local_dir.mkdir(parents=True, exist_ok=True)
+    from jazz_scribe.secret_scrub import scrub_text
+
     last_exc: Exception | None = None
     max_attempts = 5
     for attempt in range(1, max_attempts + 1):
@@ -187,20 +189,23 @@ def ensure_whisper_model_dir(
             break
         except Exception as exc:  # noqa: BLE001 — surface network/auth clearly
             last_exc = exc
+            # Hub errors sometimes echo the bearer token. Print the scrubbed text only.
             print(
-                f"jazz-scribe: Whisper download attempt {attempt}/{max_attempts} failed: {exc}",
+                "jazz-scribe: Whisper download attempt "
+                f"{attempt}/{max_attempts} failed: {scrub_text(str(exc))}",
                 flush=True,
             )
             if attempt < max_attempts:
                 # Keep partial HF files — snapshot_download resumes; clear only if corrupt.
                 time.sleep(min(30.0, float(2**attempt)))
     if last_exc is not None:
+        safe = scrub_text(str(last_exc))
         raise RuntimeError(
             f"Failed to download Whisper model {repo_id} into {local_dir} "
-            f"after {max_attempts} attempts: {last_exc}\n"
+            f"after {max_attempts} attempts: {safe}\n"
             "Проверьте сеть, место на диске и опциональный HF_TOKEN / HF_API_KEY в .env. "
             f"Или удалите папку и повторите:\n  rmdir /s /q {local_dir}"
-        ) from last_exc
+        ) from None
 
     missing = missing_model_files(local_dir)
     if missing:

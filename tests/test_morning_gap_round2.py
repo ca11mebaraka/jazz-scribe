@@ -185,6 +185,7 @@ def test_longform_boundary_is_exclusive(monkeypatch: pytest.MonkeyPatch) -> None
     over = struct.pack("<h", 1000) * (_LONGFORM_SAMPLES + 1)
     eng.transcribe(AudioSegment("p", 0, 1, 16000, over))
     assert len(calls) >= 2
+    assert all(n <= _LONGFORM_SAMPLES for n in calls)
 
 
 def test_three_hour_plan_never_exceeds_gigaam_window() -> None:
@@ -200,6 +201,9 @@ def test_three_hour_plan_never_exceeds_gigaam_window() -> None:
     assert len(windows) > 500
     assert windows[0][0] == 0
     assert windows[-1][1] == n_samples
+    assert all(end > start for start, end in windows)
+    pairs = zip(windows, windows[1:], strict=False)
+    assert all(nxt[0] <= prev[1] for prev, nxt in pairs)
     assert all(end - start <= _LONGFORM_SAMPLES for start, end in windows)
 
 
@@ -229,16 +233,21 @@ def test_latest_last_writer_wins_and_cyrillic_id(tmp_path: Path) -> None:
 
     ids = ("сессия-а", "сессия-б")
     barrier = threading.Barrier(2)
+    errors: list[BaseException] = []
 
     def _write(mid: str) -> None:
-        barrier.wait()
-        write_latest_pointer(root, mid)
+        try:
+            barrier.wait()
+            write_latest_pointer(root, mid)
+        except BaseException as exc:  # noqa: BLE001 — surface the thread failure
+            errors.append(exc)
 
     threads = [threading.Thread(target=_write, args=(mid,)) for mid in ids]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
+    assert errors == []
     got = read_latest_pointer(root)
     assert got in ids
     assert "\n" not in (got or "")
@@ -297,15 +306,17 @@ def test_whisper_download_failure_hides_token(
     monkeypatch.setattr("jazz_scribe.asr.whisper_store.time.sleep", lambda *_a, **_k: None)
 
     def boom(*_a: object, **_k: object) -> str:
-        raise RuntimeError("network down")
+        raise RuntimeError("auth rejected hf-canary-do-not-print")
 
     monkeypatch.setattr("jazz_scribe.asr.whisper_store._snapshot_download", boom)
     monkeypatch.setenv("HF_TOKEN", "hf-canary-do-not-print")
-    with pytest.raises(RuntimeError, match="network down") as caught:
+    with pytest.raises(RuntimeError, match="auth rejected") as caught:
         ensure_whisper_model_dir("small", tmp_path / "cache")
     captured = capsys.readouterr()
     blob = captured.out + captured.err + str(caught.value)
     assert "hf-canary-do-not-print" not in blob
+    assert "***" in blob
+    assert caught.value.__cause__ is None
 
 
 def test_broken_toml_on_cyrillic_path_falls_back(tmp_path: Path) -> None:
