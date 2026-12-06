@@ -160,9 +160,11 @@ jobs:
           Write-Host "VERSION file: $ver"
 
           $py = Join-Path $extractDir "runtime\python\python.exe"
-          & $py -c "import faster_whisper, ctranslate2, gigaam, torch; print('ASR OK', faster_whisper.__version__, 'gigaam', 'torch', torch.__version__)"
-          if ($LASTEXITCODE -ne 0) { throw "import faster_whisper/gigaam/torch failed in zip runtime" }
+          & $py -c "import faster_whisper, ctranslate2, gigaam, torch, onnxruntime, numpy; maj=int(str(numpy.__version__).split('.',1)[0]); assert maj<2, numpy.__version__; print('ASR OK', faster_whisper.__version__, 'gigaam', 'torch', torch.__version__, 'ort', onnxruntime.__version__, 'numpy', numpy.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "import faster_whisper/gigaam/torch/onnxruntime/numpy failed in zip runtime" }
           & $py -c "import torch; assert not torch.cuda.is_available() or True; print('torch cuda?', torch.cuda.is_available())"
+          $spike = Join-Path $extractDir "bridge\scripts\selftest_audio_spike_host.esm.js"
+          if (-not (Test-Path $spike)) { throw "missing selftest_audio_spike_host.esm.js in zip" }
 
           $launcher = Join-Path $extractDir "jazz-scribe.cmd"
           $log = Join-Path $env:RUNNER_TEMP "jazz-scribe-self-check.txt"

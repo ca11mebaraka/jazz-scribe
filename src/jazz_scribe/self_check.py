@@ -78,6 +78,23 @@ def _check_asr_extras(home: Path, result: SelfCheckResult) -> None:
             "portable zip v0.1.21+ must ship it for RU default)"
         )
 
+    # ABI / companion imports: mirror package-windows.ps1 Test-PortableAsrImports.
+    # Only enforce hard failures in portable homes (dev checkouts may lack torch).
+    require_gigaam_stack = bool(ga_ok) or (
+        looks_like_portable_home(home) and not allow_missing_gigaam
+    )
+    if fw_ok or require_gigaam_stack:
+        from jazz_scribe.asr_deps import portable_asr_abi_status
+
+        abi_ok, abi_checks, abi_fails = portable_asr_abi_status(
+            require_gigaam=require_gigaam_stack and (ga_ok or looks_like_portable_home(home))
+        )
+        result.checks.extend(abi_checks)
+        if looks_like_portable_home(home) or ga_ok:
+            result.failures.extend(abi_fails)
+        elif not abi_ok:
+            result.warnings.extend(abi_fails)
+
 
 def _check_bridge_and_manifests(home: Path, result: SelfCheckResult) -> Path:
     from jazz_scribe.asr_deps import looks_like_portable_home
@@ -231,6 +248,35 @@ def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> No
         result.checks.append(
             f"console encoding={getattr(sys.stdout, 'encoding', None) or 'unknown'} "
             f"(PYTHONUTF8={'1' if os.environ.get('PYTHONUTF8') else '0'})"
+        )
+
+    # 2b) Long path probe (warn only): deep nesting under meetings/ can exceed
+    # MAX_PATH≈260 when LongPathsEnabled is off. Prefer short extract dirs.
+    try:
+        pad = "д" * 40
+        long_root = home / "meetings" / ("длинный-путь-" + pad) / ("вложенность-" + pad)
+        long_root.mkdir(parents=True, exist_ok=True)
+        long_probe = long_root / ("файл-" + pad + ".txt")
+        long_probe.write_text("длинный путь ok", encoding="utf-8")
+        _ = long_probe.read_text(encoding="utf-8")
+        long_probe.unlink(missing_ok=True)
+        try:
+            long_root.rmdir()
+            long_root.parent.rmdir()
+        except OSError:
+            pass
+        path_len = len(str(long_probe))
+        result.checks.append(f"long path probe ok (~{path_len} chars)")
+        if path_len >= 240:
+            result.warnings.append(
+                "путь установки близок к лимиту Windows (~260). "
+                "Распакуйте zip ближе к корню диска (например C:\\jazz-scribe)."
+            )
+    except OSError as exc:
+        result.warnings.append(
+            "длинный путь: запись не удалась "
+            f"({exc}). Включите LongPathsEnabled или используйте короткий каталог "
+            r"(C:\jazz-scribe), без глубокой вложенности."
         )
 
     # 3) Chromium presence / antivirus quarantine heuristic under runtime/browser.

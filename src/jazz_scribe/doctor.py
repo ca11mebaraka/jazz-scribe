@@ -209,8 +209,9 @@ def run_doctor(
                 id="ffmpeg",
                 status="warn",
                 message="ffmpeg не найден в PATH",
-                hint="Нужен для TTS resample в selftest; live ASR без него работает. "
-                "Установите ffmpeg и добавьте в PATH.",
+                hint="Опционален: TTS resample / Opus-like audio_path. "
+                "Live ASR (GigaAM/Whisper) и offline selftest fixture/silence "
+                "работают без ffmpeg/sox. Установите только если нужен TTS.",
             )
         )
 

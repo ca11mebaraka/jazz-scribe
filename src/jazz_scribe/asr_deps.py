@@ -98,3 +98,64 @@ def ensure_faster_whisper(*, auto_install: bool = False) -> str:
 
 def looks_like_portable_home(home: Path) -> bool:
     return (home / "runtime" / "python" / "python.exe").is_file()
+
+
+def portable_asr_abi_status(*, require_gigaam: bool) -> tuple[bool, list[str], list[str]]:
+    """Check torch / ctranslate2 / onnxruntime / numpy ABI used by portable ASR.
+
+    Returns ``(ok, checks, failures)``. When ``require_gigaam`` is true, also
+    require ``onnxruntime`` and ``numpy`` major version < 2 (gigaam pins
+    onnxruntime 1.17.3, which breaks on NumPy 2.x wheels).
+    """
+    checks: list[str] = []
+    failures: list[str] = []
+
+    def _ver(mod: object) -> str:
+        return str(getattr(mod, "__version__", "ok"))
+
+    try:
+        import ctranslate2  # type: ignore
+
+        checks.append(f"ctranslate2={_ver(ctranslate2)}")
+    except ImportError as exc:
+        failures.append(f"ctranslate2 missing (faster-whisper runtime): {exc}")
+
+    try:
+        import torch  # type: ignore
+
+        checks.append(f"torch={_ver(torch)}")
+    except ImportError as exc:
+        if require_gigaam:
+            failures.append(f"torch missing (gigaam CPU stack): {exc}")
+        else:
+            checks.append(f"torch skipped ({exc})")
+
+    if not require_gigaam:
+        return not failures, checks, failures
+
+    try:
+        import onnxruntime  # type: ignore
+
+        checks.append(f"onnxruntime={_ver(onnxruntime)}")
+    except ImportError as exc:
+        failures.append(f"onnxruntime missing (gigaam): {exc}")
+
+    try:
+        import numpy  # type: ignore
+
+        ver = _ver(numpy)
+        maj = int(str(ver).split(".", 1)[0])
+        if maj >= 2:
+            failures.append(
+                f"numpy {ver} incompatible with onnxruntime 1.17.3 (gigaam); "
+                'need numpy>=1.26,<2 — re-run: runtime\\python\\python.exe -m pip '
+                'install "numpy>=1.26,<2" --no-warn-script-location'
+            )
+        else:
+            checks.append(f"numpy={ver} (major<{2} ok for onnxruntime 1.17.3)")
+    except ImportError as exc:
+        failures.append(f"numpy missing (gigaam/onnxruntime): {exc}")
+    except (TypeError, ValueError) as exc:
+        failures.append(f"numpy version unreadable: {exc}")
+
+    return not failures, checks, failures

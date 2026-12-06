@@ -18,11 +18,14 @@ HARD_MAX = 2147483648  # 2 GiB
 
 REQUIRED_SUFFIXES = (
     "jazz-scribe.cmd",
+    "jazz-scribe.ps1",
     "VERSION",
     "scripts/update-jazz-scribe.ps1",
     "scripts/update-jazz-scribe.cmd",
     "runtime/python/python.exe",
     "bridge/browser/join_host.bundle.js",
+    # Prebuilt before npm prune — live selftest must not call pruned esbuild/npx.
+    "bridge/scripts/selftest_audio_spike_host.esm.js",
     "models/manifest.json",
     "LICENSE",
     "README.txt",
@@ -32,6 +35,9 @@ REQUIRED_MARKERS = (
     "runtime/python/Lib/site-packages/gigaam/",
     "runtime/python/Lib/site-packages/torch/",
     "runtime/python/Lib/site-packages/faster_whisper/",
+    "runtime/python/Lib/site-packages/ctranslate2/",
+    "runtime/python/Lib/site-packages/onnxruntime/",
+    "runtime/python/Lib/site-packages/numpy/",
 )
 
 
