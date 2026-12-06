@@ -7,10 +7,13 @@ import json
 import os
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from jazz_scribe.chat_store import ChatRecord, ensure_chat_md_header
+from jazz_scribe.file_lock import exclusive_file_lock
 from jazz_scribe.fs_security import restrict_dir, restrict_file
 from jazz_scribe.session_id import sanitize_meeting_folder_name
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
@@ -84,21 +87,32 @@ class MeetingStore:
         self.protocol_json_path = self.path / "protocol.json"
         self.protocol_md_path = self.path / "protocol.md"
         self.meta_path = self.path / "run_meta.json"
+        self._writer_lock_path = self.path / ".writer.lock"
         # Serialize writers: async ASR worker + ingest thread share JSONL files.
+        # Cross-process: exclusive_file_lock so a second jazz-scribe on the same
+        # meeting folder cannot interleave appends (Windows AV / dual live).
         self._io_lock = threading.Lock()
         self._seen_chat_ids: set[str] = set()
         # Crash / kill mid-replace can leave ``*.tmp``; drop known orphans on open.
         self._cleanup_orphan_atomic_tmps()
-        if not self.participants_path.exists():
-            self._write_json(self.participants_path, [])
-        if not self.transcript_md_path.exists():
-            self.transcript_md_path.write_text("", encoding="utf-8")
-            restrict_file(self.transcript_md_path)
-        if not self.chat_md_path.exists():
-            ensure_chat_md_header(self.chat_md_path, self.meeting_id)
-            restrict_file(self.chat_md_path)
+        # Seed empty artifacts under the cross-process lock (two lives, one folder).
+        with self._writer_guard():
+            if not self.participants_path.exists():
+                self._write_json(self.participants_path, [])
+            if not self.transcript_md_path.exists():
+                self.transcript_md_path.write_text("", encoding="utf-8")
+                restrict_file(self.transcript_md_path)
+            if not self.chat_md_path.exists():
+                ensure_chat_md_header(self.chat_md_path, self.meeting_id)
+                restrict_file(self.chat_md_path)
         # Resume same meeting folder: seed chat dedupe from existing jsonl.
         self._seed_seen_chat_ids()
+
+    @contextmanager
+    def _writer_guard(self) -> Iterator[None]:
+        with self._io_lock:
+            with exclusive_file_lock(self._writer_lock_path, timeout_s=60.0, poll_s=0.02):
+                yield
 
     def _seed_seen_chat_ids(self) -> None:
         if not self.chat_jsonl_path.is_file():
@@ -123,7 +137,7 @@ class MeetingStore:
         return set(self._seen_chat_ids)
 
     def write_meta(self, meta: dict[str, Any]) -> None:
-        with self._io_lock:
+        with self._writer_guard():
             self._write_json_atomic(self.meta_path, meta)
 
     @staticmethod
@@ -157,15 +171,15 @@ class MeetingStore:
             }
             for p in participants
         ]
-        with self._io_lock:
+        with self._writer_guard():
             self._write_json(self.participants_path, payload)
 
     def append_event(self, event: MeetingEvent) -> None:
-        with self._io_lock:
+        with self._writer_guard():
             self._append_jsonl(self.events_path, event.to_dict())
 
     def append_transcript_segment(self, segment: TranscriptSegment) -> None:
-        with self._io_lock:
+        with self._writer_guard():
             self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
             MeetingStore._heal_trailing_partial(self.transcript_md_path)
             with self.transcript_md_path.open("a", encoding="utf-8", newline="\n") as fh:
@@ -174,7 +188,7 @@ class MeetingStore:
 
     def append_chat(self, record: ChatRecord, *, dedupe: bool = True) -> bool:
         """Append chat.jsonl + chat.md. Returns False if skipped (dedupe)."""
-        with self._io_lock:
+        with self._writer_guard():
             if dedupe and record.kind == "message" and record.message_id in self._seen_chat_ids:
                 return False
             if record.kind == "message":
@@ -190,7 +204,7 @@ class MeetingStore:
             return True
 
     def write_protocol(self, protocol_dict: dict[str, Any], markdown: str) -> None:
-        with self._io_lock:
+        with self._writer_guard():
             self._write_json(self.protocol_json_path, protocol_dict)
             self._write_text_atomic(self.protocol_md_path, markdown)
             restrict_file(self.protocol_md_path)
