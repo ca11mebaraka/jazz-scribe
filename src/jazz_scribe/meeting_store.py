@@ -208,7 +208,39 @@ class MeetingStore:
         restrict_file(path)
 
     @staticmethod
+    def _heal_jsonl_trailing_partial(path: Path) -> None:
+        """Seal a crash-truncated last line so the next append starts a new record.
+
+        Soft readers already skip corrupt JSONL rows. Without this heal, a
+        mid-write kill that left no trailing newline causes the next
+        ``json.dumps(...) + \"\\n\"`` to fuse into that partial line, and the new
+        record is lost on read.
+        """
+        try:
+            if not path.is_file() or path.stat().st_size == 0:
+                return
+        except OSError:
+            return
+        try:
+            with path.open("rb+") as fh:
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() == 0:
+                    return
+                fh.seek(-1, os.SEEK_END)
+                if fh.read(1) in (b"\n", b"\r"):
+                    return
+                fh.write(b"\n")
+                fh.flush()
+                try:
+                    os.fsync(fh.fileno())
+                except OSError:
+                    pass
+        except OSError:
+            return
+
+    @staticmethod
     def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+        MeetingStore._heal_jsonl_trailing_partial(path)
         with path.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
             fh.flush()

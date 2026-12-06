@@ -91,6 +91,66 @@ def test_truncated_jsonl_skips_bad_tail(tmp_path: Path) -> None:
     assert segs[0]["text"] == "ok"
 
 
+def test_append_after_crash_truncated_jsonl_keeps_new_rows(tmp_path: Path) -> None:
+    """SIGKILL mid-append leaves no trailing newline; resume must not fuse records.
+
+    Differs from soft-read-only coverage: the truncated *tail has no* ``\\n``,
+    which is what a real mid-write kill looks like before fsync of the newline.
+    """
+    store = MeetingStore(tmp_path, "trunc-heal")
+    store.append_transcript_segment(
+        TranscriptSegment(
+            ts_start="t0",
+            ts_end="t1",
+            participant_id="p1",
+            participant_name="Алиса",
+            text="до падения",
+            engine="mock",
+            model="n/a",
+        )
+    )
+    store.append_event(MeetingEvent(ts="t0", type="meeting_started", detail={"n": 0}))
+
+    # Crash mid-write: partial UTF-8 JSON with no trailing newline.
+    store.transcript_jsonl_path.write_bytes(
+        store.transcript_jsonl_path.read_bytes() + '{"text":"TRUNC'.encode("utf-8")
+    )
+    store.events_path.write_bytes(
+        store.events_path.read_bytes() + '{"type":"TRUNC'.encode("utf-8")
+    )
+
+    store.append_transcript_segment(
+        TranscriptSegment(
+            ts_start="t2",
+            ts_end="t3",
+            participant_id="p1",
+            participant_name="Алиса",
+            text="после падения",
+            engine="mock",
+            model="n/a",
+        )
+    )
+    store.append_event(
+        MeetingEvent(
+            ts="t2",
+            type="participant_joined",
+            participant_id="p2",
+            participant_name="Борис",
+            detail={},
+        )
+    )
+
+    texts = [row.get("text") for row in store.read_transcript_segments()]
+    assert texts == ["до падения", "после падения"]
+    types = [row.get("type") for row in store.read_events()]
+    assert "meeting_started" in types
+    assert "participant_joined" in types
+    # Partial crash tails remain skippable (sealed), not fused into new rows.
+    raw_t = store.transcript_jsonl_path.read_text(encoding="utf-8")
+    assert raw_t.count("\n") >= 3
+    assert '"TRUNC' in raw_t or "TRUNC" in raw_t
+
+
 def test_corrupt_and_empty_run_meta_soft_load(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "bad-meta")
     store.meta_path.write_text('{"partial":', encoding="utf-8")
