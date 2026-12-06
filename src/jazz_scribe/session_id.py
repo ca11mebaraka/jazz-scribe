@@ -41,6 +41,8 @@ def sanitize_meeting_folder_name(
     (invalid on Win32), and rejects reserved device names (``CON``, ``NUL``, …).
     """
     cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip()).rstrip(" .")
+    # Neutralize parent-dir tokens so LATEST / folder joins cannot traverse.
+    cleaned = cleaned.replace("..", "-")
     cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-")
     if not cleaned:
         return fallback
@@ -83,7 +85,8 @@ def latest_pointer_path(meetings_root: Path) -> Path:
 def write_latest_pointer(meetings_root: Path, meeting_id: str) -> Path:
     meetings_root.mkdir(parents=True, exist_ok=True)
     path = latest_pointer_path(meetings_root)
-    path.write_text(meeting_id.strip() + "\n", encoding="utf-8")
+    safe_id = sanitize_meeting_folder_name(meeting_id.strip())
+    path.write_text(safe_id + "\n", encoding="utf-8")
     return path
 
 
@@ -92,7 +95,10 @@ def read_latest_pointer(meetings_root: Path) -> str | None:
     if not path.is_file():
         return None
     value = path.read_text(encoding="utf-8").strip()
-    return value or None
+    if not value:
+        return None
+    # Defense in depth: older pointers may predate sanitization on write.
+    return sanitize_meeting_folder_name(value)
 
 
 def resolve_meeting_id(explicit: str | None) -> str:

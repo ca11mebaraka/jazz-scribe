@@ -43,7 +43,7 @@ class MeetingStore:
             self.transcript_md_path.write_text("", encoding="utf-8")
             restrict_file(self.transcript_md_path)
         if not self.chat_md_path.exists():
-            ensure_chat_md_header(self.chat_md_path, meeting_id)
+            ensure_chat_md_header(self.chat_md_path, self.meeting_id)
             restrict_file(self.chat_md_path)
         # Resume same meeting folder: seed chat dedupe from existing jsonl.
         self._seed_seen_chat_ids()

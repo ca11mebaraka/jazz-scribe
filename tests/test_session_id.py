@@ -33,3 +33,15 @@ def test_latest_pointer_roundtrip(tmp_path: Path) -> None:
     write_latest_pointer(tmp_path, "2026-12-05_10-00-00_live")
     assert read_latest_pointer(tmp_path) == "2026-12-05_10-00-00_live"
     assert sanitize_slug("") == "live"
+
+
+def test_latest_pointer_sanitizes_traversal(tmp_path: Path) -> None:
+    write_latest_pointer(tmp_path, "../../../etc/passwd")
+    value = read_latest_pointer(tmp_path)
+    assert value is not None
+    assert ".." not in value
+    assert "/" not in value
+    assert "\\" not in value
+    # Pointer content is a single path component under meetings_root.
+    resolved = (tmp_path / value).resolve()
+    assert resolved.parent == tmp_path.resolve()

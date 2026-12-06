@@ -46,6 +46,17 @@ def test_rejoin_updates_participants(tmp_path: Path) -> None:
     assert len(events) == 3
 
 
+def test_meeting_store_chat_header_uses_sanitized_id(tmp_path: Path) -> None:
+    store = MeetingStore(tmp_path, "evil\n# injected")
+    text = store.chat_md_path.read_text(encoding="utf-8")
+    title = text.splitlines()[0]
+    # Newline in raw id must not create a second markdown heading line.
+    assert title.startswith("# Чат встречи ")
+    assert "\n" not in title
+    assert store.meeting_id == title.removeprefix("# Чат встречи ").strip()
+    assert "\n" not in store.meeting_id
+
+
 def test_meeting_store_uses_private_permissions_on_posix(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "secure")
     store.append_event(
