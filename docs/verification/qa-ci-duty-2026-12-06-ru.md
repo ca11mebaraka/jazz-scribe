@@ -275,6 +275,12 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - Wall ~6.5–7 мин &lt; 10.
 
 
+### Опрос ~06:15 MSK
+
+- Tip lineage green: `62782aa` success (404 с). Новых красных нет.
+- In flight: `8ed62fb` / `476be26` (glossary docs cleanup).
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
