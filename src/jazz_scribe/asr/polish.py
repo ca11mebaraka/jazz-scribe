@@ -49,12 +49,11 @@ DEFAULT_TERM_GLOSSARY: dict[str, str] = {
     "фастовиспер": "faster-whisper",
     "фаспорта": "faster-whisper",
     "fasta whisper": "faster-whisper",
+    # Bare phonetic dumps: nonsense / brand-only on SOVA sealed (ΔWER=0).
+    # Do NOT map everyday collocations like «профиль баланса».
     "уиспер": "Whisper",
     "даблюарт": "WER",
     "сипию": "CPU",
-    "си пи ю": "CPU",
-    # Multi-word only: bare «баланса» is common RU and must not flip.
-    "профиль баланса": "профиль balanced",
     "web rtc": "WebRTC",
     "webrtc": "WebRTC",
     "media stream destination": "MediaStreamDestination",

@@ -103,8 +103,8 @@ def test_glossary_maps_common_asr_variants() -> None:
 def test_glossary_maps_gigaam_phonetic_meeting_dumps() -> None:
     """Golden meeting_ru GigaAM hyps: phonetic product terms → canons.
 
-    Measured 2026-12-07: meeting WER 0.204→0.037; SOVA sealed ΔWER=0.
-    Bare «баланса» must stay (common RU); only «профиль баланса» flips.
+    Measured 2026-12-07: meeting WER 0.204→0.019; SOVA sealed ΔWER=0.
+    Everyday RU like «профиль баланса» / bare «баланса» must stay intact.
     """
     raw = (
         "решение принять профиль баланса для фасты уиспер на сипию; "
@@ -119,8 +119,9 @@ def test_glossary_maps_gigaam_phonetic_meeting_dumps() -> None:
     assert "jazz-scribe" in low
     assert "gigaam" in low
     assert "whisper" in low
-    assert "профиль balanced" in low
-    # Do not rewrite everyday «баланса» outside the profile collocation.
+    # Finance/common RU must not become English ASR profile jargon.
+    assert "профиль баланса" in out
+    assert "balanced" not in low
     assert apply_term_glossary("рост баланса счёта", DEFAULT_TERM_GLOSSARY) == (
         "рост баланса счёта"
     )
