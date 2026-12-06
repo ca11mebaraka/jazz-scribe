@@ -266,7 +266,9 @@ class VadUtteranceSegmenter:
     def flush(self) -> list[AudioSegment]:
         emitted: list[AudioSegment] = []
         for pid, st in list(self._states.items()):
-            seg = self._emit(pid, st)
+            # Force: meeting end / leave must keep short backchannels ("Ок", "Угу")
+            # that never reached silence_ms padding above min_utterance_s.
+            seg = self._emit(pid, st, force=True)
             if seg is not None:
                 emitted.append(seg)
         return emitted
