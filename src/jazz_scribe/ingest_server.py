@@ -14,6 +14,20 @@ _LOG = logging.getLogger(__name__)
 _PEER_DISCONNECT = (ConnectionResetError, BrokenPipeError, ConnectionAbortedError)
 
 
+def _log_peer_disconnect(where: str, exc: BaseException) -> None:
+    """Best-effort DEBUG note; never raise (handlers may be closed on RST/teardown)."""
+    try:
+        _LOG.debug(
+            "ingest peer disconnected %s (%s): %s",
+            where,
+            type(exc).__name__,
+            exc,
+        )
+    except Exception:
+        # logging.handleError would otherwise print a Traceback to stderr.
+        pass
+
+
 class _LineHandler(socketserver.StreamRequestHandler):
     def setup(self) -> None:
         super().setup()
@@ -32,21 +46,13 @@ class _LineHandler(socketserver.StreamRequestHandler):
                 try:
                     line = self.rfile.readline()
                 except _PEER_DISCONNECT as exc:
-                    _LOG.debug(
-                        "ingest peer disconnected during read (%s): %s",
-                        type(exc).__name__,
-                        exc,
-                    )
+                    _log_peer_disconnect("during read", exc)
                     break
                 if not line:
                     break
                 on_line(line)
         except _PEER_DISCONNECT as exc:
-            _LOG.debug(
-                "ingest peer disconnected (%s): %s",
-                type(exc).__name__,
-                exc,
-            )
+            _log_peer_disconnect("", exc)
 
 
 class ThreadedTCPServer(socketserver.ThreadingTCPServer):

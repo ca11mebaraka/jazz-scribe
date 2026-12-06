@@ -66,6 +66,8 @@ def test_tcp_peer_reset_does_not_print_traceback(
         time.sleep(0.4)
     finally:
         server.shutdown()
+        # Brief settle so handler-thread logging cannot race capsys teardown.
+        time.sleep(0.1)
 
     err = capsys.readouterr().err
     assert "Traceback" not in err
