@@ -1,0 +1,570 @@
+{
+  "mode": "raw",
+  "n": 70,
+  "term_accuracy": 0.0,
+  "term_hit": 0,
+  "term_total": 78,
+  "wer": 0.895,
+  "detail": [
+    {
+      "id": "p01",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p02",
+      "hyp": "закрываем в пятницу",
+      "polished": "закрываем в пятницу",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.25
+    },
+    {
+      "id": "p03",
+      "hyp": "следующий один огромный",
+      "polished": "следующий один огромный",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 0.6
+    },
+    {
+      "id": "p04",
+      "hyp": "подмять убирать",
+      "polished": "подмять убирать",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p05",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p06",
+      "hyp": "открой мир утепел по инциденту",
+      "polished": "открой мир утепел по инциденту",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.4
+    },
+    {
+      "id": "p07",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p08",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p09",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p10",
+      "hyp": "я ай контракт для да",
+      "polished": "я ай контракт для да",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p11",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.0
+    },
+    {
+      "id": "p12",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p13",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p14",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p15",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p16",
+      "hyp": "если слива",
+      "polished": "если слива",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p17",
+      "hyp": "ангел и против",
+      "polished": "ангел и против",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p18",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p19",
+      "hyp": "аргусы я",
+      "polished": "аргусы я",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p20",
+      "hyp": "выключи метр",
+      "polished": "выключи метр",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p21",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p22",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p23",
+      "hyp": "включи",
+      "polished": "включи",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p24",
+      "hyp": "на русском",
+      "polished": "на русском",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.5
+    },
+    {
+      "id": "p25",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p26",
+      "hyp": "союзняет интеграция",
+      "polished": "союзняет интеграция",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.5
+    },
+    {
+      "id": "p27",
+      "hyp": "отвечает",
+      "polished": "отвечает",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.75
+    },
+    {
+      "id": "p28",
+      "hyp": "проверка клиента",
+      "polished": "проверка клиента",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.3333
+    },
+    {
+      "id": "p29",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p30",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p31",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.0
+    },
+    {
+      "id": "p32",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p33",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.0
+    },
+    {
+      "id": "p34",
+      "hyp": "и ты смотрим вместе",
+      "polished": "и ты смотрим вместе",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 0.4
+    },
+    {
+      "id": "p35",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p36",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p37",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p38",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p39",
+      "hyp": "время смерти имеет пулями к местом",
+      "polished": "время смерти имеет пулями к местом",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.2
+    },
+    {
+      "id": "p40",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p41",
+      "hyp": "техники рассле",
+      "polished": "техники рассле",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p42",
+      "hyp": "юлик сельской генри",
+      "polished": "юлик сельской генри",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p43",
+      "hyp": "интиминационные естественности",
+      "polished": "интиминационные естественности",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p44",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p45",
+      "hyp": "после неплохо",
+      "polished": "после неплохо",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.6667
+    },
+    {
+      "id": "p46",
+      "hyp": "мониторинг",
+      "polished": "мониторинг",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.5
+    },
+    {
+      "id": "p47",
+      "hyp": "гимнастики",
+      "polished": "гимнастики",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p48",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p49",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p50",
+      "hyp": "схема в послед",
+      "polished": "схема в послед",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.3333
+    },
+    {
+      "id": "p51",
+      "hyp": "миграция энергии",
+      "polished": "миграция энергии",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.6667
+    },
+    {
+      "id": "p52",
+      "hyp": "сигареты моти",
+      "polished": "сигареты моти",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p53",
+      "hyp": "и содами",
+      "polished": "и содами",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p54",
+      "hyp": "цена сертификат",
+      "polished": "цена сертификат",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.5
+    },
+    {
+      "id": "p55",
+      "hyp": "синер",
+      "polished": "синер",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p56",
+      "hyp": "вот",
+      "polished": "вот",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p57",
+      "hyp": "центр",
+      "polished": "центр",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p58",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p59",
+      "hyp": "нарушили",
+      "polished": "нарушили",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.5
+    },
+    {
+      "id": "p60",
+      "hyp": "эскиден",
+      "polished": "эскиден",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p61",
+      "hyp": "я прошел черного",
+      "polished": "я прошел черного",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.75
+    },
+    {
+      "id": "p62",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p63",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p64",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p65",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.0
+    },
+    {
+      "id": "p66",
+      "hyp": "мастер ведет себя",
+      "polished": "мастер ведет себя",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 0.8
+    },
+    {
+      "id": "p67",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p68",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 2,
+      "wer": 1.0
+    },
+    {
+      "id": "p69",
+      "hyp": "",
+      "polished": "",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    },
+    {
+      "id": "p70",
+      "hyp": "аа",
+      "polished": "аа",
+      "term_hit": 0,
+      "term_total": 1,
+      "wer": 1.0
+    }
+  ]
+}

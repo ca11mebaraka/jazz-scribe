@@ -150,3 +150,17 @@ IT numbers: `ноль один двадцать два`→`0.1.22`, RAM sizes, �
 
 Neutral SOVA/Pushkin (numbers off) changed by packs: **False** (ожидаемо).  
 Это **не** engine WER: текстовая прокси на синтетике + term recall.
+
+## 13. ASR-like term bench (2026-12-06)
+
+Скрипт: `scripts/measure_glossary_asr_terms.py` →  
+[`../verification/glossary-asr-terms-2026-12-06/`](../verification/glossary-asr-terms-2026-12-06/).  
+Корпус: `evals/glossary/asr-term-phrases.jsonl` (n=70).
+
+| Track | Finding |
+|-------|---------|
+| ASR-like hyps (phonetic → polish) | packs_exact term-acc **100%** vs default **~9%** (Δ **+91pp**); packs WER↓ |
+| espeak→GigaAM | term-acc **0%** all modes — robotic TTS collapses jargon; glossary cannot invent missing tokens |
+| SOVA re-polish gate | packs WER **unchanged** vs default (0.05598); pin 0.052 watch not reddened by packs |
+
+**Product default:** still **not** expanded (opt-in packs). Gate *allows* a flip; design keeps default narrow.

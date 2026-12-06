@@ -1,0 +1,640 @@
+{
+  "mode": "packs_exact",
+  "n": 70,
+  "term_accuracy": 1.0,
+  "term_hit": 78,
+  "term_total": 78,
+  "wer": 0.0,
+  "detail": [
+    {
+      "id": "p01",
+      "ref": "давайте сделаем деплой в прод сегодня",
+      "hyp": "давайте сделаем деплой в прод сегодня",
+      "polished": "давайте сделаем деплой в прод сегодня",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p02",
+      "ref": "Sprint закрываем в пятницу",
+      "hyp": "спринт закрываем в пятницу",
+      "polished": "Sprint закрываем в пятницу",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p03",
+      "ref": "Backlog на следующий Sprint огромный",
+      "hyp": "бэклог на следующий спринт огромный",
+      "polished": "Backlog на следующий Sprint огромный",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p04",
+      "ref": "поднять Kubernetes в проде",
+      "hyp": "поднять кубернетес в проде",
+      "polished": "поднять Kubernetes в проде",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p05",
+      "ref": "SLA на квартал не держим",
+      "hyp": "эс эл эй на квартал не держим",
+      "polished": "SLA на квартал не держим",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p06",
+      "ref": "открой Jira тикет по инциденту",
+      "hyp": "открой джиру тикет по инциденту",
+      "polished": "открой Jira тикет по инциденту",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p07",
+      "ref": "пайплайн CI/CD зелёный",
+      "hyp": "пайплайн си ай си ди зелёный",
+      "polished": "пайплайн CI/CD зелёный",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p08",
+      "ref": "Docker Compose файл обновить",
+      "hyp": "докер компоуз файл обновить",
+      "polished": "Docker Compose файл обновить",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p09",
+      "ref": "MVP к концу квартала",
+      "hyp": "эм ви пи к концу квартала",
+      "polished": "MVP к концу квартала",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p10",
+      "ref": "API контракт менять нельзя",
+      "hyp": "эй пи ай контракт менять нельзя",
+      "polished": "API контракт менять нельзя",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p11",
+      "ref": "Prometheus и Grafana алертят",
+      "hyp": "прометеус и графана алертят",
+      "polished": "Prometheus и Grafana алертят",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p12",
+      "ref": "ClickHouse витрина тормозит",
+      "hyp": "кликхаус витрина тормозит",
+      "polished": "ClickHouse витрина тормозит",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p13",
+      "ref": "FastAPI сервис в проде",
+      "hyp": "фаст апи сервис в проде",
+      "polished": "FastAPI сервис в проде",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p14",
+      "ref": "TypeScript monorepo рефакторим",
+      "hyp": "тайпскрипт монорепо рефакторим",
+      "polished": "TypeScript monorepo рефакторим",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p15",
+      "ref": "Story Point оценка на встрече",
+      "hyp": "сторипоинт оценка на встрече",
+      "polished": "Story Point оценка на встрече",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p16",
+      "ref": "NPS опрос клиентов",
+      "hyp": "эн пи си опрос клиентов",
+      "polished": "NPS опрос клиентов",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p17",
+      "ref": "OAuth токен протух",
+      "hyp": "оаус токен протух",
+      "polished": "OAuth токен протух",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p18",
+      "ref": "On-call дежурный сегодня я",
+      "hyp": "онколл дежурный сегодня я",
+      "polished": "On-call дежурный сегодня я",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p19",
+      "ref": "Argo CD релиз",
+      "hyp": "арго си ди релиз",
+      "polished": "Argo CD релиз",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p20",
+      "ref": "Feature Flag выключен для беты",
+      "hyp": "фича флаг выключен для беты",
+      "polished": "Feature Flag выключен для беты",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p21",
+      "ref": "GitHub Actions упал на линте",
+      "hyp": "гитхаб экшнс упал на линте",
+      "polished": "GitHub Actions упал на линте",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p22",
+      "ref": "WebSocket канал рвётся",
+      "hyp": "вебсокет канал рвётся",
+      "polished": "WebSocket канал рвётся",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p23",
+      "ref": "включаем WebRTC",
+      "hyp": "включаем веб ртс",
+      "polished": "включаем WebRTC",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p24",
+      "ref": "GigaAM лучше на русском",
+      "hyp": "джига ам лучше на русском",
+      "polished": "GigaAM лучше на русском",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p25",
+      "ref": "faster-whisper как фолбэк",
+      "hyp": "фаста виспер как фолбэк",
+      "polished": "faster-whisper как фолбэк",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p26",
+      "ref": "СалютДжаз интеграция",
+      "hyp": "салют джаз интеграция",
+      "polished": "СалютДжаз интеграция",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p27",
+      "ref": "GigaChat отвечает по протоколу",
+      "hyp": "гигачат отвечает по протоколу",
+      "polished": "GigaChat отвечает по протоколу",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p28",
+      "ref": "KYC проверка клиента",
+      "hyp": "кей вай си проверка клиента",
+      "polished": "KYC проверка клиента",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p29",
+      "ref": "chargeback по операции",
+      "hyp": "чарджбэк по операции",
+      "polished": "chargeback по операции",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p30",
+      "ref": "SberPay оплата прошла",
+      "hyp": "сберпэй оплата прошла",
+      "polished": "SberPay оплата прошла",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p31",
+      "ref": "Backlog груминга в Jira",
+      "hyp": "бэклог груминга в джире",
+      "polished": "Backlog груминга в Jira",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p32",
+      "ref": "деплой через Argo CD",
+      "hyp": "деплой через арго си ди",
+      "polished": "деплой через Argo CD",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p33",
+      "ref": "Kubernetes и Docker в одном кластере",
+      "hyp": "кубернетес и докер в одном кластере",
+      "polished": "Kubernetes и Docker в одном кластере",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p34",
+      "ref": "SLA и NPS смотрим вместе",
+      "hyp": "эс эл эй и эн пи си смотрим вместе",
+      "polished": "SLA и NPS смотрим вместе",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p35",
+      "ref": "релиз 0.1.22",
+      "hyp": "релиз ноль один двадцать два",
+      "polished": "релиз 0.1.22",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p36",
+      "ref": "план на 2026",
+      "hyp": "план на две тысячи двадцать шесть",
+      "polished": "план на 2026",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p37",
+      "ref": "Merge Request в мастер",
+      "hyp": "мердж реквест в мастер",
+      "polished": "Merge Request в мастер",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p38",
+      "ref": "Hotfix на прод",
+      "hyp": "хотфикс на прод",
+      "polished": "Hotfix на прод",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p39",
+      "ref": "rebase ветки перед Pull Request",
+      "hyp": "ребейз ветки перед пулл-реквест",
+      "polished": "rebase ветки перед Pull Request",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p40",
+      "ref": "code review обязателен",
+      "hyp": "код ревью обязателен",
+      "polished": "code review обязателен",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p41",
+      "ref": "tech debt растёт",
+      "hyp": "тех долг растёт",
+      "polished": "tech debt растёт",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p42",
+      "ref": "unit test зелёный",
+      "hyp": "юнит тест зелёный",
+      "polished": "unit test зелёный",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p43",
+      "ref": "Canary релиз на препроде",
+      "hyp": "канарейка релиз на препроде",
+      "polished": "Canary релиз на препроде",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p44",
+      "ref": "Canary на пять процентов",
+      "hyp": "канарейка на пять процентов",
+      "polished": "Canary на пять процентов",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p45",
+      "ref": "Rollback после деплоя",
+      "hyp": "роллбэк после деплоя",
+      "polished": "Rollback после деплоя",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p46",
+      "ref": "мониторинг Grafana",
+      "hyp": "мониторинг графана",
+      "polished": "мониторинг Grafana",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p47",
+      "ref": "логи в Elasticsearch",
+      "hyp": "логи в эластиксерч",
+      "polished": "логи в Elasticsearch",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p48",
+      "ref": "кэш в Redis",
+      "hyp": "кэш в редис",
+      "polished": "кэш в Redis",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p49",
+      "ref": "очередь Kafka",
+      "hyp": "очередь кафка",
+      "polished": "очередь Kafka",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p50",
+      "ref": "схема в PostgreSQL",
+      "hyp": "схема в постгресе",
+      "polished": "схема в PostgreSQL",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p51",
+      "ref": "миграция в Kubernetes",
+      "hyp": "миграция в кубер",
+      "polished": "миграция в Kubernetes",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p52",
+      "ref": "секреты в Vault",
+      "hyp": "секреты в волт",
+      "polished": "секреты в Vault",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p53",
+      "ref": "DNS запись обновить",
+      "hyp": "ди эн эс запись обновить",
+      "polished": "DNS запись обновить",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p54",
+      "ref": "TLS сертификат",
+      "hyp": "ти эл эс сертификат",
+      "polished": "TLS сертификат",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p55",
+      "ref": "CDN кэш",
+      "hyp": "си ди эн кэш",
+      "polished": "CDN кэш",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p56",
+      "ref": "Alertmanager дашборд",
+      "hyp": "алертменеджер дашборд",
+      "polished": "Alertmanager дашборд",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p57",
+      "ref": "RTO оценка",
+      "hyp": "ар ти оу оценка",
+      "polished": "RTO оценка",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p58",
+      "ref": "RPO цель",
+      "hyp": "ар пи оу цель",
+      "polished": "RPO цель",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p59",
+      "ref": "SLO нарушили",
+      "hyp": "эс эл оу нарушили",
+      "polished": "SLO нарушили",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p60",
+      "ref": "SLI инцидент",
+      "hyp": "эс эл ай инцидент",
+      "polished": "SLI инцидент",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p61",
+      "ref": "Pull Request прошёл чеки",
+      "hyp": "пул реквест прошёл чеки",
+      "polished": "Pull Request прошёл чеки",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p62",
+      "ref": "CI джоб красный",
+      "hyp": "си ай джоб красный",
+      "polished": "CI джоб красный",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p63",
+      "ref": "девопс дежурит",
+      "hyp": "девопс-инженер дежурит",
+      "polished": "девопс дежурит",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p64",
+      "ref": "On-call инженер на связи",
+      "hyp": "онколл инженер на связи",
+      "polished": "On-call инженер на связи",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p65",
+      "ref": "Product Owner приоритизирует Backlog",
+      "hyp": "продакт оунер приоритизирует бэклог",
+      "polished": "Product Owner приоритизирует Backlog",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p66",
+      "ref": "Scrum Master ведёт Daily Standup",
+      "hyp": "скрам мастер ведёт стендап",
+      "polished": "Scrum Master ведёт Daily Standup",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p67",
+      "ref": "Daily Standup в десять",
+      "hyp": "дейли в десять",
+      "polished": "Daily Standup в десять",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p68",
+      "ref": "Retrospective по Sprint",
+      "hyp": "ретро по спринту",
+      "polished": "Retrospective по Sprint",
+      "term_hit": 2,
+      "term_total": 2,
+      "wer": 0.0
+    },
+    {
+      "id": "p69",
+      "ref": "Feature Flag для беты",
+      "hyp": "фича флаг для беты",
+      "polished": "Feature Flag для беты",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    },
+    {
+      "id": "p70",
+      "ref": "Roadmap на квартал",
+      "hyp": "роадмап на квартал",
+      "polished": "Roadmap на квартал",
+      "term_hit": 1,
+      "term_total": 1,
+      "wer": 0.0
+    }
+  ]
+}

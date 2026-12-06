@@ -1,0 +1,104 @@
+{
+  "n_phrases": 70,
+  "phrases_path": "evals/glossary/asr-term-phrases.jsonl",
+  "tracks": {
+    "asr_like": {
+      "note": "phonetic/loan speak text as post-ASR hyp; primary glossary signal",
+      "modes": [
+        {
+          "mode": "raw",
+          "n": 70,
+          "term_accuracy": 0.0256,
+          "term_hit": 2,
+          "term_total": 78,
+          "wer": 0.5798
+        },
+        {
+          "mode": "default_glossary",
+          "n": 70,
+          "term_accuracy": 0.0897,
+          "term_hit": 7,
+          "term_total": 78,
+          "wer": 0.5631
+        },
+        {
+          "mode": "packs_exact",
+          "n": 70,
+          "term_accuracy": 1.0,
+          "term_hit": 78,
+          "term_total": 78,
+          "wer": 0.0
+        },
+        {
+          "mode": "packs_fuzzy",
+          "n": 70,
+          "term_accuracy": 1.0,
+          "term_hit": 78,
+          "term_total": 78,
+          "wer": 0.0064
+        }
+      ],
+      "term_accuracy_delta_packs_vs_default": 0.9103,
+      "wer_delta_packs_vs_default": -0.5631
+    },
+    "tts_asr": {
+      "note": "espeak-ng → gigaam v2_rnnt (round1; robotic TTS collapses jargon; glossary cannot recover empty/garbage hyps)",
+      "asr_wall_s": 17.19,
+      "modes": [
+        {
+          "mode": "raw",
+          "n": 70,
+          "term_accuracy": 0.0,
+          "term_hit": 0,
+          "term_total": 78,
+          "wer": 0.895
+        },
+        {
+          "mode": "default_glossary",
+          "n": 70,
+          "term_accuracy": 0.0,
+          "term_hit": 0,
+          "term_total": 78,
+          "wer": 0.895
+        },
+        {
+          "mode": "packs_exact",
+          "n": 70,
+          "term_accuracy": 0.0,
+          "term_hit": 0,
+          "term_total": 78,
+          "wer": 0.895
+        },
+        {
+          "mode": "packs_fuzzy",
+          "n": 70,
+          "term_accuracy": 0.0,
+          "term_hit": 0,
+          "term_total": 78,
+          "wer": 0.895
+        }
+      ],
+      "source": "tts-utterances-round1-collapse.json rescored vs current canon refs"
+    }
+  },
+  "sova_gate": {
+    "ok": true,
+    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-kto-pochemu/selftest-report.json",
+    "n": 160,
+    "wer_by_mode": {
+      "raw": 0.05598,
+      "default_glossary": 0.05598,
+      "packs_exact": 0.05598,
+      "packs_fuzzy": 0.05598
+    },
+    "delta_packs_minus_default": 0.0,
+    "pin": 0.052,
+    "pin_ok": true,
+    "no_worsen_vs_default": true,
+    "promote_glossary_default": true
+  },
+  "promote_packs_to_default": true,
+  "verdict": "packs improve jargon term-acc without SOVA WER worsen; product default stays opt-in unless operators flip wiring",
+  "product_change": false,
+  "product_change_reason": "Design keeps expanded packs opt-in (--asr-glossary-file / env); measurement documents effect without flipping product default."
+}

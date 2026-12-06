@@ -1,0 +1,62 @@
+{
+  "n_phrases": 70,
+  "phrases_path": "evals/glossary/asr-term-phrases.jsonl",
+  "asr_engine": "gigaam",
+  "asr_model": "v2_rnnt",
+  "tts": "espeak-ng",
+  "asr_wall_s": 17.19,
+  "modes": [
+    {
+      "mode": "raw",
+      "n": 70,
+      "term_accuracy": 0.0,
+      "term_hit": 0,
+      "term_total": 79,
+      "wer": 0.8955
+    },
+    {
+      "mode": "default_glossary",
+      "n": 70,
+      "term_accuracy": 0.0,
+      "term_hit": 0,
+      "term_total": 79,
+      "wer": 0.8955
+    },
+    {
+      "mode": "packs_exact",
+      "n": 70,
+      "term_accuracy": 0.0,
+      "term_hit": 0,
+      "term_total": 79,
+      "wer": 0.8955
+    },
+    {
+      "mode": "packs_fuzzy",
+      "n": 70,
+      "term_accuracy": 0.0,
+      "term_hit": 0,
+      "term_total": 79,
+      "wer": 0.8955
+    }
+  ],
+  "term_accuracy_delta_packs_vs_default": 0.0,
+  "wer_delta_packs_vs_default": 0.0,
+  "sova_gate": {
+    "ok": true,
+    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-kto-pochemu/selftest-report.json",
+    "n": 160,
+    "wer_by_mode": {
+      "raw": 0.05598,
+      "default_glossary": 0.05598,
+      "packs_exact": 0.05598,
+      "packs_fuzzy": 0.05598
+    },
+    "delta_packs_minus_default": 0.0,
+    "pin": 0.052,
+    "pin_ok": true,
+    "no_worsen_vs_default": true,
+    "promote_glossary_default": false
+  },
+  "promote_packs_to_default": false,
+  "verdict": "keep packs opt-in — document only"
+}
