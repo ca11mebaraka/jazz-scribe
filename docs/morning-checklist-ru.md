@@ -24,7 +24,10 @@ GitHub → Actions → **Release** → Run workflow:
 python scripts/release_checklist.py --candidate 0.1.22 --skip-network
 ```
 
-Репетиция: [`docs/verification/qa-release-rehearsal-0.1.22-ru.md`](verification/qa-release-rehearsal-0.1.22-ru.md).
+Репетиция: [`docs/verification/qa-release-rehearsal-0.1.22-ru.md`](verification/qa-release-rehearsal-0.1.22-ru.md).  
+Черновик notes: [`docs/release-notes/v0.1.22-ru.md`](release-notes/v0.1.22-ru.md).  
+Статический разбор workflow/updater: [`docs/verification/qa-release-workflow-static-2026-12-06-ru.md`](verification/qa-release-workflow-static-2026-12-06-ru.md).  
+Аудит зависимостей: [`docs/verification/qa-deps-audit-2026-12-06-ru.md`](verification/qa-deps-audit-2026-12-06-ru.md).
 
 ## 3. Проверить Ollama (protocol LLM)
 
@@ -86,4 +89,6 @@ pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir <extract> -Force -DryRun
 | Protocol | [`docs/verification/qa-night-protocol-2026-12-06-ru.md`](verification/qa-night-protocol-2026-12-06-ru.md) |
 | Live/bridge | [`docs/verification/qa-night-live-2026-12-06-ru.md`](verification/qa-night-live-2026-12-06-ru.md) |
 | CI duty | [`docs/verification/qa-ci-duty-2026-12-06-ru.md`](verification/qa-ci-duty-2026-12-06-ru.md) |
+| Deps audit | [`docs/verification/qa-deps-audit-2026-12-06-ru.md`](verification/qa-deps-audit-2026-12-06-ru.md) |
+| Release notes 0.1.22 | [`docs/release-notes/v0.1.22-ru.md`](release-notes/v0.1.22-ru.md) |
 | Board | [`docs/backlog.md`](backlog.md) · процесс [`docs/tracker-process-ru.md`](tracker-process-ru.md) |
