@@ -26,7 +26,10 @@ def sanitize_slug(value: str, *, fallback: str = "live", max_len: int = 40) -> s
     cleaned = _SAFE.sub("-", (value or "").strip()).strip("-._")
     if not cleaned:
         return fallback
-    return cleaned[:max_len]
+    # Truncate then re-strip: ``cleaned[:max_len]`` alone can leave a trailing
+    # ``-``/``.``/`_` and break idempotency (LATEST / resume re-sanitize).
+    out = cleaned[:max_len].strip("-._")
+    return out or fallback
 
 
 def sanitize_meeting_folder_name(
@@ -49,9 +52,10 @@ def sanitize_meeting_folder_name(
     cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").rstrip(" .")
     if not cleaned or cleaned.strip(".") == "":
         return fallback
-    # A 120-char cut can end on `.`, space, or `-` (`А`*119 + `.хвост`).
-    # That name is illegal on Windows and the next sanitize shortens it.
-    cleaned = cleaned[:max_len].strip("-").rstrip(" .")
+    # A max_len cut can end on `.`, space, or `-` (`А`*119 + `.хвост`,
+    # or `x`*118 + `-.y` → cut leaves `-.`). Strip all three in one pass:
+    # `.strip("-").rstrip(" .")` alone leaves a trailing `-` after removing `.`.
+    cleaned = cleaned[:max_len].rstrip(" .-").strip("-")
     if not cleaned or cleaned.strip(".") == "":
         return fallback
     stem = cleaned.split(".")[0].upper()
