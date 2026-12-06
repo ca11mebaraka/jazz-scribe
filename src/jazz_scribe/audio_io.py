@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import struct
 import wave
 from pathlib import Path
@@ -153,16 +154,70 @@ class StreamingWavWriter:
 
     Header sizes are rewritten on each flush so a hard kill still leaves a
     readable file after :func:`recover_wav_header` (often already valid).
+
+    If ``path`` already holds a matching PCM16 mono WAV (e.g. process resume
+    on the same meeting folder), open it for append instead of truncating —
+    otherwise prior recordings are wiped on restart.
     """
 
     def __init__(self, path: Path, sample_rate: int) -> None:
         self.path = Path(path)
         self.sample_rate = int(sample_rate)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        resumed = self._try_open_existing()
+        if resumed:
+            return
         self._data_bytes = 0
         self._fh = self.path.open("wb")
         self._fh.write(_pcm16_wav_header(self.sample_rate, 0))
         self._fh.flush()
+
+    def _try_open_existing(self) -> bool:
+        """Resume an on-disk WAV when sample rate matches; else False."""
+        if not self.path.is_file():
+            return False
+        try:
+            size = self.path.stat().st_size
+        except OSError:
+            return False
+        if size < _WAV_HDR_SIZE:
+            return False
+        # Best-effort header repair after SIGKILL before measuring payload.
+        recover_wav_header(self.path, sample_rate=self.sample_rate)
+        try:
+            raw = self.path.read_bytes()
+        except OSError:
+            return False
+        if len(raw) < _WAV_HDR_SIZE:
+            return False
+        if raw[0:4] != b"RIFF" or raw[8:12] != b"WAVE":
+            return False
+        try:
+            rate = struct.unpack_from("<I", raw, 24)[0]
+            data_bytes = struct.unpack_from("<I", raw, 40)[0]
+        except struct.error:
+            return False
+        if int(rate) != self.sample_rate:
+            return False
+        # Prefer file size if header data chunk is stale/short.
+        payload = len(raw) - _WAV_HDR_SIZE
+        payload -= payload % 2
+        if payload < 0:
+            return False
+        if data_bytes <= 0 or data_bytes > payload:
+            data_bytes = payload
+        data_bytes -= data_bytes % 2
+        try:
+            fh = self.path.open("r+b")
+        except OSError:
+            return False
+        fh.seek(0)
+        fh.write(_pcm16_wav_header(self.sample_rate, data_bytes))
+        fh.seek(0, os.SEEK_END)
+        fh.flush()
+        self._fh = fh
+        self._data_bytes = data_bytes
+        return True
 
     def write_pcm(self, pcm16_le: bytes) -> None:
         if not pcm16_le:

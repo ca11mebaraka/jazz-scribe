@@ -273,6 +273,26 @@ def test_streaming_wav_header_recover_after_sigkill(tmp_path: Path) -> None:
     assert abs(len(pcm) / 2 / rate - 0.4) < 0.05
 
 
+def test_streaming_wav_writer_resumes_without_wiping(tmp_path: Path) -> None:
+    """Process restart must append to recordings/<pid>.wav, not truncate."""
+    path = tmp_path / "p0.wav"
+    first = StreamingWavWriter(path, 16_000)
+    first.write_pcm(tone_pcm(16_000, 0.5))
+    first.close()
+    before = path.stat().st_size
+    pcm_before, rate_before = read_pcm16_wav(path)
+    assert rate_before == 16_000
+    assert abs(len(pcm_before) / 2 / rate_before - 0.5) < 0.05
+
+    second = StreamingWavWriter(path, 16_000)
+    second.write_pcm(tone_pcm(16_000, 0.25))
+    second.close()
+    assert path.stat().st_size > before
+    pcm, rate = read_pcm16_wav(path)
+    assert rate == 16_000
+    assert abs(len(pcm) / 2 / rate - 0.75) < 0.08
+
+
 def test_race_two_pipelines_same_root(tmp_path: Path) -> None:
     barrier = threading.Barrier(2)
     errors: list[BaseException] = []
