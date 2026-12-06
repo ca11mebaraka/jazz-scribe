@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tracemalloc
 from pathlib import Path
 from time import perf_counter
@@ -117,7 +118,10 @@ def test_three_hour_extractive_perf_budget() -> None:
     assert elapsed_ms < 100.0, f"extractive too slow: {elapsed_ms:.1f} ms"
     assert peak_mb < 32.0, f"extractive peak memory too high: {peak_mb:.1f} MiB"
 
-    # Persist artifact for the report (best-effort).
+    # Persist artifact only when asked. A normal pytest run must not rewrite
+    # the tracked evidence file (timings differ per machine).
+    if os.environ.get("JAZZ_WRITE_VERIFICATION") != "1":
+        return
     out = Path("docs/verification/protocol-perf-3h-round6-2026-12-06.json")
     out.write_text(
         json.dumps(
