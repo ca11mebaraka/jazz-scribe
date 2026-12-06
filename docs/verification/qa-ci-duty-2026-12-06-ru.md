@@ -204,6 +204,11 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 - Старые красные `5f9dab8`…`efd6985` уже диагностированы; **новых** fails нет.
 - Tip `747acd2` (docs sync) in_progress; Lint+pwsh уже success.
 
+### Опрос ~03:45 MSK
+
+- Зелёные подряд: `747acd2` (358 с) → tip `2e1a1d6` (409 с). Новых красных нет.
+- Wall по-прежнему ~6–7 мин &lt; 10.
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
