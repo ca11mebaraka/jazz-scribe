@@ -45,7 +45,10 @@ def test_clean_drops_blocklisted_hallucinations() -> None:
     assert clean_asr_text("Thanks for watching", profile="balanced", segment_duration_s=2.0) == ""
     assert clean_asr_text("[музыка]", profile="balanced", segment_duration_s=1.0) == ""
     assert clean_asr_text("like and subscribe", profile="balanced", segment_duration_s=2.0) == ""
-    assert clean_asr_text("Please like and subscribe!", profile="balanced", segment_duration_s=2.0) == ""
+    assert (
+        clean_asr_text("Please like and subscribe!", profile="balanced", segment_duration_s=2.0)
+        == ""
+    )
     assert clean_asr_text("Music", profile="balanced", segment_duration_s=1.0) == ""
     assert clean_asr_text("[Music]", profile="balanced", segment_duration_s=1.0) == ""
     assert clean_asr_text("(Music)", profile="balanced", segment_duration_s=1.0) == ""
