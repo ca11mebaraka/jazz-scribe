@@ -51,7 +51,10 @@ def test_console_roundtrip_on_oem_and_ansi(encoding: str, monkeypatch: pytest.Mo
     monkeypatch.setattr("sys.stdout", stream)
     _console("Имя: 🔴 Jazz — тест ≈ 100% «Анна»")
     assert stream.buf
-    stream.buf[-1].encode(encoding)
+    line = stream.buf[0]
+    assert "Анна" in line
+    assert "🔴" not in line
+    line.encode(encoding)
 
 
 def test_ctrl_c_during_wait_returns_for_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,7 +87,8 @@ def test_scribe_specials_do_not_pause_or_leave() -> None:
         decision = handler.handle(text, participant_id="p1", participant_name="Анна")
         assert decision is not None
         assert decision.accepted is False
-        assert decision.effect not in {"pause", "resume", "leave"}
+        assert decision.effect == "none"
+        assert handler._leave.participant_key is None
     ok = handler.handle("  /scribe   pause  ", participant_id="p1", participant_name="Анна")
     assert ok is not None and ok.accepted is True and ok.effect == "pause"
 
@@ -111,14 +115,16 @@ def test_rotate_keeps_log_when_disk_is_full(
 def test_updater_rolls_back_when_install_fails() -> None:
     script = Path(__file__).resolve().parents[1] / "scripts" / "update-jazz-scribe.ps1"
     text = script.read_text(encoding="utf-8")
-    start = text.index("function Invoke-Rollback")
-    body = text[start : text.index("# --- Main", start)]
+    func = text.index("function Invoke-Rollback")
     catch = text.index("Ошибка установки, откат")
-    window = text[catch : catch + 500]
-    assert "Invoke-Rollback" in window
-    assert "throw" in window
-    assert 'Action -eq "added"' in body
-    assert "Copy-Item" in body
+    between = text[catch:func]
+    call_at = between.index("Invoke-Rollback -InstallDir")
+    assert between.index("throw", call_at) > call_at
+    body = text[func : text.index("# --- Main", func)]
+    added = body.index('Action -eq "added"')
+    added_branch = body[added : added + 220]
+    assert "Remove-Item" in added_branch
+    assert "Copy-Item -LiteralPath $bak" in body
 
 
 def test_asr_restarts_after_one_crash(tmp_path: Path) -> None:
@@ -140,16 +146,19 @@ def test_long_room_and_participant_names_stay_bounded() -> None:
     room = "Комната совещания " + ("оченьдлинноеназвание" * 30)
     when = datetime(2026, 12, 7, 7, 0, 0)
     session = allocate_session_id(room=room, when=when)
-    assert session.startswith("2026-12-07_07-00-00_")
-    assert len(session) <= 20 + 40
-    assert "/" not in session and "\\" not in session
+    assert session == "2026-12-07_07-00-00_live"
+    ascii_room = "room-" + ("a" * 80)
+    ascii_id = allocate_session_id(room=ascii_room, when=when)
+    prefix = "2026-12-07_07-00-00_"
+    assert ascii_id.startswith(prefix)
+    assert len(ascii_id[len(prefix) :]) == 40
 
     folder = sanitize_meeting_folder_name(room)
     assert folder.startswith("Комната совещания")
     assert len(folder) <= 120
     assert "<" not in folder
 
-    raw = "Анна <script>alert(1)</script> " + ("я" * 500) + "\n\x00"
+    raw = "Анна\n\x00 <script>alert(1)</script> " + ("я" * 500)
     name = sanitize_display_name(raw)
     assert len(name) <= 120
     assert "<script" not in name
