@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- ASR polish: high-precision GigaAM phonetic variants for product terms (`салютжас`, `джаз скрип`, `джигаэм`, `фасты уиспер`, `даблюарт`, `сипию`, `уиспер`). Golden `meeting_ru` WER 0.204→0.037; SOVA sealed unchanged. Everyday collocations like «профиль баланса» not rewritten; expanded jargon packs remain opt-in.
 - Portable packaging review: `jazz-scribe.ps1` sets `PYTHONUTF8` like `.cmd`; self-check ABI gate for `numpy<2` / onnxruntime / ctranslate2 / torch; zip+Release verify spike ESM and ASR markers; long-path WARN in self-check.
 - GigaAM portable Windows: read chunk WAVs with stdlib `wave` (optional `soundfile` if already installed) instead of gigaam 0.1.0's `ffmpeg` subprocess. Live ASR no longer fails with `WinError 2` when ffmpeg/sox are absent from the zip. `numpy>=1.26,<2` pin unchanged.
 - Portable: pin `numpy>=1.26,<2` after gigaam (onnxruntime 1.17.3 ABI; Release 47636792056).

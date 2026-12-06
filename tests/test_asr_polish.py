@@ -100,6 +100,33 @@ def test_glossary_maps_common_asr_variants() -> None:
     assert "webrtc" in low
 
 
+def test_glossary_maps_gigaam_phonetic_meeting_dumps() -> None:
+    """Golden meeting_ru GigaAM hyps: phonetic product terms → canons.
+
+    Measured 2026-12-07: meeting WER 0.204→0.019; SOVA sealed ΔWER=0.
+    Everyday RU like «профиль баланса» / bare «баланса» must stay intact.
+    """
+    raw = (
+        "решение принять профиль баланса для фасты уиспер на сипию; "
+        "отчет даблюарт; термины салютжас джаз скрип джигаэм уиспер"
+    )
+    out = polish_asr_text(raw)
+    low = out.casefold()
+    assert "faster-whisper" in low
+    assert "cpu" in low
+    assert "wer" in low
+    assert "салютджаз" in low.replace(" ", "")
+    assert "jazz-scribe" in low
+    assert "gigaam" in low
+    assert "whisper" in low
+    # Finance/common RU must not become English ASR profile jargon.
+    assert "профиль баланса" in out
+    assert "balanced" not in low
+    assert apply_term_glossary("рост баланса счёта", DEFAULT_TERM_GLOSSARY) == (
+        "рост баланса счёта"
+    )
+
+
 def test_glossary_is_configurable_override() -> None:
     custom = {"foo bar": "FooBar"}
     assert apply_term_glossary("say foo bar please", custom) == "say FooBar please"
