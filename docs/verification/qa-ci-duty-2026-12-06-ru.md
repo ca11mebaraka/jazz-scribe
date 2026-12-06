@@ -293,9 +293,43 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - До утра (~07:00) — финальный morning summary на следующем опросе.
 
 
-## Открыто на утро
+### Опрос ~07:00 MSK — конец дежурства
 
-- UI dry-run Release (`dry_run=true`) — API 403.
-- Torch bump: кандидат ветка `cursor/torch-bump-2.13-ca2f` + отчёт [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **не merge без заказчика**.
-- Protocol honesty/manifest: закрыто `8f4e61b`; Hypothesis: закрыто `6e5d126`.
-- Дальше дежурство по опросу ~15 мин.
+- Tip `00c2afc` **success** (304 с). Зелёная серия с ~05:25 непрерывна (после ingest/Hypothesis).
+- Таймер `ci-duty-main-poll` снят.
+
+## Morning summary (Europe/Moscow)
+
+### Итог ночи
+
+| Тема | Статус |
+|------|--------|
+| Matrix 3.11/3.12/3.13 + Package | держится; wall типично **~5–7 мин** (&lt;10) |
+| Tip на 07:00 | `00c2afc` green |
+| Release UI dry-run | **ещё нужен** (API 403) |
+| Torch bump | ветка `cursor/torch-bump-2.13-ca2f` + [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **hold** для заказчика |
+
+### Что чинил дежурный (main, малые коммиты)
+
+- dual_join / doctor HOME isolation + matrix ускорение (ранее ночью)
+- Package smoke env (`ALLOW_MISSING_GIGAAM` / `SKIP_PREFLIGHT`)
+- ruff E501 hybrid_v2; Hypothesis deadline → затем владельцы довели до `deadline=None`
+- docs duty polls
+
+### Эскалации / чужие фиксы (не трогали ASR/protocol/bridge/glossary логику)
+
+| Инцидент | Владелец / исход |
+|----------|------------------|
+| docs drift `--threads` | tip `82e5bb3` NON_CLI_FLAGS |
+| protocol probe honesty 1.0&lt;0.95 / manifest v7 | protocol `8f4e61b` |
+| Hypothesis round10 Win flakes | `6e5d126` deadline=None |
+| ingest peer-RST Traceback | `13fc88a` |
+| ASR pause-snap | ASR owner (зелёный CI) |
+
+### Открыто для утра / заказчика
+
+1. UI Actions → Release → `dry_run=true`.
+2. Решение по merge torch 2.13.0 (+ GigaAM git 1.0.0).
+3. Опционально Authenticode (SHA256≠подпись).
+
+Дежурство CI на ночь **закрыто** (~07:00 MSK).
