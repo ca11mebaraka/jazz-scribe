@@ -285,13 +285,16 @@ def run_live_selftest(
 
     load_dotenv(resolve_app_home(app_home) / ".env")
 
-    # Secrets before Chromium: a missing key must not look like WinError/AV
-    # on a portable zip that has not installed a browser yet.
-    if not (
-        (os.environ.get("JAZZ_SDK_KEY") or "").strip()
-        or (os.environ.get("JAZZ_SDK_KEY_FILE") or "").strip()
-    ):
-        note = "Set env / .env / Cursor Secrets; do not paste in chat."
+    # Secrets before Chromium: a missing key or a missing key file must not
+    # look like WinError/AV on a portable zip that has not installed a browser.
+    from jazz_scribe.secrets import SecretMissingError, load_jazz_sdk_key
+
+    try:
+        sdk_key = load_jazz_sdk_key()
+    except SecretMissingError:
+        sdk_key = ""
+    if not sdk_key:
+        note = "Задайте ключ в окружении, .env или секретах. В чат ключ не копируйте."
         report = new_report(
             started_at=started,
             ended_at=_utc_now(),
@@ -312,6 +315,7 @@ def run_live_selftest(
         write_report_md(report, out_dir / "selftest-report.md")
         print(f"selftest live infra: JAZZ_SDK_KEY missing\n  → {note}", flush=True)
         return report, 2
+    del sdk_key
 
     # --- chromium ---
     t = time.perf_counter()

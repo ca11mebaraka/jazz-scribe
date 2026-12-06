@@ -264,12 +264,15 @@ def test_live_selftest_report_includes_aligned(tmp_path: Path, monkeypatch) -> N
 def test_live_selftest_missing_secrets_exit_2(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
     monkeypatch.delenv("JAZZ_SDK_KEY_FILE", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
     with (
         patch("jazz_scribe.live.ensure_chromium") as chromium,
         patch("jazz_scribe.selftest.live.run_dual_join") as dual_join,
     ):
         report, code = run_live_selftest(
             out_dir=tmp_path / "out",
+            app_home=home,
             tts_provider_name="fixture",
         )
     assert code == 2
@@ -281,3 +284,39 @@ def test_live_selftest_missing_secrets_exit_2(tmp_path: Path, monkeypatch) -> No
     dumped = json.dumps(raw)
     assert "test-key" not in dumped
     assert "JAZZ_SDK_KEY missing" in dumped
+
+
+def test_live_selftest_dotenv_key_reaches_chromium(tmp_path: Path, monkeypatch) -> None:
+    """A key that lives only in app_home/.env is honored and never written out."""
+    monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
+    monkeypatch.delenv("JAZZ_SDK_KEY_FILE", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".env").write_text("JAZZ_SDK_KEY=test-key-not-real\n", encoding="utf-8")
+    with patch("jazz_scribe.live.ensure_chromium", side_effect=RuntimeError("no-browser")):
+        report, code = run_live_selftest(
+            out_dir=tmp_path / "out",
+            app_home=home,
+            tts_provider_name="fixture",
+        )
+    assert code == 2
+    assert any("chromium" in item for item in report.failed_checks)
+    dumped = (tmp_path / "out" / "selftest-report.json").read_text(encoding="utf-8")
+    assert "test-key-not-real" not in dumped
+
+
+def test_live_selftest_missing_key_file_skips_chromium(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
+    missing = tmp_path / "no-such-key.txt"
+    monkeypatch.setenv("JAZZ_SDK_KEY_FILE", str(missing))
+    home = tmp_path / "home"
+    home.mkdir()
+    with patch("jazz_scribe.live.ensure_chromium") as chromium:
+        report, code = run_live_selftest(
+            out_dir=tmp_path / "out",
+            app_home=home,
+            tts_provider_name="fixture",
+        )
+    assert code == 2
+    chromium.assert_not_called()
+    assert any("JAZZ_SDK_KEY missing" in item for item in report.failed_checks)
