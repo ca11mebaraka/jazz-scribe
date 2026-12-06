@@ -67,9 +67,7 @@ _MULTI_OWNER_RE = re.compile(
 _ON_ME_PAIR_RE = re.compile(
     r"(?i)\bна\s+мне\s+с(?:о)?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+(?P<body>.+)"
 )
-_ASK_TO_RE = re.compile(
-    r"(?i)\b(?:ask|have)\s+(?P<name>[A-Z][\w\-]+)\s+to\s+(?P<body>.+)"
-)
+_ASK_TO_RE = re.compile(r"(?i)\b(?:ask|have)\s+(?P<name>[A-Z][\w\-]+)\s+to\s+(?P<body>.+)")
 _DELEGATE_RE = re.compile(
     r"(?i)\b(?:поручаем|поручим|делегируем)\s+(?:это\s+)?(?P<name>[А-ЯЁA-Z][\w\-]+)\w*\b"
     r"[:\s,—-]*(?P<body>.+)?"
@@ -112,9 +110,7 @@ _ACTION_CANCEL_RE = re.compile(
 _STATUS_DONE_RE = re.compile(
     r"(?i)\b(сделано|закрыто|готово|закрыли|выполнили|done|completed|finished)\b"
 )
-_QUESTION_RE = re.compile(
-    r"(?i)\b(вопрос|открытый вопрос|нужно уточнить|остаётся)\b[:\s,—-]*(.+)"
-)
+_QUESTION_RE = re.compile(r"(?i)\b(вопрос|открытый вопрос|нужно уточнить|остаётся)\b[:\s,—-]*(.+)")
 _DEADLINE_RE = re.compile(
     r"(?i)\b("
     r"(?:до|срок|к|на)\s+"
@@ -213,9 +209,7 @@ _NUMBER_WORD_FIXES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)\btwo\s+thousand\b"), "2000"),
     (re.compile(r"(?i)\bby\s+the\s+twentieth\b"), "by 20"),
 ]
-_THEME_RE = re.compile(
-    r"(?i)\bтема\s+(?P<label>[A-Za-zА-Яа-яЁё0-9]+)\b[:\s—-]*(?P<body>.+)?"
-)
+_THEME_RE = re.compile(r"(?i)\bтема\s+(?P<label>[A-Za-zА-Яа-яЁё0-9]+)\b[:\s—-]*(?P<body>.+)?")
 _LINE_TS_RE = re.compile(r"^\[(?P<ts>[^\]]+)\]")
 _PUST_PAIR_RE = re.compile(
     r"(?i)(?:^|\b)пусть\s+(?P<a>[А-ЯЁA-Z][\w\-]+)\s+и\s+(?:я|(?P<b>[А-ЯЁA-Z][\w\-]+))\s+"
@@ -287,9 +281,9 @@ def build_extractive_protocol(
             theme_buckets.setdefault(current_theme, [])
             focus = _clean_tail(theme_m.group("body") or "")
             # Drop trailing decision/action verbs from the theme focus snippet.
-            focus = re.split(
-                r"(?i)\b(?:решили|подготовлю|возьму|вопрос)\b", focus, maxsplit=1
-            )[0].strip(" :,—-")
+            focus = re.split(r"(?i)\b(?:решили|подготовлю|возьму|вопрос)\b", focus, maxsplit=1)[
+                0
+            ].strip(" :,—-")
             if focus and focus not in theme_buckets[current_theme]:
                 theme_buckets[current_theme].append(focus)
 
@@ -371,9 +365,7 @@ def build_extractive_protocol(
                 confidence=conf,
             )
         )
-    actions = filter_actions_by_confidence(
-        scored, threshold=DEFAULT_ACTION_THRESHOLD
-    )
+    actions = filter_actions_by_confidence(scored, threshold=DEFAULT_ACTION_THRESHOLD)
     actions = _sort_actions(actions)
     questions = _dedupe_texts(questions)
 
@@ -476,11 +468,7 @@ def _extract_action(
     if m:
         a = _match_participant(m.group("a"), participant_names) or m.group("a")
         b_raw = m.group("b")
-        b = (
-            _match_participant(b_raw, participant_names) or b_raw
-            if b_raw
-            else speaker
-        )
+        b = _match_participant(b_raw, participant_names) or b_raw if b_raw else speaker
         owners = " и ".join(x for x in [a, b] if x)
         return ActionItem(
             what=_clean_tail(m.group("body") or body),
@@ -491,12 +479,7 @@ def _extract_action(
 
     m = _MULTI_OWNER_RE.search(body)
     if m:
-        other_raw = (
-            m.group("other")
-            or m.group("other2")
-            or m.group("other3")
-            or m.group("other4")
-        )
+        other_raw = m.group("other") or m.group("other2") or m.group("other3") or m.group("other4")
         other = (
             _match_participant(other_raw, participant_names)
             or _match_dative(other_raw, participant_names)
@@ -551,9 +534,8 @@ def _extract_action(
 
     m = _ADDRESS_IMPERATIVE_RE.match(body)
     if m:
-        name = (
-            _match_participant(m.group("name"), participant_names)
-            or _match_dative(m.group("name"), participant_names)
+        name = _match_participant(m.group("name"), participant_names) or _match_dative(
+            m.group("name"), participant_names
         )
         if name and participant_names and name in participant_names:
             return ActionItem(
@@ -624,9 +606,7 @@ def _extract_action(
             return None
         assignee = m.groupdict().get("assignee")
         what = _clean_tail(m.group("body") or m.group("body2") or body)
-        soft_need = bool(
-            re.search(r"(?i)\b(нужен|нужна|нужны)\b", body) and not assignee
-        )
+        soft_need = bool(re.search(r"(?i)\b(нужен|нужна|нужны)\b", body) and not assignee)
         if soft_need and not _find_deadline(body) and not _ACTION_VERB_RE.search(what):
             pass
         else:
@@ -762,7 +742,13 @@ def _find_deadline(body: str) -> str | None:
 
 def _deadline_for(body: str, anchor: date) -> str | None:
     raw = _find_deadline(body)
-    return enrich_deadline_label(raw, anchor=anchor)
+    if raw:
+        return enrich_deadline_label(raw, anchor=anchor, context=body)
+    # Span miss but body still resolvable (defensive).
+    from jazz_scribe.llm.deadlines import resolve_deadline
+
+    resolved = resolve_deadline(body, anchor=anchor)
+    return f"→ {resolved}" if resolved else None
 
 
 def _mentions_action(body: str, what: str) -> bool:
@@ -830,9 +816,7 @@ def _polish_action_what(what: str, *, deadline: str | None = None) -> str:
     text = _ACTION_LEAD_RE.sub("", text, count=1).strip(" :,—-")
     if deadline:
         dl = deadline.strip()
-        exact = re.sub(
-            rf"(?i)[,;\s]*{re.escape(dl)}\s*[.!?]*$", "", text
-        ).strip(" :,—-")
+        exact = re.sub(rf"(?i)[,;\s]*{re.escape(dl)}\s*[.!?]*$", "", text).strip(" :,—-")
         text = exact if exact else _ACTION_DEADLINE_TAIL_RE.sub("", text).strip(" :,—-")
     # Avoid empty what after polish.
     return text or _clean_tail(what)
