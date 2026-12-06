@@ -318,6 +318,7 @@ class MeetingPipeline:
             self._names[event.participant_id] = event.participant_name
             if event.participant_name and event.participant_name != prev:
                 self._merge_participant_into_polish(event.participant_name)
+        self._apply_participant_language(event)
         self._maybe_learn_bot_id(event)
         if event.type == EventType.CHAT_MESSAGE.value:
             deduped = self._dedupe_chat_message(event)
@@ -332,6 +333,15 @@ class MeetingPipeline:
             self._maybe_handle_scribe_command(event)
         if event.type == EventType.MEETING_ENDED.value:
             self.finish()
+
+    def _apply_participant_language(self, event: MeetingEvent) -> None:
+        """Honor ``detail.language`` so a mid-meeting switch reaches the router."""
+        raw = (event.detail or {}).get("language")
+        if not isinstance(raw, str) or not raw.strip() or not event.participant_id:
+            return
+        setter = getattr(self.asr, "set_participant_language", None)
+        if callable(setter):
+            setter(event.participant_id, raw.strip())
 
     def _maybe_learn_bot_id(self, event: MeetingEvent) -> None:
         if self.commands.bot_id or not event.participant_id:
