@@ -51,7 +51,8 @@ _HALLUCINATION_REGEXES = [
     re.compile(r"like\s+and\s+subscribe", re.IGNORECASE),
     re.compile(r"please\s+like\s+and\s+subscribe", re.IGNORECASE),
     re.compile(r"\[?\s*музыка\s*\]?", re.IGNORECASE),
-    re.compile(r"^\s*music\s*$", re.IGNORECASE),
+    # Caption dumps: bare / bracketed / lightly punctuated Music only.
+    re.compile(r"^\s*[\[\(\{]?\s*music\s*[\]\)\}]?\s*[.!?…]*\s*$", re.IGNORECASE),
     re.compile(r"аплодисменты", re.IGNORECASE),
     re.compile(r"комментарии\s+к\s+видео", re.IGNORECASE),
 ]
