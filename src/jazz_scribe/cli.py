@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -28,6 +29,7 @@ from jazz_scribe.errors_ru import (
     purge_needs_yes,
 )
 from jazz_scribe.ingest_server import serve_ingest
+from jazz_scribe.live import _install_stop_signals, _restore_stop_signals
 from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.meeting_store import MeetingStore
@@ -1354,10 +1356,18 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
         f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
         flush=True,
     )
+    # Match live.py: SIGINT/SIGTERM → finish + protocol (systemd/docker stop).
+    stop_flag = threading.Event()
+    prev_int, prev_term = _install_stop_signals(stop_flag)
     try:
-        while True:
-            time.sleep(1)
-    except KeyboardInterrupt:
+        while not stop_flag.is_set():
+            try:
+                time.sleep(0.4)
+            except KeyboardInterrupt:
+                print("\nCtrl+C — корректное завершение ingest...", flush=True)
+                stop_flag.set()
+    finally:
+        _restore_stop_signals(prev_int, prev_term)
         pipeline.finish()
         server.shutdown()
         try:

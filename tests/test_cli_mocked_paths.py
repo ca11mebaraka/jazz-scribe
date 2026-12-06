@@ -90,6 +90,54 @@ def test_serve_ingest_keyboard_interrupt(tmp_path: Path, capsys) -> None:
     assert (root / "ingest-1" / "protocol.md").exists() or "protocol" in out.lower()
 
 
+def test_serve_ingest_sigterm_writes_protocol(tmp_path: Path, capsys) -> None:
+    """systemd/docker SIGTERM must finish pipeline and write protocol.md (like live)."""
+    import inspect
+
+    import jazz_scribe.cli as cli
+
+    src = inspect.getsource(cli._cmd_serve_ingest)
+    assert "_install_stop_signals" in src or "SIGTERM" in src
+
+    root = tmp_path / "meetings"
+    server = MagicMock()
+    stop_holder: dict[str, object] = {}
+
+    def _fake_install(stop_flag):  # noqa: ANN001
+        stop_holder["flag"] = stop_flag
+        return (None, None)
+
+    def _sleep(_s: float) -> None:
+        flag = stop_holder.get("flag")
+        assert flag is not None, "stop signals must be installed before wait loop"
+        flag.set()  # type: ignore[union-attr]
+
+    with (
+        patch("jazz_scribe.cli.serve_ingest", return_value=(server, MagicMock())),
+        patch("jazz_scribe.cli._install_stop_signals", side_effect=_fake_install),
+        patch("jazz_scribe.cli._restore_stop_signals"),
+        patch("jazz_scribe.cli.time.sleep", side_effect=_sleep),
+    ):
+        rc = main(
+            [
+                "serve-ingest",
+                "--meetings-root",
+                str(root),
+                "--meeting-id",
+                "ingest-term",
+                "--asr",
+                "mock",
+                "--port",
+                "0",
+            ]
+        )
+    assert rc == 0
+    server.shutdown.assert_called()
+    assert (root / "ingest-term" / "protocol.md").is_file()
+    out = capsys.readouterr().out
+    assert "Ingest остановлен" in out or "protocol" in out.lower()
+
+
 def test_live_command_mocked(tmp_path: Path) -> None:
     with patch("jazz_scribe.live.run_live", return_value=0) as run_live:
         rc = main(["live", "--mock", "--app-home", str(tmp_path), "--asr", "mock"])
