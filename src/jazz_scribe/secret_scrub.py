@@ -22,7 +22,8 @@ _KEY_HINT = re.compile(
     r"(?i)(password|passwd|pwd|token|sdk[_-]?key|authorization|api[_-]?key|secret|psw)"
 )
 _ASSIGNMENT = re.compile(
-    r"(?i)\b(JAZZ_SDK_KEY|JAZZ_ROOM_PASSWORD|TYPESAFE_API_KEY|password|token|sdkKey|sdk_key)"
+    r"(?i)\b(JAZZ_SDK_KEY|JAZZ_ROOM_PASSWORD|JAZZ_ROOM_PSW|TYPESAFE_API_KEY|"
+    r"password|passwd|pwd|token|sdkKey|sdk_key|api[_-]?key|secret|authorization)"
     r"\s*[=:]\s*([^\s,;\"']+)"
 )
 _URL_PSW = re.compile(r"(?i)([?&]psw=)([^&\s]+)")

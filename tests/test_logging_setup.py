@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+import pytest
+
 from jazz_scribe.logging_setup import RedactingFormatter, configure_logging, get_logger
 
 
@@ -29,6 +31,26 @@ def test_configure_logging_level_and_redaction(tmp_path: Path) -> None:
 
     child = get_logger("pipeline")
     assert child.name == "jazz_scribe.pipeline"
+
+
+def test_redacting_formatter_masks_psw_and_env_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JAZZ_ROOM_PASSWORD", "RoomPassLeak99")
+    fmt = RedactingFormatter("%(message)s")
+    record = logging.LogRecord(
+        name="jazz_scribe",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="join https://salutejazz.ru/calls/abc?psw=SuperSecret99&x=1 RoomPassLeak99",
+        args=(),
+        exc_info=None,
+    )
+    text = fmt.format(record)
+    assert "SuperSecret99" not in text
+    assert "RoomPassLeak99" not in text
+    assert "psw=***" in text
 
 
 def test_configure_logging_idempotent(tmp_path: Path) -> None:
