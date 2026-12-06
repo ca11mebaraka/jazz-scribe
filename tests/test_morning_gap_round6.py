@@ -89,18 +89,45 @@ def test_rate_switch_does_not_mix_clocks(tmp_path: Path) -> None:
     ]
 
 
+def _silence(rate: int, seconds: float) -> bytes:
+    return tone_pcm(rate, seconds, amp=0.0)
+
+
 def test_vad_rate_switch_keeps_short_speech_at_the_old_rate() -> None:
-    seg = VadUtteranceSegmenter(min_utterance_s=0.8, max_utterance_s=8.0, silence_ms=700)
+    seg = VadUtteranceSegmenter(min_utterance_s=0.8, max_utterance_s=8.0, silence_ms=200)
     pcm16 = tone_pcm(16_000, 0.4, amp=0.25)
-    pcm48 = tone_pcm(48_000, 0.5, amp=0.25)
-    first = seg.push("анна", 0, 16_000, pcm16)
-    assert first == []
-    second = seg.push("анна", 1, 48_000, pcm48)
-    rates = [(item.sample_rate, len(item.pcm16_le)) for item in second]
-    assert (16_000, len(pcm16)) in rates
-    assert all(
-        item.sample_rate != 16_000 or item.pcm16_le == pcm16 for item in second
+    pcm48 = tone_pcm(48_000, 0.9, amp=0.25)
+    boris_a = tone_pcm(16_000, 0.4, amp=0.25)
+    boris_b = tone_pcm(16_000, 0.6, amp=0.25)
+    assert seg.push("анна", 0, 16_000, pcm16) == []
+    assert seg.push("борис", 1, 16_000, boris_a) == []
+    switched = seg.push("анна", 2, 48_000, pcm48)
+    assert ("анна", 16_000, len(pcm16)) == (
+        switched[0].participant_id,
+        switched[0].sample_rate,
+        len(switched[0].pcm16_le),
     )
-    assert not any(
-        item.sample_rate == 48_000 and pcm16 in item.pcm16_le for item in second
-    )
+    assert switched[0].pcm16_le == pcm16
+    assert all(item.participant_id != "борис" for item in switched)
+    closed = seg.push("анна", 3, 48_000, _silence(48_000, 0.4))
+    anna48 = [item for item in closed if item.participant_id == "анна"]
+    assert anna48
+    assert all(item.sample_rate == 48_000 for item in anna48)
+    assert all(pcm16 not in item.pcm16_le for item in anna48)
+    boris = seg.push("борис", 4, 16_000, boris_b)
+    boris += seg.push("борис", 5, 16_000, _silence(16_000, 0.4))
+    boris_pcm = b"".join(item.pcm16_le for item in boris if item.participant_id == "борис")
+    assert len(boris_pcm) > int(0.95 * 16_000 * 2)
+
+
+def test_vad_exact_split_silence_is_not_a_rate_change_utterance() -> None:
+    seg = VadUtteranceSegmenter(min_utterance_s=0.8, max_utterance_s=1.0, silence_ms=700)
+    tone = tone_pcm(16_000, 1.0, amp=0.25)
+    gap = _silence(16_000, 0.4)
+    speech = seg.push("анна", 0, 16_000, tone)
+    assert speech
+    assert all(item.sample_rate == 16_000 for item in speech)
+    assert seg.push("анна", 1, 16_000, gap) == []
+    switched = seg.push("анна", 2, 48_000, tone_pcm(48_000, 0.3, amp=0.25))
+    assert all(item.pcm16_le != gap for item in switched)
+    assert all(item.sample_rate != 16_000 or max(item.pcm16_le) != 0 for item in switched)

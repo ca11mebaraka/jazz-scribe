@@ -182,9 +182,16 @@ class VadUtteranceSegmenter:
             )
             self._states[participant_id] = st
         elif st.buf and st.sample_rate != sample_rate:
-            seg = self._emit(participant_id, st, force=True)
-            if seg is not None:
-                emitted.append(seg)
+            # Keep buffered speech. A silence-only tail (speech_seen left
+            # set after an exact max split) must not become its own segment.
+            if self._rms(bytes(st.buf)) < self.rms_threshold:
+                st.buf.clear()
+                st.silence_samples = 0
+                st.speech_seen = False
+            else:
+                seg = self._emit(participant_id, st, force=True)
+                if seg is not None:
+                    emitted.append(seg)
             st.sample_rate = sample_rate
             st.seq_start = seq
             st.speech_seen = False
@@ -253,6 +260,7 @@ class VadUtteranceSegmenter:
                     )
                 )
                 st.seq_start = seq
+            st.speech_seen = bool(st.buf)
         return emitted
 
     def flush(self) -> list[AudioSegment]:
