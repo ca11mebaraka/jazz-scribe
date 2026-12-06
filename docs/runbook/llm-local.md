@@ -65,28 +65,58 @@ python -m jazz_scribe protocol \
 
 Cloud: только `--allow-cloud` + non-loopback URL + env `JAZZ_LLM_API_KEY`.
 
-## 7) Утренний eval на реальной Ollama
+## 7) Дефолт (Round 9 / ADR 0012)
 
-Тот же набор метрик, что в night report (`published` / `honest` / floors):
+| Ситуация | `llm.provider` |
+|---|---|
+| Нет endpoint / CI / offline | **`none`** (extractive) — продуктовый дефолт |
+| Локальный Ollama / llama.cpp на loopback | рекомендовать **`hybrid`** |
+| Облако / remote URL | только `allow_cloud=true` + ключ — **никогда** по умолчанию |
+
+Полный LLM (`openai_compatible` / `ollama` без hybrid) на Qwen2.5-1.5B поднимает action_f1 на probe, но **ломает decision_recall** — не дефолт.
+
+Честные цифры Round 9: [`protocol-llm-hybrid-round9-2026-12-06.json`](../verification/protocol-llm-hybrid-round9-2026-12-06.json), ADR [`0012`](../adr/0012-protocol-default-rules-vs-hybrid.md).
+
+## 8) Утренний eval (Ollama или llama.cpp)
+
+Тот же набор метрик (`published` / `honest` / floors).
+
+### 8.1 Ollama
 
 ```bash
 ollama serve
-ollama pull qwen2.5:1.5b-instruct-q4_K_M
+ollama pull qwen2.5:1.5b-instruct-q4_K_M   # или qwen2.5:3b-instruct-q4_K_M при ≥8 GiB free
 
-python scripts/eval_protocol_llm.py --provider none
+python scripts/eval_protocol_llm.py --provider none --split all
 python scripts/eval_protocol_llm.py --provider ollama \
-  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
-python scripts/eval_protocol_llm.py --provider openai_compatible \
-  --base-url http://127.0.0.1:11434/v1 \
   --model qwen2.5:1.5b-instruct-q4_K_M --split probe
 python scripts/eval_protocol_llm.py --provider hybrid \
   --model qwen2.5:1.5b-instruct-q4_K_M --split probe \
   --out docs/verification/protocol-llm-morning-eval.json
 ```
 
+### 8.2 llama.cpp (OpenAI-compat), как в Round 9 на ВМ
+
+```bash
+# веса НЕ в git — положить вне репо, напр. /tmp/jazz-llm-models/
+pip install 'llama-cpp-python[server]'
+python -m llama_cpp.server \
+  --model /tmp/jazz-llm-models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --host 127.0.0.1 --port 11434 --n_ctx 4096 --n_threads 4 --chat_format chatml
+
+python scripts/eval_protocol_llm.py --provider openai_compatible \
+  --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5-1.5b-instruct-q4_k_m --split probe
+python scripts/eval_protocol_llm.py --provider hybrid \
+  --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5-1.5b-instruct-q4_k_m --split probe
+```
+
+**Ожидание на CPU (1.5B Q4):** ~20–30 s/вызов; probe (12) ~4–5 мин; validation (10) ~4–5 мин; полный `dev` (60) ~20–25 мин на режим. RSS сервера ~3.5–4 GiB.
+
 Логи HTTP: status/bytes/elapsed — без текста встречи.
 
-## 8) Диагностика
+## 9) Диагностика
 
 - `LLM unreachable`: проверить, что endpoint поднят и доступен по loopback.
 - `llm_failed:ProtocolValidationError`: модель вернула невалидный JSON, сработал fallback на extractive.

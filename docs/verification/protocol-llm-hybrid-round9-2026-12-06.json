@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-06",
+  "timezone": "Europe/Moscow (UTC+3)",
+  "network": {
+    "cursor_cloud_network_info": "egress.restricted=false (allow-all)",
+    "model_download_ok": true
+  },
+  "model": {
+    "path": "/tmp/jazz-llm-models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "id": "Qwen2.5-1.5B-Instruct Q4_K_M",
+    "license": "Apache-2.0",
+    "weights_in_git": false,
+    "server": "llama-cpp-python OpenAI-compat http://127.0.0.1:11434/v1",
+    "server_rss_mb_approx": 5050,
+    "n_threads": 4,
+    "n_ctx": 4096,
+    "approx_s_per_call_cpu": "20-40"
+  },
+  "recommendation": {
+    "default_without_endpoint": "none",
+    "recommended_with_local_endpoint": "hybrid",
+    "cloud_default": false,
+    "adr": "0012",
+    "note": "1.5B hybrid ≈ rules on probe/validation; full LLM raises probe action_f1 but collapses decision_recall. Prefer ≥3B before claiming hybrid win on probe."
+  },
+  "headline": {
+    "probe_rules": {
+      "action_f1": 0.56,
+      "deadline_acc": 0.17,
+      "decision_recall": 0.92
+    },
+    "probe_full_llm": {
+      "action_f1": 0.81,
+      "deadline_acc": 0.22,
+      "decision_recall": 0.42
+    },
+    "probe_hybrid": {
+      "action_f1": 0.56,
+      "deadline_acc": 0.17,
+      "decision_recall": 0.92
+    },
+    "validation_rules_or_hybrid": {
+      "action_f1": 0.98,
+      "deadline_acc": 1.0,
+      "decision_recall": 1.0
+    },
+    "validation_full_llm": {
+      "action_f1": 0.75,
+      "deadline_acc": 0.79,
+      "decision_recall": 0.7
+    },
+    "dev_rules": {
+      "action_f1": 0.91,
+      "deadline_acc": 0.86,
+      "decision_recall": 1.0
+    },
+    "dev_hybrid_ci_facet": {
+      "action_f1": 1.0,
+      "deadline_acc": 0.97,
+      "decision_recall": 0.95,
+      "note": "published.dev_hard_ci"
+    },
+    "dev_full_llm_ci_facet": {
+      "action_f1": 0.61,
+      "deadline_acc": 0.43,
+      "decision_recall": 0.4
+    }
+  },
+  "rows": [
+    {
+      "provider": "none",
+      "split": "probe",
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.16666666666666666,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 12,
+      "elapsed_s": 0.12,
+      "child_peak_rss_mb": 23.9,
+      "metric_source": "honest.probe",
+      "out_path": "/tmp/round9-evals/none-probe.json"
+    },
+    {
+      "provider": "openai_compatible",
+      "split": "probe",
+      "action_f1": 0.8055555555555555,
+      "deadline_accuracy": 0.2222222222222222,
+      "decision_recall": 0.4166666666666667,
+      "owner_accuracy": 0.6666666666666666,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 12,
+      "elapsed_s": 263.06,
+      "child_peak_rss_mb": 25.6,
+      "metric_source": "honest.probe",
+      "out_path": "/tmp/round9-evals/openai_compatible-probe.json"
+    },
+    {
+      "provider": "hybrid",
+      "split": "probe",
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.16666666666666666,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 12,
+      "elapsed_s": 295.15,
+      "child_peak_rss_mb": 25.6,
+      "metric_source": "honest.probe",
+      "out_path": "/tmp/round9-evals/hybrid-probe.json"
+    },
+    {
+      "provider": "none",
+      "split": "validation",
+      "action_f1": 0.9800000000000001,
+      "deadline_accuracy": 1.0,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 10,
+      "elapsed_s": 0.11,
+      "child_peak_rss_mb": 23.9,
+      "metric_source": "published.validation",
+      "out_path": "/tmp/round9-evals/none-validation.json"
+    },
+    {
+      "provider": "openai_compatible",
+      "split": "validation",
+      "action_f1": 0.7466666666666667,
+      "deadline_accuracy": 0.7857142857142857,
+      "decision_recall": 0.7,
+      "owner_accuracy": 0.9285714285714286,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 10,
+      "elapsed_s": 266.49,
+      "child_peak_rss_mb": 25.7,
+      "metric_source": "published.validation",
+      "out_path": "/tmp/round9-evals/openai_compatible-validation.json"
+    },
+    {
+      "provider": "hybrid",
+      "split": "validation",
+      "action_f1": 0.9800000000000001,
+      "deadline_accuracy": 1.0,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 10,
+      "elapsed_s": 300.85,
+      "child_peak_rss_mb": 25.8,
+      "metric_source": "published.validation",
+      "out_path": "/tmp/round9-evals/hybrid-validation.json"
+    },
+    {
+      "provider": "none",
+      "split": "dev",
+      "action_f1": 0.9088888888888889,
+      "deadline_accuracy": 0.8571428571428571,
+      "decision_recall": 1.0,
+      "owner_accuracy": 0.95,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 60,
+      "elapsed_s": 0.28,
+      "child_peak_rss_mb": 24.3,
+      "metric_source": "none-all.by_split.dev",
+      "out_path": "/tmp/round9-evals/none-all.json"
+    },
+    {
+      "provider": "openai_compatible",
+      "split": "dev",
+      "action_f1": 0.6066666666666667,
+      "deadline_accuracy": 0.42857142857142855,
+      "decision_recall": 0.4,
+      "owner_accuracy": 0.8333333333333333,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 60,
+      "elapsed_s": 2304.0,
+      "child_peak_rss_mb": 25.6,
+      "metric_source": "published.dev_hard_ci (primary) + facets",
+      "out_path": "/tmp/round9-evals/openai_compatible-dev.json",
+      "extra": {
+        "dev_hard_ci": {
+          "case_count": 20,
+          "decision_recall": 0.4,
+          "action_f1": 0.6066666666666667,
+          "owner_accuracy": 0.8333333333333333,
+          "deadline_accuracy": 0.42857142857142855,
+          "format_ok_rate": 1.0,
+          "hallucination_cases": 1
+        },
+        "dev_hard": {
+          "case_count": 44,
+          "decision_recall": 0.3181818181818182,
+          "action_f1": 0.5977272727272728,
+          "owner_accuracy": 0.7777777777777778,
+          "deadline_accuracy": 0.24242424242424243,
+          "format_ok_rate": 1.0,
+          "hallucination_cases": 2
+        },
+        "dev_easy": {
+          "case_count": 56,
+          "decision_recall": 0.11607142857142858,
+          "action_f1": 0.16904761904761906,
+          "owner_accuracy": 0.6666666666666666,
+          "deadline_accuracy": 0.3,
+          "format_ok_rate": 0.2857142857142857,
+          "hallucination_cases": 0
+        },
+        "aggregation_note": "--split=dev overall is diluted by unscored slots; compare facets / none-all.by_split.dev"
+      }
+    },
+    {
+      "provider": "hybrid",
+      "split": "dev",
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.96875,
+      "decision_recall": 0.95,
+      "owner_accuracy": 1.0,
+      "format_ok_rate": 1.0,
+      "case_count_scored": 60,
+      "elapsed_s": 4201.0,
+      "child_peak_rss_mb": 25.8,
+      "metric_source": "published.dev_hard_ci (primary) + facets",
+      "out_path": "/tmp/round9-evals/hybrid-dev.json",
+      "extra": {
+        "dev_hard_ci": {
+          "case_count": 20,
+          "decision_recall": 0.95,
+          "action_f1": 1.0,
+          "owner_accuracy": 1.0,
+          "deadline_accuracy": 0.96875,
+          "format_ok_rate": 1.0,
+          "hallucination_cases": 0
+        },
+        "dev_hard": {
+          "case_count": 44,
+          "decision_recall": 0.9772727272727273,
+          "action_f1": 0.8757575757575757,
+          "owner_accuracy": 0.9285714285714286,
+          "deadline_accuracy": 0.7857142857142857,
+          "format_ok_rate": 1.0,
+          "hallucination_cases": 0
+        },
+        "dev_easy": {
+          "case_count": 56,
+          "decision_recall": 0.2857142857142857,
+          "action_f1": 0.2857142857142857,
+          "owner_accuracy": 1.0,
+          "deadline_accuracy": 1.0,
+          "format_ok_rate": 0.2857142857142857,
+          "hallucination_cases": 0
+        },
+        "aggregation_note": "--split=dev overall is diluted by unscored slots; compare facets / none-all.by_split.dev"
+      }
+    }
+  ]
+}

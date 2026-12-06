@@ -519,18 +519,53 @@ python scripts/eval_protocol_llm.py --provider hybrid \
 
 Скрипт печатает те же `published` / `honest` / `floors`. Подробнее: [`docs/runbook/llm-local.md`](../runbook/llm-local.md).
 
-## 13. Выводы
+## 13. Round 9 — локальная Qwen2.5-1.5B + честный hybrid/LLM
 
-1. Oral generalize (r7) помог слабо; **честный probe-v4 0.56/0.17** снова показывает потолок regex.
-2. Published зелёные; burned probes вне CI gate (`dev_hard_ci`); floors **не ослабляли**.
-3. Реальные Ollama/OpenAI-compat провайдеры + hybrid + mock HTTP готовы; дефолт — extractive.
-4. Утром — `eval_protocol_llm.py` на живой Ollama для честного LLM/hybrid сравнения.
-5. CI — **по SHA** round-8 tip.
+После зелёного CI на `4348949` (и hotfix tip): сеть **allow-all** (`cursor-cloud` network-info). На ВМ: `llama-cpp-python` server + **Qwen2.5-1.5B-Instruct Q4_K_M** (Apache-2.0; веса только `/tmp/jazz-llm-models/`, **не в git**). RSS сервера ~3.7 GiB; ~20–30 s/вызов на CPU.
 
-## 14. Артефакты
+### 13.1 Honest metrics (probe-v4 / validation / dev)
+
+| Mode | Split | action_f1 | deadline_acc | decision_recall | wall | child RSS |
+|---|---|---:|---:|---:|---:|---:|
+| rules (`none`) | probe-v4 | **0.56** | **0.17** | **0.92** | 0.1 s | ~24 MiB |
+| full LLM | probe-v4 | **0.81** | 0.22 | **0.42** | 263 s | ~26 MiB |
+| hybrid | probe-v4 | 0.56 | 0.17 | 0.92 | 295 s | ~26 MiB |
+| rules | validation | 0.98 | 1.00 | 1.00 | 0.1 s | ~24 MiB |
+| full LLM | validation | 0.75 | 0.79 | 0.70 | 266 s | ~26 MiB |
+| hybrid | validation | 0.98 | 1.00 | 1.00 | 301 s | ~26 MiB |
+| rules | `dev` (60) | 0.91 | 0.86 | 1.00 | 0.3 s | ~24 MiB |
+| full LLM | `dev_hard_ci` (20) | 0.61 | 0.43 | 0.40 | 2304 s\* | ~26 MiB |
+| hybrid | `dev_hard_ci` (20) | 1.00 | 0.97 | 0.95 | 4201 s\* | ~26 MiB |
+
+\*wall на полном `--split=dev` (60 кейсов); для LLM/hybrid в таблице — facet `published.dev_hard_ci` (overall при `--split=dev` размывается пустыми слотами). Server RSS ~3.7–5.0 GiB.
+
+Артефакт: [`protocol-llm-hybrid-round9-2026-12-06.json`](protocol-llm-hybrid-round9-2026-12-06.json).
+
+### 13.2 Вывод по дефолту
+
+- **Потолок rules на probe подтверждён** (0.56/0.17); 1.5B hybrid **не улучшил** probe (verify слишком слабый / модель мала).
+- Full LLM даёт action_f1, но **убивает decision_recall** и ломает validation — **не дефолт**.
+- **Дефолт продукта:** `provider=none` без endpoint; при живом loopback — рекомендовать `hybrid` (ADR [`0012`](../adr/0012-protocol-default-rules-vs-hybrid.md)); облако — только opt-in.
+- Следующий честный замер: **Qwen2.5-3B Q4** или лучшие verify-промпты (утро / оператор).
+
+### 13.3 Утренняя инструкция
+
+См. [`docs/runbook/llm-local.md`](../runbook/llm-local.md) §7–8. Кратко: `ollama pull qwen2.5:3b-instruct-q4_K_M` (или 1.5B) → `eval_protocol_llm.py` none / hybrid / openai_compatible на `probe`+`validation`. Ожидание CPU 1.5B: probe ~5 мин/режим; 3B ≈ 2×.
+
+## 14. Выводы
+
+1. Oral generalize (r7) помог слабо; **честный probe-v4 0.56/0.17** — потолок regex.
+2. Published зелёные; burned probes вне CI gate; floors **не ослабляли**.
+3. Round 8: реальные провайдеры + hybrid ready; Round 9: **реальные цифры** на локальной 1.5B.
+4. Дефолт: **rules без endpoint; hybrid при наличии local**; cloud never default (ADR 0012).
+5. CI — **по SHA** tip после Round 9 docs + CI hotfix.
+
+## 15. Артефакты
 
 - manifest v8; `n401`–`n412`; burned `n3*`+`np*`→dev; `scripts/seed_protocol_golden_round8.py`
 - `src/jazz_scribe/llm/{hybrid,providers/ollama,providers/http_util}.py`
 - `scripts/eval_protocol_llm.py`; `prompts/ru/verify_*.txt`
 - `docs/verification/protocol-probe-v4-*`, `protocol-probe-v3-error-taxonomy-*`
+- `docs/verification/protocol-llm-hybrid-round9-2026-12-06.json`
+- `docs/adr/0012-protocol-default-rules-vs-hybrid.md`
 - `tests/test_protocol_round8.py`

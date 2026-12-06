@@ -87,13 +87,14 @@ Defaults (обязательны для конфига и docs):
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `llm.provider` | `openai_compatible` (локальный endpoint) или `none`, если локальный LLM недоступен | Не облако |
+| `llm.provider` | **`none`** без endpoint; при живом loopback рекомендовать **`hybrid`** (см. [ADR 0012](0012-protocol-default-rules-vs-hybrid.md)) | Не облако |
 | `llm.allow_cloud` | `false` | Облако только явным opt-in |
 | Cloud providers (`gigachat`, remote OpenAI-compatible) | optional | Включаются конфигом + env credentials при `allow_cloud: true` |
 
-- Локальная модель (Ollama / llama.cpp / LM Studio / иной localhost OpenAI-compatible) — **путь по умолчанию**.
+- Код/CI дефолт: `provider=none` (`LlmConfig`). При наличии локального endpoint оператор включает `hybrid` (не auto-cloud).
 - Облако — **опциональный** провайдер, не default и не единственный путь.
-- Режим `none` (extractive) остаётся first-class для offline / CI / отказа от LLM.
+- Режим `none` (extractive) остаётся first-class для offline / CI / отказа от LLM.  
+  Уточнение дефолта Round 9: **[ADR 0012](0012-protocol-default-rules-vs-hybrid.md)**.
 - Передача текста встречи во внешний API допускается только после явного выбора облачного провайдера пользователем; зафиксировать в `privacy.md` / config.
 
 ## Design
