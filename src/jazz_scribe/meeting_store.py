@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,54 @@ from jazz_scribe.chat_store import ChatRecord, ensure_chat_md_header
 from jazz_scribe.fs_security import restrict_dir, restrict_file
 from jazz_scribe.session_id import sanitize_meeting_folder_name
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
+
+# Windows sharing violation (AV / Explorer / second process holding the target).
+_WINERROR_SHARING_VIOLATION = 32
+_RETRYABLE_ERRNOS = frozenset(
+    {
+        errno.EACCES,
+        errno.EPERM,
+        getattr(errno, "EBUSY", 16),
+        getattr(errno, "EAGAIN", 11),
+    }
+)
+_ATOMIC_BASENAMES = (
+    "participants.json",
+    "run_meta.json",
+    "protocol.json",
+    "protocol.md",
+)
+
+
+def _is_transient_share_lock(exc: BaseException) -> bool:
+    """True for antivirus / Explorer / WinError 32 style locks (also Linux mocks)."""
+    if not isinstance(exc, OSError):
+        return False
+    if getattr(exc, "winerror", None) == _WINERROR_SHARING_VIOLATION:
+        return True
+    return getattr(exc, "errno", None) in _RETRYABLE_ERRNOS
+
+
+def _replace_with_share_retry(
+    tmp: Path,
+    path: Path,
+    *,
+    attempts: int = 8,
+    base_delay_s: float = 0.05,
+) -> None:
+    """``os.replace`` with backoff when the destination is briefly locked."""
+    last: OSError | None = None
+    for i in range(max(1, attempts)):
+        try:
+            os.replace(tmp, path)
+            return
+        except OSError as exc:
+            last = exc
+            if not _is_transient_share_lock(exc) or i + 1 >= attempts:
+                raise
+            time.sleep(base_delay_s * (1.5**i))
+    if last is not None:  # pragma: no cover - loop always raises or returns
+        raise last
 
 
 class MeetingStore:
@@ -37,6 +87,8 @@ class MeetingStore:
         # Serialize writers: async ASR worker + ingest thread share JSONL files.
         self._io_lock = threading.Lock()
         self._seen_chat_ids: set[str] = set()
+        # Crash / kill mid-replace can leave ``*.tmp``; drop known orphans on open.
+        self._cleanup_orphan_atomic_tmps()
         if not self.participants_path.exists():
             self._write_json(self.participants_path, [])
         if not self.transcript_md_path.exists():
@@ -85,7 +137,7 @@ class MeetingStore:
                 fh.write(data)
                 fh.flush()
                 os.fsync(fh.fileno())
-            os.replace(tmp, path)
+            _replace_with_share_retry(tmp, path)
         except OSError:
             try:
                 tmp.unlink(missing_ok=True)
@@ -203,15 +255,42 @@ class MeetingStore:
             return {}
         return data if isinstance(data, dict) else {}
 
+    def _cleanup_orphan_atomic_tmps(self) -> None:
+        """Remove leftover ``artifact.tmp`` from a prior crash (Windows AV may hold briefly)."""
+        for name in _ATOMIC_BASENAMES:
+            orphan = self.path / f"{name}.tmp"
+            try:
+                if orphan.is_file():
+                    orphan.unlink()
+            except OSError:
+                pass
+
     @staticmethod
     def _write_text_atomic(path: Path, text: str) -> None:
-        """Write via ``*.tmp`` + fsync + ``os.replace`` so a mid-write kill keeps the old file."""
+        """Write via ``*.tmp`` + fsync + ``os.replace`` so a mid-write kill keeps the old file.
+
+        Retries replace when the destination is briefly locked (WinError 32 / AV).
+        Always best-effort removes ``*.tmp`` after success or permanent failure.
+        """
         tmp = path.with_name(path.name + ".tmp")
-        with tmp.open("w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
+        try:
+            with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+                fh.flush()
+                os.fsync(fh.fileno())
+            _replace_with_share_retry(tmp, path)
+        except OSError:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+        else:
+            try:
+                if tmp.exists():  # pragma: no cover - replace usually removes tmp
+                    tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     @staticmethod
     def _write_json(path: Path, payload: Any) -> None:
@@ -252,12 +331,25 @@ class MeetingStore:
 
     @staticmethod
     def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+        """Append one JSONL row; retry open/write on transient share locks (AV)."""
         MeetingStore._heal_trailing_partial(path)
-        with path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
-            fh.flush()
+        line = json.dumps(payload, ensure_ascii=False) + "\n"
+        last: OSError | None = None
+        for i in range(8):
             try:
-                os.fsync(fh.fileno())
-            except OSError:
-                pass
-        restrict_file(path)
+                with path.open("a", encoding="utf-8", newline="\n") as fh:
+                    fh.write(line)
+                    fh.flush()
+                    try:
+                        os.fsync(fh.fileno())
+                    except OSError:
+                        pass
+                restrict_file(path)
+                return
+            except OSError as exc:
+                last = exc
+                if not _is_transient_share_lock(exc) or i + 1 >= 8:
+                    raise
+                time.sleep(0.05 * (1.5**i))
+        if last is not None:  # pragma: no cover
+            raise last
