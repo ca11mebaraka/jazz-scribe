@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 def default_manifest_path(app_home: Path | None = None) -> Path:
@@ -47,6 +48,20 @@ def profile_size_hint(manifest: dict[str, Any], profile: str) -> str:
     return ", ".join(parts)
 
 
+def _require_safe_download_url(url: str) -> str:
+    """Allow HTTPS anywhere; HTTP only on loopback (local fixtures / CI)."""
+    parsed = urlparse(str(url or "").strip())
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower()
+    if scheme == "https":
+        return url
+    if scheme == "http" and host in {"127.0.0.1", "localhost", "::1"}:
+        return url
+    raise ValueError(
+        f"model download URL must be https (or http://127.0.0.1 for fixtures): {url!r}"
+    )
+
+
 def _download_with_retries(
     url: str,
     partial: Path,
@@ -56,6 +71,7 @@ def _download_with_retries(
     chunk_size: int = 1024 * 256,
 ) -> bytes:
     """Stream download to ``partial`` with retries and HTTP Range resume."""
+    url = _require_safe_download_url(url)
     last_err: Exception | None = None
     for attempt in range(1, max_attempts + 1):
         try:

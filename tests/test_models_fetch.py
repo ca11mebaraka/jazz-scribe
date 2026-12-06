@@ -147,6 +147,16 @@ def test_fetch_models_rejects_dot_and_empty_segments(
     assert not (tmp_path / "models.partial").exists()
 
 
+def test_fetch_models_rejects_non_loopback_http(tmp_path: Path) -> None:
+    from jazz_scribe.models_fetch import _require_safe_download_url
+
+    with pytest.raises(ValueError, match="https"):
+        _require_safe_download_url("http://evil.example/model.bin")
+    # Loopback HTTP remains allowed for local fixtures / CI.
+    _require_safe_download_url("http://127.0.0.1:9/fixture.bin")
+    _require_safe_download_url("https://cdn.example/model.bin")
+
+
 def test_load_packaged_manifest() -> None:
     root = Path(__file__).resolve().parents[1]
     manifest = load_manifest(root / "packaging" / "models.manifest.json")
