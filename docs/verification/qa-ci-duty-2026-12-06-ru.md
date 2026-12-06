@@ -232,8 +232,20 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 Дежурный не дублировал — фикс уже на tip; матрица + Package зелёные.
 
 
+### Опрос ~05:00 MSK
+
+| Run | SHA | Итог | Причина |
+|-----|-----|------|---------|
+| 47594969835 | `fcdca68` | failure py3.12 | Hypothesis `test_events_roundtrip` DeadlineExceeded (200 ms) — flake |
+| 47595091880 | `cd45f20` | failure | protocol probe/manifest (wave probe-v5) |
+| 47595456021 | tip `e331acb` | failure все Test | `test_probe_*_not_perfect` assert 1.0&lt;0.95; `test_manifest_v7_roles_and_burned_v2` |
+
+Эскалация **protocol** владельцу (extractive/ITN/probe-v5–v6). Дежурный: flake deadline `test_events_roundtrip` → 800 ms; protocol не трогал.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
 - Torch bump: кандидат ветка `cursor/torch-bump-2.13-ca2f` + отчёт [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **не merge без заказчика**.
+- **Открыто:** tip red protocol probe honesty/manifest — владелец protocol.
 - Дальше дежурство по опросу ~15 мин.

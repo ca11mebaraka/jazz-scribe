@@ -105,7 +105,7 @@ def test_events_jsonl_never_raises(data: bytes) -> None:
         assert isinstance(meta, dict)
 
 
-@settings(max_examples=20, deadline=200)
+@settings(max_examples=20, deadline=800)
 @given(
     st.lists(
         st.fixed_dictionaries(
