@@ -147,3 +147,5 @@ bridge/browser/join_host.bundle.js
 coverage.json
 mutants/
 .mutmut-cache/
+
+docs/verification/**/suggest-in/
