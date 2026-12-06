@@ -18,7 +18,9 @@ Slice: stratified SOVA **dev n=80**, looped concat **~300.6 s**, pause 400 ms (7
 | Long, chunk 30 / ov 0 | 0.119 | 0.045 | clamps to ≤25 s; +1.5 pp |
 | Energy-VAD spans → ASR → stitch | **0.563** | 0.456 | 299 spans / 148 nonempty — **much worse** |
 
-**Promote?** No chunk/VAD lever clears ≥0.5 pp vs default 20/0 (default already best). Keep `gigaam_chunk_s=20`, `overlap=0`.
+**Promote (this folder, 2026-12-06 morning)?** No *fixed* chunk/VAD lever cleared ≥0.5 pp vs 20/0. Keep reading below.
+
+**Follow-up (same day):** pause-snap ±1 s + **0.5 s** overlap **did** shrink the gap (sealed flat). See [`../pause-snap/`](../pause-snap/) and [ADR-0015](../../../adr/0015-gigaam-pause-snap-longform.md). Product defaults moved to 20 / 0.5 / snap1.
 
 ## 2. Where the edits are (chunk 20/0 vs joined ref)
 
@@ -55,7 +57,8 @@ Added frozen pin `evals/baselines/sova-gigaam-wer-watch.json` (GigaAM WER **0.05
 | chunk 15/1, 20/2, 30/0 | **no** | all ≥ +1.3 pp vs 20/0 on 300 s |
 | Energy-VAD span ASR | **no** | +46 pp WER |
 | Clamp chunk ≤25 s | **yes** (ship) | prevents crash; WER unchanged vs intent |
-| Long-gap “fix” via overlap | **no** | overlap enriches near-joint ins/sub |
+| Long-gap “fix” via **large** overlap | **no** | overlap ≥1–2 s enriches near-joint ins/sub |
+| Pause-snap ±1 s + **0.5 s** overlap | **yes** (later same day) | see [`../pause-snap/`](../pause-snap/); −1.16 pp @ ~20 min |
 
 Raw: `report.json`. Reproduce:
 

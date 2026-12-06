@@ -26,7 +26,7 @@
 Обновлено:
 
 - полный список CLI-команд (doctor / preflight / glossary / stress-* / chaos-soak / …)
-- GigaAM longform: default 20 s, hard-clamp ≤25 s (код `gigaam_engine.py`)
+- GigaAM longform: default 20 s / 0.5 s ov / ±1 s pause-snap, hard-clamp ≤25 s (код `gigaam_engine.py`, ADR-0015)
 - settings: `CLI > env > toml > default`, `config/jazz-scribe.toml`, watchdogs / disk / glossary
 
 ## Coverage gaps (meaningful)

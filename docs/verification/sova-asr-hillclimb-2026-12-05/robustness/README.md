@@ -69,7 +69,7 @@ SOVA corpus wall-clock is ~10.7 min; harness **loops** the 80 DEV clips with 400
 | RSS while building loops | flat ~4134 MB (no progressive leak across loops) |
 | wall (incl. per-clip first pass) | 103 s |
 
-**Verdict:** chunk stitch at default 20 s / 0 overlap holds for 20 min looped audio; WER gap vs per-clip is real (~3.5 pp) but boundary losses are rare (2 garbage short hyps). RSS jumps once on the long decode, not a per-loop leak. **Do not change** GigaAM chunk defaults (matches prior longform finding).
+**Verdict (this robustness run):** chunk stitch at then-default 20 s / 0 overlap held for 20 min looped audio; WER gap vs per-clip was real (~3.5 pp) but boundary losses rare (2 garbage short hyps). RSS jumps once on the long decode, not a per-loop leak. **Later:** pause-snap + 0.5 s overlap promoted — see [`../pause-snap/`](../pause-snap/).
 
 Raw: `long_concat.json`.
 

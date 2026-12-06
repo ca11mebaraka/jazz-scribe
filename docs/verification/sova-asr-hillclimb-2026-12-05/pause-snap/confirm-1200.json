@@ -1,0 +1,46 @@
+{
+  "duration_s": 1201.7333125,
+  "per_clip_joined_wer": 0.07252382925818483,
+  "rows": [
+    {
+      "name": "chunk20_ov0",
+      "chunk_s": 20.0,
+      "overlap_s": 0.0,
+      "pause_snap_s": 0.0,
+      "wer": 0.10733526730211355,
+      "cer": 0.039793465681474224,
+      "gap": 0.0348,
+      "wall_s": 80.75
+    },
+    {
+      "name": "chunk20_ov05_snap1",
+      "chunk_s": 20.0,
+      "overlap_s": 0.5,
+      "pause_snap_s": 1.0,
+      "wer": 0.09573145462080399,
+      "cer": 0.035965458915694824,
+      "gap": 0.0232,
+      "wall_s": 80.85
+    },
+    {
+      "name": "chunk20_ov0_snap075",
+      "chunk_s": 20.0,
+      "overlap_s": 0.0,
+      "pause_snap_s": 0.75,
+      "wer": 0.10029009531703274,
+      "cer": 0.03694471646042909,
+      "gap": 0.0278,
+      "wall_s": 83.21
+    },
+    {
+      "name": "chunk20_ov0_snap15",
+      "chunk_s": 20.0,
+      "overlap_s": 0.0,
+      "pause_snap_s": 1.5,
+      "wer": 0.09738914214670534,
+      "cer": 0.03543131843674886,
+      "gap": 0.0249,
+      "wall_s": 85.28
+    }
+  ]
+}

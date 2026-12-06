@@ -64,7 +64,7 @@ flowchart TB
 |-----------|------|
 | Ingest | ThreadedTCPServer duplex; fan-out `send_line` |
 | VAD/Segmenter | energy/silero gate; vad utterances или fixed windows |
-| ASR | auto/gigaam/faster_whisper/mock/language_router; polish; memory fallback; GigaAM longform stitch (default 20 s, clamp ≤25 s) |
+| ASR | auto/gigaam/faster_whisper/mock/language_router; polish; memory fallback; GigaAM longform stitch (20 s / 0.5 s ov / ±1 s pause-snap, clamp ≤25 s) |
 | Transcript | `transcript.jsonl` (`text` + optional `raw_text`) / `.md` |
 | Protocol | none/extractive или openai_compatible/gigachat |
 | Meeting store | participants, events (`asr_error` / `asr_queue_overflow`), chat, protocol, run_meta |

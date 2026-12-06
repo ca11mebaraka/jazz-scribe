@@ -32,7 +32,7 @@
 | `simulate --protocol none` «всё равно пишет protocol» | `none` = extractive, не «выкл» | Чтобы не писать: `--protocol skip` |
 | attribution_accuracy низкая | Путаница имён / overlap | Корпуса `three_speakers_ru` / `five_speakers_ru` / `interruptions_ru`; смотреть speaker_map |
 | GigaAM OOM / RSS ~2 ГБ | Норма для v2_* на CPU | `--asr-profile fast` (ctc) или Whisper fallback; не держать параллельно turbo |
-| Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с чанками (без pyannote); см. `long-meeting-sim` |
+| Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с / 0.5 с overlap / pause-snap ±1 с (без pyannote); см. `long-meeting-sim` |
 | RSS «растёт» на длинной встрече | Часто `ru_maxrss` (пик), не текущий VmRSS | Смотрите `rss_plateau_delta_mb` в `run_meta` после `long-meeting-sim`; после warmup Δ≈0. Caps: RTF deque, chat-id set, `release_asr_caches` |
 | Bridge упал mid-meeting (код ≠0) | Chromium / сеть / leave | Частичный `transcript.md` сохранён; `live --meeting-id <тот же>` допишет папку; затем `protocol` |
 | WER резко хуже на live, чем на файле 16 кГц | Capture 48 кГц без ресемпла | Обновить bridge (≥wave7): resample→16 кГц; Python gate тоже ресемплит |

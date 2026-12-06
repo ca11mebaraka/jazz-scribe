@@ -117,7 +117,7 @@ Launcher aliases: `jazz-scribe.cmd --self-check|--doctor|--preflight|--fetch-mod
 VAD: default `energy`; `silero` только при `JAZZ_SILERO=1|true|yes`.  
 **Не путать** с Whisper internal `vad_filter=True`.
 
-Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет**. Длинный GigaAM: portable chunk stitch (default **20 s** окна, hard-clamp ≤**25 s** longform limit пакета `gigaam`, без pyannote).
+Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет**. Длинный GigaAM: portable chunk stitch (default **20 s** окна, **0.5 s** overlap + pause-snap ±**1 s**, hard-clamp ≤**25 s** longform limit пакета `gigaam`, без pyannote; [ADR-0015](../adr/0015-gigaam-pause-snap-longform.md)).
 
 ### Post-processing (polish)
 

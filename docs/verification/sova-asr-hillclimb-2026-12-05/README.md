@@ -40,7 +40,7 @@ Remaining empties: scorer misalignment on hard substitutions (`00454`, `01149`),
 | ~60 s WER | **0.170** | 0.206 | 0.333 | 0.220 |
 | ~120 s WER | **0.141** | 0.156 | 0.350 | 0.175 |
 
-**Do not change** default GigaAM chunking (20 s, overlap 0). 25 s + overlap regresses longform WER; stitch dedupe cannot recover.
+**Longform defaults (updated 2026-12-06):** 20 s chunks, **0.5 s** overlap, **±1 s** pause-snap ([ADR-0015](../../adr/0015-gigaam-pause-snap-longform.md), [`pause-snap/`](pause-snap/)). Do **not** revert to large fixed overlap (2–5 s) or 25 s windows — those still regress.
 
 ## Channel robustness (2026-12-06 night)
 
@@ -58,7 +58,7 @@ Dev n=80 / sealed n=80. Full table: [`robustness/README.md`](robustness/README.m
 
 Cheap levers (AGC, HP80, pre-emphasis 0.97, VAD 0.006/0.015): **none** cleared sealed ≥0.5 pp with 0 clean regression. Best DEV: pre-emphasis on reverb −0.46 pp but clean +0.31 pp; sealed −0.30 pp — **no product change**.
 
-Long ≥20 min (looped SOVA, 1202 s): long WER 0.107 vs per-clip 0.072 (Δ +3.5 pp); boundary low-hit 2/80; RSS +716 MB on long decode, flat across loops — **no leak**, keep chunk 20/0.
+Long ≥20 min (looped SOVA, 1202 s, pre-pause-snap): long WER 0.107 vs per-clip 0.072 (Δ +3.5 pp); boundary low-hit 2/80; RSS +716 MB on long decode, flat across loops — **no leak**. Later same day: pause-snap promote — see [`pause-snap/`](pause-snap/).
 
 ### Long-gap root cause (300 s re-measure)
 

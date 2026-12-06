@@ -24,6 +24,7 @@
 | [0012](0012-protocol-default-rules-vs-hybrid.md) | Protocol default: rules without endpoint, hybrid when local LLM is up | **accepted** |
 | [0013](0013-probe-v5-sealed-after-itn-contamination.md) | Probe-v5 sealed after ITN contaminated probe-v4 | **accepted** |
 | [0014](0014-protocol-honest-baseline-and-defaults.md) | Honest protocol baseline, defaults, customer decisions | **accepted** |
+| [0015](0015-gigaam-pause-snap-longform.md) | GigaAM longform: pause-snap cuts + 0.5 s overlap | **accepted** |
 
 ## Notes
 

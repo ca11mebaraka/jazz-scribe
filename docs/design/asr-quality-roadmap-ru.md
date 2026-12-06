@@ -99,7 +99,7 @@ Channel (dev n=80): clean **0.072**; worst **reverb RT0.7 = 0.134** (+6.1 pp); S
 1. На **реальной RU** (SOVA n=160) GigaAM v2_rnnt ≈ **5× лучше** medium по WER и ≈ **7–9× быстрее** по RTF.
 2. Particle polish (склонения + kto/почему) даёт **0.097→0.052 WER**; quiet-clip gain before VAD — **0.079→0.055**, empty 7→2; golden без регрессии.
 3. Beam≠3, temp>0, Silero, chunk 25 s+overlap — **не** улучшают (longform overlap регрессит).
-4. Дефолт: `asr=auto`, `ru` → GigaAM v2_rnnt; Whisper medium fallback; chunk **20 s / overlap 0**.
+4. Дефолт: `asr=auto`, `ru` → GigaAM v2_rnnt; Whisper medium fallback; longform chunk **20 s / overlap 0.5 / pause-snap ±1 s** ([ADR-0015](../adr/0015-gigaam-pause-snap-longform.md)).
 5. GigaAM v3 в текущем пакете **нет**; отдельной punct-модели нет.
 6. Download GigaAM ~**450 МиБ**, RSS ~**2 ГБ** — комфортно для 3700X; long 20 min peak ~**4.8 ГБ** на этой VM.
 7. Канал: шум/реверб бьют сильнее телефонии/Opus; дешёвые AGC/HP/pre-emphasis/VAD — **без promote** (<0.5 pp sealed).
@@ -115,4 +115,4 @@ Channel (dev n=80): clean **0.072**; worst **reverb RT0.7 = 0.134** (+6.1 pp); S
 - Night follow-up: quiet-clip soft gain before VAD — SOVA **0.055** WER, empty **2/160**.
 - Night follow-up: `кому-/что-нибудь`, `почему-/куда-то` particles — SOVA **0.052** WER (polish-only).
 - Night 2026-12-06: channel robustness harness + docs; **no** new audio defaults (levers <0.5 pp sealed).
-- Night 2026-12-06: long-gap analysis — default chunk 20/0 best; clamp GigaAM windows ≤25 s (crash fix); nightly SOVA WER watch pin 0.052.
+- Night 2026-12-06: long-gap analysis — fixed chunk 20/0 best among *fixed* levers; clamp ≤25 s; WER watch pin 0.052. Same night: pause-snap ±1 s + 0.5 s overlap promoted (−1.16 pp @ ~20 min; sealed 0.034).
