@@ -5,6 +5,10 @@ from __future__ import annotations
 import array
 import math
 import os
+import threading
+import wave
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from jazz_scribe.asr.config import AsrConfig, resolve_model
 from jazz_scribe.cpuinfo import physical_cpu_count
@@ -172,6 +176,169 @@ def plan_longform_windows(
         start = nxt
     return windows
 
+
+# gigaam 0.1.0 preprocess.load_audio shells out to ffmpeg (s16le @ 16 kHz).
+# Portable Windows has no ffmpeg/sox, so subprocess raises WinError 2
+# (FileNotFoundError) even though the chunk wav is already on disk.
+_GIGAAM_SAMPLE_RATE = 16_000
+_loader_lock = threading.Lock()
+_loader_depth = 0
+_loader_saved: list[tuple[object, object]] | None = None
+
+
+def _read_wav_wave(path: str) -> tuple[bytes, int]:
+    """Mono PCM16 via stdlib ``wave``. Raises if the file is not PCM16."""
+    with wave.open(path, "rb") as wf:
+        channels = int(wf.getnchannels())
+        width = int(wf.getsampwidth())
+        rate = int(wf.getframerate())
+        raw = wf.readframes(wf.getnframes())
+    if rate <= 0:
+        raise wave.Error(f"bad sample rate {rate}")
+    if width != 2:
+        raise wave.Error(f"sampwidth {width} is not PCM16")
+    if channels < 1:
+        raise wave.Error("wav has no channels")
+    if channels == 1:
+        return raw, rate
+    from jazz_scribe.audio_path import stereo_to_mono_pcm16
+
+    return stereo_to_mono_pcm16(raw, channels=channels), rate
+
+
+def _read_wav_soundfile(path: str) -> tuple[bytes, int]:
+    """Optional soundfile fallback. No new binary: import only if present."""
+    try:
+        import soundfile as sf
+    except ImportError as exc:
+        raise OSError(
+            f"cannot read '{path}' as PCM16 wav "
+            "(stdlib wave failed and soundfile is not installed)"
+        ) from exc
+    try:
+        data, rate = sf.read(path, dtype="int16", always_2d=True)
+    except Exception as exc:  # noqa: BLE001 — surface as the ASR OSError path
+        raise OSError(f"soundfile failed to read '{path}': {exc}") from exc
+    if int(rate) <= 0:
+        raise OSError(f"bad sample rate in '{path}'")
+    channels = int(data.shape[1]) if getattr(data, "ndim", 1) == 2 else 1
+    flat = data.reshape(-1)
+    pcm = flat.tobytes()
+    if channels > 1:
+        from jazz_scribe.audio_path import stereo_to_mono_pcm16
+
+        pcm = stereo_to_mono_pcm16(pcm, channels=channels)
+    return pcm, int(rate)
+
+
+def read_wav_pcm16_mono(path: str) -> tuple[bytes, int]:
+    """Read a wav to mono PCM16 without ffmpeg or sox.
+
+    Prefers the stdlib ``wave`` module (always in the portable zip). Falls
+    back to ``soundfile`` only when that module is already installed.
+    """
+    try:
+        return _read_wav_wave(path)
+    except FileNotFoundError:
+        raise
+    except (wave.Error, EOFError, OSError, ValueError):
+        return _read_wav_soundfile(path)
+
+
+def _pcm16_to_gigaam_tensor(pcm16_le: bytes, *, return_format: str):
+    """Match ``gigaam.preprocess.load_audio``: int16, or float32 / 32768."""
+    import torch
+
+    buf = pcm16_le[: len(pcm16_le) - (len(pcm16_le) % 2)]
+    if not buf:
+        empty = torch.empty(0, dtype=torch.int16)
+        if return_format == "float":
+            return empty.to(dtype=torch.float32)
+        return empty
+    samples = array.array("h")
+    samples.frombytes(buf)
+    tensor = torch.tensor(samples, dtype=torch.int16)
+    if return_format == "float":
+        return tensor.to(dtype=torch.float32) / 32768.0
+    return tensor
+
+
+def load_wav_for_gigaam(
+    audio_path: str,
+    sample_rate: int = _GIGAAM_SAMPLE_RATE,
+    return_format: str = "float",
+):
+    """Drop-in for ``gigaam.preprocess.load_audio`` that never spawns ffmpeg."""
+    pcm, rate = read_wav_pcm16_mono(str(audio_path))
+    target = int(sample_rate)
+    if rate != target:
+        from jazz_scribe.audio_path import resample_pcm16
+
+        pcm = resample_pcm16(pcm, rate, target)
+    return _pcm16_to_gigaam_tensor(pcm, return_format=return_format)
+
+
+def _gigaam_audio_modules() -> list[object]:
+    """Modules that bound ``load_audio`` by ``from .preprocess import``."""
+    mods: list[object] = []
+    try:
+        import gigaam.model as model_mod
+    except ImportError:
+        return mods
+    mods.append(model_mod)
+    try:
+        import gigaam.preprocess as pre_mod
+    except ImportError:
+        pre_mod = None
+    if pre_mod is not None:
+        mods.append(pre_mod)
+    try:
+        import gigaam as gigaam_pkg
+    except ImportError:
+        gigaam_pkg = None
+    if gigaam_pkg is not None and hasattr(gigaam_pkg, "load_audio"):
+        mods.append(gigaam_pkg)
+    return mods
+
+
+def _swap_load_audio(modules: list[object]) -> list[tuple[object, object]]:
+    saved: list[tuple[object, object]] = []
+    for mod in modules:
+        current = getattr(mod, "load_audio", None)
+        if current is None:
+            continue
+        saved.append((mod, current))
+        if current is not load_wav_for_gigaam:
+            mod.load_audio = load_wav_for_gigaam  # type: ignore[attr-defined]
+    return saved
+
+
+def _restore_load_audio(saved: list[tuple[object, object]]) -> None:
+    for mod, fn in saved:
+        mod.load_audio = fn  # type: ignore[attr-defined]
+
+
+@contextmanager
+def _gigaam_wav_loader() -> Iterator[None]:
+    """Point gigaam's ``load_audio`` at :func:`load_wav_for_gigaam`.
+
+    Refcounted so overlapping ASR workers do not restore ffmpeg mid-call.
+    """
+    global _loader_depth, _loader_saved
+    with _loader_lock:
+        if _loader_depth == 0:
+            _loader_saved = _swap_load_audio(_gigaam_audio_modules())
+        _loader_depth += 1
+    try:
+        yield
+    finally:
+        with _loader_lock:
+            _loader_depth -= 1
+            if _loader_depth == 0 and _loader_saved is not None:
+                _restore_load_audio(_loader_saved)
+                _loader_saved = None
+
+
 class GigaAMEngine:
     name = "gigaam"
     # Class defaults so tests that construct via ``__new__`` still chunk.
@@ -280,7 +447,11 @@ class GigaAMEngine:
                 # ENOSPC / permission — surface as ASR error; pipeline stays alive.
                 raise OSError(f"gigaam wav write failed ({path}): {exc}") from exc
             try:
-                text = self._model.transcribe(path)
+                # gigaam.transcribe → load_audio spawns ffmpeg. Portable zip has
+                # neither ffmpeg nor sox (WinError 2). Read the wav we just wrote
+                # with stdlib wave / optional soundfile instead.
+                with _gigaam_wav_loader():
+                    text = self._model.transcribe(path)
             except OSError as exc:
                 raise OSError(f"gigaam wav read/transcribe failed ({path}): {exc}") from exc
         finally:
