@@ -191,6 +191,10 @@ class MeetingPipeline:
         # Skip identical consecutive transcript lines (reconnect PCM double-fire).
         self._last_transcript_key: tuple[str, str] | None = None
         self._lock = threading.Lock()
+        # Serialize engine.transcribe so a watchdog-abandoned hang cannot race
+        # the next segment on non-thread-safe ASR backends.
+        self._asr_engine_lock = threading.Lock()
+        self._asr_worker_abandoned = False
         self._async = async_asr
         # Queue items: (segment, enqueued_mono, audio_seconds) or None sentinel.
         self._q: queue.Queue[tuple[AudioSegment, float, float] | None] = queue.Queue()
@@ -577,10 +581,18 @@ class MeetingPipeline:
             self._q.put(None)
             if self._worker is not None:
                 self._worker.join(timeout=600)
+                if self._worker.is_alive():
+                    self._asr_worker_abandoned = True
+                    _console(
+                        "[scribe] [warn] asr_worker_abandoned: очередь ASR не "
+                        "успела дренироваться за 600 с — deferred catch-up "
+                        "пропущен, протокол может быть неполным"
+                    )
         self._close_record_wavs()
         # Offline catch-up: decode buffered PCM after live session (deferred mode).
         # Record-only skips catch-up — operator runs a later decode pass.
-        if self._catchup_on_finish:
+        # Skip when the ASR worker is still draining: catch-up would race writes.
+        if self._catchup_on_finish and not self._asr_worker_abandoned:
             self._catch_up_deferred_asr()
         release_asr_caches()
         now_rss = rss_mb()
@@ -1021,7 +1033,8 @@ class MeetingPipeline:
             from jazz_scribe.watchdog import WatchdogTimeout, run_with_timeout
 
             def _call() -> str:
-                return self.asr.transcribe(segment).strip()
+                with self._asr_engine_lock:
+                    return self.asr.transcribe(segment).strip()
 
             try:
                 raw_text = run_with_timeout(
@@ -1162,6 +1175,7 @@ class MeetingPipeline:
             "asr_chunks": self._segment_count,
             "asr_errors": asr_errors,
             "asr_timeouts": asr_timeouts,
+            "asr_worker_abandoned": self._asr_worker_abandoned,
             "asr_mode": self.asr_mode,
             "deferred_segments_pending": deferred_n,
             "queue_depth": depth,
