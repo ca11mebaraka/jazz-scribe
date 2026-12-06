@@ -18,7 +18,7 @@ def test_parse_protocol_rejects_empty_topic_and_summary() -> None:
         "open_questions": [],
         "meta": {},
     }
-    with pytest.raises(ProtocolValidationError, match="empty field: topic"):
+    with pytest.raises(ProtocolValidationError, match="пустое поле: topic"):
         parse_protocol(data)
 
 

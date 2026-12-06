@@ -19,7 +19,7 @@ class ProtocolValidationError(ValueError):
 
 def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
     if not isinstance(data, dict):
-        raise ProtocolValidationError("protocol must be object")
+        raise ProtocolValidationError("протокол должен быть объектом")
     required = [
         "topic",
         "participants",
@@ -31,13 +31,13 @@ def parse_protocol(data: dict[str, Any]) -> MeetingProtocol:
     ]
     for key in required:
         if key not in data:
-            raise ProtocolValidationError(f"missing field: {key}")
+            raise ProtocolValidationError(f"отсутствует поле: {key}")
     topic = str(data.get("topic") or "").strip()
     summary = str(data.get("summary") or "").strip()
     if not topic:
-        raise ProtocolValidationError("empty field: topic")
+        raise ProtocolValidationError("пустое поле: topic")
     if not summary:
-        raise ProtocolValidationError("empty field: summary")
+        raise ProtocolValidationError("пустое поле: summary")
 
     participants = [
         ProtocolParticipant(

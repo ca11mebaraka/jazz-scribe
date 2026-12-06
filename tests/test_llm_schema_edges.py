@@ -26,16 +26,16 @@ def _valid(**overrides):
 
 
 def test_parse_rejects_non_object() -> None:
-    with pytest.raises(ProtocolValidationError, match="object"):
+    with pytest.raises(ProtocolValidationError, match="объектом"):
         parse_protocol([])  # type: ignore[arg-type]
 
 
 def test_parse_rejects_missing_and_empty() -> None:
-    with pytest.raises(ProtocolValidationError, match="missing"):
+    with pytest.raises(ProtocolValidationError, match="отсутствует поле"):
         parse_protocol({"topic": "x"})
-    with pytest.raises(ProtocolValidationError, match="empty field: topic"):
+    with pytest.raises(ProtocolValidationError, match="пустое поле: topic"):
         parse_protocol(_valid(topic="  "))
-    with pytest.raises(ProtocolValidationError, match="empty field: summary"):
+    with pytest.raises(ProtocolValidationError, match="пустое поле: summary"):
         parse_protocol(_valid(summary=""))
 
 

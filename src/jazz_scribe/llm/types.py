@@ -77,10 +77,11 @@ class MeetingProtocol:
 
 
 def empty_protocol(*, mode: str, warnings: list[str] | None = None) -> MeetingProtocol:
+    """Placeholder protocol that round-trips through ``parse_protocol``."""
     return MeetingProtocol(
         topic="Без темы",
         participants=[],
-        summary="",
+        summary="Нет резюме",
         key_discussions=[],
         decisions=[],
         action_items=[],
