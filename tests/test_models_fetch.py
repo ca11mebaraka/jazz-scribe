@@ -147,6 +147,73 @@ def test_fetch_models_rejects_dot_and_empty_segments(
     assert not (tmp_path / "models.partial").exists()
 
 
+def test_fetch_models_rejects_non_loopback_http(tmp_path: Path) -> None:
+    from jazz_scribe.models_fetch import _require_safe_download_url
+
+    with pytest.raises(ValueError, match="https"):
+        _require_safe_download_url("http://evil.example/model.bin")
+    # Loopback HTTP remains allowed for local fixtures / CI.
+    _require_safe_download_url("http://127.0.0.1:9/fixture.bin")
+    _require_safe_download_url("https://cdn.example/model.bin")
+
+
+def test_fetch_models_rejects_http_downgrade_redirect(tmp_path: Path) -> None:
+    """https/loopback start URL must not follow a cleartext remote redirect."""
+    payload = b"should-not-download"
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path == "/start":
+                self.send_response(302)
+                self.send_header("Location", "http://evil.example/model.bin")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, format: str, *args) -> None:  # noqa: A003
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    url = f"http://{host}:{port}/start"
+    try:
+        models_dir = tmp_path / "models"
+        manifest_path = tmp_path / "manifest.json"
+        digest = hashlib.sha256(payload).hexdigest()
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "profiles": {
+                        "smoke": [
+                            {
+                                "id": "redir",
+                                "url": url,
+                                "sha256": digest,
+                                "path": "smoke/redir.bin",
+                            }
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="https"):
+            fetch_models(
+                profile="smoke",
+                models_dir=models_dir,
+                manifest_path=manifest_path,
+            )
+        assert not (models_dir / "smoke" / "redir.bin").exists()
+    finally:
+        server.shutdown()
+
+
 def test_load_packaged_manifest() -> None:
     root = Path(__file__).resolve().parents[1]
     manifest = load_manifest(root / "packaging" / "models.manifest.json")

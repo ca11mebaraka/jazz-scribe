@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 def default_manifest_path(app_home: Path | None = None) -> Path:
@@ -47,6 +48,33 @@ def profile_size_hint(manifest: dict[str, Any], profile: str) -> str:
     return ", ".join(parts)
 
 
+def _require_safe_download_url(url: str) -> str:
+    """Allow HTTPS anywhere; HTTP only on loopback (local fixtures / CI)."""
+    parsed = urlparse(str(url or "").strip())
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower()
+    if scheme == "https":
+        return url
+    if scheme == "http" and host in {"127.0.0.1", "localhost", "::1"}:
+        return url
+    raise ValueError(
+        f"model download URL must be https (or http://127.0.0.1 for fixtures): {url!r}"
+    )
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-check scheme/host on every redirect hop (no cleartext remote downgrade)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        _require_safe_download_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _urlopen(req: urllib.request.Request, *, timeout_s: float):
+    opener = urllib.request.build_opener(_SafeRedirectHandler)
+    return opener.open(req, timeout=timeout_s)
+
+
 def _download_with_retries(
     url: str,
     partial: Path,
@@ -56,6 +84,7 @@ def _download_with_retries(
     chunk_size: int = 1024 * 256,
 ) -> bytes:
     """Stream download to ``partial`` with retries and HTTP Range resume."""
+    url = _require_safe_download_url(url)
     last_err: Exception | None = None
     for attempt in range(1, max_attempts + 1):
         try:
@@ -64,7 +93,9 @@ def _download_with_retries(
             if existing > 0:
                 headers["Range"] = f"bytes={existing}-"
             req = urllib.request.Request(url, headers=headers, method="GET")
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
+            with _urlopen(req, timeout_s=timeout_s) as resp:  # noqa: S310
+                final_url = getattr(resp, "geturl", lambda: url)()
+                _require_safe_download_url(final_url)
                 status = getattr(resp, "status", None) or resp.getcode()
                 # Server ignored Range → restart from scratch.
                 if existing > 0 and int(status) == 200:
@@ -84,6 +115,9 @@ def _download_with_retries(
                         out.write(chunk)
                         hasher.update(chunk)
                 return hasher.digest()
+        except ValueError:
+            # Unsafe URL / redirect — do not retry.
+            raise
         except urllib.error.HTTPError as exc:
             # Permanent client errors — do not retry.
             if int(exc.code) in {400, 401, 403, 404, 410}:
