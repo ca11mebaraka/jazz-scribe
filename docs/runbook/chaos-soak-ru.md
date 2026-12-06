@@ -15,6 +15,10 @@
 | `sigterm_resume` | `finish()` mid-meeting + новый pipeline на той же папке |
 | `bad_frame` | Битые IPC-кадры |
 | `participant_churn` | leave/join участников |
+| `auth_refresh` | Истечение токена / смена пароля → `reauth` + `bridge_reconnected{resumed:true}` без wipe папки |
+| `host_close` | Хост закрыл комнату → `meeting_ended` → `finish()` |
+
+Во время прогона пишется `bridge.log` и вызывается `rotate_log_file` (порог маленький в `--ci-short`). В отчёт попадают `artifact_bytes` / `log_rotated` / `rss_growth_mb`.
 
 ## Инварианты (после выхода)
 
@@ -25,6 +29,20 @@
 5. **rss_bounded** — peak RSS < 2048 МиБ (mock).
 6. **no_hung_asr_workers** — нет живых `asr-worker` потоков после `finish()`.
 7. **chaos_injected** — в логе есть хотя бы одно chaos-событие.
+8. **artifacts_bounded** — суммарный размер `meetings/<id>/` ≤ 64 МиБ (ускоренный mock).
+
+## Сценарии ночного QA (pytest / helpers)
+
+Mock-only, без SaluteJazz / Chromium. Реализация: `jazz_scribe.chaos_soak` + `tests/test_live_scenarios_night.py`.
+
+| Сценарий | Helper | Что проверяем |
+|----------|--------|----------------|
+| Токен/пароль mid-meet | `run_auth_refresh_scenario` | transcript до ≤ после; `auth_failed`→`bridge_reconnected`; protocol |
+| 3ч ускоренно | `run_long_meeting_scenario(hours=3)` | RSS soft growth <512 МиБ; `artifact_bytes`; ротация `bridge.log` |
+| Dual-join / две сессии | `run_dual_session_race` | нет кросс-leak между папками; resume той же папки без wipe; consecutive dedupe |
+| Хост закрыл комнату | `run_host_close_scenario` | `meeting_ended`→`recording_state=left`; protocol; нет hung workers |
+
+Отчёт: [`docs/verification/qa-night-live-scenarios-2026-12-06-ru.md`](../verification/qa-night-live-scenarios-2026-12-06-ru.md).
 
 ## Примеры
 
