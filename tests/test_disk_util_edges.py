@@ -30,7 +30,8 @@ def test_rotate_survives_stat_oserror(tmp_path: Path, monkeypatch: pytest.Monkey
     log = tmp_path / "bridge.log"
     log.write_bytes(b"x" * 200)
 
-    def boom_stat(self: Path) -> object:  # noqa: ARG001
+    def boom_stat(self: Path, *args, **kwargs) -> object:  # noqa: ARG001, ANN002, ANN003
+        # Accept follow_symlinks=… (py3.13 pathlib) so pytest teardown is not poisoned.
         raise OSError("stat failed")
 
     monkeypatch.setattr(Path, "stat", boom_stat)
