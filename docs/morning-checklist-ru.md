@@ -56,6 +56,10 @@ python scripts/eval_protocol_llm.py --provider hybrid_v2 \
 # optional: --provider openai_compatible for full-LLM comparison (not default)
 ```
 
+Измеренное (llama.cpp CPU, 2026-12-06): extractive v6 **1.0/0.95**; hybrid_v2+3B
+**0.76/0.35**; hybrid_v2+7B **0.81/0.40** — LLM не бьёт rules на sealed v6.
+См. [`verification/protocol-llm-3b-probe-v6-2026-12-06.md`](verification/protocol-llm-3b-probe-v6-2026-12-06.md).
+
 Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md); ADR [`0014`](adr/0014-protocol-honest-baseline-and-defaults.md);
 probe-v6: [`verification/protocol-probe-v6-oneshot-2026-12-06.md`](verification/protocol-probe-v6-oneshot-2026-12-06.md).
 

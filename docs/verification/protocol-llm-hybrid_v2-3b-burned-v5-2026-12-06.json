@@ -1,0 +1,145 @@
+{
+  "eval": {
+    "provider": "hybrid_v2",
+    "model": "/tmp/jazz-llm-models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "base_url": "http://127.0.0.1:8080/v1",
+    "bank": "burned_probe_v5",
+    "case_count": 14
+  },
+  "aggregate": {
+    "decision_recall": 1.0,
+    "action_f1": 0.7523809523809524,
+    "owner_accuracy": 0.5416666666666666,
+    "deadline_accuracy": 0.2916666666666667,
+    "format_ok_rate": 1.0,
+    "hallucination_cases": 0
+  },
+  "cases": [
+    {
+      "id": "n501_day_after_tomorrow_lunch",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 5032,
+      "action_f1": 1.0,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n502_next_week_tuesday",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 4168,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n503_by_monday_reconcile",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 9332,
+      "action_f1": 0.8,
+      "deadline_accuracy": 0.5,
+      "owner_accuracy": 0.5,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n504_three_days_draft",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 6675,
+      "action_f1": 0.6666666666666666,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n505_tonight_tomorrow_morning",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 5125,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n506_fifteenth_hard",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 4808,
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n507_wed_night_thu_cob",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 5405,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n508_next_friday_en",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 3436,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n509_early_next_week",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 6032,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n510_in_a_week_file",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 4149,
+      "action_f1": 1.0,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n511_friday_lunch_layout",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 4841,
+      "action_f1": 1.0,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n512_wed_afternoon_link",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 4684,
+      "action_f1": 0.0,
+      "deadline_accuracy": null,
+      "owner_accuracy": null,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n513_jan9_quarter_weekend",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 6280,
+      "action_f1": 0.6666666666666666,
+      "deadline_accuracy": 1.0,
+      "owner_accuracy": 1.0,
+      "decision_recall": 1.0
+    },
+    {
+      "id": "n514_tomorrow_afternoon_midnight_fp",
+      "mode": "hybrid_v2",
+      "elapsed_ms": 10676,
+      "action_f1": 0.4,
+      "deadline_accuracy": 0.0,
+      "owner_accuracy": 0.0,
+      "decision_recall": 1.0
+    }
+  ]
+}

@@ -34,6 +34,22 @@ Sources: ADR 0013; [`protocol-probe-v5-oneshot-2026-12-06.md`](../verification/p
 after general commitment/EN work; burned v5 shows the same fixes generalize on
 actions (~0.90) while deadlines remain the harder gap (~0.67).
 
+### Local 3B/7B benches (llama.cpp, 2026-12-06)
+
+On sealed probe-v6, **neither Qwen2.5-3B nor 7B Q4** beats extractive under
+`hybrid_v2` / full openai-compat:
+
+| Mode | action_f1 | deadline_acc |
+|---|---:|---:|
+| extractive | 1.00 | 0.95 |
+| hybrid_v2 + 3B | 0.76 | 0.35 |
+| hybrid_v2 + 7B | 0.81 | 0.40 |
+| openai_compatible + 3B | 0.78 | 0.55 |
+
+Burned-v5: extractive 0.90/0.67 vs hybrid_v2+3B 0.75/0.29. Validation under
+hybrid_v2+3B fails floors (action_f1 0.59). Evidence:
+[`protocol-llm-3b-probe-v6-2026-12-06.md`](../verification/protocol-llm-3b-probe-v6-2026-12-06.md).
+
 ## Decision Outcome — defaults
 
 | Setting | Default | Rationale |

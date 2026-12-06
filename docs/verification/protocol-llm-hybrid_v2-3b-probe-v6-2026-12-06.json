@@ -1,0 +1,129 @@
+{
+  "case_count": 126,
+  "overall": {
+    "decision_recall": 0.09523809523809523,
+    "action_f1": 0.07248677248677249,
+    "deadline_accuracy": 0.35,
+    "owner_accuracy": 0.4,
+    "format_ok_rate": 0.09523809523809523,
+    "hallucination_cases": 0
+  },
+  "by_split": {
+    "dev_easy": {
+      "case_count": 114,
+      "decision_recall": 0.0,
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "format_ok_rate": 0.0,
+      "hallucination_cases": 0
+    },
+    "dev": {
+      "case_count": 114,
+      "decision_recall": 0.0,
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "format_ok_rate": 0.0,
+      "hallucination_cases": 0
+    },
+    "probe": {
+      "case_count": 12,
+      "decision_recall": 1.0,
+      "action_f1": 0.7611111111111111,
+      "owner_accuracy": 0.4,
+      "deadline_accuracy": 0.35,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "probe_hard": {
+      "case_count": 12,
+      "decision_recall": 1.0,
+      "action_f1": 0.7611111111111111,
+      "owner_accuracy": 0.4,
+      "deadline_accuracy": 0.35,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "adversarial": {
+      "case_count": 3,
+      "false_structured_rate": 0.0,
+      "hallucination_cases": 0
+    }
+  },
+  "published": {
+    "dev_easy": {
+      "case_count": 114,
+      "decision_recall": 0.0,
+      "action_f1": 0.0,
+      "owner_accuracy": null,
+      "deadline_accuracy": null,
+      "format_ok_rate": 0.0,
+      "hallucination_cases": 0
+    },
+    "adversarial": {
+      "case_count": 3,
+      "false_structured_rate": 0.0,
+      "hallucination_cases": 0
+    }
+  },
+  "honest": {
+    "probe": {
+      "case_count": 12,
+      "decision_recall": 1.0,
+      "action_f1": 0.7611111111111111,
+      "owner_accuracy": 0.4,
+      "deadline_accuracy": 0.35,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    },
+    "probe_hard": {
+      "case_count": 12,
+      "decision_recall": 1.0,
+      "action_f1": 0.7611111111111111,
+      "owner_accuracy": 0.4,
+      "deadline_accuracy": 0.35,
+      "format_ok_rate": 1.0,
+      "hallucination_cases": 0
+    }
+  },
+  "roles": {
+    "dev": "tuning (incl. burned probe banks as hard-dev)",
+    "validation": "threshold selection / CI floors",
+    "test": "frozen until release",
+    "probe": "active sealed bank only (honest; burned excluded)"
+  },
+  "eval": {
+    "provider": "hybrid_v2",
+    "model": "/tmp/jazz-llm-models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "base_url": "http://127.0.0.1:8080/v1",
+    "allow_cloud": false,
+    "split_filter": "probe",
+    "case_count_scored": 12
+  },
+  "floors": [
+    {
+      "split": "dev_easy",
+      "ok": false,
+      "failures": [
+        "decision_recall=0.000 < floor=0.950",
+        "action_f1=0.000 < floor=0.950"
+      ]
+    },
+    {
+      "split": "dev_hard",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "split": "validation",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "split": "adversarial",
+      "ok": true,
+      "failures": []
+    }
+  ]
+}
