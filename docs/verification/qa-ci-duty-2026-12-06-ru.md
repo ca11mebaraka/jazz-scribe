@@ -256,9 +256,16 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mole закрывает tip (`6e5d126`); дежурный не дублировал.
 
 
+### Опрос ~05:30 MSK
+
+- `6e5d126` **success** (315 с; Hypothesis `deadline=None`) — flake round10 закрыт.
+- `d74703c` failure py3.12: `test_tcp_peer_reset_does_not_print_traceback` — logging handler печатает Traceback при DEBUG disconnect (Win).
+- Tip `13fc88a` **success** (411 с, Package ок); дежурный не дублировал.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
 - Torch bump: кандидат ветка `cursor/torch-bump-2.13-ca2f` + отчёт [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **не merge без заказчика**.
-- Protocol honesty/manifest: закрыто владельцем `8f4e61b`; ждём зелёный tip после Hypothesis 800 ms.
+- Protocol honesty/manifest: закрыто `8f4e61b`; Hypothesis: закрыто `6e5d126`.
 - Дальше дежурство по опросу ~15 мин.
