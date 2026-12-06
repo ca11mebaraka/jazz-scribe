@@ -4,17 +4,17 @@
 
 ## Кандидат (репетиция, без тега)
 
-Версию в `pyproject.toml` **не** поднимаем до зелёной репетиции. Кандидат (например `0.1.22`) живёт в:
+После bump пакета до `0.1.22` репетиция — dry-run без тега. Кандидат-лейбл артефакта:
 
 - `CHANGELOG.md` → секция `[Unreleased]`
 - GitHub Actions → workflow **Release** → `workflow_dispatch` с `dry_run=true`, `candidate_label=0.1.22-candidate`
 
 ```bash
 # Локально (линт чек-листа, без сети):
-python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+python scripts/release_checklist.py --skip-network
 
 # Структурная проверка уже собранного zip (Linux OK):
-python scripts/verify_release_zip.py path/to/jazz-scribe-*-win-x64.zip --expect-version 0.1.21
+python scripts/verify_release_zip.py path/to/jazz-scribe-*-win-x64.zip --expect-version 0.1.22
 ```
 
 Dry-run на GitHub (полная сборка на `windows-latest`, **без** Create Release):
@@ -69,7 +69,7 @@ scripts\update-jazz-scribe.cmd -Force -DryRun
 Job Lint вызывает:
 
 ```bat
-python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+python scripts/release_checklist.py --skip-network
 ```
 
 Перед настоящим тегом прогоните тот же скрипт без `--skip-network` (nightly status — soft) и с `--zip` на dry-run артефакт.

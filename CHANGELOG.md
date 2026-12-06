@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Кандидат **0.1.22** (версия пакета / тег **не** подняты — остаются на v0.1.21). Сводка ночных коммитов после v0.1.21:
+### Planned
+
+- Authenticode / `signtool` for Windows portable (customer cert).
+- Optional torch &gt;2.5.1 portable bump (see deps audit).
+
+## [0.1.22] - 2026-12-06
+
+Сводка ночных коммитов после v0.1.21 (кандидат для Windows-проверки; GitHub Release publish — после dry-run):
 
 ### Важно: live 48 кГц без ресемпла (WER cliff)
 

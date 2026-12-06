@@ -12,7 +12,7 @@
 
 ## 2. Release dry-run 0.1.22 candidate
 
-GitHub → Actions → **Release** → Run workflow:
+Пакет на tip: **0.1.22**. GitHub → Actions → **Release** → Run workflow:
 
 - `dry_run=true`
 - `candidate_label=0.1.22-candidate`
@@ -21,7 +21,7 @@ GitHub → Actions → **Release** → Run workflow:
 Локально до клика:
 
 ```bash
-python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+python scripts/release_checklist.py --skip-network
 ```
 
 Репетиция: [`docs/verification/qa-release-rehearsal-0.1.22-ru.md`](verification/qa-release-rehearsal-0.1.22-ru.md).  

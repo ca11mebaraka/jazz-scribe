@@ -16,8 +16,6 @@ def test_release_checklist_passes_locally() -> None:
         [
             sys.executable,
             str(REPO / "scripts" / "release_checklist.py"),
-            "--candidate",
-            "0.1.22",
             "--skip-network",
             "--json",
         ],
@@ -29,7 +27,8 @@ def test_release_checklist_passes_locally() -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     data = json.loads(proc.stdout)
     assert data["ok"] is True
-    assert data["package_version"] == "0.1.21"
+    assert data["package_version"] == "0.1.22"
+    assert data.get("candidate") in (None, "")
 
 
 def test_doctor_alias_runs_self_check() -> None:

@@ -1,6 +1,6 @@
 # Runbook
 
-Операционные инструкции для jazz-scribe (актуально для **v0.1.21**, кандидат **0.1.22**). Live join / PCM / ASR проверены; см. [`../verification/`](../verification/).
+Операционные инструкции для jazz-scribe (актуально для **v0.1.22**). Live join / PCM / ASR проверены; см. [`../verification/`](../verification/).
 
 ## Документы раздела
 
@@ -23,7 +23,7 @@
 Архитектура: [`../architecture/README.md`](../architecture/README.md). ADR: [`../adr/README.md`](../adr/README.md) (0011 direct-push; 0012 protocol hybrid).
 ## Install without administrator rights
 
-1. Распакуйте `jazz-scribe-0.1.21-win-x64.zip` в каталог пользователя (не `Program Files`).
+1. Распакуйте `jazz-scribe-0.1.22-win-x64.zip` в каталог пользователя (не `Program Files`).
 2. Не требуются службы, драйверы, правки HKLM или системного PATH.
 3. Модели ASR скачиваются в локальный `models/` (`jazz-scribe.cmd fetch-models` / первый RU `auto`).
 4. Секреты — только в окружении / `.env` / файле вне git.

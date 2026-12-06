@@ -61,7 +61,7 @@ jobs:
         run: python scripts/scan-secrets.py --fail
 
       - name: Pre-release checklist
-        run: python scripts/release_checklist.py --candidate 0.1.22 --skip-network
+        run: python scripts/release_checklist.py --skip-network
 
   test:
     name: Test (py${{ matrix.python-version }})

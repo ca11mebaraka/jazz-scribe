@@ -7,11 +7,11 @@
 3. сохраняет локальные артефакты встречи;
 4. по итогам строит протокол через локальный или явно разрешённый облачный LLM.
 
-> Текущий патч-релиз: **v0.1.21** (GigaAM в portable Windows + RU auto в selftest; Whisper fallback `medium`). Тег только с зелёного `main`.
+> Текущий патч-релиз: **v0.1.22** (live 48→16 кГц, ASR/protocol/CLI night QA; GigaAM portable). Тег только с зелёного `main`.
 
 ## Быстрый старт: Windows 10/11 без прав администратора
 
-1. Скачайте `jazz-scribe-0.1.21-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.22-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Не используйте `Program Files`, не запускайте установщик и не меняйте machine PATH: дистрибутив портативный.
 3. Скопируйте [`.env.example`](.env.example) в `.env` рядом с `jazz-scribe.cmd`.
 4. Заполните **только локально**:
@@ -129,7 +129,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Проект использует **официальный SaluteJazz Web SDK**; UI scraping и обход ToS не входят в поддерживаемые сценарии.
 - В типах SDK есть bot-related сущности, но `createSdkToken` не предоставляет отдельный bot flag, поэтому участники видят display name, а не специальный системный статус бота.
 
-## Ограничения релиза v0.1.21
+## Ограничения релиза v0.1.22
 
 - Тег нужно ставить только с актуального зелёного `main`; release workflow откажется публиковать релиз, если тег указывает не на HEAD `main`.
 - Portable zip включает Python-зависимости GigaAM (CPU torch) + Whisper; **веса моделей не в zip** — первый RU-запуск скачивает GigaAM ~449 МиБ.
@@ -152,7 +152,7 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 | Раздел | Содержание |
 |--------|------------|
 | [`docs/README.md`](docs/README.md) | Оглавление документации |
-| [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура v0.1.21 (компоненты, потоки, eval/release) |
+| [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура v0.1.22 (компоненты, потоки, eval/release) |
 | [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md) | Пользовательское руководство на русском |
 | [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md) | CLI-справочник (сверка с `--help`) |
 | [`docs/runbook/troubleshooting-ru.md`](docs/runbook/troubleshooting-ru.md) | Типовые ошибки (ENOENT, RAM, cp1252, …) |
