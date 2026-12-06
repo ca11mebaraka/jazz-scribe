@@ -345,3 +345,62 @@ jazz-scribe preflight --asr mock --no-network → PASS (+ WARN env если не
 - Backlog #52 закрыт по коду/docs; bridge coverage; live path re-verify.
 - Chaos-soak 10 seeds + overflow log fix; nightly short seeds.
 - Отчёты: этот файл; worker notes в Project store `internal/qa-night-wave{5-12}-*.md`.
+
+---
+
+## Дежурство live/bridge (~00:50–07:00 Europe/Moscow)
+
+**Режим:** тик каждые 30 мин; чинить красное только в bridge/live/chaos-soak/preflight; protocol/golden — чужая зона.  
+**Tip на закрытии:** `00c2afc` (docs CI poll поверх `ddceda5` pause-snap). CI tip: Lint✓ pwsh✓ Test py3.11/12/13✓ Package✓.
+
+### Починки в нашей зоне
+
+| SHA | Что |
+|-----|-----|
+| `3b39a10` | Win `peak_rss_mb`: typed `GetProcessMemoryInfo` / K32 |
+| `3946f65` | `p50_latency_ms` при нулевой mock latency |
+| `c258ad0` / `dcf94fb` | 4 mock-сценария + docs (см. ниже) |
+| `2ea2e44` / `c9a316a` | GigaAM `JAZZ_ASR_CPU_THREADS` + preflight `cpu` + weak-machine |
+| `28e1e9d` | troubleshooting: ingest peer-RST без stderr Traceback (`13fc88a`) |
+
+Исторические w10 `b41bbaf` / w11 `5a76e64` / w12 `9cd57cf` остались Test✗ на своих SHA (superseded tip’ом). Protocol red mid-night (`e331acb`) — не трогали; закрыто чужим `13fc88a`.
+
+### Chaos-soak дежурства (mock `--ci-short`, 13 сидов/батч)
+
+| Батч | Сиды | Результат |
+|------|------|-----------|
+| 1–15 | см. лог; непрерывные диапазоны + ранние sparse | **15×13 = 195 прогонов, 0 FAIL** |
+
+Последние батчи: `140–152` … `192–204` — все **13/13 PASS**, новых нарушений инвариантов нет. Ожидаемые chaos-пути: overflow → deferred, lag≥8, RSS soft warn.
+
+### Доп. сценарии (mock-only, Approach A)
+
+Отчёт: [`qa-night-live-scenarios-2026-12-06-ru.md`](qa-night-live-scenarios-2026-12-06-ru.md). Runbook: [`chaos-soak-ru.md`](../runbook/chaos-soak-ru.md).
+
+1. `auth_refresh` — token/password mid-meet + reconnect, `transcript_preserved`.
+2. Ускоренные ~3 ч — `artifacts_bounded` ≤64 МиБ, `log_rotated`, `rss_growth_soft`.
+3. Dual-session — нет cross-meeting leak; resume folder — без consecutive double-record.
+4. `host_close` — `meeting_ended` → finish/protocol, ASR workers released.
+
+`tests/test_live_scenarios_night.py` — зелёный локально весь период.
+
+### Профиль слабой машины
+
+Отчёт: [`qa-weak-machine-gigaam-2026-12-06-ru.md`](qa-weak-machine-gigaam-2026-12-06-ru.md). Runbook: [`weak-machine-ru.md`](../runbook/weak-machine-ru.md).
+
+| Потоки | median RTF (`v2_rnnt`) | RSS |
+|--------|------------------------|-----|
+| 1 | 0.13 | ≈1.82 ГиБ |
+| 2 | 0.08 | ≈1.82 ГиБ |
+| 4 | 0.05 | ≈1.85 ГиБ |
+
+Очередь при RTF≈1 и 3 спикерах → lag≥8 + overflow → `live→deferred` (пороги подтверждены). Preflight: check `cpu` (≥2 физ. ядра warn/fail). Чужой pause-snap longform (`ce5af71` / ADR-0015) сохранён; наш thread-cap не сломан.
+
+### Чужие live-adjacent за ночь
+
+- `13fc88a` ingest peer-disconnect logging (Windows RST).
+- `ce5af71` GigaAM pause-snap 20 с / 0.5 overlap / ±1 с — troubleshooting обновлён автором.
+
+### Вердикт дежурства
+
+Live/bridge зона стабильна: chaos **195/195**, сценарии и weak-machine задокументированы, tip CI зелёный. Новых больших волн не начинали. Таймер `live-bridge-duty-30m` снят в 07:00 MSK.
