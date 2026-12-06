@@ -87,7 +87,8 @@ def test_console_encodings_never_raise(encoding: str, monkeypatch: pytest.Monkey
             self.buf: list[str] = []
 
         def write(self, s: str) -> int:
-            # Simulate real console: reject unencodable if someone forgets errors=
+            # Real Windows console encodes without errors=; must not raise.
+            s.encode(self.encoding)
             self.buf.append(s)
             return len(s)
 
@@ -99,6 +100,11 @@ def test_console_encodings_never_raise(encoding: str, monkeypatch: pytest.Monkey
     # Must not raise UnicodeEncodeError for RU + emoji + specials.
     _console("Имя: 🔴 Jazz Scribe — тест ≈ 100% → cp866/cp1251")
     assert fake.buf
+    fake.buf[0].encode(encoding)
+    if encoding.casefold().replace("-", "").startswith("utf"):
+        assert "🔴" in fake.buf[0]
+    else:
+        assert "🔴" not in fake.buf[0]
 
 
 def test_cli_ensure_utf8_stdio_tolerates_cp866(monkeypatch: pytest.MonkeyPatch) -> None:
