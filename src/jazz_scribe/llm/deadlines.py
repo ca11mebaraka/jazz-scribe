@@ -34,14 +34,17 @@ MOSCOW = _moscow_tz()
 _WEEKDAYS_RU = {
     "понедельник": 0,
     "понедельника": 0,
+    "понедельнику": 0,
     "вторник": 1,
     "вторника": 1,
+    "вторнику": 1,
     "среда": 2,
     "среду": 2,
     "среде": 2,
     "среды": 2,
     "четверг": 3,
     "четверга": 3,
+    "четвергу": 3,
     "пятница": 4,
     "пятницу": 4,
     "пятнице": 4,
@@ -49,8 +52,10 @@ _WEEKDAYS_RU = {
     "суббота": 5,
     "субботу": 5,
     "субботы": 5,
+    "субботе": 5,
     "воскресенье": 6,
     "воскресенья": 6,
+    "воскресенью": 6,
 }
 _WEEKDAYS_EN = {
     "monday": 0,
@@ -514,7 +519,12 @@ def resolve_deadline(
     if next_ru:
         return _next_week_weekday(anchor, _WEEKDAYS_RU[next_ru.lower()]).isoformat()
     if g.get("next_wd_en"):
-        return _next_week_weekday(anchor, _WEEKDAYS_EN[g["next_wd_en"].lower()]).isoformat()
+        # Colloquial EN: on Mon, "next Thursday" = this week's Thu if still ahead;
+        # only jump to the following week when that weekday already passed.
+        wd = _WEEKDAYS_EN[g["next_wd_en"].lower()]
+        if wd > anchor.weekday():
+            return _next_weekday(anchor, wd, skip_today=False).isoformat()
+        return _next_week_weekday(anchor, wd).isoformat()
 
     if g.get("en_time"):
         return g["en_time"]
@@ -579,6 +589,18 @@ def resolve_deadline(
 def _resolve_extended(text: str, *, anchor: date) -> str | None:
     """Oral/EN deadline patterns beyond the core relative regex."""
     t = text.lower().replace("ё", "е")
+
+    if re.search(r"\btonight\b|сегодня\s+(?:вечером|ночью)", t):
+        return anchor.isoformat()
+    m = re.search(
+        rf"(?:полдень|к\s+полудню)\s+(?P<wd>{_WD_RU_ALT})"
+        rf"|(?P<wd2>{_WD_RU_ALT})\s+(?:в\s+)?полдень",
+        t,
+    )
+    if m:
+        wd = (m.group("wd") or m.group("wd2") or "").lower()
+        if wd in _WEEKDAYS_RU:
+            return _next_weekday(anchor, _WEEKDAYS_RU[wd]).isoformat()
 
     if re.search(r"середин\w*\s+недел", t):
         return _next_weekday(anchor, 2, skip_today=False).isoformat()  # Wed

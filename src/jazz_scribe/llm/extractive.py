@@ -41,11 +41,17 @@ _ACTION_VERB_RE = re.compile(
     r"напишу|напишет|проверю|проверит|посмотрит|посмотрим|отправлю|отправит|"
     r"пришлю|пришлёт|пришлет|соберу|соберёт|соберет|"
     r"подхватит|подхвачу|поручаем|поручим|делегируем|"
-    r"исправлю|заведу|внесу|доделаю|закрываю|закрой|"
+    r"исправлю|заведу|внесу|доделаю|закрываю|закрой|закрою|закроет|закроем|"
+    # Delivery / handoff verbs (general oral commitments).
+    r"скину|скинет|скинем|отдам|отдаст|отдадим|"
+    r"выложу|выложит|выложим|переложу|переложит|переложим|"
+    r"кину|кинет|кинем|допилю|допилит|допилим|"
+    r"свернём|свернем|свернёт|свернет|"
+    r"вернусь|вернёмся|вернемся|вернутся|"
     r"ответственный|задача|"
-    r"i'?ll\s+(?:take|prepare|make|do|own|grab)|"
-    r"i\s+will\s+(?:take|prepare|make|do|own|grab)|"
-    r"will\s+(?:take|prepare|draft|own|grab)"
+    r"i'?ll\s+(?:take|prepare|make|do|own|grab|ship|draft|send|post|upload|move)|"
+    r"i\s+will\s+(?:take|prepare|make|do|own|grab|ship|draft|send|post|upload|move)|"
+    r"will\s+(?:take|prepare|draft|own|grab|ship|send|post)"
     r")\b[:\s,—-]*(.+)"
 )
 _IMPLICIT_ACTION_RE = re.compile(
@@ -54,6 +60,12 @@ _IMPLICIT_ACTION_RE = re.compile(
     r"|пусть\s+(?P<assignee>[А-ЯЁA-Z][\w\-]+)\s+(?P<body2>.+)"
     r")"
 )
+# «смету скину…» / «ссылку кину утром» — object then 1st-person delivery verb.
+_OBJECT_THEN_VERB_RE = re.compile(
+    r"(?i)(?P<obj>.+?)\s+\b(?P<verb>"
+    r"скину|отдам|выложу|переложу|кину|допилю|закрою|отправлю|пришлю"
+    r")\b(?P<tail>.*)$"
+)
 _ADDRESSED_RE = re.compile(
     r"(?i)^(?P<name>[А-ЯЁA-Z][\w\-]+)\s*[—\-–:]\s*"
     r"(?:пожалуйста[, ]*)?(?P<body>.+)"
@@ -61,8 +73,10 @@ _ADDRESSED_RE = re.compile(
 _MULTI_OWNER_RE = re.compile(
     r"(?i)\b(?:я\s+и\s+(?P<other>[А-ЯЁA-Z][\w\-]+)|мы\s+с(?:о)?\s+(?P<other2>[А-ЯЁA-Z][\w\-]+)|"
     r"на\s+мне\s+с(?:о)?\s+(?P<other3>[А-ЯЁA-Z][\w\-]+)|"
-    r"мы\s+вдвоём\s+с(?:о)?\s+(?P<other4>[А-ЯЁA-Z][\w\-]+))\s+"
-    r"(?P<verb>возьм\w+|сделаем|подготовим|допилим|закроем)\b[:\s,—-]*(?P<body>.+)"
+    r"мы\s+вдвоём\s+с(?:о)?\s+(?P<other4>[А-ЯЁA-Z][\w\-]+)|"
+    r"мы\s+с(?:о)?\s+(?P<other5>[А-ЯЁA-Z][\w\-]+)\s+вдвоём)\s+"
+    r"(?P<verb>возьм\w+|сделаем|подготовим|допилим|закроем|накроем|сверн[её]м|"
+    r"вернёмся|вернемся|выложим|отдадим)\b[:\s,—-]*(?P<body>.+)?"
 )
 _ON_ME_PAIR_RE = re.compile(
     r"(?i)\bна\s+мне\s+с(?:о)?\s+(?P<other>[А-ЯЁA-Z][\w\-]+)\s+(?P<body>.+)"
@@ -141,6 +155,7 @@ _WHO_WILL_RE = re.compile(r"(?i)\bкто\s+возьм")
 _HEDGE_RE = re.compile(
     r"(?i)\b("
     r"как будто|в теории|можно было бы|если бы|бы\s+взять|"
+    r"надо\s+бы|нужно\s+бы|хотелось\s+бы|"
     r"это\s+шутка|шутка|прикол|кек|не\s+беру|но\s+рано|фантази|"
     r"гипотетически|предположим|если\s+представим|в\s+шутку|"
     r"hypothetically|that'?s\s+a\s+joke|in\s+theory|we\s+could\s+pick"
@@ -477,9 +492,56 @@ def _extract_action(
             source_ts=ts,
         )
 
+    # First-person delivery before collective clause on the same line
+    # («вернусь с цифрами — мы с X вдвоём накроем…»).
+    m = _ACTION_VERB_RE.match(body) or (
+        _ACTION_VERB_RE.search(body)
+        if re.match(r"(?i)^(?:через|завтра|послезавтра|сегодня|tonight|today|in)\b", body)
+        else None
+    )
+    if m and re.match(
+        r"(?i)^(скину|отдам|выложу|переложу|кину|допилю|закрою|вернусь|отправлю|"
+        r"пришлю|i'?ll\b|i\s+will\b)",
+        m.group(1),
+    ):
+        what = _clean_tail(m.group(2) or body)
+        return ActionItem(
+            what=what or body,
+            owner=speaker,
+            deadline=_deadline_for(body, meet_anchor),
+            source_ts=ts,
+        )
+
+    m_obj = _OBJECT_THEN_VERB_RE.search(body)
+    if m_obj:
+        obj = _clean_tail(m_obj.group("obj") or "")
+        tail = _clean_tail(m_obj.group("tail") or "")
+        # «ссылку кину…» → object; «… я пришлю ссылку» → tail after verb.
+        if re.fullmatch(r"(?i)я|мы|i|we", obj.split()[-1] if obj else "") and tail:
+            what = tail
+        elif re.search(r"[—–-]", obj) and tail:
+            what = tail
+        elif 1 <= len(tokens_approx(obj)) <= 4 and not re.search(r"[—–]", obj):
+            what = obj
+        else:
+            what = tail or obj
+        if what and len(tokens_approx(what)) >= 1:
+            return ActionItem(
+                what=what,
+                owner=speaker,
+                deadline=_deadline_for(body, meet_anchor),
+                source_ts=ts,
+            )
+
     m = _MULTI_OWNER_RE.search(body)
     if m:
-        other_raw = m.group("other") or m.group("other2") or m.group("other3") or m.group("other4")
+        other_raw = (
+            m.group("other")
+            or m.group("other2")
+            or m.group("other3")
+            or m.group("other4")
+            or m.groupdict().get("other5")
+        )
         other = (
             _match_participant(other_raw, participant_names)
             or _match_dative(other_raw, participant_names)
@@ -674,7 +736,24 @@ def _extract_action(
             owner = None
         # First-person verbs always bind to speaker even if name appears elsewhere.
         verb = m.group(1).lower()
-        if verb.startswith(("возьму", "сделаю", "подготовлю", "напишу", "проверю", "i")):
+        if verb.startswith(
+            (
+                "возьму",
+                "сделаю",
+                "подготовлю",
+                "напишу",
+                "проверю",
+                "скину",
+                "отдам",
+                "выложу",
+                "переложу",
+                "кину",
+                "допилю",
+                "закрою",
+                "вернусь",
+                "i",
+            )
+        ):
             owner = speaker
         return ActionItem(
             what=final_what,
@@ -682,6 +761,18 @@ def _extract_action(
             deadline=_deadline_for(body, meet_anchor),
             source_ts=ts,
         )
+
+    # Object-before-verb oral RU: «ссылку кину…», «смету скину…».
+    m = _OBJECT_THEN_VERB_RE.search(body)
+    if m:
+        what = _clean_tail(m.group("obj") or body)
+        if len(tokens_approx(what)) >= 1:
+            return ActionItem(
+                what=what,
+                owner=speaker,
+                deadline=_deadline_for(body, meet_anchor),
+                source_ts=ts,
+            )
     return None
 
 
