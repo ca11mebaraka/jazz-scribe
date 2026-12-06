@@ -76,13 +76,16 @@ class MeetingStore:
 
     @staticmethod
     def _write_json_atomic(path: Path, payload: Any) -> None:
-        """Write JSON via temp+replace so a crash mid-write leaves prior meta intact."""
+        """Write JSON via temp+fsync+replace so a crash mid-write leaves prior meta intact."""
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".tmp")
         data = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
         try:
-            tmp.write_text(data, encoding="utf-8")
-            tmp.replace(path)
+            with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
         except OSError:
             try:
                 tmp.unlink(missing_ok=True)
@@ -202,9 +205,12 @@ class MeetingStore:
 
     @staticmethod
     def _write_text_atomic(path: Path, text: str) -> None:
-        """Write via ``*.tmp`` + ``os.replace`` so a mid-write kill keeps the old file."""
+        """Write via ``*.tmp`` + fsync + ``os.replace`` so a mid-write kill keeps the old file."""
         tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8", newline="\n")
+        with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
         os.replace(tmp, path)
 
     @staticmethod
