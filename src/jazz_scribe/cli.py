@@ -947,7 +947,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     live = sub.add_parser(
         "live",
         help=(
-            "Вход в комнату: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md). "
+            "Вход в комнату: ingest + SaluteJazz bridge (.env; Ctrl+C -> protocol.md). "
             "Алиаса join нет — используйте live"
         ),
     )
