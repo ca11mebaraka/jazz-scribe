@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -28,6 +29,53 @@ class LivePaths:
     browser_dir: Path
     node_exe: Path
     bundle: Path
+
+
+def meeting_folder_has_history(folder: Path) -> bool:
+    """True when the folder already holds a meeting, not a just-created shell.
+
+    ``MeetingStore`` creates an empty ``transcript.md`` on every start, so a
+    file that merely exists is not a resumed session.
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        return False
+    transcript = folder / "transcript.md"
+    try:
+        if transcript.is_file() and transcript.read_text(encoding="utf-8").strip():
+            return True
+    except (OSError, UnicodeError):
+        return True
+    for name in ("events.jsonl", "transcript.jsonl", "chat.jsonl"):
+        path = folder / name
+        try:
+            if path.is_file() and path.stat().st_size > 0:
+                return True
+        except OSError:
+            return True
+    participants = folder / "participants.json"
+    if not participants.is_file():
+        return False
+    try:
+        raw = participants.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return True
+    try:
+        rows = json.loads(raw)
+    except ValueError:
+        return True
+    if isinstance(rows, list):
+        return len(rows) > 0
+    return True
+
+
+def resume_notice(session_id: str, meetings_root: Path) -> str | None:
+    """Operator line when this live start continues an existing folder."""
+    if not meeting_folder_has_history(Path(meetings_root) / session_id):
+        return None
+    from jazz_scribe.errors_ru import meeting_resumed
+
+    return meeting_resumed(session_id).format()
 
 
 def format_live_asr_line(engine: str, profile: str) -> str:
@@ -475,7 +523,7 @@ def _run_bridge_session(
     write_protocol_fn,
 ) -> int:
     from jazz_scribe.disk_util import open_rotating_log
-    from jazz_scribe.errors_ru import chromium_blocked, disk_full, meeting_resumed
+    from jazz_scribe.errors_ru import chromium_blocked, disk_full
 
     node_path = _resolve_node_exe(paths)
     if node_path is None:
@@ -493,10 +541,9 @@ def _run_bridge_session(
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
 
-    if (paths.meetings_root / session_id).is_dir() and (
-        paths.meetings_root / session_id / "transcript.md"
-    ).is_file():
-        print(meeting_resumed(session_id).format(), flush=True)
+    notice = resume_notice(session_id, paths.meetings_root)
+    if notice:
+        print(notice, flush=True)
 
     try:
         log_fh = open_rotating_log(bridge_log)
