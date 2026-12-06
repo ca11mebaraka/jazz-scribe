@@ -30,7 +30,9 @@ _SECRET_KEYS = {
 
 
 def scrub_secrets(obj: Any) -> Any:
-    """Drop secret-like keys; never emit credential values."""
+    """Drop secret-like keys; scrub free-text values (psw=, env secrets)."""
+    from jazz_scribe.secret_scrub import scrub_text
+
     if isinstance(obj, list):
         return [scrub_secrets(x) for x in obj]
     if isinstance(obj, dict):
@@ -44,6 +46,8 @@ def scrub_secrets(obj: Any) -> Any:
                 continue
             out[k] = scrub_secrets(v)
         return out
+    if isinstance(obj, str):
+        return scrub_text(obj)
     return obj
 
 

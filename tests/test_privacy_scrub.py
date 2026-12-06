@@ -49,6 +49,22 @@ def test_selftest_report_json_never_embeds_secrets(tmp_path: Path) -> None:
     assert data["metrics"].get("api_key") != SECRET_VALUE
 
 
+def test_selftest_report_scrubs_free_text_secret_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JAZZ_ROOM_PASSWORD", "RoomPassLeak99")
+    out = scrub_secrets(
+        {
+            "notes": ["join ?psw=SuperSecret99 RoomPassLeak99"],
+            "failed_checks": ["password=RoomPassLeak99 boom"],
+        }
+    )
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "SuperSecret99" not in blob
+    assert "RoomPassLeak99" not in blob
+    assert "psw=***" in blob
+
+
 def test_simulate_run_meta_has_no_env_secrets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ban_network
 ) -> None:
