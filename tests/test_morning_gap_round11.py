@@ -233,6 +233,20 @@ def test_solo_ninety_windows_chat_flood_kick_and_cyrillic_export(tmp_path: Path)
     assert "\\u04" not in js
 
 
+def test_control_char_meeting_id_is_not_the_current_directory() -> None:
+    from jazz_scribe.session_id import sanitize_meeting_folder_name
+
+    once = sanitize_meeting_folder_name(".\x08")
+    assert once == "meeting"
+    assert once != "."
+    assert sanitize_meeting_folder_name(once) == once
+    assert sanitize_meeting_folder_name(".") == "meeting"
+    assert sanitize_meeting_folder_name("...") == "meeting"
+    kept = sanitize_meeting_folder_name("Анна.")
+    assert kept == "Анна"
+    assert sanitize_meeting_folder_name(kept) == kept
+
+
 class _SilentAsr:
     name = "mock"
     model = "fixture-v1"

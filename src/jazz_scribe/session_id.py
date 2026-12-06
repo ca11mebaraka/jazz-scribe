@@ -40,11 +40,13 @@ def sanitize_meeting_folder_name(
     Replaces ``<>:"/\\|?*`` and control chars with ``-``, trims trailing dots/spaces
     (invalid on Win32), and rejects reserved device names (``CON``, ``NUL``, …).
     """
-    cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip()).rstrip(" .")
+    cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip())
     # Neutralize parent-dir tokens so LATEST / folder joins cannot traverse.
     cleaned = cleaned.replace("..", "-")
-    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-")
-    if not cleaned:
+    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").rstrip(" .")
+    # `.\x08` used to become `.` (current directory) and a second pass
+    # became the fallback, so the name was not stable.
+    if not cleaned or cleaned.strip(".") == "":
         return fallback
     stem = cleaned.split(".")[0].upper()
     if stem in _WIN_RESERVED:
