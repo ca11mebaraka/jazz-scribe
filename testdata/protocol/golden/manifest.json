@@ -1,12 +1,12 @@
 {
-  "version": 9,
-  "count": 114,
+  "version": 10,
+  "count": 126,
   "privacy": "synthetic-only",
   "roles": {
-    "dev": "tuning (burned probe-v2/v3/v4)",
+    "dev": "tuning (burned probe-v2/v3/v4/v5)",
     "validation": "threshold & CI floors",
     "test": "frozen until release",
-    "probe": "blind anti-overfit probe-v5 (n5*); v4 burned — contaminated by ITN fix"
+    "probe": "blind anti-overfit probe-v6 (n6*)"
   },
   "splits": {
     "dev": [
@@ -70,6 +70,20 @@
       "n410_soft_ops_fp",
       "n411_hedge_control",
       "n412_week_of_twenties",
+      "n501_day_after_tomorrow_lunch",
+      "n502_next_week_tuesday",
+      "n503_by_monday_reconcile",
+      "n504_three_days_draft",
+      "n505_tonight_tomorrow_morning",
+      "n506_fifteenth_hard",
+      "n507_wed_night_thu_cob",
+      "n508_next_friday_en",
+      "n509_early_next_week",
+      "n510_in_a_week_file",
+      "n511_friday_lunch_layout",
+      "n512_wed_afternoon_link",
+      "n513_jan9_quarter_weekend",
+      "n514_tomorrow_afternoon_midnight_fp",
       "np01_midweek_owners",
       "np02_business_day_indefinite",
       "np03_en_eod_early_week",
@@ -116,20 +130,18 @@
       "ho18_unresolved_priority"
     ],
     "probe": [
-      "n501_day_after_tomorrow_lunch",
-      "n502_next_week_tuesday",
-      "n503_by_monday_reconcile",
-      "n504_three_days_draft",
-      "n505_tonight_tomorrow_morning",
-      "n506_fifteenth_hard",
-      "n507_wed_night_thu_cob",
-      "n508_next_friday_en",
-      "n509_early_next_week",
-      "n510_in_a_week_file",
-      "n511_friday_lunch_layout",
-      "n512_wed_afternoon_link",
-      "n513_jan9_quarter_weekend",
-      "n514_tomorrow_afternoon_midnight_fp"
+      "n601_send_day_after_estimate",
+      "n602_hand_over_by_tuesday",
+      "n603_publish_build_four_days",
+      "n604_move_archive_next_wed",
+      "n605_en_ship_draft",
+      "n606_month_end_close",
+      "n607_tomorrow_afternoon_call",
+      "n608_ordinal_and_cob",
+      "n609_january_weekend_quarter",
+      "n610_friday_morning_link",
+      "n611_in_a_week_numbers",
+      "n612_noon_wed_and_fp"
     ]
   },
   "cases": [
@@ -723,100 +735,198 @@
     },
     {
       "id": "n501_day_after_tomorrow_lunch",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n502_next_week_tuesday",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n503_by_monday_reconcile",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n504_three_days_draft",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n505_tonight_tomorrow_morning",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n506_fifteenth_hard",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n507_wed_night_thu_cob",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n508_next_friday_en",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n509_early_next_week",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n510_in_a_week_file",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n511_friday_lunch_layout",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n512_wed_afternoon_link",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n513_jan9_quarter_weekend",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
-      "role": "probe"
+      "burned_probe": "v5",
+      "role": "dev"
     },
     {
       "id": "n514_tomorrow_afternoon_midnight_fp",
-      "split": "probe",
+      "split": "dev",
       "difficulty": "hard",
       "style": "probe_v5",
+      "burned_probe": "v5",
+      "role": "dev"
+    },
+    {
+      "id": "n601_send_day_after_estimate",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n602_hand_over_by_tuesday",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n603_publish_build_four_days",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n604_move_archive_next_wed",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n605_en_ship_draft",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n606_month_end_close",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n607_tomorrow_afternoon_call",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n608_ordinal_and_cob",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n609_january_weekend_quarter",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n610_friday_morning_link",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n611_in_a_week_numbers",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
+      "role": "probe"
+    },
+    {
+      "id": "n612_noon_wed_and_fp",
+      "split": "probe",
+      "difficulty": "hard",
+      "style": "probe_v6",
       "role": "probe"
     },
     {

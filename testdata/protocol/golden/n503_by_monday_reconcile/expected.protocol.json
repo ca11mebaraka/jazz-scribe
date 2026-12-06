@@ -1,7 +1,7 @@
 {
   "id": "n503_by_monday_reconcile",
-  "split": "probe",
-  "role": "probe",
+  "split": "dev",
+  "role": "dev",
   "difficulty": "hard",
   "style": "probe_v5",
   "topic_must_include": [
@@ -34,5 +34,6 @@
       ],
       "optional": true
     }
-  ]
+  ],
+  "burned_probe": "v5"
 }

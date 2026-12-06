@@ -1,0 +1,38 @@
+{
+  "id": "n608_ordinal_and_cob",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "ревью"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "ревью"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ревью"
+      ],
+      "owner": "Рома",
+      "deadline_must_include": [
+        "2026-12-25"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "legal"
+      ],
+      "deadline_must_include": [
+        "2026-12-23"
+      ],
+      "optional": true
+    }
+  ]
+}

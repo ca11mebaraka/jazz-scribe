@@ -1,7 +1,7 @@
 {
   "id": "n509_early_next_week",
-  "split": "probe",
-  "role": "probe",
+  "split": "dev",
+  "role": "dev",
   "difficulty": "hard",
   "style": "probe_v5",
   "topic_must_include": [
@@ -27,5 +27,6 @@
         "2026-12-21"
       ]
     }
-  ]
+  ],
+  "burned_probe": "v5"
 }

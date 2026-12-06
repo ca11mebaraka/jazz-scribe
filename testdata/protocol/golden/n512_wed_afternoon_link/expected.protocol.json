@@ -1,7 +1,7 @@
 {
   "id": "n512_wed_afternoon_link",
-  "split": "probe",
-  "role": "probe",
+  "split": "dev",
+  "role": "dev",
   "difficulty": "hard",
   "style": "probe_v5",
   "topic_must_include": [
@@ -24,5 +24,6 @@
         "2026-12-16"
       ]
     }
-  ]
+  ],
+  "burned_probe": "v5"
 }

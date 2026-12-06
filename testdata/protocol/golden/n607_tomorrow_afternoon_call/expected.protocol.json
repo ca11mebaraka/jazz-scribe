@@ -1,0 +1,28 @@
+{
+  "id": "n607_tomorrow_afternoon_call",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "созвон"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "созвон"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owner": "Юля",
+      "deadline_must_include": [
+        "2026-12-22"
+      ]
+    }
+  ]
+}

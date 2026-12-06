@@ -1,0 +1,28 @@
+{
+  "id": "n610_friday_morning_link",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "ссылк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "ссылк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owner": "Миша",
+      "deadline_must_include": [
+        "2026-12-25"
+      ]
+    }
+  ]
+}

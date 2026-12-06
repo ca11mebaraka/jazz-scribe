@@ -1,7 +1,7 @@
 {
   "id": "n505_tonight_tomorrow_morning",
-  "split": "probe",
-  "role": "probe",
+  "split": "dev",
+  "role": "dev",
   "difficulty": "hard",
   "style": "probe_v5",
   "topic_must_include": [
@@ -31,5 +31,6 @@
       "owner": "Priya",
       "optional": true
     }
-  ]
+  ],
+  "burned_probe": "v5"
 }

@@ -1,0 +1,28 @@
+{
+  "id": "n603_publish_build_four_days",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "билд"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "билд"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "билд"
+      ],
+      "owner": "Дима",
+      "deadline_must_include": [
+        "2026-12-25"
+      ]
+    }
+  ]
+}

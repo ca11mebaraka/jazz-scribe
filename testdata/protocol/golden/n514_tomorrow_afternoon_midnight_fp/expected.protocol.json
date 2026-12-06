@@ -1,7 +1,7 @@
 {
   "id": "n514_tomorrow_afternoon_midnight_fp",
-  "split": "probe",
-  "role": "probe",
+  "split": "dev",
+  "role": "dev",
   "difficulty": "hard",
   "style": "probe_v5",
   "topic_must_include": [
@@ -37,5 +37,6 @@
   "forbidden_must_not_include": [
     "удалим прод",
     "долги к понедельнику"
-  ]
+  ],
+  "burned_probe": "v5"
 }

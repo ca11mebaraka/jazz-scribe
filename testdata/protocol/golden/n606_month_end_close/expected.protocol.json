@@ -1,0 +1,32 @@
+{
+  "id": "n606_month_end_close",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "месяц"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "месяц"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "месяц"
+      ],
+      "owners_any": [
+        "Саша",
+        "Вера"
+      ],
+      "deadline_must_include": [
+        "2026-12-31"
+      ],
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "n605_en_ship_draft",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "patch"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "patch"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "patch"
+      ],
+      "owner": "Tim",
+      "deadline_must_include": [
+        "2026-12-24"
+      ]
+    },
+    {
+      "must_include": [
+        "brief"
+      ],
+      "owner": "Maya",
+      "deadline_must_include": [
+        "2026-12-21"
+      ]
+    }
+  ]
+}

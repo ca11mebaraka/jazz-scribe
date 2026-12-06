@@ -1,0 +1,28 @@
+{
+  "id": "n601_send_day_after_estimate",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "смет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "смет"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "смет"
+      ],
+      "owner": "Катя",
+      "deadline_must_include": [
+        "2026-12-23"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "n611_in_a_week_numbers",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "цифр"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "цифр"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "цифр"
+      ],
+      "owner": "Олег",
+      "deadline_must_include": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "must_include": [
+        "регресс"
+      ],
+      "owners_any": [
+        "Олег",
+        "Вера"
+      ],
+      "optional": true
+    }
+  ]
+}

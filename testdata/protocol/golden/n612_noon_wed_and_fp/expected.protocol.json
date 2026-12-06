@@ -1,0 +1,33 @@
+{
+  "id": "n612_noon_wed_and_fp",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "ревью"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "ревью"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "комментар"
+      ],
+      "owner": "Дима",
+      "deadline_must_include": [
+        "2026-12-23"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_must_not_include": [
+    "выложим прод",
+    "скинул бы отчёт"
+  ]
+}

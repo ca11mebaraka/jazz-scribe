@@ -1,0 +1,38 @@
+{
+  "id": "n609_january_weekend_quarter",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "план"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "план"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owner": "Катя",
+      "deadline_must_include": [
+        "2026-12-2"
+      ],
+      "optional": true
+    },
+    {
+      "must_include": [
+        "отчёт"
+      ],
+      "deadline_must_include": [
+        "2026-12-31"
+      ],
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "n604_move_archive_next_wed",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v6",
+  "topic_must_include": [
+    "архив"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "архив"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "архив"
+      ],
+      "owner": "Паша",
+      "deadline_must_include": [
+        "2026-12-30"
+      ]
+    }
+  ]
+}
