@@ -1,0 +1,183 @@
+[
+  {
+    "id": "p01",
+    "raw": "давайте сделаем деплой в прод сегодня",
+    "final": "давайте сделаем деплой в прод сегодня",
+    "hits": []
+  },
+  {
+    "id": "p02",
+    "raw": "спринт закрываем в пятницу",
+    "final": "Sprint закрываем в пятницу",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "спринт",
+        "target": "Sprint",
+        "rule": "term_glossary",
+        "detail": "variant 'спринт' → canon 'Sprint'"
+      }
+    ]
+  },
+  {
+    "id": "p03",
+    "raw": "бэклог на следующий спринт огромный",
+    "final": "Backlog на следующий Sprint огромный",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "бэклог",
+        "target": "Backlog",
+        "rule": "term_glossary",
+        "detail": "variant 'бэклог' → canon 'Backlog'"
+      },
+      {
+        "stage": "exact",
+        "source": "спринт",
+        "target": "Sprint",
+        "rule": "term_glossary",
+        "detail": "variant 'спринт' → canon 'Sprint'"
+      }
+    ]
+  },
+  {
+    "id": "p04",
+    "raw": "поднять кубернетес в проде",
+    "final": "поднять Kubernetes в проде",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "кубернетес",
+        "target": "Kubernetes",
+        "rule": "term_glossary",
+        "detail": "variant 'кубернетес' → canon 'Kubernetes'"
+      }
+    ]
+  },
+  {
+    "id": "p05",
+    "raw": "эс эл эй на квартал не держим",
+    "final": "SLA на квартал не держим",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "эс эл эй на квартал не держим",
+        "target": "SLA на квартал не держим",
+        "rule": "term_glossary",
+        "detail": "variant 'эс эл эй' → canon 'SLA'"
+      }
+    ]
+  },
+  {
+    "id": "p06",
+    "raw": "открой джиру тикет по инциденту",
+    "final": "открой Jira тикет по инциденту",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "джиру",
+        "target": "Jira",
+        "rule": "term_glossary",
+        "detail": "variant 'джиру' → canon 'Jira'"
+      }
+    ]
+  },
+  {
+    "id": "p07",
+    "raw": "пайплайн си ай си ди зелёный",
+    "final": "пайплайн CI/CD зелёный",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "пайплайн си ай си ди зелёный",
+        "target": "пайплайн CI/CD зелёный",
+        "rule": "term_glossary",
+        "detail": "variant 'си ай си ди' → canon 'CI/CD'"
+      }
+    ]
+  },
+  {
+    "id": "p08",
+    "raw": "докер компоуз файл обновить",
+    "final": "Docker Compose файл обновить",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "докер",
+        "target": "Docker",
+        "rule": "term_glossary",
+        "detail": "variant 'докер компоуз' → canon 'Docker Compose'"
+      },
+      {
+        "stage": "exact",
+        "source": "компоуз",
+        "target": "Compose",
+        "rule": "term_glossary",
+        "detail": "variant 'докер компоуз' → canon 'Docker Compose'"
+      }
+    ]
+  },
+  {
+    "id": "p09",
+    "raw": "эм ви пи к концу квартала",
+    "final": "MVP к концу квартала",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "эм ви пи к концу квартала",
+        "target": "MVP к концу квартала",
+        "rule": "term_glossary",
+        "detail": "variant 'эм ви пи' → canon 'MVP'"
+      }
+    ]
+  },
+  {
+    "id": "p10",
+    "raw": "эй пи ай контракт менять нельзя",
+    "final": "API контракт менять нельзя",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "эй пи ай контракт менять нельзя",
+        "target": "API контракт менять нельзя",
+        "rule": "term_glossary",
+        "detail": "variant 'эй пи ай' → canon 'API'"
+      }
+    ]
+  },
+  {
+    "id": "p11",
+    "raw": "прометеус и графана алертят",
+    "final": "Prometheus и Grafana алертят",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "прометеус",
+        "target": "Prometheus",
+        "rule": "term_glossary",
+        "detail": "variant 'прометеус' → canon 'Prometheus'"
+      },
+      {
+        "stage": "exact",
+        "source": "графана",
+        "target": "Grafana",
+        "rule": "term_glossary",
+        "detail": "variant 'графана' → canon 'Grafana'"
+      }
+    ]
+  },
+  {
+    "id": "p12",
+    "raw": "кликхаус витрина тормозит",
+    "final": "ClickHouse витрина тормозит",
+    "hits": [
+      {
+        "stage": "exact",
+        "source": "кликхаус",
+        "target": "ClickHouse",
+        "rule": "term_glossary",
+        "detail": "variant 'кликхаус' → canon 'ClickHouse'"
+      }
+    ]
+  }
+]

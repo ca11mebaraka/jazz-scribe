@@ -1,0 +1,70 @@
+{"id": "p01", "speak": "давайте сделаем деплой в прод сегодня", "ref": "давайте сделаем деплой в прод сегодня", "terms": ["деплой"], "asr_like_hyp": "давайте сделаем деплой в прод сегодня"}
+{"id": "p02", "speak": "спринт закрываем в пятницу", "ref": "Sprint закрываем в пятницу", "terms": ["Sprint"], "asr_like_hyp": "спринт закрываем в пятницу"}
+{"id": "p03", "speak": "бэклог на следующий спринт огромный", "ref": "Backlog на следующий Sprint огромный", "terms": ["Backlog", "Sprint"], "asr_like_hyp": "бэклог на следующий спринт огромный"}
+{"id": "p04", "speak": "поднять кубернетес в проде", "ref": "поднять Kubernetes в проде", "terms": ["Kubernetes"], "asr_like_hyp": "поднять кубернетес в проде"}
+{"id": "p05", "speak": "эс эл эй на квартал не держим", "ref": "SLA на квартал не держим", "terms": ["SLA"], "asr_like_hyp": "эс эл эй на квартал не держим"}
+{"id": "p06", "speak": "открой джиру тикет по инциденту", "ref": "открой Jira тикет по инциденту", "terms": ["Jira"], "asr_like_hyp": "открой джиру тикет по инциденту"}
+{"id": "p07", "speak": "пайплайн си ай си ди зелёный", "ref": "пайплайн CI/CD зелёный", "terms": ["CI/CD"], "asr_like_hyp": "пайплайн си ай си ди зелёный"}
+{"id": "p08", "speak": "докер компоуз файл обновить", "ref": "Docker Compose файл обновить", "terms": ["Docker Compose"], "asr_like_hyp": "докер компоуз файл обновить"}
+{"id": "p09", "speak": "эм ви пи к концу квартала", "ref": "MVP к концу квартала", "terms": ["MVP"], "asr_like_hyp": "эм ви пи к концу квартала"}
+{"id": "p10", "speak": "эй пи ай контракт менять нельзя", "ref": "API контракт менять нельзя", "terms": ["API"], "asr_like_hyp": "эй пи ай контракт менять нельзя"}
+{"id": "p11", "speak": "прометеус и графана алертят", "ref": "Prometheus и Grafana алертят", "terms": ["Prometheus", "Grafana"], "asr_like_hyp": "прометеус и графана алертят"}
+{"id": "p12", "speak": "кликхаус витрина тормозит", "ref": "ClickHouse витрина тормозит", "terms": ["ClickHouse"], "asr_like_hyp": "кликхаус витрина тормозит"}
+{"id": "p13", "speak": "фаст апи сервис в проде", "ref": "FastAPI сервис в проде", "terms": ["FastAPI"], "asr_like_hyp": "фаст апи сервис в проде"}
+{"id": "p14", "speak": "тайпскрипт монорепо рефакторим", "ref": "TypeScript monorepo рефакторим", "terms": ["TypeScript"], "asr_like_hyp": "тайпскрипт монорепо рефакторим"}
+{"id": "p15", "speak": "сторипоинт оценка на встрече", "ref": "Story Point оценка на встрече", "terms": ["Story Point"], "asr_like_hyp": "сторипоинт оценка на встрече"}
+{"id": "p16", "speak": "эн пи си опрос клиентов", "ref": "NPS опрос клиентов", "terms": ["NPS"], "asr_like_hyp": "эн пи си опрос клиентов"}
+{"id": "p17", "speak": "оаус токен протух", "ref": "OAuth токен протух", "terms": ["OAuth"], "asr_like_hyp": "оаус токен протух"}
+{"id": "p18", "speak": "онколл дежурный сегодня я", "ref": "On-call дежурный сегодня я", "terms": ["On-call"], "asr_like_hyp": "онколл дежурный сегодня я"}
+{"id": "p19", "speak": "арго си ди релиз", "ref": "Argo CD релиз", "terms": ["Argo CD"], "asr_like_hyp": "арго си ди релиз"}
+{"id": "p20", "speak": "фича флаг выключен для беты", "ref": "Feature Flag выключен для беты", "terms": ["Feature Flag"], "asr_like_hyp": "фича флаг выключен для беты"}
+{"id": "p21", "speak": "гитхаб экшнс упал на линте", "ref": "GitHub Actions упал на линте", "terms": ["GitHub Actions"], "asr_like_hyp": "гитхаб экшнс упал на линте"}
+{"id": "p22", "speak": "вебсокет канал рвётся", "ref": "WebSocket канал рвётся", "terms": ["WebSocket"], "asr_like_hyp": "вебсокет канал рвётся"}
+{"id": "p23", "speak": "включаем веб ртс", "ref": "включаем WebRTC", "terms": ["WebRTC"], "asr_like_hyp": "включаем веб ртс"}
+{"id": "p24", "speak": "джига ам лучше на русском", "ref": "GigaAM лучше на русском", "terms": ["GigaAM"], "asr_like_hyp": "джига ам лучше на русском"}
+{"id": "p25", "speak": "фаста виспер как фолбэк", "ref": "faster-whisper как фолбэк", "terms": ["faster-whisper"], "asr_like_hyp": "фаста виспер как фолбэк"}
+{"id": "p26", "speak": "салют джаз интеграция", "ref": "СалютДжаз интеграция", "terms": ["СалютДжаз"], "asr_like_hyp": "салют джаз интеграция"}
+{"id": "p27", "speak": "гигачат отвечает по протоколу", "ref": "GigaChat отвечает по протоколу", "terms": ["GigaChat"], "asr_like_hyp": "гигачат отвечает по протоколу"}
+{"id": "p28", "speak": "кей вай си проверка клиента", "ref": "KYC проверка клиента", "terms": ["KYC"], "asr_like_hyp": "кей вай си проверка клиента"}
+{"id": "p29", "speak": "чарджбэк по операции", "ref": "chargeback по операции", "terms": ["chargeback"], "asr_like_hyp": "чарджбэк по операции"}
+{"id": "p30", "speak": "сберпэй оплата прошла", "ref": "SberPay оплата прошла", "terms": ["SberPay"], "asr_like_hyp": "сберпэй оплата прошла"}
+{"id": "p31", "speak": "бэклог груминга в джире", "ref": "Backlog груминга в Jira", "terms": ["Backlog", "Jira"], "asr_like_hyp": "бэклог груминга в джире"}
+{"id": "p32", "speak": "деплой через арго си ди", "ref": "деплой через Argo CD", "terms": ["Argo CD"], "asr_like_hyp": "деплой через арго си ди"}
+{"id": "p33", "speak": "кубернетес и докер в одном кластере", "ref": "Kubernetes и Docker в одном кластере", "terms": ["Kubernetes", "Docker"], "asr_like_hyp": "кубернетес и докер в одном кластере"}
+{"id": "p34", "speak": "эс эл эй и эн пи си смотрим вместе", "ref": "SLA и NPS смотрим вместе", "terms": ["SLA", "NPS"], "asr_like_hyp": "эс эл эй и эн пи си смотрим вместе"}
+{"id": "p35", "speak": "релиз ноль один двадцать два", "ref": "релиз 0.1.22", "terms": ["0.1.22"], "asr_like_hyp": "релиз ноль один двадцать два"}
+{"id": "p36", "speak": "план на две тысячи двадцать шесть", "ref": "план на 2026", "terms": ["2026"], "asr_like_hyp": "план на две тысячи двадцать шесть"}
+{"id": "p37", "speak": "мердж реквест в мастер", "ref": "Merge Request в мастер", "terms": ["Merge Request"], "asr_like_hyp": "мердж реквест в мастер"}
+{"id": "p38", "speak": "хотфикс на прод", "ref": "Hotfix на прод", "terms": ["Hotfix"], "asr_like_hyp": "хотфикс на прод"}
+{"id": "p39", "speak": "ребейз ветки перед пулл-реквест", "ref": "rebase ветки перед Pull Request", "terms": ["rebase", "Pull Request"], "asr_like_hyp": "ребейз ветки перед пулл-реквест"}
+{"id": "p40", "speak": "код ревью обязателен", "ref": "code review обязателен", "terms": ["code review"], "asr_like_hyp": "код ревью обязателен"}
+{"id": "p41", "speak": "тех долг растёт", "ref": "tech debt растёт", "terms": ["tech debt"], "asr_like_hyp": "тех долг растёт"}
+{"id": "p42", "speak": "юнит тест зелёный", "ref": "unit test зелёный", "terms": ["unit test"], "asr_like_hyp": "юнит тест зелёный"}
+{"id": "p43", "speak": "канарейка релиз на препроде", "ref": "Canary релиз на препроде", "terms": ["Canary"], "asr_like_hyp": "канарейка релиз на препроде"}
+{"id": "p44", "speak": "канарейка на пять процентов", "ref": "Canary на пять процентов", "terms": ["Canary"], "asr_like_hyp": "канарейка на пять процентов"}
+{"id": "p45", "speak": "роллбэк после деплоя", "ref": "Rollback после деплоя", "terms": ["Rollback"], "asr_like_hyp": "роллбэк после деплоя"}
+{"id": "p46", "speak": "мониторинг графана", "ref": "мониторинг Grafana", "terms": ["Grafana"], "asr_like_hyp": "мониторинг графана"}
+{"id": "p47", "speak": "логи в эластиксерч", "ref": "логи в Elasticsearch", "terms": ["Elasticsearch"], "asr_like_hyp": "логи в эластиксерч"}
+{"id": "p48", "speak": "кэш в редис", "ref": "кэш в Redis", "terms": ["Redis"], "asr_like_hyp": "кэш в редис"}
+{"id": "p49", "speak": "очередь кафка", "ref": "очередь Kafka", "terms": ["Kafka"], "asr_like_hyp": "очередь кафка"}
+{"id": "p50", "speak": "схема в постгресе", "ref": "схема в PostgreSQL", "terms": ["PostgreSQL"], "asr_like_hyp": "схема в постгресе"}
+{"id": "p51", "speak": "миграция в кубер", "ref": "миграция в Kubernetes", "terms": ["Kubernetes"], "asr_like_hyp": "миграция в кубер"}
+{"id": "p52", "speak": "секреты в волт", "ref": "секреты в Vault", "terms": ["Vault"], "asr_like_hyp": "секреты в волт"}
+{"id": "p53", "speak": "ди эн эс запись обновить", "ref": "DNS запись обновить", "terms": ["DNS"], "asr_like_hyp": "ди эн эс запись обновить"}
+{"id": "p54", "speak": "ти эл эс сертификат", "ref": "TLS сертификат", "terms": ["TLS"], "asr_like_hyp": "ти эл эс сертификат"}
+{"id": "p55", "speak": "си ди эн кэш", "ref": "CDN кэш", "terms": ["CDN"], "asr_like_hyp": "си ди эн кэш"}
+{"id": "p56", "speak": "алертменеджер дашборд", "ref": "Alertmanager дашборд", "terms": ["Alertmanager"], "asr_like_hyp": "алертменеджер дашборд"}
+{"id": "p57", "speak": "ар ти оу оценка", "ref": "RTO оценка", "terms": ["RTO"], "asr_like_hyp": "ар ти оу оценка"}
+{"id": "p58", "speak": "ар пи оу цель", "ref": "RPO цель", "terms": ["RPO"], "asr_like_hyp": "ар пи оу цель"}
+{"id": "p59", "speak": "эс эл оу нарушили", "ref": "SLO нарушили", "terms": ["SLO"], "asr_like_hyp": "эс эл оу нарушили"}
+{"id": "p60", "speak": "эс эл ай инцидент", "ref": "SLI инцидент", "terms": ["SLI"], "asr_like_hyp": "эс эл ай инцидент"}
+{"id": "p61", "speak": "пул реквест прошёл чеки", "ref": "Pull Request прошёл чеки", "terms": ["Pull Request"], "asr_like_hyp": "пул реквест прошёл чеки"}
+{"id": "p62", "speak": "си ай джоб красный", "ref": "CI джоб красный", "terms": ["CI"], "asr_like_hyp": "си ай джоб красный"}
+{"id": "p63", "speak": "девопс-инженер дежурит", "ref": "девопс дежурит", "terms": ["девопс"], "asr_like_hyp": "девопс-инженер дежурит"}
+{"id": "p64", "speak": "онколл инженер на связи", "ref": "On-call инженер на связи", "terms": ["On-call"], "asr_like_hyp": "онколл инженер на связи"}
+{"id": "p65", "speak": "продакт оунер приоритизирует бэклог", "ref": "Product Owner приоритизирует Backlog", "terms": ["Product Owner", "Backlog"], "asr_like_hyp": "продакт оунер приоритизирует бэклог"}
+{"id": "p66", "speak": "скрам мастер ведёт стендап", "ref": "Scrum Master ведёт Daily Standup", "terms": ["Scrum Master"], "asr_like_hyp": "скрам мастер ведёт стендап"}
+{"id": "p67", "speak": "дейли в десять", "ref": "Daily Standup в десять", "terms": ["Daily Standup"], "asr_like_hyp": "дейли в десять"}
+{"id": "p68", "speak": "ретро по спринту", "ref": "Retrospective по Sprint", "terms": ["Retrospective", "Sprint"], "asr_like_hyp": "ретро по спринту"}
+{"id": "p69", "speak": "фича флаг для беты", "ref": "Feature Flag для беты", "terms": ["Feature Flag"], "asr_like_hyp": "фича флаг для беты"}
+{"id": "p70", "speak": "роадмап на квартал", "ref": "Roadmap на квартал", "terms": ["Roadmap"], "asr_like_hyp": "роадмап на квартал"}
