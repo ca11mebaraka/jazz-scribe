@@ -59,7 +59,9 @@ NON_CLI_FLAGS = frozenset(
     }
 )
 
-_FLAG_RE = re.compile(r"(?<![`\w/])(--[a-zA-Z][a-zA-Z0-9-]*)")
+# Argparse-style flags use hyphens (``--chat-format``). Underscore flags like
+# llama.cpp ``--chat_format`` must not be truncated to a false ``--chat``.
+_FLAG_RE = re.compile(r"(?<![`\w/])(--[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*)(?![a-zA-Z0-9_-])")
 _CMD_RE = re.compile(r"jazz-scribe(?:\.cmd)?\s+([a-z][a-z0-9-]*)")
 _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
