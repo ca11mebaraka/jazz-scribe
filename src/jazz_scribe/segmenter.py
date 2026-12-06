@@ -31,8 +31,27 @@ class FixedWindowSegmenter:
     def push(
         self, participant_id: str, seq: int, sample_rate: int, pcm16_le: bytes
     ) -> list[AudioSegment]:
+        emitted: list[AudioSegment] = []
         if participant_id not in self._buffers:
             self._buffers[participant_id] = bytearray()
+            self._seq_start[participant_id] = seq
+            self._rates[participant_id] = sample_rate
+        elif (
+            self._buffers[participant_id]
+            and self._rates.get(participant_id) != sample_rate
+        ):
+            # A headset/clock change must not glue 16 kHz bytes onto 48 kHz.
+            buf = self._buffers[participant_id]
+            emitted.append(
+                AudioSegment(
+                    participant_id=participant_id,
+                    seq_start=self._seq_start[participant_id],
+                    seq_end=self._last_seq[participant_id],
+                    sample_rate=self._rates[participant_id],
+                    pcm16_le=bytes(buf),
+                )
+            )
+            buf.clear()
             self._seq_start[participant_id] = seq
             self._rates[participant_id] = sample_rate
         buf = self._buffers[participant_id]
@@ -42,7 +61,6 @@ class FixedWindowSegmenter:
 
         bytes_per_sec = sample_rate * 2  # int16 mono
         threshold = int(self.window_seconds * bytes_per_sec)
-        emitted: list[AudioSegment] = []
         while len(buf) >= threshold:
             chunk = bytes(buf[:threshold])
             del buf[:threshold]
@@ -125,14 +143,14 @@ class VadUtteranceSegmenter:
             acc += (s / 32768.0) ** 2
         return math.sqrt(acc / len(samples))
 
-    def _emit(self, pid: str, st: _VadState) -> AudioSegment | None:
+    def _emit(self, pid: str, st: _VadState, *, force: bool = False) -> AudioSegment | None:
         if not st.buf or not st.speech_seen:
             st.buf.clear()
             st.silence_samples = 0
             st.speech_seen = False
             return None
         duration_s = len(st.buf) / (2 * max(1, st.sample_rate))
-        if duration_s < self.min_utterance_s:
+        if not force and duration_s < self.min_utterance_s:
             st.buf.clear()
             st.silence_samples = 0
             st.speech_seen = False
@@ -153,6 +171,7 @@ class VadUtteranceSegmenter:
     def push(
         self, participant_id: str, seq: int, sample_rate: int, pcm16_le: bytes
     ) -> list[AudioSegment]:
+        emitted: list[AudioSegment] = []
         st = self._states.get(participant_id)
         if st is None:
             st = _VadState(
@@ -162,13 +181,20 @@ class VadUtteranceSegmenter:
                 sample_rate=sample_rate,
             )
             self._states[participant_id] = st
+        elif st.buf and st.sample_rate != sample_rate:
+            seg = self._emit(participant_id, st, force=True)
+            if seg is not None:
+                emitted.append(seg)
+            st.sample_rate = sample_rate
+            st.seq_start = seq
+            st.speech_seen = False
+            st.silence_samples = 0
         st.last_seq = seq
         st.sample_rate = sample_rate
 
         frame_bytes = max(2, int(sample_rate * self.frame_ms / 1000) * 2)
         silence_need = int(sample_rate * self.silence_ms / 1000)
         max_bytes = int(self.max_utterance_s * sample_rate * 2)
-        emitted: list[AudioSegment] = []
 
         # Process incoming PCM in analysis frames (keep remainder in buffer).
         pending = pcm16_le
