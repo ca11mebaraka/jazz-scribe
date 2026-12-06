@@ -281,6 +281,12 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - In flight: `8ed62fb` / `476be26` (glossary docs cleanup).
 
 
+### Опрос ~06:30 MSK
+
+- Зелёные: `9da1c3f` (370 с) / `476be26` (445 с). Новых красных нет.
+- Tip `ddceda5` (ASR pause-snap docs) in_progress; ASR-логику дежурный не трогает.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
