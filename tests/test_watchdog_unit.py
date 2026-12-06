@@ -34,3 +34,14 @@ def test_run_with_timeout_raises_watchdog() -> None:
     assert ei.value.label == "sleep-unit"
     assert ei.value.timeout_seconds == 0.05
     assert "sleep-unit" in str(ei.value)
+
+
+def test_run_with_timeout_returns_promptly_on_hang() -> None:
+    """Regression: ThreadPoolExecutor context used to shutdown(wait=True) after
+    timeout, blocking the caller for the remaining hang (~full sleep)."""
+    t0 = time.perf_counter()
+    with pytest.raises(WatchdogTimeout):
+        run_with_timeout(lambda: time.sleep(2.0), timeout_seconds=0.1, label="hang-unit")
+    elapsed = time.perf_counter() - t0
+    # Must not wait for the abandoned 2s sleep; allow small scheduling slack.
+    assert elapsed < 0.8, f"watchdog blocked caller for {elapsed:.2f}s"

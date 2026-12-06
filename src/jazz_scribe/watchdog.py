@@ -41,12 +41,21 @@ def run_with_timeout(
 
     The worker thread may continue after timeout (Python cannot kill threads);
     callers must treat the result as abandoned and keep the main path alive.
+
+    Important: do **not** ``shutdown(wait=True)`` after a timeout — that would
+    block the caller for the remaining hang and defeat the watchdog (seen when
+    ASR hangs during long meetings / Ctrl+C finish).
     """
     if timeout_seconds <= 0:
         return fn()
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="jazz-wd") as pool:
-        fut = pool.submit(fn)
-        try:
-            return fut.result(timeout=timeout_seconds)
-        except FuturesTimeout as exc:
-            raise WatchdogTimeout(label, timeout_seconds) from exc
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="jazz-wd")
+    fut = pool.submit(fn)
+    timed_out = False
+    try:
+        return fut.result(timeout=timeout_seconds)
+    except FuturesTimeout as exc:
+        timed_out = True
+        raise WatchdogTimeout(label, timeout_seconds) from exc
+    finally:
+        # Success: wait (future already done → instant). Timeout: abandon hang.
+        pool.shutdown(wait=not timed_out, cancel_futures=timed_out)
