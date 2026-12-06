@@ -263,6 +263,12 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - Tip `13fc88a` **success** (411 с, Package ок); дежурный не дублировал.
 
 
+### Опрос ~05:45 MSK
+
+- Зелёные: `13fc88a` (411 с) → `28e1e9d` (402 с) → `4ae07c4` (425 с). Новых красных нет.
+- Tip `78f4453` (docs protocol benches) in_progress.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
