@@ -22,7 +22,7 @@
 | CMD-01 | `--version`, `--help` | Версия `0.1.22`, список команд, код 0 | CI, Win |
 | CMD-02 | `nosuch` | stderr с подсказкой «возможно, вы имели в виду», код 2 | CI |
 | CMD-03 | `doctor --no-network` и `doctor --json --no-network` | Код 0 или 1 по FAIL; в JSON нет значений секретов | CI, Win |
-| CMD-04 | `preflight --asr mock --no-network --no-asr-probe` | Отчёт диск/RAM/модели без DNS и без прогона ASR. Без ключа код 1: FAIL только `env_sdk`, значение ключа не печатается | CI |
+| CMD-04 | `preflight --asr mock --no-network --no-asr-probe` | Отчёт диск/RAM/модели без DNS и без прогона ASR. Без ключа код 1 и FAIL `env_sdk`, значение ключа не печатается. Другие локальные проверки (нет `node`) тоже могут дать FAIL | CI |
 | CMD-05 | `preflight --url https://salutejazz.ru` | DNS/TLS без пароля комнаты. Не печатать URL с паролем | Win |
 | CMD-06 | `completion bash` | Скрипт содержит `self-check`, `live`, `selftest`, `glossary` | CI |
 | CMD-07 | `simulate --asr mock --meeting-id qa-mock` затем `protocol <папка>` затем `meetings list` | `transcript.md`, `protocol.md` с разделами «Участники», «Решения», «Договорённости»; встреча в списке | CI |

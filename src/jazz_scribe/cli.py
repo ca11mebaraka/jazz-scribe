@@ -1729,18 +1729,22 @@ def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
             prompts_dir=args.prompts_dir,
         )
     except ValueError as exc:
-        # Known config refusal (cloud without --allow-cloud, remote base_url).
-        emit_cli_error(
-            cli_usage(
-                str(exc),
-                hint=(
-                    "Облако выключено по умолчанию. "
-                    "Для явного облачного LLM добавьте --allow-cloud. "
-                    "Локальный протокол: --provider none."
-                ),
-            ),
-            debug=debug,
-        )
+        # allow_cloud refusals vs a missing cloud key (allow_cloud already on).
+        message = str(exc)
+        if "requires env" in message:
+            hint = (
+                "Ключ облачного LLM не задан. Проверьте переменную окружения "
+                "и --base-url. Локальный протокол: --provider none."
+            )
+        elif "allow_cloud" in message:
+            hint = (
+                "Облако выключено по умолчанию. "
+                "Для явного облачного LLM добавьте --allow-cloud. "
+                "Локальный протокол: --provider none."
+            )
+        else:
+            hint = "Проверьте --provider и --base-url. Локальный протокол: --provider none."
+        emit_cli_error(cli_usage(message, hint=hint), debug=debug)
         return EXIT_USAGE
     print(f"Wrote protocol to {store.protocol_md_path}")
     return EXIT_OK

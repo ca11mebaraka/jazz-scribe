@@ -90,7 +90,7 @@ def test_network_drop_keeps_transcript_on_cyrillic_root(tmp_path: Path) -> None:
     assert "## Решения" in protocol
     assert "## Договорённости" in protocol
     transcript = (folder / "transcript.md").read_text(encoding="utf-8")
-    assert "Анна" in transcript or "Анна" in events
+    assert "Анна" in transcript
 
 
 def test_host_close_finishes_cleanly(tmp_path: Path) -> None:

@@ -275,6 +275,31 @@ def test_protocol_cli_rejects_cloud_without_allow(
     assert "Неожиданная" not in err
 
 
+def test_protocol_cli_missing_cloud_key_is_not_cloud_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from jazz_scribe.cli import main
+
+    monkeypatch.delenv("JAZZ_LLM_API_KEY", raising=False)
+    MeetingStore(tmp_path, "m")
+    code = main(
+        [
+            "protocol",
+            str(tmp_path / "m"),
+            "--provider",
+            "openai_compatible",
+            "--base-url",
+            "http://example.com/v1",
+            "--allow-cloud",
+        ]
+    )
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "JAZZ_LLM_API_KEY" in err
+    assert "выключено" not in err
+    assert "Неожиданная" not in err
+
+
 def test_gigachat_provider_uses_openai_compatible_transport() -> None:
     cfg = LlmConfig(
         provider="gigachat",
