@@ -297,13 +297,14 @@ def _make_pipeline(
     window_seconds: float,
     max_queued_audio_seconds: float,
     auto_defer: bool,
+    async_asr: bool = True,
 ) -> MeetingPipeline:
     return MeetingPipeline(
         store,
         asr,
         window_seconds=window_seconds,
         asr_profile="fast",
-        async_asr=True,
+        async_asr=async_asr,
         auto_defer_asr=auto_defer,
         max_queued_audio_seconds=max_queued_audio_seconds,
         segment_mode="fixed",
@@ -848,6 +849,101 @@ def run_auth_refresh_scenario(*, meetings_root: Path) -> dict[str, Any]:
         "artifact_bytes": _dir_bytes(store.path),
         "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
         "log_rotated": False,
+    }
+    inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
+    report = {
+        "ok": inv.ok,
+        "failures": inv.failures,
+        "checks": inv.checks,
+        **metrics,
+        "recording_state": pipe.recording_state,
+    }
+    (store.path / "scenario_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return report
+
+
+def run_network_drop_scenario(*, meetings_root: Path) -> dict[str, Any]:
+    """Mid-meeting TCP/WebRTC drop → reconnect. Transcript and protocol stay.
+
+    Sync ASR so the lines written before the drop are on disk without ``finish()``
+    (finish would mark the meeting left). No room secrets.
+    """
+    mid = "network-drop"
+    store_path = meetings_root / mid
+    if store_path.exists():
+        shutil.rmtree(store_path)
+    store = MeetingStore(meetings_root, mid)
+    asr = ChaosMockAsr()
+    pipe = _make_pipeline(
+        store,
+        asr,
+        window_seconds=0.4,
+        max_queued_audio_seconds=4.0,
+        auto_defer=False,
+        async_asr=False,
+    )
+    chaos_log: list[dict[str, Any]] = []
+    store.write_meta({"source": "network-drop-scenario", "app_version": __version__})
+    ts0 = "2026-12-07T07:00:00Z"
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {"ts": ts0, "type": "meeting_started", "detail": {"mode": "network-drop"}},
+        )
+    )
+    _join(pipe, "p0", "Анна", ts=ts0)
+    seq = 0
+    for i in range(4):
+        _pcm(pipe, pid="p0", seq=seq, seconds=0.5, amp=0.22 + 0.01 * (i % 3))
+        seq += 1
+    before = _count_transcript_lines(store)
+    chaos_log.append({"kind": "network_drop", "phase": "down"})
+    store.append_event(
+        MeetingEvent(
+            ts=_utc_now(),
+            type="chaos_inject",
+            detail={"kind": "network_drop", "phase": "down"},
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-07T07:01:00Z",
+                "type": "bridge_status",
+                "detail": {"phase": "network_drop", "tick": 1},
+            },
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-07T07:01:05Z",
+                "type": "bridge_reconnected",
+                "detail": {"attempt": 1, "reason": "chaos_network_drop", "resumed": True},
+            },
+        )
+    )
+    for i in range(4):
+        _pcm(pipe, pid="p0", seq=seq, seconds=0.5, amp=0.25 + 0.01 * (i % 3))
+        seq += 1
+    pipe.finish()
+    _write_protocol(store)
+    after = _count_transcript_lines(store)
+    snap = pipe.metrics_snapshot()
+    metrics: dict[str, Any] = {
+        "mode": "network-drop",
+        "meeting_id": mid,
+        "transcript_before": before,
+        "transcript_after": after,
+        "require_transcript_preserved": True,
+        "overflow_drop_count": snap.get("overflow_drop_count") or 0,
+        "peak_rss_mb": snap.get("peak_rss_mb"),
+        "artifact_bytes": _dir_bytes(store.path),
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
     }
     inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
     report = {

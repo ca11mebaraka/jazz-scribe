@@ -11,6 +11,7 @@ from jazz_scribe.chaos_soak import (
     run_dual_session_race,
     run_host_close_scenario,
     run_long_meeting_scenario,
+    run_network_drop_scenario,
 )
 from jazz_scribe.disk_util import rotate_log_file
 
@@ -68,6 +69,28 @@ def test_dual_session_no_cross_write_or_double_record(tmp_path: Path) -> None:
     assert "dual-b-marker" not in ta
     assert "dual-b-marker" in tb
     assert "dual-a-marker" not in tb
+
+
+def test_network_drop_keeps_transcript_on_cyrillic_root(tmp_path: Path) -> None:
+    """Обрыв сети не стирает уже записанные реплики; путь с кириллицей и пробелом."""
+    root = tmp_path / "Документы Jazz"
+    root.mkdir()
+    report = run_network_drop_scenario(meetings_root=root)
+    assert report["ok"], report.get("failures")
+    assert report["transcript_before"] >= 1
+    assert report["transcript_after"] >= report["transcript_before"]
+    assert report["checks"]["transcript_preserved"]
+    assert report["checks"]["protocol_assembled"]
+    assert report["recording_state"] == "left"
+    folder = root / "network-drop"
+    events = (folder / "events.jsonl").read_text(encoding="utf-8")
+    assert "network_drop" in events
+    assert "bridge_reconnected" in events
+    protocol = (folder / "protocol.md").read_text(encoding="utf-8")
+    assert "## Решения" in protocol
+    assert "## Договорённости" in protocol
+    transcript = (folder / "transcript.md").read_text(encoding="utf-8")
+    assert "Анна" in transcript or "Анна" in events
 
 
 def test_host_close_finishes_cleanly(tmp_path: Path) -> None:
