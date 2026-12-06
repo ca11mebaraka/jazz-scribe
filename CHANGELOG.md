@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ASR / глоссарии
 
-- GigaAM: configurable chunk length/overlap, longform stitch (default 20 s, hard-clamp ≤25 s), `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS / Windows `GetProcessMemoryInfo`) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / `explain`; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
+- GigaAM: configurable chunk length/overlap/pause-snap, longform stitch (default 20 s / 0.5 s overlap / ±1 s pause-snap, hard-clamp ≤25 s), `_CHUNK_SAMPLES` test contract; Whisper beam/temp knobs; language router + contention-sim; RSS plateau (VmRSS / Windows `GetProcessMemoryInfo`) + cache release; RU polish (particle hyphens, number phrases longest-first); layered `glossary.toml` resolve + participants glossary + `glossary suggest` / `explain`; opt-in jargon packs + FP/ROC; SOVA RuDevices n=160 hillclimb tooling.
 - Soft-load corrupt glossary/evals; MockAsrEngine `set_profile` aligned with `PROFILE_MODELS`; ASR timeout watchdog + deferred live ASR / catch-up; word attribution accuracy; long-sim regression gates + SOVA WER ceiling (wave 6).
 - Audio-path quality (wave 7): anti-alias 48k→16k resample before ASR; soft-limit / peak-normalize; VAD RMS 0.008; packet-loss→WER curve on SOVA-like subset; `--asr none` record-only + streaming WAV + header recover after SIGKILL; shared ASR pool for concurrent meetings.
 - Wave 8: path audit + boundary regressions; live vs offline WER gate; deferred/load still forces 16 кГц on catch-up.

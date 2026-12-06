@@ -61,7 +61,7 @@ def _pick_dev(n: int) -> list[Any]:
     return sorted(picked, key=lambda u: u.id)[:n]
 
 
-def _engine(*, chunk_s: float, overlap_s: float):
+def _engine(*, chunk_s: float, overlap_s: float, pause_snap_s: float = 0.0):
     cfg = AsrConfig(
         engine="gigaam",
         profile="balanced",
@@ -70,11 +70,14 @@ def _engine(*, chunk_s: float, overlap_s: float):
         vad="energy",
         gigaam_chunk_s=chunk_s,
         gigaam_chunk_overlap_s=overlap_s,
+        gigaam_chunk_pause_snap_s=pause_snap_s,
     )
     return build_asr_engine(cfg)
 
 
-def _ungated_engine(*, chunk_s: float, overlap_s: float) -> GigaAMEngine:
+def _ungated_engine(
+    *, chunk_s: float, overlap_s: float, pause_snap_s: float = 0.0
+) -> GigaAMEngine:
     """Direct GigaAM (no outer EnergyVad) for already-cut speech spans."""
     cfg = AsrConfig(
         engine="gigaam",
@@ -84,6 +87,7 @@ def _ungated_engine(*, chunk_s: float, overlap_s: float) -> GigaAMEngine:
         vad="energy",
         gigaam_chunk_s=chunk_s,
         gigaam_chunk_overlap_s=overlap_s,
+        gigaam_chunk_pause_snap_s=pause_snap_s,
     )
     return GigaAMEngine(cfg)
 
@@ -343,22 +347,28 @@ def main() -> int:
     unique_wer = wer_fn(unique_ref, unique_hyp)
 
     configs = [
-        ("chunk15_ov1", 15.0, 1.0),
-        ("chunk20_ov0", 20.0, 0.0),
-        ("chunk20_ov2", 20.0, 2.0),
-        ("chunk30_ov0", 30.0, 0.0),
+        ("chunk15_ov1", 15.0, 1.0, 0.0),
+        ("chunk20_ov0", 20.0, 0.0, 0.0),
+        ("chunk20_ov2", 20.0, 2.0, 0.0),
+        ("chunk30_ov0", 30.0, 0.0, 0.0),
+        # Pause-snap candidates (VAD quiet-frame cuts near nominal boundary).
+        ("chunk20_ov0_snap075", 20.0, 0.0, 0.75),
+        ("chunk20_ov0_snap15", 20.0, 0.0, 1.5),
+        ("chunk20_ov1_snap075", 20.0, 1.0, 0.75),
+        ("chunk20_ov05_snap1", 20.0, 0.5, 1.0),
     ]
     sweep: list[dict[str, Any]] = []
     hyps: dict[str, str] = {}
-    for name, cs, ov in configs:
+    for name, cs, ov, snap in configs:
         print(f"== {name}", flush=True)
-        eng = _engine(chunk_s=cs, overlap_s=ov)
+        eng = _engine(chunk_s=cs, overlap_s=ov, pause_snap_s=snap)
         t0 = time.perf_counter()
         hyp = _transcribe(eng, pcm, rate, polish)
         row = {
             "name": name,
             "chunk_s": cs,
             "overlap_s": ov,
+            "pause_snap_s": snap,
             "wer": wer_fn(joined_ref, hyp),
             "cer": cer_fn(joined_ref, hyp),
             "wall_s": round(time.perf_counter() - t0, 2),
@@ -407,9 +417,14 @@ def main() -> int:
             flush=True,
         )
         pcm2, rate2, ref2, _j2, _m2 = build_looped_concat(utts, target_s=float(args.confirm_s))
-        b_cs, b_ov = next(c[1:] for c in configs if c[0] == best["name"])
+        b_cs, b_ov, b_snap = next(c[1:] for c in configs if c[0] == best["name"])
         h_base = _transcribe(_engine(chunk_s=20.0, overlap_s=0.0), pcm2, rate2, polish)
-        h_best = _transcribe(_engine(chunk_s=b_cs, overlap_s=b_ov), pcm2, rate2, polish)
+        h_best = _transcribe(
+            _engine(chunk_s=b_cs, overlap_s=b_ov, pause_snap_s=b_snap),
+            pcm2,
+            rate2,
+            polish,
+        )
         confirm = {
             "target_s": args.confirm_s,
             "duration_s": (len(pcm2) // 2) / float(rate2),

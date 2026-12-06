@@ -140,6 +140,7 @@ def test_gigaam_stitch_and_chunk_validation() -> None:
     eng._model = MagicMock()
     eng._chunk_s = 1.0
     eng._overlap_s = 0.0
+    eng._pause_snap_s = 0.0
     calls = {"n": 0}
 
     def _transcribe(_pcm: bytes, _rate: int) -> str:

@@ -30,6 +30,17 @@ def test_chunk_samples_match_default_20s_window() -> None:
     assert abs(_CHUNK_SAMPLES / 16_000 - 20.0) < 1e-6
 
 
+def test_longform_product_defaults_are_pause_snap() -> None:
+    from jazz_scribe.asr.gigaam_engine import _DEFAULT_OVERLAP_S, _DEFAULT_PAUSE_SNAP_S
+
+    cfg = AsrConfig(engine="gigaam", profile="balanced")
+    assert cfg.gigaam_chunk_s == 20.0
+    assert cfg.gigaam_chunk_overlap_s == 0.5
+    assert cfg.gigaam_chunk_pause_snap_s == 1.0
+    assert _DEFAULT_OVERLAP_S == 0.5
+    assert _DEFAULT_PAUSE_SNAP_S == 1.0
+
+
 def test_stitch_chunk_texts_dedupes_overlap() -> None:
     assert (
         stitch_chunk_texts(
@@ -59,11 +70,13 @@ def test_gigaam_init_applies_chunk_window(monkeypatch: pytest.MonkeyPatch) -> No
             profile="fast",
             gigaam_chunk_s=25.0,
             gigaam_chunk_overlap_s=2.5,
+            gigaam_chunk_pause_snap_s=0.75,
         )
     )
     assert eng.model == "v2_ctc"
     assert eng._chunk_s == 25.0
     assert eng._overlap_s == 2.5
+    assert eng._pause_snap_s == 0.75
     assert isinstance(eng.cpu_threads, int) and eng.cpu_threads >= 1
     fake.load_model.assert_called_once_with("v2_ctc")
 

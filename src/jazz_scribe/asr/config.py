@@ -69,10 +69,13 @@ class AsrConfig:
     polish_numbers: bool = True
     polish_glossary: bool = True
     polish_glossary_path: str | None = None
-    # GigaAM portable longform (>25 s): fixed windows. Defaults keep v0.1.21 behaviour
-    # (20 s chunks, no overlap). Hillclimb may promote 25 s + overlap when SOVA/golden win.
+    # GigaAM portable longform (>25 s). Promoted 2026-12-06 (pause-snap hillclimb):
+    # 20 s windows, 0.5 s overlap + stitch dedupe, ±1 s pause snap at cuts.
     gigaam_chunk_s: float = 20.0
-    gigaam_chunk_overlap_s: float = 0.0
+    gigaam_chunk_overlap_s: float = 0.5
+    # Snap chunk ends to a low-energy pause within ±this many seconds of the
+    # nominal cut (0 = disabled / fixed boundaries).
+    gigaam_chunk_pause_snap_s: float = 1.0
     # Optional Whisper decode overrides (None → profile defaults).
     beam_size: int | None = None
     temperature: float | None = None
