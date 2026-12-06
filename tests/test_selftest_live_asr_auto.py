@@ -69,12 +69,15 @@ def test_package_windows_script_installs_gigaam_extra() -> None:
     text = (root / "scripts" / "package-windows.ps1").read_text(encoding="utf-8")
     assert "asr-gigaam" in text
     assert "download.pytorch.org/whl/cpu" in text
-    assert "import gigaam" in text
-    # Trim must not delete public */testing modules (torch/numpy); that broke
-    # Release dry-run self-check with "gigaam missing" after a successful install.
-    assert '@("tests", "test")' in text
+    assert "importlib.import_module" in text
+    # Trim must not delete public */testing or */test; only */tests under
+    # non-ASR packages. Pre/post-trim import checks cover the Release surface.
+    assert "Test-PortableAsrImports" in text
+    assert 'Label "pre-trim"' in text
+    assert 'Label "post-trim"' in text
+    assert "NEVER delete directories named" in text
     assert '@("tests", "test", "testing")' not in text
-    assert "post-trim gigaam OK" in text
+    assert "faster_whisper" in text and "onnxruntime" in text and "gigaam" in text
 
 
 def test_release_workflow_verifies_gigaam() -> None:

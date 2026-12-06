@@ -57,20 +57,69 @@ function Get-Url([string]$Url, [string]$Dest) {
   throw "Failed to download $Url after $maxAttempts attempts: $($lastErr.Exception.Message)"
 }
 
+function Test-PortableAsrImports {
+  param(
+    [Parameter(Mandatory = $true)][string]$PythonExe,
+    [Parameter(Mandatory = $true)][string]$Label,
+    [switch]$RequireGigaAM
+  )
+  # Import the full ASR dependency surface Release smoke needs. Fail with the
+  # first traceback so trim regressions are obvious (not a vague "gigaam missing").
+  # Use a temp .py file — multiline `python -c` is fragile under Windows quoting.
+  if ($RequireGigaAM) {
+    $mods = @(
+      "faster_whisper", "ctranslate2", "torch", "torchaudio", "numpy",
+      "onnxruntime", "hydra", "omegaconf", "sentencepiece", "gigaam"
+    )
+    $okMsg = "portable ASR imports OK"
+  } else {
+    $mods = @("faster_whisper", "ctranslate2")
+    $okMsg = "portable ASR imports OK (whisper-only)"
+  }
+  $modList = ($mods | ForEach-Object { "'$_'" }) -join ", "
+  $code = @"
+import importlib
+mods = [$modList]
+for name in mods:
+    mod = importlib.import_module(name)
+    ver = getattr(mod, '__version__', 'ok')
+    print(f'{name}={ver}')
+print('$okMsg')
+"@
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-asr-imports-" + [guid]::NewGuid().ToString("n") + ".py")
+  try {
+    Set-Content -LiteralPath $tmp -Value $code -Encoding UTF8
+    Write-Host "ASR import check ($Label)"
+    & "$PythonExe" "$tmp"
+    if ($LASTEXITCODE -ne 0) {
+      throw "portable ASR import check failed ($Label)"
+    }
+  } finally {
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Remove-PortableBloat([string]$RootDir) {
-  # Drop docs/tests/caches that are not needed at runtime (keeps zip smaller).
+  # Drop test suites / caches that are not needed at runtime (keeps zip smaller).
   # Keep pip/setuptools so field troubleshooting still works.
-  # NEVER delete "testing": numpy.testing / torch.testing / sympy.testing are
-  # public runtime APIs. Removing torch/testing breaks `import torch` and thus
-  # `import gigaam` after trim (Release dry-run regression on 0.1.22).
+  #
+  # NEVER delete directories named "testing" or "test":
+  # - numpy.testing / torch.testing / sympy.testing are public runtime APIs
+  #   (Release dry-run 47624763902: deleting torch/testing broke import torch → gigaam)
+  # - only remove the conventional "tests/" suite folder under site-packages pkgs
+  # Never strip children of ASR/runtime packages (defense in depth).
+  $preservePkgs = @(
+    "torch", "torchaudio", "numpy", "sympy", "gigaam",
+    "faster_whisper", "ctranslate2", "onnxruntime", "onnx",
+    "hydra", "omegaconf", "sentencepiece", "antlr4"
+  )
   $site = Join-Path $RootDir "runtime\python\Lib\site-packages"
   if (Test-Path $site) {
     Get-ChildItem -Path $site -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-      foreach ($name in @("tests", "test")) {
-        $p = Join-Path $_.FullName $name
-        if (Test-Path $p) {
-          Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
-        }
+      if ($preservePkgs -contains $_.Name) { return }
+      $p = Join-Path $_.FullName "tests"
+      if (Test-Path $p) {
+        Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
       }
     }
     Get-ChildItem -Path $site -Filter "__pycache__" -Recurse -Directory -ErrorAction SilentlyContinue |
@@ -97,6 +146,7 @@ function Remove-PortableBloat([string]$RootDir) {
       Remove-Item -Force -ErrorAction SilentlyContinue
   }
   # Torch CPU still ships large unused NVIDIA stubs if a CUDA wheel sneaks in.
+  # Only remove known CUDA stub prefixes — never touch libtorch_cpu / c10 / etc.
   $torchLib = Join-Path $RootDir "runtime\python\Lib\site-packages\torch\lib"
   if (Test-Path $torchLib) {
     foreach ($filter in @("cudnn*", "cublas*", "cusparse*", "cufft*", "nvrtc*", "nvToolsExt*")) {
@@ -145,11 +195,9 @@ Write-Host "Installing ASR extras: jazz-scribe[asr-whisper]"
 $AsrReq = "{0}[asr-whisper]" -f $Root
 & "$EmbedPy" -m pip install --no-build-isolation $AsrReq --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
-& "$EmbedPy" -c "import faster_whisper; print('faster_whisper', faster_whisper.__version__)"
-if ($LASTEXITCODE -ne 0) { throw "import faster_whisper failed after ASR install" }
-
 if ($SkipGigaAM) {
   Write-Host "Skipping GigaAM/CPU torch (-SkipGigaAM); CI smoke uses Whisper-only zip"
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-whisper-install"
 } else {
   # CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
   # Pins mirrored in requirements/portable-asr.txt (keep in sync).
@@ -162,8 +210,7 @@ if ($SkipGigaAM) {
   $GigaReq = "{0}[asr-gigaam]" -f $Root
   & "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
   if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
-  & "$EmbedPy" -c "import gigaam, torch; print('gigaam OK torch', torch.__version__)"
-  if ($LASTEXITCODE -ne 0) { throw "import gigaam failed after ASR install" }
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-gigaam-install" -RequireGigaAM
 }
 
 # --- Portable Node ---
@@ -259,15 +306,22 @@ if (Test-Path (Join-Path $Root "prompts")) {
   Copy-Item (Join-Path $Root "prompts") (Join-Path $OutDir "prompts") -Recurse -Force
 }
 
-# Trim non-runtime bloat before self-check / zip (safe: import paths unchanged).
+# Pre-trim baseline (catches install issues before we blame trim).
+if ($SkipGigaAM) {
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "pre-trim" 
+} else {
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "pre-trim" -RequireGigaAM
+}
+
+# Trim non-runtime bloat before self-check / zip.
 Write-Host "Trimming portable bloat (tests/docs/caches)"
 Remove-PortableBloat -RootDir $OutDir
-if (-not $SkipGigaAM) {
-  # Catch trim regressions early (clearer than self-check "gigaam missing").
-  & "$EmbedPy" -c "import gigaam, torch; print('post-trim gigaam OK torch', torch.__version__)"
-  if ($LASTEXITCODE -ne 0) {
-    throw "gigaam/torch import broken after portable bloat trim"
-  }
+
+# Post-trim must still import the same surface (trim regressions land here).
+if ($SkipGigaAM) {
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "post-trim"
+} else {
+  Test-PortableAsrImports -PythonExe $EmbedPy -Label "post-trim" -RequireGigaAM
 }
 
 # --- Smoke ---
@@ -280,12 +334,6 @@ if ($SkipGigaAM) {
 }
 & "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
-if ($SkipGigaAM) {
-  & "$EmbedPy" -c "import faster_whisper, ctranslate2; print('ASR stack OK (whisper-only CI smoke)')"
-} else {
-  & "$EmbedPy" -c "import faster_whisper, ctranslate2, gigaam; print('ASR stack OK (whisper+gigaam)')"
-}
-if ($LASTEXITCODE -ne 0) { throw "ASR stack import failed in packaged runtime" }
 
 if (-not $SkipZip) {
   $ZipName = "jazz-scribe-$Version-win-x64.zip"

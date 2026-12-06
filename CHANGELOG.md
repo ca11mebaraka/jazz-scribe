@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Portable Release trim no longer deletes `numpy`/`torch` `testing/` modules (broke `import gigaam` after install in dry-run).
+- Portable trim: only strip `*/tests` outside ASR packages; pre/post-trim import gate for whisper/gigaam stack; Release rehearsal branch `cursor/release-rehearsal-ff11` (no publish).
 
 ### Planned
 

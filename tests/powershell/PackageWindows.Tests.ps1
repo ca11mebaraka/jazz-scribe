@@ -51,25 +51,32 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'update-jazz-scribe\.cmd'
   }
 
-  It "bloat trim keeps numpy/torch testing APIs (does not delete testing/)" {
+  It "bloat trim preserves testing/test and checks ASR imports pre/post trim" {
     $text = Get-Content -Raw -Path $script:PackageScript
-    # Victim dirs must be tests/test only — "testing" is a public API path.
-    $text | Should -Match '@\("tests", "test"\)'
+    $text | Should -Match 'function Test-PortableAsrImports'
+    $text | Should -Match 'Label "pre-trim"'
+    $text | Should -Match 'Label "post-trim"'
+    $text | Should -Match 'NEVER delete directories named "testing" or "test"'
+    $text | Should -Match 'Join-Path \$_\.FullName "tests"'
     $text | Should -Not -Match '@\("tests", "test", "testing"\)'
-    $text | Should -Match 'NEVER delete "testing"'
-    $text | Should -Match 'post-trim gigaam OK'
+    $text | Should -Not -Match '@\("tests", "test"\)'
+    $text | Should -Match '"torch", "torchaudio", "numpy"'
   }
 
-  It "Remove-PortableBloat preserves testing/ while removing tests/" {
+  It "Remove-PortableBloat preserves ASR pkgs and testing/; only strips */tests" {
     $tmp = Join-Path $TestDrive "portable-bloat"
     $site = Join-Path $tmp "runtime\python\Lib\site-packages"
     New-Item -ItemType Directory -Force -Path (Join-Path $site "torch\testing") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "torch\tests") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $site "numpy\testing") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $site "onnx\test") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "onnx\tests") | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $site "foo\tests") | Out-Null
     Set-Content -Path (Join-Path $site "torch\testing\__init__.py") -Value "# keep" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "torch\tests\x.py") -Value "# keep (preservePkgs)" -Encoding ASCII
     Set-Content -Path (Join-Path $site "numpy\testing\__init__.py") -Value "# keep" -Encoding ASCII
-    Set-Content -Path (Join-Path $site "onnx\test\x.py") -Value "# drop" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "onnx\test\x.py") -Value "# keep (only tests/ trimmed)" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "onnx\tests\x.py") -Value "# keep (preservePkgs includes onnx)" -Encoding ASCII
     Set-Content -Path (Join-Path $site "foo\tests\x.py") -Value "# drop" -Encoding ASCII
 
     # Extract Remove-PortableBloat with brace matching (nested blocks).
@@ -90,8 +97,10 @@ Describe "package-windows.ps1" {
     Remove-PortableBloat -RootDir $tmp
 
     Test-Path (Join-Path $site "torch\testing\__init__.py") | Should -Be $true
+    Test-Path (Join-Path $site "torch\tests\x.py") | Should -Be $true
     Test-Path (Join-Path $site "numpy\testing\__init__.py") | Should -Be $true
-    Test-Path (Join-Path $site "onnx\test") | Should -Be $false
+    Test-Path (Join-Path $site "onnx\test\x.py") | Should -Be $true
+    Test-Path (Join-Path $site "onnx\tests\x.py") | Should -Be $true
     Test-Path (Join-Path $site "foo\tests") | Should -Be $false
   }
 }
