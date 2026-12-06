@@ -112,6 +112,30 @@ def _download_with_retries(
     )
 
 
+def _safe_model_path(models_dir: Path, rel: str) -> Path:
+    """Resolve ``rel`` under ``models_dir``; reject absolute / ``.`` / ``..`` escapes.
+
+    Paths that resolve to ``models_dir`` itself (e.g. ``.``) are rejected: a later
+    ``with_suffix('.partial')`` would otherwise write a sibling outside the root.
+    """
+    raw = str(rel or "").strip()
+    if not raw or raw.startswith(("/", "\\")) or (len(raw) >= 2 and raw[1] == ":"):
+        raise ValueError(f"unsafe model path (absolute): {rel!r}")
+    # Reject empty / current / parent segments before join (Windows + POSIX).
+    parts = raw.replace("\\", "/").split("/")
+    if any(p in {"", ".", ".."} for p in parts):
+        raise ValueError(f"unsafe model path (dot or empty segment): {rel!r}")
+    root = models_dir.resolve()
+    out = (models_dir / raw).resolve()
+    try:
+        rel_out = out.relative_to(root)
+    except ValueError as exc:
+        raise ValueError(f"unsafe model path (escapes models_dir): {rel!r}") from exc
+    if rel_out == Path("."):
+        raise ValueError(f"unsafe model path (models_dir itself): {rel!r}")
+    return out
+
+
 def fetch_models(
     *,
     profile: str,
@@ -153,7 +177,7 @@ def fetch_models(
         rel = entry["path"]
         url = entry["url"]
         expected = str(entry["sha256"]).lower()
-        out = models_dir / rel
+        out = _safe_model_path(models_dir, rel)
         out.parent.mkdir(parents=True, exist_ok=True)
         if out.is_file():
             digest = hashlib.sha256(out.read_bytes()).hexdigest()
