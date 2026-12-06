@@ -44,8 +44,9 @@ def test_load_term_glossary_extends_defaults() -> None:
 def test_default_polish_unchanged_without_file() -> None:
     raw = "обычный текст без терминов пакета"
     assert polish_asr_text(raw) == raw
-    # Product default map still small.
-    assert len(DEFAULT_TERM_GLOSSARY) < 50
+    # Product default stays a high-precision map (not full opt-in packs).
+    assert len(DEFAULT_TERM_GLOSSARY) < 100
+    assert len(DEFAULT_TERM_GLOSSARY) >= 40
 
 
 def test_fuzzy_opt_in_fixes_near_miss() -> None:

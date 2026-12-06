@@ -14,15 +14,18 @@ from jazz_scribe.cli import main as cli_main
 def test_suggest_finds_repeating_latin_and_mixed(tmp_path: Path) -> None:
     doc = tmp_path / "meeting.txt"
     doc.write_text(
-        "Сегодня подняли Kubernetes и отдельно Kubernetes в staging. "
+        "Сегодня подняли Temporal и отдельно Temporal в staging. "
         "Ещё раз про NeoBoard и NeoBoard на виндовс. "
+        # Kubernetes is already in DEFAULT glossary → must be excluded.
+        "Kubernetes Kubernetes не кандидат. "
         "Обычные слова просто просто просто не кандидаты если стоп.\n",
         encoding="utf-8",
     )
     cands = suggest_glossary_candidates([doc], min_count=2, max_candidates=20)
     tokens = {c.token.casefold() for c in cands}
-    assert "kubernetes" in tokens
+    assert "temporal" in tokens
     assert "neoboard" in tokens
+    assert "kubernetes" not in tokens
     assert "просто" not in tokens
 
 
