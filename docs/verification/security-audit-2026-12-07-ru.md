@@ -17,7 +17,7 @@
 | ID | Тема | Severity | Статус | PR |
 |----|------|----------|--------|-----|
 | S1 | Path traversal в `fetch_models` (`path: ../…`, `.` → `models.partial`) | High | Исправлено | [#120](https://github.com/ca11mebaraka/jazz-scribe/pull/120) |
-| S2 | Cleartext `http://` для удалённых model URL + unsafe redirect downgrade | Medium | Исправлено (на `main` через повторную подачу) | [#139](https://github.com/ca11mebaraka/jazz-scribe/pull/139) (повтор; #129 ушёл не в `main`) |
+| S2 | Cleartext `http://` для удалённых model URL + unsafe redirect downgrade | Medium | Исправлено | [#139](https://github.com/ca11mebaraka/jazz-scribe/pull/139) (повтор на `main`; #129 ушёл в head #120) |
 | S3 | `LATEST` писал сырой id; `chat.md` header мог получить `\n` из id | Medium | Исправлено | [#126](https://github.com/ca11mebaraka/jazz-scribe/pull/126) |
 | S4 | Логи: `RedactingFormatter` не маскировал `?psw=` и значения env-секретов | Medium | Исправлено | [#128](https://github.com/ca11mebaraka/jazz-scribe/pull/128) |
 | S5 | Selftest report: free-text в `notes`/`failed_checks` без `scrub_text` | Medium | Исправлено | [#138](https://github.com/ca11mebaraka/jazz-scribe/pull/138) |
@@ -111,5 +111,5 @@ python scripts/scan-secrets.py --fail
 ## Итог для координатора
 
 - **Найдено:** path traversal моделей; cleartext/redirect download; сырой LATEST/header; утечки `psw=` в логах и free-text selftest reports; residual updater SHA256 / npm c8.
-- **Исправлено в `main`:** #120, #126, #128, #138; HTTPS повторно как #139 (ожидает/получил merge на момент сдачи — см. статус PR).
+- **Исправлено в `main`:** #120, #126, #128, #138, #139.
 - **Риск остаётся:** updater size-only без checksum; npm dev moderate; Windows ACL out of scope.
