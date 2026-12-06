@@ -68,9 +68,17 @@ def _merge_overlap_text(left: str, right: str, *, max_overlap_words: int = 12) -
         return left
     max_k = min(int(max_overlap_words), len(lw), len(rw))
     for k in range(max_k, 0, -1):
-        left_keys = [_overlap_token_key(w) for w in lw[-k:]]
-        right_keys = [_overlap_token_key(w) for w in rw[:k]]
-        if left_keys and right_keys and left_keys == right_keys and all(left_keys):
+        left_slice = lw[-k:]
+        right_slice = rw[:k]
+        left_keys = [_overlap_token_key(w) for w in left_slice]
+        right_keys = [_overlap_token_key(w) for w in right_slice]
+        # Punct-only tokens fold to ""; keep exact casefold match for those windows
+        # so «два три .» still dedupes, while «встрече.»↔«встрече» still merges.
+        if any(not key for key in (*left_keys, *right_keys)):
+            if [w.casefold() for w in left_slice] == [w.casefold() for w in right_slice]:
+                return " ".join(lw + rw[k:])
+            continue
+        if left_keys == right_keys:
             return " ".join(lw + rw[k:])
     return " ".join(lw + rw)
 

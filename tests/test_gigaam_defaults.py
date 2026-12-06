@@ -70,6 +70,12 @@ def test_stitch_overlap_ignores_edge_punctuation() -> None:
     assert stitch_chunk_texts(["один два три!", "два три четыре"]) == "один два три! четыре"
     # Exact casefold path still works.
     assert stitch_chunk_texts(["А Б В", "б в г"]) == "А Б В г"
+    # Spaced punct-only token still dedupes via exact casefold fallback.
+    assert (
+        stitch_chunk_texts(["один два три .", "два три . четыре"]) == "один два три . четыре"
+    )
+    # Unlike punct-only tokens must not false-merge.
+    assert stitch_chunk_texts(["один .", ", два"]) == "один . , два"
 
 
 def test_merge_overlap_text_empty_sides() -> None:
