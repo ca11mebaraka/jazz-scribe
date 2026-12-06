@@ -134,6 +134,19 @@ def test_fetch_models_rejects_path_traversal(tmp_path: Path) -> None:
         server.shutdown()
 
 
+@pytest.mark.parametrize("bad_path", [".", "./", "foo/.", "foo/./bar", "a//b", "../x"])
+def test_fetch_models_rejects_dot_and_empty_segments(
+    tmp_path: Path, bad_path: str
+) -> None:
+    from jazz_scribe.models_fetch import _safe_model_path
+
+    models_dir = tmp_path / "models"
+    models_dir.mkdir()
+    with pytest.raises(ValueError, match="path"):
+        _safe_model_path(models_dir, bad_path)
+    assert not (tmp_path / "models.partial").exists()
+
+
 def test_load_packaged_manifest() -> None:
     root = Path(__file__).resolve().parents[1]
     manifest = load_manifest(root / "packaging" / "models.manifest.json")

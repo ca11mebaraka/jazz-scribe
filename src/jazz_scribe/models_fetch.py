@@ -113,20 +113,26 @@ def _download_with_retries(
 
 
 def _safe_model_path(models_dir: Path, rel: str) -> Path:
-    """Resolve ``rel`` under ``models_dir``; reject absolute / ``..`` escapes."""
+    """Resolve ``rel`` under ``models_dir``; reject absolute / ``.`` / ``..`` escapes.
+
+    Paths that resolve to ``models_dir`` itself (e.g. ``.``) are rejected: a later
+    ``with_suffix('.partial')`` would otherwise write a sibling outside the root.
+    """
     raw = str(rel or "").strip()
     if not raw or raw.startswith(("/", "\\")) or (len(raw) >= 2 and raw[1] == ":"):
         raise ValueError(f"unsafe model path (absolute): {rel!r}")
-    # Reject any parent-segment before join (Windows + POSIX separators).
+    # Reject empty / current / parent segments before join (Windows + POSIX).
     parts = raw.replace("\\", "/").split("/")
-    if any(p == ".." for p in parts):
-        raise ValueError(f"unsafe model path (parent segment): {rel!r}")
+    if any(p in {"", ".", ".."} for p in parts):
+        raise ValueError(f"unsafe model path (dot or empty segment): {rel!r}")
     root = models_dir.resolve()
     out = (models_dir / raw).resolve()
     try:
-        out.relative_to(root)
+        rel_out = out.relative_to(root)
     except ValueError as exc:
         raise ValueError(f"unsafe model path (escapes models_dir): {rel!r}") from exc
+    if rel_out == Path("."):
+        raise ValueError(f"unsafe model path (models_dir itself): {rel!r}")
     return out
 
 
