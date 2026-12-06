@@ -72,6 +72,9 @@ _KEEP_SHORT = {
     "ясно",
     "мм",
     "мгм",
+    "хм",
+    "эм",
+    "ээ",
 }
 
 
@@ -96,8 +99,9 @@ def pcm_rms(pcm16_le: bytes) -> float:
     return math.sqrt(acc / len(samples))
 
 
-# Quiet SOVA clips (RMS≲0.01) often yield empty GigaAM hyps; a soft preamp recovers them.
-_QUIET_RMS_THRESHOLD = 0.01
+# Quiet / distant-mic clips (RMS≲0.02) often yield empty GigaAM hyps; soft preamp recovers them.
+# Raised 0.01→0.02 (2026-12-07): distant gain=0.15 n=20 −0.36 pp mean WER; clean sealed Δ=0.
+_QUIET_RMS_THRESHOLD = 0.02
 _QUIET_RMS_TARGET = 0.04
 _QUIET_MAX_GAIN = 4.0
 
