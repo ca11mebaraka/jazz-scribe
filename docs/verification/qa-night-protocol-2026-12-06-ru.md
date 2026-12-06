@@ -552,20 +552,37 @@ python scripts/eval_protocol_llm.py --provider hybrid \
 
 См. [`docs/runbook/llm-local.md`](../runbook/llm-local.md) §7–8. Кратко: `ollama pull qwen2.5:3b-instruct-q4_K_M` (или 1.5B) → `eval_protocol_llm.py` none / hybrid / openai_compatible на `probe`+`validation`. Ожидание CPU 1.5B: probe ~5 мин/режим; 3B ≈ 2×.
 
-## 14. Выводы
+## 14. Probe-v5 — ITN contamination check (`db6cbb6`)
 
-1. Oral generalize (r7) помог слабо; **честный probe-v4 0.56/0.17** — потолок regex.
-2. Published зелёные; burned probes вне CI gate; floors **не ослабляли**.
-3. Round 8: реальные провайдеры + hybrid ready; Round 9: **реальные цифры** на локальной 1.5B.
-4. Дефолт: **rules без endpoint; hybrid при наличии local**; cloud never default (ADR 0012).
-5. CI — **по SHA** tip после Round 9 docs + CI hotfix.
+После merge ITN/oral deadlines: v4 deadline **0.17→0.83**, но правки смотрели на
+`n401`/`n402`/`n403`/`n412` → v4 **не sealed**. Независимый **probe-v5** (`n501`…`n514`),
+якорь 2026-12-14; `n4*` burned. Правила под v5 не трогали.
 
-## 15. Артефакты
+| Bank | Code | action_f1 | deadline_acc |
+|---|---|---:|---:|
+| v4 | before `82e5bb3` | 0.56 | 0.17 |
+| v4 | after `db6cbb6` | 0.56 | **0.83** (contaminated) |
+| **v5 sealed** | before | **0.36** | **0.125** |
+| **v5 sealed** | after | **0.36** | **0.625** |
 
-- manifest v8; `n401`–`n412`; burned `n3*`+`np*`→dev; `scripts/seed_protocol_golden_round8.py`
-- `src/jazz_scribe/llm/{hybrid,providers/ollama,providers/http_util}.py`
-- `scripts/eval_protocol_llm.py`; `prompts/ru/verify_*.txt`
-- `docs/verification/protocol-probe-v4-*`, `protocol-probe-v3-error-taxonomy-*`
+**Обобщение:** ITN частично переносится (v5 →0.625), не до «0.83». action_f1 не вырос.
+Классы промахов A–D → sealed phrases **probe-v6** (seed позже, только с общими правками).
+
+См. [`protocol-probe-v5-oneshot-2026-12-06.md`](protocol-probe-v5-oneshot-2026-12-06.md), ADR [`0013`](../adr/0013-probe-v5-sealed-after-itn-contamination.md).
+
+## 15. Выводы
+
+1. Oral generalize (r7) помог слабо; **probe-v4 0.56/0.17** был потолком до ITN — затем v4 contaminated.
+2. Честный holdout теперь **probe-v5: 0.36 / 0.625** после `db6cbb6`.
+3. Published зелёные; burned probes вне CI gate; floors **не ослабляли**.
+4. Round 8–9: LLM/hybrid ready; дефолт — **rules без endpoint** (ADR 0012).
+5. CI — **по SHA** tip после probe-v5.
+
+## 16. Артефакты
+
+- manifest v9; `n501`–`n514` probe; burned `n4*`+`n3*`+`np*`→dev
+- `scripts/seed_protocol_golden_probe_v5.py`, `scripts/eval_probe_before_after.py`
+- `docs/verification/protocol-probe-v5-*`, `protocol-probe-v6-phrases-sealed-*`
 - `docs/verification/protocol-llm-hybrid-round9-2026-12-06.json`
-- `docs/adr/0012-protocol-default-rules-vs-hybrid.md`
-- `tests/test_protocol_round8.py`
+- `docs/adr/0012-*.md`, `docs/adr/0013-*.md`
+- `tests/test_protocol_round8.py` (manifest v9 / probe-v5)

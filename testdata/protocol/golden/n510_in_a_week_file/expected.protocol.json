@@ -1,0 +1,28 @@
+{
+  "id": "n510_in_a_week_file",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "файл"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "файл"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "файл"
+      ],
+      "owner": "Паша",
+      "deadline_must_include": [
+        "2026-12-21"
+      ]
+    }
+  ]
+}

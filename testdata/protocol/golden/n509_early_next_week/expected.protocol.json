@@ -1,0 +1,31 @@
+{
+  "id": "n509_early_next_week",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "дизайн"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "дизайн"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "дизайн"
+      ],
+      "owners_any": [
+        "Лена",
+        "Боря"
+      ],
+      "deadline_must_include": [
+        "2026-12-21"
+      ]
+    }
+  ]
+}

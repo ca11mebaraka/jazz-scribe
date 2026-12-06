@@ -1,6 +1,6 @@
 {
   "id": "n409_five_days_duty",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v4",
   "topic_must_include": [
@@ -24,5 +24,6 @@
       ]
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v4"
 }

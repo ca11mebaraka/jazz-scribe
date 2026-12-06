@@ -31,20 +31,30 @@ python scripts/release_checklist.py --candidate 0.1.22 --skip-network
 
 ## 3. Проверить Ollama (protocol LLM)
 
-На машине с Ollama (не cloud-agent):
+На машине с Ollama (не cloud-agent). Честный probe сейчас — **probe-v5** (`n5*`);
+v4 burned (ITN contamination). Baseline extractive:
+
+```bash
+PYTHONPATH=src python scripts/eval_probe_before_after.py --prefix n5 --label morning-rules
+# expect ~action_f1 0.36 / deadline_acc ~0.63 on tip after db6cbb6 (not v4's 0.83)
+```
+
+LLM/hybrid (opt-in local; cloud never default — ADR 0012):
 
 ```bash
 ollama serve
-ollama pull qwen2.5:1.5b-instruct-q4_K_M
-python scripts/eval_protocol_llm.py --provider none
+ollama pull qwen2.5:3b-instruct-q4_K_M   # или 1.5b; 7B если ≥10 GiB free
+python scripts/eval_protocol_llm.py --provider none --split probe
 python scripts/eval_protocol_llm.py --provider ollama \
-  --model qwen2.5:1.5b-instruct-q4_K_M --split probe
-python scripts/eval_protocol_llm.py --provider hybrid \
-  --model qwen2.5:1.5b-instruct-q4_K_M --split probe \
+  --model qwen2.5:3b-instruct-q4_K_M --split probe
+python scripts/eval_protocol_llm.py --provider hybrid_v2 \
+  --base-url http://127.0.0.1:11434 \
+  --model qwen2.5:3b-instruct-q4_K_M --split probe \
   --out docs/verification/protocol-llm-morning-eval.json
 ```
 
-Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md) §7.
+Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md) §7–8;
+probe-v5: [`verification/protocol-probe-v5-oneshot-2026-12-06.md`](verification/protocol-probe-v5-oneshot-2026-12-06.md).
 
 ## 4. Windows-прогон кандидата 0.1.22
 

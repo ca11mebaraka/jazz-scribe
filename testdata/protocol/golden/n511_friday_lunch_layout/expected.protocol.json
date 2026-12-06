@@ -1,0 +1,28 @@
+{
+  "id": "n511_friday_lunch_layout",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "макет"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "макет"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "макет"
+      ],
+      "owner": "Глеб",
+      "deadline_must_include": [
+        "2026-12-18"
+      ]
+    }
+  ]
+}

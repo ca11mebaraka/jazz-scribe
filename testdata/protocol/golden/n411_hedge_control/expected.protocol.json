@@ -1,6 +1,6 @@
 {
   "id": "n411_hedge_control",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v4",
   "topic_must_include": [
@@ -9,5 +9,6 @@
   "decisions": [],
   "action_items": [],
   "allow_empty_structured": true,
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v4"
 }

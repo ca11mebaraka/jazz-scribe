@@ -1,0 +1,35 @@
+{
+  "id": "n505_tonight_tomorrow_morning",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "agenda"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "agenda"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "agenda"
+      ],
+      "owner": "Nora",
+      "deadline_must_include": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "must_include": [
+        "compliance"
+      ],
+      "owner": "Priya",
+      "optional": true
+    }
+  ]
+}

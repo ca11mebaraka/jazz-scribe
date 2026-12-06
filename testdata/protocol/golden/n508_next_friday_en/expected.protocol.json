@@ -1,0 +1,28 @@
+{
+  "id": "n508_next_friday_en",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "notes"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "notes"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "notes"
+      ],
+      "owner": "Tim",
+      "deadline_must_include": [
+        "2026-12-25"
+      ]
+    }
+  ]
+}

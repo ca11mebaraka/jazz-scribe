@@ -1,0 +1,28 @@
+{
+  "id": "n512_wed_afternoon_link",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "демо"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "демо"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "ссылк"
+      ],
+      "owner": "Юля",
+      "deadline_must_include": [
+        "2026-12-16"
+      ]
+    }
+  ]
+}

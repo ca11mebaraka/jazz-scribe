@@ -22,13 +22,18 @@ from jazz_scribe.llm.types import ChatMessage, CompletionRequest
 GOLDEN_ROOT = Path("testdata/protocol/golden")
 
 
-def test_manifest_v8_burned_v3_and_probe_v4() -> None:
+def test_manifest_v9_burned_v4_and_probe_v5() -> None:
     manifest = json.loads((GOLDEN_ROOT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] >= 8
-    assert any(x.startswith("n4") for x in manifest["splits"]["probe"])
+    assert manifest["version"] >= 9
+    assert any(x.startswith("n5") for x in manifest["splits"]["probe"])
+    assert any(x.startswith("n4") for x in manifest["splits"]["dev"])
     assert any(x.startswith("n3") for x in manifest["splits"]["dev"])
     assert not any(x.startswith("n3") for x in manifest["splits"]["probe"])
-    assert not any(x.startswith("n4") for x in manifest["splits"]["dev"])
+    assert not any(x.startswith("n4") for x in manifest["splits"]["probe"])
+    burned_v4 = [
+        c for c in manifest["cases"] if c.get("burned_probe") == "v4"
+    ]
+    assert len(burned_v4) >= 12
 
 
 def test_ci_floors_unchanged_ignore_burned() -> None:
@@ -41,11 +46,13 @@ def test_ci_floors_unchanged_ignore_burned() -> None:
     assert not failed, failed
 
 
-def test_probe_v4_honest_not_perfect() -> None:
+def test_probe_v5_honest_not_perfect() -> None:
     suite = run_extractive_suite(golden_dir=GOLDEN_ROOT)
     probe = suite.by_split["probe"]
     assert probe["case_count"] >= 12
     assert probe["action_f1"] < 0.95
+    # Contaminated v4 deadline lift must not be mistaken for sealed holdout.
+    assert probe["deadline_accuracy"] is None or probe["deadline_accuracy"] < 0.80
 
 
 def test_provider_none_parity_with_extractive() -> None:

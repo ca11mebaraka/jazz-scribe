@@ -1,0 +1,702 @@
+{
+  "date": "2026-12-06",
+  "timezone": "Europe/Moscow (UTC+3)",
+  "method": {
+    "before_sha": "82e5bb3 (main first-parent before merge db6cbb6)",
+    "after_sha": "db6cbb6",
+    "worktree": "/tmp/jazz-scribe-before-itn + tip golden overlay",
+    "no_rule_tuning_to_v5": true,
+    "v4_status": "burned_probe=v4 — contaminated by ITN/deadline fixes aimed at n401/n402/n403/n412",
+    "v5_status": "sealed honest holdout (anchor 2026-12-14)",
+    "v6_status": "phrases sealed only; seed deferred until general extractor fixes"
+  },
+  "headline": {
+    "probe_v4_before": {
+      "action_f1": 0.56,
+      "deadline_acc": 0.17
+    },
+    "probe_v4_after": {
+      "action_f1": 0.56,
+      "deadline_acc": 0.83,
+      "note": "contaminated"
+    },
+    "probe_v5_before": {
+      "action_f1": 0.36,
+      "deadline_acc": 0.125
+    },
+    "probe_v5_after": {
+      "action_f1": 0.36,
+      "deadline_acc": 0.625
+    },
+    "generalization": "Deadline ITN partially generalizes (v5 0.125→0.625) but does NOT reach contaminated v4 0.83. action_f1 unchanged on both banks — remaining gap is commitment extraction, not only date ITN."
+  },
+  "miss_classes_v5_after": [
+    {
+      "id": "A_commitment_verbs",
+      "examples": [
+        "скину",
+        "отдам",
+        "выложу",
+        "переложу",
+        "I'll draft/ship",
+        "закрою задачу"
+      ],
+      "effect": "empty action_items → action_f1=0 and no deadline scored",
+      "cases": [
+        "n501",
+        "n505",
+        "n508",
+        "n510",
+        "n511",
+        "n513",
+        "n514"
+      ]
+    },
+    {
+      "id": "B_weekday_relative_unresolved",
+      "examples": [
+        "на следующей неделе во вторник",
+        "к понедельнику"
+      ],
+      "effect": "raw span or null instead of ISO",
+      "cases": [
+        "n502",
+        "n503"
+      ]
+    },
+    {
+      "id": "C_collective_soft",
+      "examples": [
+        "мы с Олегом вдвоём накроем",
+        "вернёмся в начале следующей недели"
+      ],
+      "effect": "what/deadline mismatch vs expected",
+      "cases": [
+        "n506",
+        "n509"
+      ]
+    },
+    {
+      "id": "D_fp_leak",
+      "examples": [
+        "надо бы когда-нибудь"
+      ],
+      "effect": "false action extracted",
+      "cases": [
+        "n514"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "label": "before_82e5bb3_probe_v4",
+      "code_sha": "82e5bb3",
+      "fixtures": "n4*",
+      "case_count": 12,
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.16666666666666666,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334
+    },
+    {
+      "label": "after_db6cbb6_probe_v4_contaminated",
+      "code_sha": "db6cbb6",
+      "fixtures": "n4*",
+      "case_count": 12,
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.8333333333333334,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334
+    },
+    {
+      "label": "before_82e5bb3_probe_v5_sealed",
+      "code_sha": "82e5bb3",
+      "fixtures": "n5*",
+      "case_count": 14,
+      "action_f1": 0.35714285714285715,
+      "deadline_accuracy": 0.125,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0
+    },
+    {
+      "label": "after_db6cbb6_probe_v5_sealed",
+      "code_sha": "db6cbb6",
+      "fixtures": "n5*",
+      "case_count": 14,
+      "action_f1": 0.35714285714285715,
+      "deadline_accuracy": 0.625,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0
+    }
+  ],
+  "rows_with_cases": [
+    {
+      "label": "before_82e5bb3_probe_v4",
+      "code_sha": "82e5bb3",
+      "fixtures": "n4*",
+      "case_count": 12,
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.16666666666666666,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334,
+      "per_case": [
+        {
+          "id": "n401_midweek_address",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n402_thu_morning_self",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n403_en_eod_tuesday",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n404_event_before_after",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n405_range_delegate",
+          "action_f1": 0.6666666666666666,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 0.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n406_january_finance",
+          "action_f1": 1.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n407_cob_monday_pair",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n408_month_end_legal_vibe",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n409_five_days_duty",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n410_soft_ops_fp",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n411_hedge_control",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 0.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": [
+            "expected_empty_structured_but_got_items"
+          ]
+        },
+        {
+          "id": "n412_week_of_twenties",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "label": "after_db6cbb6_probe_v4_contaminated",
+      "code_sha": "db6cbb6",
+      "fixtures": "n4*",
+      "case_count": 12,
+      "action_f1": 0.5555555555555556,
+      "deadline_accuracy": 0.8333333333333334,
+      "decision_recall": 0.9166666666666666,
+      "owner_accuracy": 0.8333333333333334,
+      "per_case": [
+        {
+          "id": "n401_midweek_address",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n402_thu_morning_self",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n403_en_eod_tuesday",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n404_event_before_after",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n405_range_delegate",
+          "action_f1": 0.6666666666666666,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 0.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n406_january_finance",
+          "action_f1": 1.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n407_cob_monday_pair",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n408_month_end_legal_vibe",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n409_five_days_duty",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n410_soft_ops_fp",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n411_hedge_control",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 0.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": [
+            "expected_empty_structured_but_got_items"
+          ]
+        },
+        {
+          "id": "n412_week_of_twenties",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "label": "before_82e5bb3_probe_v5_sealed",
+      "code_sha": "82e5bb3",
+      "fixtures": "n5*",
+      "case_count": 14,
+      "action_f1": 0.35714285714285715,
+      "deadline_accuracy": 0.125,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0,
+      "per_case": [
+        {
+          "id": "n501_day_after_tomorrow_lunch",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n502_next_week_tuesday",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n503_by_monday_reconcile",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.5,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n504_three_days_draft",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n505_tonight_tomorrow_morning",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n506_fifteenth_hard",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n507_wed_night_thu_cob",
+          "action_f1": 1.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n508_next_friday_en",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n509_early_next_week",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n510_in_a_week_file",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n511_friday_lunch_layout",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n512_wed_afternoon_link",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n513_jan9_quarter_weekend",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n514_tomorrow_afternoon_midnight_fp",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "label": "after_db6cbb6_probe_v5_sealed",
+      "code_sha": "db6cbb6",
+      "fixtures": "n5*",
+      "case_count": 14,
+      "action_f1": 0.35714285714285715,
+      "deadline_accuracy": 0.625,
+      "decision_recall": 1.0,
+      "owner_accuracy": 1.0,
+      "per_case": [
+        {
+          "id": "n501_day_after_tomorrow_lunch",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n502_next_week_tuesday",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n503_by_monday_reconcile",
+          "action_f1": 1.0,
+          "deadline_accuracy": 0.5,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n504_three_days_draft",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n505_tonight_tomorrow_morning",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n506_fifteenth_hard",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n507_wed_night_thu_cob",
+          "action_f1": 1.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n508_next_friday_en",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n509_early_next_week",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n510_in_a_week_file",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n511_friday_lunch_layout",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n512_wed_afternoon_link",
+          "action_f1": 1.0,
+          "deadline_accuracy": 1.0,
+          "decision_recall": 1.0,
+          "owner_accuracy": 1.0,
+          "missing_actions": [],
+          "notes": []
+        },
+        {
+          "id": "n513_jan9_quarter_weekend",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        },
+        {
+          "id": "n514_tomorrow_afternoon_midnight_fp",
+          "action_f1": 0.0,
+          "deadline_accuracy": null,
+          "decision_recall": 1.0,
+          "owner_accuracy": null,
+          "missing_actions": [
+            0
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ]
+}

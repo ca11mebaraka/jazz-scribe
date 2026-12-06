@@ -1,6 +1,6 @@
 {
   "id": "n410_soft_ops_fp",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v4",
   "topic_must_include": [
@@ -13,5 +13,6 @@
     "delete prod",
     "переписал"
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v4"
 }

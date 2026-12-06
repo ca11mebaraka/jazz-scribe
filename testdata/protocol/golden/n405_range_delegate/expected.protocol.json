@@ -1,6 +1,6 @@
 {
   "id": "n405_range_delegate",
-  "split": "probe",
+  "split": "dev",
   "difficulty": "hard",
   "style": "probe_v4",
   "topic_must_include": [
@@ -34,5 +34,6 @@
       "optional": true
     }
   ],
-  "role": "probe"
+  "role": "dev",
+  "burned_probe": "v4"
 }

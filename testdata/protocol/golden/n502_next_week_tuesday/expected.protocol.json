@@ -1,0 +1,28 @@
+{
+  "id": "n502_next_week_tuesday",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "правк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "правк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "правк"
+      ],
+      "owner": "Боря",
+      "deadline_must_include": [
+        "2026-12-22"
+      ]
+    }
+  ]
+}

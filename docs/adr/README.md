@@ -22,6 +22,7 @@
 | [0010](0010-jev-protocol-judge.md) | Jev protocol judge via Selectel `/decisions` | **accepted** |
 | [0011](0011-direct-push-main.md) | Prefer PR; on 403 — direct push to `main` | **accepted** |
 | [0012](0012-protocol-default-rules-vs-hybrid.md) | Protocol default: rules without endpoint, hybrid when local LLM is up | **accepted** |
+| [0013](0013-probe-v5-sealed-after-itn-contamination.md) | Probe-v5 sealed after ITN contaminated probe-v4 | **accepted** |
 
 ## Notes
 

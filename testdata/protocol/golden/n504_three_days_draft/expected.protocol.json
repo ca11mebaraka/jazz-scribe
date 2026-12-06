@@ -1,0 +1,28 @@
+{
+  "id": "n504_three_days_draft",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "черновик"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "черновик"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "черновик"
+      ],
+      "owner": "Миша",
+      "deadline_must_include": [
+        "2026-12-17"
+      ]
+    }
+  ]
+}

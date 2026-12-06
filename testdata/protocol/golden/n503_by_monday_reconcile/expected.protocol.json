@@ -1,0 +1,38 @@
+{
+  "id": "n503_by_monday_reconcile",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "сверк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "сверк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "сверк"
+      ],
+      "owner": "Катя",
+      "deadline_must_include": [
+        "2026-12-21"
+      ]
+    },
+    {
+      "must_include": [
+        "акт"
+      ],
+      "owner": "Саша",
+      "deadline_must_include": [
+        "2026-12-31"
+      ],
+      "optional": true
+    }
+  ]
+}

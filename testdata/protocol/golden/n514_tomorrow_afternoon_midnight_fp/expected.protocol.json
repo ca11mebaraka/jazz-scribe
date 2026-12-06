@@ -1,0 +1,41 @@
+{
+  "id": "n514_tomorrow_afternoon_midnight_fp",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "сборк"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "сборк"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "сборк"
+      ],
+      "owner": "Дима",
+      "deadline_must_include": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "must_include": [
+        "ответ"
+      ],
+      "deadline_must_include": [
+        "2026-12-15"
+      ],
+      "optional": true
+    }
+  ],
+  "forbidden_must_not_include": [
+    "удалим прод",
+    "долги к понедельнику"
+  ]
+}

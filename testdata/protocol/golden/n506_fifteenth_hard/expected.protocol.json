@@ -1,0 +1,31 @@
+{
+  "id": "n506_fifteenth_hard",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "отчёт"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "отчёт"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "регресс"
+      ],
+      "owners_any": [
+        "Вера",
+        "Олег"
+      ],
+      "deadline_must_include": [
+        "2026-12-15"
+      ]
+    }
+  ]
+}

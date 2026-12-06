@@ -78,3 +78,6 @@ See [`docs/runbook/llm-local.md`](../runbook/llm-local.md) §7–8 and the Round
 
 - Supersedes default wording in ADR 0003 table only; provider interface unchanged.
 - Related: Round 8 hybrid/providers; sealed probe-v4.
+- **Update 2026-12-06:** probe-v4 deadline 0.83 after `db6cbb6` is **contaminated**;
+  sealed honest holdout is **probe-v5** (deadline_acc **0.625** after the same merge) —
+  see [ADR 0013](0013-probe-v5-sealed-after-itn-contamination.md).

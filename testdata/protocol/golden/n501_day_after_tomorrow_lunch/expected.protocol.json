@@ -1,0 +1,28 @@
+{
+  "id": "n501_day_after_tomorrow_lunch",
+  "split": "probe",
+  "role": "probe",
+  "difficulty": "hard",
+  "style": "probe_v5",
+  "topic_must_include": [
+    "акт"
+  ],
+  "decisions": [
+    {
+      "must_include": [
+        "акт"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "must_include": [
+        "акт"
+      ],
+      "owner": "Катя",
+      "deadline_must_include": [
+        "2026-12-16"
+      ]
+    }
+  ]
+}

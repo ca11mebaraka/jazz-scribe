@@ -1,0 +1,4 @@
+[2026-12-14T13:00:00Z] Nora: Topic — sprint review agenda.
+[2026-12-14T13:01:00Z] Nora: We decided to lock the agenda today.
+[2026-12-14T13:02:00Z] Nora: I'll draft the agenda — повестку кину сегодня вечером.
+[2026-12-14T13:03:00Z] Nora: созвон завтра утром — have Priya ping compliance beforehand.
