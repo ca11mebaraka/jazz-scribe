@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import array
+import os
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import types
 import wave
 from pathlib import Path
@@ -18,6 +22,9 @@ from jazz_scribe.asr.gigaam_engine import (
     load_wav_for_gigaam,
     read_wav_pcm16_mono,
 )
+from jazz_scribe.segmenter import AudioSegment
+
+_AUDIO_TOOL_NAMES = frozenset({"ffmpeg", "ffmpeg.exe", "sox", "sox.exe"})
 
 
 class _FakeTensor:
@@ -239,3 +246,139 @@ def test_loader_refcount_keeps_patch_until_outer_exits(
             assert mods["model"].load_audio is load_wav_for_gigaam
         assert mods["model"].load_audio is load_wav_for_gigaam
     assert mods["model"].load_audio is ffmpeg
+
+
+def _forbid_ffmpeg_and_sox(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Portable zip: neither ffmpeg nor sox is on PATH, and neither may be spawned.
+
+    A direct spawn still raises WinError 2 (errno 2), the failure gigaam 0.1.0
+    ``load_audio`` produced on Windows when those binaries are absent.
+    """
+    real_which = shutil.which
+
+    def which(cmd: object, mode: int = os.F_OK, path: str | None = None) -> str | None:
+        name = os.path.basename(str(cmd)).lower()
+        if name in _AUDIO_TOOL_NAMES:
+            return None
+        return real_which(str(cmd), mode=mode, path=path)
+
+    def blocked(argv: object = None, *_args: object, **_kwargs: object) -> None:
+        blob = argv if argv is not None else _args
+        text = " ".join(map(str, blob)) if isinstance(blob, (list, tuple)) else str(blob)
+        low = text.lower()
+        if "ffmpeg" in low or "sox" in low:
+            raise OSError(2, "Не удается найти указанный файл", text)
+        raise AssertionError(f"subprocess must not run while reading wav: {text}")
+
+    monkeypatch.setattr(shutil, "which", which)
+    for name in ("run", "Popen", "call", "check_call", "check_output"):
+        monkeypatch.setattr(subprocess, name, blocked)
+
+
+def test_which_ffmpeg_and_sox_are_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    _forbid_ffmpeg_and_sox(monkeypatch)
+    assert shutil.which("ffmpeg") is None
+    assert shutil.which("sox") is None
+    assert shutil.which("ffmpeg.exe") is None
+    assert shutil.which("sox.exe") is None
+
+
+def test_cyrillic_48k_wav_without_ffmpeg_or_sox(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Live PCM is 48 kHz. Path may contain Cyrillic and spaces. No ffmpeg/sox."""
+    _forbid_ffmpeg_and_sox(monkeypatch)
+    monkeypatch.setitem(sys.modules, "torch", _FakeTorch())
+    folder = tmp_path / "Документы Jazz"
+    folder.mkdir()
+    path = folder / "спикер 1.wav"
+    pcm = struct.pack("<h", 16000) * 48
+    _write_wav(path, pcm, 48000)
+    got, rate = read_wav_pcm16_mono(str(path))
+    assert rate == 48000
+    assert len(got) == len(pcm)
+    tensor = load_wav_for_gigaam(str(path), sample_rate=16000)
+    # 48 samples @ 48 kHz → 16 samples @ 16 kHz.
+    assert len(tensor.values) == 16
+
+
+def test_transcribe_when_stock_loader_is_winerror2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stock gigaam load_audio raises WinError 2; our swap still returns text."""
+    mods = _install_gigaam_stubs(monkeypatch)
+    _forbid_ffmpeg_and_sox(monkeypatch)
+    monkeypatch.setitem(sys.modules, "torch", _FakeTorch())
+    stock = mods["model"].load_audio
+    with pytest.raises(OSError) as raised:
+        stock("chunk.wav")
+    assert raised.value.errno == 2
+
+    folder = tmp_path / "Протоколы"
+    folder.mkdir()
+    real_mkstemp = tempfile.mkstemp
+
+    def mkstemp(*args: object, **kwargs: object) -> tuple[int, str]:
+        kwargs["dir"] = str(folder)
+        return real_mkstemp(*args, **kwargs)
+
+    monkeypatch.setattr(tempfile, "mkstemp", mkstemp)
+    seen: list[str] = []
+
+    def transcribe(path: str) -> str:
+        loader = sys.modules["gigaam.model"].load_audio
+        assert loader is load_wav_for_gigaam
+        assert sys.modules["gigaam.preprocess"].load_audio is load_wav_for_gigaam
+        seen.append(path)
+        wav = loader(path)
+        assert len(wav.values) == 160
+        return "привет"
+
+    eng = GigaAMEngine.__new__(GigaAMEngine)
+    eng._model = MagicMock()
+    eng._model.transcribe.side_effect = transcribe
+    pcm = struct.pack("<h", 16384) * 160
+    text = eng._transcribe_wav_bytes(pcm, 16000)
+    assert text == "привет"
+    assert seen and "Протоколы" in seen[0]
+    assert list(folder.glob("*.wav")) == []
+    assert mods["model"].load_audio is stock
+
+
+def test_longform_over_25s_never_spawns_ffmpeg_or_sox(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Utterance longer than gigaam's 25 s threshold still uses the wave loader."""
+    mods = _install_gigaam_stubs(monkeypatch)
+    _forbid_ffmpeg_and_sox(monkeypatch)
+    monkeypatch.setitem(sys.modules, "torch", _FakeTorch())
+    calls: list[int] = []
+
+    def transcribe(path: str) -> str:
+        loader = sys.modules["gigaam.model"].load_audio
+        assert loader is load_wav_for_gigaam
+        wav = loader(path)
+        calls.append(len(wav.values))
+        return "фраза"
+
+    eng = GigaAMEngine.__new__(GigaAMEngine)
+    eng._model = MagicMock()
+    eng._model.transcribe.side_effect = transcribe
+    eng._chunk_s = 20.0
+    eng._overlap_s = 0.5
+    eng._pause_snap_s = 0.0
+    n = 420_000  # > 400_000 samples @ 16 kHz (~26 s)
+    pcm = struct.pack("<h", 8000) * n
+    text = eng.transcribe(
+        AudioSegment(
+            participant_id="p0",
+            seq_start=0,
+            seq_end=1,
+            sample_rate=16000,
+            pcm16_le=pcm,
+        )
+    )
+    assert "фраза" in text
+    assert len(calls) >= 2
+    assert sum(calls) > 400_000
+    assert mods["model"].load_audio is not load_wav_for_gigaam
