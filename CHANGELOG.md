@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- ASR polish: drop bare `джира`/`онколл` from DEFAULT glossary (everyday FP); keep letter-spell / nonsense phonetics. Neutral-ru + trap FP test; packs remain opt-in.
 - VAD segmenter: `flush()` force-emits short backchannels below `min_utterance_s` (meeting end / leave no longer drops «Ок»/«Угу» without silence padding).
-- ASR polish: high-precision IT phonetic / letter-spell dumps in DEFAULT glossary (`кубернетес`, `эс эл эй`, `эй пи ай`, `си ай си ди`, `кликхаус`, `прометеус`, `фаст апи`, `джира`, …). Jargon asr-like term-acc ~9%→~29%; SOVA sealed ΔWER=0; expanded packs remain opt-in (no `спринт`/`бэклог` flip).
+- ASR polish: high-precision IT phonetic / letter-spell dumps in DEFAULT glossary (`кубернетес`, `эс эл эй`, `эй пи ай`, `си ай си ди`, `кликхаус`, `прометеус`, `фаст апи`, …). Jargon asr-like term-acc ~9%→~29%; SOVA sealed ΔWER=0; expanded packs remain opt-in (no `спринт`/`бэклог` flip).
 - VAD segmenter: regression tests for device sample-rate flush (#144) and short pauses (<silence_ms) staying in one segment.
 - Selftest `meeting_ru`: +7 utterances (ITN dates/numbers, names, anglicisms, interruptions, short backchannels; second speaker).
 - Selftest scorer: positional 1:1 alignment when ref/hyp counts match so high-WER SOVA paraphrases are not dropped as false `empty_hyp` (2→0 on n=160; sealed WER unchanged).

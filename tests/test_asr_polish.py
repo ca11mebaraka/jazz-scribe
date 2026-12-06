@@ -132,11 +132,12 @@ def test_glossary_maps_high_precision_it_phonetic_dumps() -> None:
 
     Measured 2026-12-07 night: jargon asr-like term-acc ~9%→~29%; SOVA sealed Δ=0.
     Everyday loans like «спринт» / «бэклог» stay unmapped (packs opt-in).
+    Bare brand tokens like «джира» / «онколл» stay opt-in (FP guard).
     """
     raw = (
         "поднять кубернетес; эс эл эй и эй пи ай; пайплайн си ай си ди; "
         "эм ви пи; кликхаус и прометеус с графана; фаст апи; вебсокет; "
-        "пулл реквест; арго сиди; он колл; фиче флаг; открой джиру"
+        "пулл реквест; арго сиди; фиче флаг"
     )
     out = polish_asr_text(raw)
     low = out.casefold()
@@ -152,13 +153,54 @@ def test_glossary_maps_high_precision_it_phonetic_dumps() -> None:
     assert "websocket" in low
     assert "pull request" in low
     assert "argo cd" in low
-    assert "on-call" in low
     assert "feature flag" in low
-    assert "jira" in low
-    # Everyday meeting loans remain for opt-in packs.
+    # Everyday meeting loans + bare brand tokens remain for opt-in packs.
     assert apply_term_glossary("закрываем спринт и бэклог", DEFAULT_TERM_GLOSSARY) == (
         "закрываем спринт и бэклог"
     )
+    assert apply_term_glossary("открой джиру и онколл", DEFAULT_TERM_GLOSSARY) == (
+        "открой джиру и онколл"
+    )
+
+
+def test_default_glossary_no_fp_on_ordinary_russian() -> None:
+    """DEFAULT after #157 must not rewrite everyday RU (packs stay opt-in).
+
+    Glossary-only polish on neutral-ru + synthetic traps. Allow intentional
+    product canons already in DEFAULT (СалютДжаз).
+    """
+    from pathlib import Path
+
+    traps = [
+        "джира была большая и серая",
+        "онколл друзей на даче",
+        "он колл менял вечером у костра",
+        "спринт закрываем в пятницу",
+        "бэклог на следующий квартал",
+        "рост баланса счёта клиента",
+        "профиль баланса в приложении банка",
+        "графа на листе была пустая",
+        "она сказала угу и ок",
+    ]
+    for raw in traps:
+        assert apply_term_glossary(raw, DEFAULT_TERM_GLOSSARY) == raw, raw
+
+    neutral = Path("config/glossaries/eval/neutral-ru.txt")
+    allowed_product = ("салют джаз", "салютджаз", "салютжас")
+    for line in neutral.read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        if not text or text.startswith("#"):
+            continue
+        # Glossary only — numbers/particles may still rewrite neutrals.
+        got = polish_asr_text(
+            text, options=PolishOptions(numbers=False, glossary=True)
+        )
+        if got == text:
+            continue
+        low = text.casefold()
+        if any(p in low for p in allowed_product):
+            continue
+        raise AssertionError(f"DEFAULT FP on neutral: {text!r} -> {got!r}")
 
 
 def test_glossary_is_configurable_override() -> None:
