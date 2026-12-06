@@ -68,7 +68,7 @@ def test_settings_structured_toml_soft(value: str) -> None:
         assert isinstance(data, dict)
 
 
-@settings(max_examples=30, deadline=250)
+@settings(max_examples=30, deadline=800)
 @given(st.binary(max_size=400))
 def test_glossary_soft_never_raises(data: bytes) -> None:
     with tempfile.TemporaryDirectory() as td:

@@ -122,8 +122,11 @@ def test_probe_honest_not_perfect() -> None:
     assert probe["case_count"] >= 12
     assert burned is not None and burned["case_count"] >= 12
     # Active probe must be sealed n* only — no burned fixtures mixed in.
-    assert all(c.case_id.startswith("n") and not c.burned_probe for c in suite.cases if c.split == "probe")
-    assert all(c.burned_probe for c in suite.cases if c.case_id.startswith(("np", "n3", "n4", "n5")))
+    probe_cases = [c for c in suite.cases if c.split == "probe"]
+    assert all(c.case_id.startswith("n") and not c.burned_probe for c in probe_cases)
+    legacy = ("np", "n3", "n4", "n5")
+    burned_legacy = [c for c in suite.cases if c.case_id.startswith(legacy)]
+    assert all(c.burned_probe for c in burned_legacy)
     summary = build_summary_table(suite)
     assert "probe" in summary["honest"]
     assert summary["honest"]["probe"]["case_count"] == probe["case_count"]
