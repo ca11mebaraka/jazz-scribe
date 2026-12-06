@@ -113,10 +113,10 @@ def test_append_after_crash_truncated_jsonl_keeps_new_rows(tmp_path: Path) -> No
 
     # Crash mid-write: partial UTF-8 JSON with no trailing newline.
     store.transcript_jsonl_path.write_bytes(
-        store.transcript_jsonl_path.read_bytes() + '{"text":"TRUNC'.encode("utf-8")
+        store.transcript_jsonl_path.read_bytes() + b'{"text":"TRUNC'
     )
     store.events_path.write_bytes(
-        store.events_path.read_bytes() + '{"type":"TRUNC'.encode("utf-8")
+        store.events_path.read_bytes() + b'{"type":"TRUNC'
     )
 
     store.append_transcript_segment(
