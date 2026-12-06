@@ -224,5 +224,5 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
-- Опционально: bump torch&gt;2.5.1 (см. deps audit).
+- Torch bump: кандидат ветка `cursor/torch-bump-2.13-ca2f` + отчёт [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **не merge без заказчика**.
 - Дальше дежурство по опросу ~15 мин.
