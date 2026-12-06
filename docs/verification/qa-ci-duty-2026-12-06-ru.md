@@ -269,6 +269,12 @@ Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mol
 - Tip `78f4453` (docs protocol benches) in_progress.
 
 
+### Опрос ~06:00 MSK
+
+- Tip `cdf7079` **success** (405 с). Зелёная серия с `13fc88a`/`6e5d126`. Новых красных нет.
+- Wall ~6.5–7 мин &lt; 10.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
