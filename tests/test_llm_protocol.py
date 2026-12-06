@@ -247,6 +247,34 @@ def test_openai_compatible_provider_hits_localhost_http(monkeypatch: pytest.Monk
         server.shutdown()
 
 
+def test_protocol_cli_rejects_cloud_without_allow(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from jazz_scribe.cli import main
+
+    MeetingStore(tmp_path, "m")
+    code = main(["protocol", str(tmp_path / "m"), "--provider", "gigachat"])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "allow_cloud" in err
+    assert "Неожиданная" not in err
+
+    code = main(
+        [
+            "protocol",
+            str(tmp_path / "m"),
+            "--provider",
+            "openai_compatible",
+            "--base-url",
+            "http://example.com/v1",
+        ]
+    )
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "allow_cloud" in err
+    assert "Неожиданная" not in err
+
+
 def test_gigachat_provider_uses_openai_compatible_transport() -> None:
     cfg = LlmConfig(
         provider="gigachat",

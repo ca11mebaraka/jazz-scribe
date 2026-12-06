@@ -1719,14 +1719,29 @@ def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return EXIT_USAGE
-    _write_protocol(
-        store,
-        provider=args.provider,
-        allow_cloud=args.allow_cloud,
-        base_url=args.base_url,
-        model=args.model,
-        prompts_dir=args.prompts_dir,
-    )
+    try:
+        _write_protocol(
+            store,
+            provider=args.provider,
+            allow_cloud=args.allow_cloud,
+            base_url=args.base_url,
+            model=args.model,
+            prompts_dir=args.prompts_dir,
+        )
+    except ValueError as exc:
+        # Known config refusal (cloud without --allow-cloud, remote base_url).
+        emit_cli_error(
+            cli_usage(
+                str(exc),
+                hint=(
+                    "Облако выключено по умолчанию. "
+                    "Для явного облачного LLM добавьте --allow-cloud. "
+                    "Локальный протокол: --provider none."
+                ),
+            ),
+            debug=debug,
+        )
+        return EXIT_USAGE
     print(f"Wrote protocol to {store.protocol_md_path}")
     return EXIT_OK
 
