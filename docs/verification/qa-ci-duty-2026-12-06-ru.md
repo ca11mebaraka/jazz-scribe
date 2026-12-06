@@ -243,9 +243,22 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 Эскалация **protocol** владельцу (extractive/ITN/probe-v5–v6). Дежурный: flake deadline `test_events_roundtrip` → 800 ms; protocol не трогал.
 
 
+### Опрос ~05:15 MSK
+
+| Run | SHA | Итог | Причина |
+|-----|-----|------|---------|
+| 47595978550 | `90da6b7` | failure | ещё protocol honesty + др. Hypothesis (до фикса владельца) |
+| 47596161584 | `8f4e61b` | failure | protocol gates поправлены; остался flake/ruff хвост |
+| 47596522714 | `b40f732` | failure py3.13 | `test_events_jsonl_never_raises` DeadlineExceeded 200 ms |
+| tip | `49ad645` | failure py3.12 | `test_events_roundtrip` всё ещё 1.9 s &gt; 800 ms |
+| tip+ | `6e5d126` | in_progress | `deadline=None` на весь round10 + capped max_examples |
+
+Protocol owner закрыл honesty/manifest (`8f4e61b`). Hypothesis whack-a-mole закрывает tip (`6e5d126`); дежурный не дублировал.
+
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
 - Torch bump: кандидат ветка `cursor/torch-bump-2.13-ca2f` + отчёт [`qa-torch-bump-2026-12-06-ru.md`](qa-torch-bump-2026-12-06-ru.md) — **не merge без заказчика**.
-- **Открыто:** tip red protocol probe honesty/manifest — владелец protocol.
+- Protocol honesty/manifest: закрыто владельцем `8f4e61b`; ждём зелёный tip после Hypothesis 800 ms.
 - Дальше дежурство по опросу ~15 мин.
