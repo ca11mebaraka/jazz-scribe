@@ -463,6 +463,29 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       detail: participantSnapshot(p, { local: isLocal }),
     });
   });
+  // Local (and room) kick is a separate SDK event. Without it the roster
+  // keeps left_at empty, so the next live join is not a rejoin.
+  const unsubKicked = handleEvent(room.event$, "kicked", ({ payload }) => {
+    const reason = payload?.reason || "kicked";
+    const p = payload?.participant;
+    const pid = p?.id || localParticipantId || null;
+    if (pid) {
+      seenParticipants.delete(pid);
+      pendingRemoteIds.delete(pid);
+      releaseCapturer(pid, { requeue: false, reason: "kicked" });
+    }
+    for (const other of [...capturers.keys()]) {
+      if (other !== pid) releaseCapturer(other, { requeue: false, reason: "kicked" });
+    }
+    report("kicked", {
+      participant_id: pid,
+      participant_name: p?.name || null,
+      detail: {
+        reason: String(reason).slice(0, 200),
+        local: Boolean(localParticipantId && pid === localParticipantId),
+      },
+    });
+  });
   const unsubUpdate = handleEvent(
     room.event$,
     "participantUpdate",
@@ -735,6 +758,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     } catch (_) {}
     try {
       unsubLeft();
+    } catch (_) {}
+    try {
+      unsubKicked();
     } catch (_) {}
     try {
       unsubUpdate();

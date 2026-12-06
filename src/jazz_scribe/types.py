@@ -10,6 +10,7 @@ from typing import Any
 class EventType(StrEnum):
     PARTICIPANT_JOINED = "participant_joined"
     PARTICIPANT_LEFT = "participant_left"
+    PARTICIPANT_KICKED = "kicked"
     PARTICIPANT_UPDATED = "participant_updated"
     MEETING_STARTED = "meeting_started"
     MEETING_ENDED = "meeting_ended"

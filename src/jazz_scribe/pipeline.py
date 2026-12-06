@@ -298,6 +298,7 @@ class MeetingPipeline:
         if event.type in {
             EventType.PARTICIPANT_JOINED.value,
             EventType.PARTICIPANT_LEFT.value,
+            EventType.PARTICIPANT_KICKED.value,
             EventType.PARTICIPANT_UPDATED.value,
         }:
             self.roster.handle_event(event)
