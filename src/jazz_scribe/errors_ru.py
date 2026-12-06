@@ -287,6 +287,29 @@ def sample_rate_mismatch(
     )
 
 
+def is_addr_in_use(exc: BaseException) -> bool:
+    """True for Linux/macOS/Windows 'address already in use' on bind."""
+    if not isinstance(exc, OSError):
+        return False
+    win = getattr(exc, "winerror", None)
+    if win == 10048:
+        return True
+    if exc.errno in {48, 98, 10048}:
+        return True
+    text = str(exc).lower()
+    return "address already in use" in text or "уже используется" in text
+
+
+def port_in_use(port: int, exc: BaseException | None = None) -> RuError:
+    detail = f" ({exc})" if exc else ""
+    return RuError(
+        code="port_in_use",
+        message=f"Порт {port} уже занят (address already in use){detail}.",
+        hint="Закройте предыдущий live или укажите свободный порт: "
+        "--port 8766 (по умолчанию 8765).",
+    )
+
+
 def path_not_writable(path: str, exc: BaseException) -> RuError:
     return RuError(
         code="path_not_writable",

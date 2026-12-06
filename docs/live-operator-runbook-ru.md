@@ -55,7 +55,7 @@ jazz-scribe.cmd live
 
 Что увидите при нормальном старте:
 
-1. Загрузка `.env` — только **имена** ключей (`values hidden`).
+1. Загрузка `.env` — только **имена** ключей, в скобках `значения скрыты`.
 2. Лёгкий preflight (WARN/FAIL); при FAIL `live` не стартует.
 3. Строка ASR (`asr=auto` → для RU обычно GigaAM; иначе Whisper).
 4. Bridge + Chromium; бот появляется в roster как протоколист.
@@ -111,7 +111,7 @@ REM пересобрать: jazz-scribe.cmd protocol meetings\<id>
 1. Не удаляйте `meetings\<id>\` — частичный `transcript.md` уже там.
 2. `jazz-scribe.cmd live --meeting-id <тот_же_id>` — допишет реплики.
 3. Затем: `jazz-scribe.cmd protocol --meeting-id <id>`.
-4. Если «port already in use» — другой процесс на 8765; закройте старый `live` или `--port 8766`.
+4. Если stderr содержит `ОШИБКА [port_in_use]` и `address already in use` — порт 8765 занят старым `live`. Закройте его или запустите с `--port 8766`. Код выхода 2, без traceback.
 
 ### Пустой / бесполезный протокол
 
@@ -146,7 +146,15 @@ scripts\update-jazz-scribe.cmd -DryRun
 scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 ```
 
-- Сеть/GitHub → код 2; SHA256/размер → код 3 (скачайте снова / проверьте прокси).
+Что видит оператор (коды те же, текст разный):
+
+| Ситуация | Код | Текст |
+|----------|-----|--------|
+| Тега нет (например `-Version 0.1.23`, пока релиз не опубликован) | 2 | `Релиз не найден: … Это не обрыв сети.` Повторите без `-Version` или дождитесь тега. Не качайте чужой zip. |
+| GitHub/прокси недоступны, обрыв загрузки | 2 | `Сеть/GitHub API:` или `Загрузка zip не удалась` |
+| Размер или SHA256 не совпали (битый zip) | 3 | `Размер файла не совпал` / `SHA256 не совпал`. Удалите скачанное и повторите; проверьте прокси. |
+| Архив не распаковался | 4 | `Не удалось распаковать архив` |
+
 - Сохраняются: `models\`, `meetings\`, `logs\`, `runtime\browser`, `.env`.
 - После обновления: `jazz-scribe.cmd --self-check` (ожидайте `asr-whisper` и `asr-gigaam`).
 

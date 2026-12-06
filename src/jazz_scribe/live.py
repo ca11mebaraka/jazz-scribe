@@ -511,7 +511,15 @@ def _prepare_live_session(
             "recording_state": pipeline.recording_state,
         }
     )
-    server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    try:
+        server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    except OSError as exc:
+        from jazz_scribe.errors_ru import emit_cli_error, is_addr_in_use, port_in_use
+
+        if not is_addr_in_use(exc):
+            raise
+        emit_cli_error(port_in_use(port, exc))
+        return 2
     pipeline.set_control_sender(server.send_line)
     asr_line = format_live_asr_line(asr_config.engine, asr_config.profile)
     print(

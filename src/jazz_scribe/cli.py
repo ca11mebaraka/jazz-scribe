@@ -1351,7 +1351,15 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
             args=args,
         ),
     )
-    server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
+    try:
+        server, _thread = serve_ingest(pipeline.handle_line, host=args.host, port=args.port)
+    except OSError as exc:
+        from jazz_scribe.errors_ru import is_addr_in_use, port_in_use
+
+        if not is_addr_in_use(exc):
+            raise
+        emit_cli_error(port_in_use(args.port, exc), debug=debug, exc=exc)
+        return EXIT_USAGE
     print(
         f"Ingest listening on {args.host}:{args.port} -> {store.path} (asr={args.asr})",
         flush=True,

@@ -75,6 +75,27 @@ function Exit-WithCode {
   exit $Code
 }
 
+function Convert-GitHubReleaseError {
+  param([string]$Message, [string]$Tag)
+  # A missing tag (0.1.23 before it is published) is not a dropped connection.
+  if ($Message -match 'GitHub API \(404\)') {
+    return "Релиз $Tag не опубликован (нет такого тега). Это не обрыв сети."
+  }
+  return $Message
+}
+
+function Format-ReleaseLookupError {
+  param([string]$Message)
+  if ($Message -match 'Релиз |Не найден релиз|Некорректная версия|В релизе ') {
+    return (
+      "Релиз не найден: $Message " +
+      "Это не обрыв сети. Повторите без -Version, чтобы взять последний опубликованный релиз, " +
+      "или дождитесь тега. Не скачивайте zip вручную с чужим именем."
+    )
+  }
+  return $null
+}
+
 function Write-Info([string]$Message) { Write-Host "[info] $Message" }
 function Write-WarnRu([string]$Message) { Write-Warning $Message }
 function Write-Step([string]$Message) { Write-Host ""; Write-Host "==> $Message" }
@@ -254,7 +275,11 @@ function Get-TargetRelease {
     $norm = Normalize-VersionString $WantedVersion
     if (-not $norm) { throw "Некорректная версия: $WantedVersion" }
     $tag = "v$norm"
-    $rel = Invoke-GitHubJson -Uri "$base/releases/tags/$tag"
+    try {
+      $rel = Invoke-GitHubJson -Uri "$base/releases/tags/$tag"
+    } catch {
+      throw (Convert-GitHubReleaseError -Message $_.Exception.Message -Tag $tag)
+    }
     $asset = Find-WinZipAsset -Assets $rel.assets
     if (-not $asset) {
       throw "В релизе $tag нет актива jazz-scribe-*-win-x64.zip"
@@ -767,6 +792,10 @@ function Main {
   try {
     $release = Get-TargetRelease -WantedVersion $Version -AllowPrerelease:$Prerelease
   } catch {
+    $lookup = Format-ReleaseLookupError -Message $_.Exception.Message
+    if ($lookup) {
+      Exit-WithCode -Code 2 -Message $lookup
+    }
     Exit-WithCode -Code 2 -Message (
       "Сеть/GitHub API: $($_.Exception.Message). " +
       "Проверьте интернет/прокси; для приватного репо задайте GITHUB_TOKEN (не в чат). " +
