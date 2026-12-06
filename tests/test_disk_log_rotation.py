@@ -53,3 +53,15 @@ def test_open_rotating_log_creates_fresh_file(tmp_path: Path) -> None:
         fh.write("new\n")
     assert log.read_text(encoding="utf-8") == "new\n"
     assert (tmp_path / "nested" / "bridge.log.1").is_file()
+
+
+def test_open_rotating_log_preserves_under_threshold(tmp_path: Path) -> None:
+    """Live restart must not wipe a small existing bridge log (forensics)."""
+    log = tmp_path / "bridge-meet.log"
+    log.write_text("PRIOR CRASH LOG\n" + ("x" * 100), encoding="utf-8")
+    with open_rotating_log(log, max_bytes=5 * 1024 * 1024, backups=3) as fh:
+        fh.write("new\n")
+    text = log.read_text(encoding="utf-8")
+    assert "PRIOR CRASH LOG" in text
+    assert text.endswith("new\n")
+    assert not (tmp_path / "bridge-meet.log.1").exists()

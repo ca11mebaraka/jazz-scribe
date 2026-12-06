@@ -89,7 +89,12 @@ def open_rotating_log(
     backups: int = 3,
     encoding: str = "utf-8",
 ):
-    """Rotate if needed, then open ``path`` for append/write."""
+    """Rotate if oversized, then open ``path`` for append.
+
+    Under-threshold existing logs are preserved (process resume / live
+    restart must not wipe crash forensics). Oversized files are rotated
+    via :func:`rotate_log_file` first, then a fresh file is appended to.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     rotate_log_file(path, max_bytes=max_bytes, backups=backups)
-    return path.open("w", encoding=encoding)
+    return path.open("a", encoding=encoding)
