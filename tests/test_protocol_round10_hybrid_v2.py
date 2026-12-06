@@ -99,7 +99,11 @@ def test_hybrid_v2_keeps_rules_decisions_uses_llm_actions() -> None:
             participants=[{"name": "A"}, {"name": "Илья"}],
         )
         assert protocol.meta.get("mode") == "hybrid_v2"
-        assert any("утвердить" in d.text.lower() or "приложение" in d.text.lower() for d in protocol.decisions)
+        decision_hit = any(
+            "утвердить" in d.text.lower() or "приложение" in d.text.lower()
+            for d in protocol.decisions
+        )
+        assert decision_hit
         assert protocol.action_items
         assert _Handler.hits >= 1
         # Decisions come from rules path — extractive would also find «Решили…»

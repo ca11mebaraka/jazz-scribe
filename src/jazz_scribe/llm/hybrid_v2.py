@@ -51,7 +51,8 @@ def build_hybrid_v2_protocol(
         user_tmpl = None
 
     max_tokens = min(int(config.max_tokens or _DEFAULT_V2_MAX_TOKENS), _DEFAULT_V2_MAX_TOKENS)
-    chunk_limit = min(int(config.context_limit_chars or _DEFAULT_V2_CHUNK_CHARS), _DEFAULT_V2_CHUNK_CHARS)
+    chunk_chars = int(config.context_limit_chars or _DEFAULT_V2_CHUNK_CHARS)
+    chunk_limit = min(chunk_chars, _DEFAULT_V2_CHUNK_CHARS)
 
     if chunk_lines_fn is None:
         from jazz_scribe.llm.builder import _chunk_lines as chunk_lines_fn  # noqa: PLC0415

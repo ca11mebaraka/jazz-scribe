@@ -182,6 +182,17 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 - Tip зелёный: `90e8ef2` / `9c70419` (Package ок). Новых красных нет.
 - Параллельно: аудит зависимостей, черновик release notes 0.1.22, статический разбор Release/updater → `docs/verification/qa-deps-audit-…`, `docs/release-notes/v0.1.22-ru.md`, `qa-release-workflow-static-…`.
 
+### Опрос ~03:15 MSK
+
+| Run | SHA | Итог | Причина |
+|-----|-----|------|---------|
+| 47586207821 | `5f9dab8` | failure | py3.13: docs drift `--chat` + disk_util `follow_symlinks` INTERNALERROR |
+| 47586247492 | `058fb92` | failure | py3.13: только `boom_stat` / `follow_symlinks` (docs drift уже закрыт) |
+| 47586457414 | `57ea54a` | failure | Lint E501 (`hybrid_v2.py:54`, `test_protocol_round10…:102`); py3.13 ещё red до `efd6985` |
+| tip | `efd6985` | in_progress | фикс `follow_symlinks` в monkeypatch; E501 ещё на tip → дежурный чинит |
+
+Тривиальный Lint: wrap E501 в `hybrid_v2` + test (без смены логики hybrid_v2).
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
