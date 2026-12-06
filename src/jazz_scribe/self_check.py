@@ -70,6 +70,7 @@ def _check_asr_extras(home: Path, result: SelfCheckResult) -> None:
         result.failures.append(
             "gigaam missing in portable runtime - RU auto cannot use GigaAM. "
             + portable_gigaam_hint()
+            + f" Import error: {ga_info}"
         )
     else:
         result.warnings.append(

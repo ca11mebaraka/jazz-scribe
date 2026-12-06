@@ -70,6 +70,11 @@ def test_package_windows_script_installs_gigaam_extra() -> None:
     assert "asr-gigaam" in text
     assert "download.pytorch.org/whl/cpu" in text
     assert "import gigaam" in text
+    # Trim must not delete public */testing modules (torch/numpy); that broke
+    # Release dry-run self-check with "gigaam missing" after a successful install.
+    assert '@("tests", "test")' in text
+    assert '@("tests", "test", "testing")' not in text
+    assert "post-trim gigaam OK" in text
 
 
 def test_release_workflow_verifies_gigaam() -> None:

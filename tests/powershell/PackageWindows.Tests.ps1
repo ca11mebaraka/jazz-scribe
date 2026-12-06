@@ -50,4 +50,48 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'update-jazz-scribe\.ps1'
     $text | Should -Match 'update-jazz-scribe\.cmd'
   }
+
+  It "bloat trim keeps numpy/torch testing APIs (does not delete testing/)" {
+    $text = Get-Content -Raw -Path $script:PackageScript
+    # Victim dirs must be tests/test only — "testing" is a public API path.
+    $text | Should -Match '@\("tests", "test"\)'
+    $text | Should -Not -Match '@\("tests", "test", "testing"\)'
+    $text | Should -Match 'NEVER delete "testing"'
+    $text | Should -Match 'post-trim gigaam OK'
+  }
+
+  It "Remove-PortableBloat preserves testing/ while removing tests/" {
+    $tmp = Join-Path $TestDrive "portable-bloat"
+    $site = Join-Path $tmp "runtime\python\Lib\site-packages"
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "torch\testing") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "numpy\testing") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "onnx\test") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $site "foo\tests") | Out-Null
+    Set-Content -Path (Join-Path $site "torch\testing\__init__.py") -Value "# keep" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "numpy\testing\__init__.py") -Value "# keep" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "onnx\test\x.py") -Value "# drop" -Encoding ASCII
+    Set-Content -Path (Join-Path $site "foo\tests\x.py") -Value "# drop" -Encoding ASCII
+
+    # Extract Remove-PortableBloat with brace matching (nested blocks).
+    $lines = Get-Content -Path $script:PackageScript
+    $start = ($lines | Select-String -Pattern '^function Remove-PortableBloat' |
+      Select-Object -First 1).LineNumber
+    $start | Should -BeGreaterThan 0
+    $depth = 0
+    $buf = New-Object System.Collections.Generic.List[string]
+    for ($i = $start - 1; $i -lt $lines.Count; $i++) {
+      $line = $lines[$i]
+      $buf.Add($line) | Out-Null
+      $depth += ([regex]::Matches($line, '\{')).Count
+      $depth -= ([regex]::Matches($line, '\}')).Count
+      if ($i -gt ($start - 1) -and $depth -le 0) { break }
+    }
+    Invoke-Expression ($buf -join "`n")
+    Remove-PortableBloat -RootDir $tmp
+
+    Test-Path (Join-Path $site "torch\testing\__init__.py") | Should -Be $true
+    Test-Path (Join-Path $site "numpy\testing\__init__.py") | Should -Be $true
+    Test-Path (Join-Path $site "onnx\test") | Should -Be $false
+    Test-Path (Join-Path $site "foo\tests") | Should -Be $false
+  }
 }

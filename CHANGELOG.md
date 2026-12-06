@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Portable Release trim no longer deletes `numpy`/`torch` `testing/` modules (broke `import gigaam` after install in dry-run).
+
 ### Planned
 
 - Authenticode / `signtool` for Windows portable (customer cert).

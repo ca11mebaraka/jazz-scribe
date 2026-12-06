@@ -60,10 +60,13 @@ function Get-Url([string]$Url, [string]$Dest) {
 function Remove-PortableBloat([string]$RootDir) {
   # Drop docs/tests/caches that are not needed at runtime (keeps zip smaller).
   # Keep pip/setuptools so field troubleshooting still works.
+  # NEVER delete "testing": numpy.testing / torch.testing / sympy.testing are
+  # public runtime APIs. Removing torch/testing breaks `import torch` and thus
+  # `import gigaam` after trim (Release dry-run regression on 0.1.22).
   $site = Join-Path $RootDir "runtime\python\Lib\site-packages"
   if (Test-Path $site) {
     Get-ChildItem -Path $site -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-      foreach ($name in @("tests", "test", "testing")) {
+      foreach ($name in @("tests", "test")) {
         $p = Join-Path $_.FullName $name
         if (Test-Path $p) {
           Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
@@ -259,6 +262,13 @@ if (Test-Path (Join-Path $Root "prompts")) {
 # Trim non-runtime bloat before self-check / zip (safe: import paths unchanged).
 Write-Host "Trimming portable bloat (tests/docs/caches)"
 Remove-PortableBloat -RootDir $OutDir
+if (-not $SkipGigaAM) {
+  # Catch trim regressions early (clearer than self-check "gigaam missing").
+  & "$EmbedPy" -c "import gigaam, torch; print('post-trim gigaam OK torch', torch.__version__)"
+  if ($LASTEXITCODE -ne 0) {
+    throw "gigaam/torch import broken after portable bloat trim"
+  }
+}
 
 # --- Smoke ---
 Write-Host "Running --self-check"
