@@ -10,6 +10,7 @@ Expanded jargon packs live under ``config/glossaries/`` and are opt-in
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from jazz_scribe.asr.glossary_packs import (
     load_glossary_path,
     pack_to_exact_map,
 )
+
+_LOG = logging.getLogger(__name__)
 
 # Longest-first replacement keys (ASR variants → preferred product spelling).
 # Keep this small and high-precision; large domain packs are opt-in files.
@@ -315,13 +318,23 @@ def load_term_glossary(path: Path | None = None) -> dict[str, str]:
         # soft pack load already returned nothing, so keep the built-in map.
         try:
             text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
+        except (OSError, UnicodeError) as exc:
             text = ""
+            _LOG.info(
+                "glossary file unreadable, using built-in terms: %s (%s)",
+                path,
+                type(exc).__name__,
+            )
         if text:
             try:
                 data = _legacy_flat_glossary(path, text)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as exc:
                 data = {}
+                _LOG.info(
+                    "glossary file unreadable, using built-in terms: %s (%s)",
+                    path,
+                    type(exc).__name__,
+                )
     out = dict(DEFAULT_TERM_GLOSSARY)
     out.update(data)
     return out

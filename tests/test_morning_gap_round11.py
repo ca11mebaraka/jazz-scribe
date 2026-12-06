@@ -97,6 +97,8 @@ def test_kick_marks_left_so_the_next_join_is_a_rejoin(tmp_path: Path) -> None:
     page = (root_repo / "bridge" / "browser" / "join_host.mjs").read_text(encoding="utf-8")
     session = (root_repo / "bridge" / "src" / "sdk_session.mjs").read_text(encoding="utf-8")
     assert 'handleEvent(room.event$, "kicked"' in page
+    assert "pendingKick" in page
+    assert "room.localParticipant?.get" in page
     assert '"kicked"' in session
 
 
@@ -245,6 +247,10 @@ def test_control_char_meeting_id_is_not_the_current_directory() -> None:
     kept = sanitize_meeting_folder_name("Анна.")
     assert kept == "Анна"
     assert sanitize_meeting_folder_name(kept) == kept
+    for raw, expected in (("Анна...", "Анна"), ("CON...", "meeting"), (".\x08.", "meeting")):
+        once = sanitize_meeting_folder_name(raw)
+        assert once == expected
+        assert sanitize_meeting_folder_name(once) == once
 
 
 class _SilentAsr:
