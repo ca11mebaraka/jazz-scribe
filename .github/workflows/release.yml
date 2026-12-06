@@ -17,9 +17,9 @@ on:
         type: boolean
         default: true
       candidate_label:
-        description: "Label for artifact name (e.g. 0.1.22-candidate); does not bump package version"
+        description: "Label for artifact name (e.g. 0.1.23-candidate); does not bump package version"
         required: false
-        default: "0.1.22-candidate"
+        default: "0.1.23-candidate"
       compare_builds:
         description: "Build twice and compare file manifests (reproducibility; slow)"
         type: boolean

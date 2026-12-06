@@ -7,17 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Planned
+
+- Authenticode / `signtool` for Windows portable (customer cert).
+- Optional torch &gt;2.5.1 portable bump (see deps audit).
+
+## [0.1.23] - 2026-12-06
+
+Кандидат Windows portable с `main` `0e879b6` (PR #117). Публикация GitHub Release — только тегом `v0.1.23`, не этим bump.
+
 ### Fixed
 
 - GigaAM portable Windows: read chunk WAVs with stdlib `wave` (optional `soundfile` if already installed) instead of gigaam 0.1.0's `ffmpeg` subprocess. Live ASR no longer fails with `WinError 2` when ffmpeg/sox are absent from the zip. `numpy>=1.26,<2` pin unchanged.
 - Portable: pin `numpy>=1.26,<2` after gigaam (onnxruntime 1.17.3 ABI; Release 47636792056).
 - Portable Release trim no longer deletes `numpy`/`torch` `testing/` modules (broke `import gigaam` after install in dry-run).
 - Portable trim: only strip `*/tests` outside ASR packages; pre/post-trim import gate for whisper/gigaam stack; Release rehearsal branch `cursor/release-rehearsal-ff11` (no publish).
-
-### Planned
-
-- Authenticode / `signtool` for Windows portable (customer cert).
-- Optional torch &gt;2.5.1 portable bump (see deps audit).
 
 ## [0.1.22] - 2026-12-06
 

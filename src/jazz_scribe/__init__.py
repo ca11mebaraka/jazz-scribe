@@ -1,3 +1,3 @@
 """jazz-scribe: SaluteJazz meeting scribe (ASR + protocol)."""
 
-__version__ = "0.1.22"
+__version__ = "0.1.23"
