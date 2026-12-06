@@ -59,7 +59,68 @@ DEFAULT_TERM_GLOSSARY: dict[str, str] = {
 }
 
 
+def _ordinal_case_forms(stem: str) -> tuple[str, ...]:
+    """Common RU ordinal case endings for calendar-day stems."""
+    if stem.startswith("треть"):
+        return ("третьего", "третьему", "третье", "третьем", "третьим")
+    forms = tuple(f"{stem}{suf}" for suf in ("ого", "ому", "ое", "ом", "ым"))
+    if "ё" in stem:
+        hard = stem.replace("ё", "е")
+        forms = forms + tuple(f"{hard}{suf}" for suf in ("ого", "ому", "ое", "ом", "ым"))
+    return forms
+
+
+def _build_ordinal_number_phrases() -> tuple[tuple[str, str], ...]:
+    """Day ordinals 1–31 (cases + compounds) → Arabic day number."""
+    ones: dict[int, tuple[str, ...]] = {
+        1: ("перв",),
+        2: ("втор",),
+        3: ("треть",),
+        4: ("четвёрт", "четверт"),
+        5: ("пят",),
+        6: ("шест",),
+        7: ("седьм",),
+        8: ("восьм",),
+        9: ("девят",),
+        10: ("десят",),
+        11: ("одиннадцат",),
+        12: ("двенадцат",),
+        13: ("тринадцат",),
+        14: ("четырнадцат",),
+        15: ("пятнадцат",),
+        16: ("шестнадцат",),
+        17: ("семнадцат",),
+        18: ("восемнадцат",),
+        19: ("девятнадцат",),
+        20: ("двадцат",),
+        30: ("тридцат",),
+    }
+    out: list[tuple[str, str]] = []
+    for day, stems in ones.items():
+        for stem in stems:
+            for form in _ordinal_case_forms(stem):
+                out.append((form, str(day)))
+    for tens, label in ((20, "двадцать"), (30, "тридцать")):
+        ones_range = range(1, 10) if tens == 20 else range(1, 2)
+        for one in ones_range:
+            day = tens + one
+            for stem in ones[one]:
+                for form in _ordinal_case_forms(stem):
+                    out.append((f"{label} {form}", str(day)))
+    # Stable unique, longest keys win later via sort in normalize_ru_numbers.
+    seen: set[str] = set()
+    uniq: list[tuple[str, str]] = []
+    for src, dst in out:
+        if src in seen:
+            continue
+        seen.add(src)
+        uniq.append((src, dst))
+    return tuple(uniq)
+
+
 # Phrase → digit (longest first). Used for product polish and WER canonicalize.
+# Avoid bare teens like «двадцать три»→23 (SOVA short counts). Prefer multi-word
+# ordinals / clock phrases / large magnitudes.
 _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("девятьсот восемьдесят семь", "987"),
     ("две тысячи двадцать шестого", "2026"),
@@ -72,13 +133,25 @@ _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("ноль один двадцать один", "0.1.21"),
     ("ноль один девять", "0.1.9"),
     ("версия ноль один двадцать два", "0.1.22"),
-    ("двадцать второго", "22"),
-    ("двадцать второе", "22"),
+    # Clock / half-hour (meeting oral ITN)
+    ("без пятнадцати три", "2:45"),
+    ("без пятнадцати два", "1:45"),
+    ("в половине третьего", "2:30"),
+    ("в половине второго", "1:30"),
+    ("пол третьего", "2:30"),
+    ("пол-третьего", "2:30"),
+    ("пол второго", "1:30"),
+    ("пол-второго", "1:30"),
+    ("в два тридцать", "2:30"),
+    ("в три пятнадцать", "3:15"),
+    ("в два часа", "2:00"),
+    ("к двум часам", "2:00"),
+    ("в десять утра", "10:00"),
+    ("в шесть вечера", "18:00"),
+    ("в семь вечера", "19:00"),
+    ("в восемь вечера", "20:00"),
+    ("в девять вечера", "21:00"),
     # Avoid bare «двадцать три»→23: too ambiguous vs short spelled counts on SOVA.
-    ("тридцать первого", "31"),
-    ("тридцать первое", "31"),
-    ("пятнадцатое", "15"),
-    ("пятнадцатого", "15"),
     ("одиннадцать", "11"),
     ("двенадцать", "12"),
     ("тринадцать", "13"),
@@ -92,7 +165,7 @@ _NUMBER_PHRASES: tuple[tuple[str, str], ...] = (
     ("сто двадцать восемь", "128"),
     ("двести пятьдесят шесть", "256"),
     ("пятьсот двенадцать", "512"),
-)
+) + _build_ordinal_number_phrases()
 
 # Spaced RU particles → canonical hyphen form (SOVA/GigaAM often drops hyphens).
 # Longest first; applied case-insensitive with token boundaries.
