@@ -57,6 +57,42 @@ def test_meeting_store_chat_header_uses_sanitized_id(tmp_path: Path) -> None:
     assert "\n" not in store.meeting_id
 
 
+def test_roster_seeds_from_disk_on_process_resume(tmp_path: Path) -> None:
+    """New Roster/MeetingPipeline on the same folder must keep rejoin history."""
+    store = MeetingStore(tmp_path, "roster-resume")
+    first = Roster(store)
+    first.handle_event(
+        MeetingEvent(
+            ts="t1",
+            type="participant_joined",
+            participant_id="p0",
+            participant_name="Алиса",
+        )
+    )
+    first.handle_event(
+        MeetingEvent(
+            ts="t2",
+            type="participant_left",
+            participant_id="p0",
+            participant_name="Алиса",
+        )
+    )
+    second = Roster(store)
+    second.handle_event(
+        MeetingEvent(
+            ts="t3",
+            type="participant_joined",
+            participant_id="p0",
+            participant_name="Алиса",
+        )
+    )
+    row = json.loads(store.participants_path.read_text(encoding="utf-8"))[0]
+    assert row["rejoin_count"] == 1
+    assert row["left_at"] is None
+    alice = next(p for p in second.participants if p.id == "p0")
+    assert alice.rejoin_count == 1
+
+
 def test_meeting_store_uses_private_permissions_on_posix(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "secure")
     store.append_event(
