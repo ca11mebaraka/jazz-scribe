@@ -127,6 +127,40 @@ def test_glossary_maps_gigaam_phonetic_meeting_dumps() -> None:
     )
 
 
+def test_glossary_maps_high_precision_it_phonetic_dumps() -> None:
+    """IT letter-spell / phonetic dumps → canons without flipping opt-in packs.
+
+    Measured 2026-12-07 night: jargon asr-like term-acc ~9%→~29%; SOVA sealed Δ=0.
+    Everyday loans like «спринт» / «бэклог» stay unmapped (packs opt-in).
+    """
+    raw = (
+        "поднять кубернетес; эс эл эй и эй пи ай; пайплайн си ай си ди; "
+        "эм ви пи; кликхаус и прометеус с графана; фаст апи; вебсокет; "
+        "пулл реквест; арго сиди; он колл; фиче флаг; открой джиру"
+    )
+    out = polish_asr_text(raw)
+    low = out.casefold()
+    assert "kubernetes" in low
+    assert "sla" in low
+    assert "api" in low
+    assert "ci/cd" in low
+    assert "mvp" in low
+    assert "clickhouse" in low
+    assert "prometheus" in low
+    assert "grafana" in low
+    assert "fastapi" in low
+    assert "websocket" in low
+    assert "pull request" in low
+    assert "argo cd" in low
+    assert "on-call" in low
+    assert "feature flag" in low
+    assert "jira" in low
+    # Everyday meeting loans remain for opt-in packs.
+    assert apply_term_glossary("закрываем спринт и бэклог", DEFAULT_TERM_GLOSSARY) == (
+        "закрываем спринт и бэклог"
+    )
+
+
 def test_glossary_is_configurable_override() -> None:
     custom = {"foo bar": "FooBar"}
     assert apply_term_glossary("say foo bar please", custom) == "say FooBar please"
