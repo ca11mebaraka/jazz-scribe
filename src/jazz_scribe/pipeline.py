@@ -182,7 +182,9 @@ class MeetingPipeline:
         self._max_queue_depth = 0
         self._pending_profile: str | None = None
         # Dedupe SDK echo: messageSent + messageReceived share the same message_id.
-        self._seen_chat_message_ids: set[str] = set()
+        # Seed from store so process resume does not re-fire /scribe on replay.
+        self._seen_chat_message_ids: set[str] = store.known_chat_message_ids()
+        trim_set(self._seen_chat_message_ids, maxlen=CHAT_ID_CAP)
         self._release_every = env_release_every()
         self._peak_rss_mb: float | None = rss_mb()
         self._rss_before_mb: float | None = self._peak_rss_mb
