@@ -67,6 +67,15 @@ def test_sanitize_truncate_is_idempotent() -> None:
         assert not slug.endswith(("-", ".", "_"))
 
 
+def test_meeting_folder_strips_bidi_overrides() -> None:
+    """RLO in a folder name spoofs the path in Explorer; drop the marks."""
+    assert sanitize_meeting_folder_name("Анна\u202e") == "Анна"
+    assert sanitize_meeting_folder_name("\u202eвстреча") == "встреча"
+    only = sanitize_meeting_folder_name("\u202e\u202d\u200f")
+    assert only == "meeting"
+    assert sanitize_meeting_folder_name(only) == only
+
+
 def test_latest_pointer_matches_folder_after_long_title(tmp_path: Path) -> None:
     """Write+read LATEST must resolve the same id used as the meeting folder."""
     raw = "сессия " + ("план." * 40)  # long title; truncate near ``.``
