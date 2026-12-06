@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-06",
+  "tip_ci": {
+    "green_sha": "cdf7079",
+    "tip_at_measure": "62782aa",
+    "note": "gigaam_engine ImportError fixed before cdf7079; tip docs-only duty poll"
+  },
+  "sova": {
+    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-polish-off/selftest-report.json",
+    "splits": "docs/verification/sova-asr-hillclimb-2026-12-05/robustness/splits.json",
+    "dev": {
+      "n": 80,
+      "wer": {
+        "raw": 0.157637,
+        "default_glossary": 0.135619,
+        "packs_exact": 0.135619,
+        "packs_fuzzy": 0.135619
+      },
+      "term_accuracy": {
+        "raw": 1.0,
+        "default_glossary": 1.0,
+        "packs_exact": 1.0,
+        "packs_fuzzy": 1.0
+      },
+      "term_total": 1,
+      "delta_wer_packs_minus_default": 0.0
+    },
+    "sealed": {
+      "n": 80,
+      "wer": {
+        "raw": 0.06399,
+        "default_glossary": 0.052606,
+        "packs_exact": 0.052606,
+        "packs_fuzzy": 0.052606
+      },
+      "term_accuracy": {
+        "raw": null,
+        "default_glossary": null,
+        "packs_exact": null,
+        "packs_fuzzy": null
+      },
+      "term_total": 0,
+      "delta_wer_packs_minus_default": 0.0
+    },
+    "per_utt_packs_vs_default_identical": true
+  },
+  "jargon": {
+    "source": "evals/glossary/asr-term-phrases.jsonl",
+    "n_phrases": 70,
+    "term_total": 78,
+    "term_accuracy": {
+      "raw": 0.0256,
+      "default_glossary": 0.0897,
+      "packs_exact": 1.0,
+      "packs_fuzzy": 1.0
+    },
+    "wer": {
+      "raw": 0.5798,
+      "default_glossary": 0.5631,
+      "packs_exact": 0.0,
+      "packs_fuzzy": 0.0064
+    },
+    "delta_term_acc_packs_minus_default": 0.9103,
+    "delta_wer_packs_minus_default": -0.5631
+  },
+  "customer_decision": {
+    "enable_packs_as_product_default": false,
+    "reason": "Domain-specific +91pp jargon term-acc; zero SOVA sealed/dev WER or term effect; keep DEFAULT_TERM_GLOSSARY narrow; packs stay opt-in via --asr-glossary-file / env / per-project glossary.toml",
+    "safe_to_enable_for_meeting_profiles": true,
+    "product_change": false
+  }
+}

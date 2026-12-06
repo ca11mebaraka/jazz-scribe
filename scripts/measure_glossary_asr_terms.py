@@ -185,8 +185,10 @@ def _score_all_modes(
 
 
 def _sova_report_candidates() -> list[Path]:
+    """Prefer polish-off hyps so pack effect is measured on raw ASR text."""
     base = ROOT / "docs" / "verification"
     return [
+        base / "sova-asr-hillclimb-2026-12-05" / "sova-gigaam-polish-off" / "selftest-report.json",
         base
         / "sova-asr-hillclimb-2026-12-05"
         / "sova-gigaam-particle-kto-pochemu"
@@ -199,42 +201,130 @@ def _sova_report_candidates() -> list[Path]:
     ]
 
 
+def _sova_splits() -> dict[str, set[str]]:
+    splits_path = (
+        ROOT
+        / "docs"
+        / "verification"
+        / "sova-asr-hillclimb-2026-12-05"
+        / "robustness"
+        / "splits.json"
+    )
+    if not splits_path.is_file():
+        return {}
+    data = json.loads(splits_path.read_text(encoding="utf-8"))
+    return {
+        "dev": set(data.get("dev_ids") or []),
+        "sealed": set(data.get("sealed_ids") or []),
+    }
+
+
+def _pack_canons_in_ref(ref: str, canons: tuple[str, ...]) -> tuple[str, ...]:
+    """Whole-token pack canons present in a reference (SOVA term-recall support)."""
+    import re
+
+    low = ref.casefold()
+    hits: list[str] = []
+    for c in canons:
+        if not c:
+            continue
+        pat = r"(?<!\w)" + re.escape(c.casefold()) + r"(?!\w)"
+        if re.search(pat, low, flags=re.UNICODE):
+            hits.append(c)
+    return tuple(hits)
+
+
+def _score_sova_rows(
+    rows: list[dict[str, Any]], *, canons: tuple[str, ...]
+) -> dict[str, Any]:
+    out_modes: dict[str, Any] = {}
+    for name, opts in _modes():
+        wers: list[float] = []
+        term_hit = 0
+        term_total = 0
+        for r in rows:
+            hyp = r["raw"] if name == "raw" else polish_asr_text(r["raw"], options=opts)
+            wers.append(wer_fn(r["ref"], hyp))
+            expected = _pack_canons_in_ref(r["ref"], canons)
+            term_total += len(expected)
+            low = hyp.casefold()
+            term_hit += sum(1 for c in expected if c.casefold() in low)
+        out_modes[name] = {
+            "wer": round(sum(wers) / len(wers), 6) if wers else None,
+            "term_hit": term_hit,
+            "term_total": term_total,
+            "term_accuracy": round(term_hit / term_total, 4) if term_total else None,
+        }
+    return out_modes
+
+
 def _sova_gate() -> dict[str, Any]:
-    """Re-polish stored SOVA GigaAM hyps; compare WER across modes."""
+    """Re-polish stored SOVA GigaAM hyps; compare WER / term-acc on sealed+dev."""
     path = next((p for p in _sova_report_candidates() if p.is_file()), None)
     if path is None:
         return {"ok": False, "note": "no SOVA selftest-report.json found"}
     data = json.loads(path.read_text(encoding="utf-8"))
     utts = data.get("utterances") or []
-    rows = []
+    rows: list[dict[str, Any]] = []
     for u in utts:
         raw = u.get("raw_text") or u.get("hyp_text") or u.get("hyp") or ""
         ref = u.get("ref_text") or u.get("ref") or ""
+        rid = u.get("ref_id") or u.get("id") or ""
         if not ref:
             continue
-        rows.append({"ref": ref, "raw": raw})
+        rows.append({"id": rid, "ref": ref, "raw": raw})
     if not rows:
         return {"ok": False, "note": f"empty utterances in {path}"}
 
-    out_modes = {}
-    for name, opts in _modes():
-        wers = []
-        for r in rows:
-            hyp = r["raw"] if name == "raw" else polish_asr_text(r["raw"], options=opts)
-            wers.append(wer_fn(r["ref"], hyp))
-        out_modes[name] = round(sum(wers) / len(wers), 6)
+    from jazz_scribe.asr.glossary_packs import load_glossary_path
 
-    base = out_modes.get("default_glossary", out_modes.get("raw", 1.0))
-    packs = out_modes.get("packs_exact", base)
+    pack_canons = {e.canon for e in load_glossary_path(MANIFEST).entries}
+    canons = tuple(sorted(pack_canons, key=len, reverse=True))
+    splits = _sova_splits()
+    by_split: dict[str, Any] = {}
+    for split_name, ids in splits.items():
+        split_rows = [r for r in rows if r["id"] in ids] if ids else []
+        if not split_rows:
+            continue
+        by_split[split_name] = {
+            "n": len(split_rows),
+            "modes": _score_sova_rows(split_rows, canons=canons),
+        }
+
+    all_modes = _score_sova_rows(rows, canons=canons)
+    base = (all_modes.get("default_glossary") or {}).get("wer")
+    packs = (all_modes.get("packs_exact") or {}).get("wer")
+    if base is None or packs is None:
+        return {"ok": False, "note": "missing WER modes", "source": str(path.relative_to(ROOT))}
     delta = packs - base
     ok = delta <= 1e-9 + 1e-6
-    pin_ok = packs <= SOVA_PIN + SOVA_MAX_DELTA
+    # Sealed is the promote gate; fall back to all-n if splits missing.
+    sealed_modes = (by_split.get("sealed") or {}).get("modes") or all_modes
+    sealed_packs = (sealed_modes.get("packs_exact") or {}).get("wer", packs)
+    pin_ok = sealed_packs <= SOVA_PIN + SOVA_MAX_DELTA
+    sealed_delta = None
+    if by_split.get("sealed"):
+        s_base = by_split["sealed"]["modes"]["default_glossary"]["wer"]
+        s_packs = by_split["sealed"]["modes"]["packs_exact"]["wer"]
+        sealed_delta = round(s_packs - s_base, 6)
+        ok = ok and sealed_delta <= 1e-9 + 1e-6
     return {
         "ok": ok and pin_ok,
         "source": str(path.relative_to(ROOT)),
+        "splits_source": "docs/verification/sova-asr-hillclimb-2026-12-05/robustness/splits.json",
         "n": len(rows),
-        "wer_by_mode": out_modes,
+        "wer_by_mode": {k: v["wer"] for k, v in all_modes.items()},
+        "term_by_mode": {
+            k: {
+                "term_accuracy": v["term_accuracy"],
+                "term_hit": v["term_hit"],
+                "term_total": v["term_total"],
+            }
+            for k, v in all_modes.items()
+        },
+        "by_split": by_split,
         "delta_packs_minus_default": round(delta, 6),
+        "delta_packs_minus_default_sealed": sealed_delta,
         "pin": SOVA_PIN,
         "pin_ok": pin_ok,
         "no_worsen_vs_default": ok,
@@ -356,8 +446,11 @@ def main(argv: list[str] | None = None) -> int:
     wer_delta = _delta(asr_like_modes, "wer")
     default_wer = next(m["wer"] for m in asr_like_modes if m["mode"] == "default_glossary")
     packs_wer = next(m["wer"] for m in asr_like_modes if m["mode"] == "packs_exact")
-    promote = term_gain >= 0.005 and packs_wer <= default_wer + 1e-9 and bool(sova.get("ok"))
-    sova["promote_glossary_default"] = promote
+    gate_ok = term_gain >= 0.005 and packs_wer <= default_wer + 1e-9 and bool(sova.get("ok"))
+    sova["promote_glossary_default"] = gate_ok
+    # Customer default stays opt-in: SOVA everyday speech has ~0 pack terms;
+    # jargon gain is domain-specific (meeting/IT). Gate_ok only means "safe".
+    customer_enable_default = False
 
     summary = {
         "n_phrases": len(phrases),
@@ -376,17 +469,18 @@ def main(argv: list[str] | None = None) -> int:
             },
         },
         "sova_gate": sova,
-        "promote_packs_to_default": promote,
+        "promote_packs_to_default": gate_ok,
+        "customer_enable_packs_as_product_default": customer_enable_default,
         "verdict": (
-            "packs improve jargon term-acc without SOVA WER worsen; "
-            "product default stays opt-in unless operators flip wiring"
-            if promote
-            else "keep packs opt-in — no promote"
+            "packs improve jargon term-acc without SOVA sealed/dev WER worsen; "
+            "recommend keep product default opt-in (domain-specific benefit)"
+            if gate_ok
+            else "keep packs opt-in — gate not met"
         ),
         "product_change": False,
         "product_change_reason": (
-            "Design keeps expanded packs opt-in (--asr-glossary-file / env); "
-            "measurement documents effect without flipping product default."
+            "Expanded packs stay opt-in (--asr-glossary-file / env / project glossary.toml); "
+            "SOVA sealed/dev show zero pack effect; jargon +91pp is meeting/IT-only."
         ),
     }
     (OUT / "summary.json").write_text(

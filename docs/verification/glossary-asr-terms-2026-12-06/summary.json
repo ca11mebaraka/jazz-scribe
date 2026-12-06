@@ -42,63 +42,114 @@
       "wer_delta_packs_vs_default": -0.5631
     },
     "tts_asr": {
-      "note": "espeak-ng → gigaam v2_rnnt (round1; robotic TTS collapses jargon; glossary cannot recover empty/garbage hyps)",
-      "asr_wall_s": 17.19,
-      "modes": [
-        {
-          "mode": "raw",
-          "n": 70,
-          "term_accuracy": 0.0,
-          "term_hit": 0,
-          "term_total": 78,
-          "wer": 0.895
-        },
-        {
-          "mode": "default_glossary",
-          "n": 70,
-          "term_accuracy": 0.0,
-          "term_hit": 0,
-          "term_total": 78,
-          "wer": 0.895
-        },
-        {
-          "mode": "packs_exact",
-          "n": 70,
-          "term_accuracy": 0.0,
-          "term_hit": 0,
-          "term_total": 78,
-          "wer": 0.895
-        },
-        {
-          "mode": "packs_fuzzy",
-          "n": 70,
-          "term_accuracy": 0.0,
-          "term_hit": 0,
-          "term_total": 78,
-          "wer": 0.895
-        }
-      ],
-      "source": "tts-utterances-round1-collapse.json rescored vs current canon refs"
+      "note": "skipped via --skip-tts",
+      "asr_wall_s": null,
+      "modes": null
     }
   },
   "sova_gate": {
     "ok": true,
-    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-particle-kto-pochemu/selftest-report.json",
+    "source": "docs/verification/sova-asr-hillclimb-2026-12-05/sova-gigaam-polish-off/selftest-report.json",
+    "splits_source": "docs/verification/sova-asr-hillclimb-2026-12-05/robustness/splits.json",
     "n": 160,
     "wer_by_mode": {
-      "raw": 0.05598,
-      "default_glossary": 0.05598,
-      "packs_exact": 0.05598,
-      "packs_fuzzy": 0.05598
+      "raw": 0.110813,
+      "default_glossary": 0.094113,
+      "packs_exact": 0.094113,
+      "packs_fuzzy": 0.094113
+    },
+    "term_by_mode": {
+      "raw": {
+        "term_accuracy": 1.0,
+        "term_hit": 1,
+        "term_total": 1
+      },
+      "default_glossary": {
+        "term_accuracy": 1.0,
+        "term_hit": 1,
+        "term_total": 1
+      },
+      "packs_exact": {
+        "term_accuracy": 1.0,
+        "term_hit": 1,
+        "term_total": 1
+      },
+      "packs_fuzzy": {
+        "term_accuracy": 1.0,
+        "term_hit": 1,
+        "term_total": 1
+      }
+    },
+    "by_split": {
+      "dev": {
+        "n": 80,
+        "modes": {
+          "raw": {
+            "wer": 0.157637,
+            "term_hit": 1,
+            "term_total": 1,
+            "term_accuracy": 1.0
+          },
+          "default_glossary": {
+            "wer": 0.135619,
+            "term_hit": 1,
+            "term_total": 1,
+            "term_accuracy": 1.0
+          },
+          "packs_exact": {
+            "wer": 0.135619,
+            "term_hit": 1,
+            "term_total": 1,
+            "term_accuracy": 1.0
+          },
+          "packs_fuzzy": {
+            "wer": 0.135619,
+            "term_hit": 1,
+            "term_total": 1,
+            "term_accuracy": 1.0
+          }
+        }
+      },
+      "sealed": {
+        "n": 80,
+        "modes": {
+          "raw": {
+            "wer": 0.06399,
+            "term_hit": 0,
+            "term_total": 0,
+            "term_accuracy": null
+          },
+          "default_glossary": {
+            "wer": 0.052606,
+            "term_hit": 0,
+            "term_total": 0,
+            "term_accuracy": null
+          },
+          "packs_exact": {
+            "wer": 0.052606,
+            "term_hit": 0,
+            "term_total": 0,
+            "term_accuracy": null
+          },
+          "packs_fuzzy": {
+            "wer": 0.052606,
+            "term_hit": 0,
+            "term_total": 0,
+            "term_accuracy": null
+          }
+        }
+      }
     },
     "delta_packs_minus_default": 0.0,
+    "delta_packs_minus_default_sealed": 0.0,
     "pin": 0.052,
     "pin_ok": true,
     "no_worsen_vs_default": true,
     "promote_glossary_default": true
   },
   "promote_packs_to_default": true,
-  "verdict": "packs improve jargon term-acc without SOVA WER worsen; product default stays opt-in unless operators flip wiring",
+  "customer_enable_packs_as_product_default": false,
+  "verdict": "packs improve jargon term-acc without SOVA sealed/dev WER worsen; recommend keep product default opt-in (domain-specific benefit)",
   "product_change": false,
-  "product_change_reason": "Design keeps expanded packs opt-in (--asr-glossary-file / env); measurement documents effect without flipping product default."
+  "product_change_reason": "Expanded packs stay opt-in (--asr-glossary-file / env / project glossary.toml); SOVA sealed/dev show zero pack effect; jargon +91pp is meeting/IT-only."
 }
