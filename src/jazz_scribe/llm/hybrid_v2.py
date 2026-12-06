@@ -23,8 +23,8 @@ ACTIONS_SYSTEM = """Ты извлекаешь только action_items из т�
 """
 
 # Cap generation for latency (override via config if lower).
-_DEFAULT_V2_MAX_TOKENS = 512
-_DEFAULT_V2_CHUNK_CHARS = 6_000
+_DEFAULT_V2_MAX_TOKENS = 384
+_DEFAULT_V2_CHUNK_CHARS = 5_000
 
 
 def build_hybrid_v2_protocol(
