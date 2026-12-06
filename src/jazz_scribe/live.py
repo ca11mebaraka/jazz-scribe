@@ -44,7 +44,7 @@ def meeting_folder_has_history(folder: Path) -> bool:
     try:
         if transcript.is_file() and transcript.read_text(encoding="utf-8").strip():
             return True
-    except OSError:
+    except (OSError, UnicodeError):
         return True
     for name in ("events.jsonl", "transcript.jsonl", "chat.jsonl"):
         path = folder / name
@@ -57,11 +57,9 @@ def meeting_folder_has_history(folder: Path) -> bool:
     if not participants.is_file():
         return False
     try:
-        raw = participants.read_text(encoding="utf-8").strip()
-    except OSError:
+        raw = participants.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
         return True
-    if not raw:
-        return False
     try:
         rows = json.loads(raw)
     except ValueError:
