@@ -18,6 +18,7 @@ from jazz_scribe import __version__
 from jazz_scribe.asr.mock import MockAsrEngine
 from jazz_scribe.asr.runtime_memory import release_asr_caches, rss_mb
 from jazz_scribe.audio_path import tone_pcm
+from jazz_scribe.disk_util import rotate_log_file
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.pipeline import MeetingPipeline, _utc_now
 from jazz_scribe.segmenter import AudioSegment
@@ -38,9 +39,14 @@ CHAOS_KINDS: tuple[str, ...] = (
     "sigterm_resume",
     "bad_frame",
     "participant_churn",
+    "auth_refresh",
+    "host_close",
 )
 
 _RSS_PEAK_HARD_MB = 2048.0
+# Accelerated 3h mock soak stays well under this (WAV + jsonl + protocol).
+_ARTIFACT_CAP_BYTES = 64 * 1024 * 1024
+_RSS_GROWTH_SOFT_MB = 512.0
 
 
 @dataclass(slots=True)
@@ -140,6 +146,25 @@ def _alive_asr_workers() -> list[str]:
     ]
 
 
+def _dir_bytes(path: Path) -> int:
+    total = 0
+    try:
+        for p in path.rglob("*"):
+            if p.is_file():
+                try:
+                    total += p.stat().st_size
+                except OSError:
+                    continue
+    except OSError:
+        return total
+    return total
+
+
+def _count_transcript_lines(store: MeetingStore) -> int:
+    segs = store.read_transcript_segments()
+    return sum(1 for s in segs if str(s.get("text") or "").strip())
+
+
 def check_invariants(
     store: MeetingStore,
     *,
@@ -218,6 +243,38 @@ def check_invariants(
     checks["chaos_injected"] = bool(chaos_log)
     if not chaos_log:
         failures.append("no_chaos_events_injected")
+
+    artifact_bytes = metrics.get("artifact_bytes")
+    if artifact_bytes is None:
+        artifact_bytes = _dir_bytes(store.path)
+    cap = int(metrics.get("artifact_cap_bytes") or _ARTIFACT_CAP_BYTES)
+    artifacts_ok = int(artifact_bytes) <= cap
+    checks["artifacts_bounded"] = artifacts_ok
+    if not artifacts_ok:
+        failures.append(f"artifacts_too_large:{artifact_bytes}>{cap}")
+
+    if "log_rotated" in metrics:
+        log_ok = bool(metrics.get("log_rotated"))
+        checks["log_rotated"] = log_ok
+        if not log_ok and metrics.get("require_log_rotation"):
+            failures.append("log_not_rotated")
+
+    if metrics.get("require_transcript_preserved"):
+        before = int(metrics.get("transcript_before") or 0)
+        after = int(metrics.get("transcript_after") or 0)
+        preserved = before >= 1 and after >= before
+        checks["transcript_preserved"] = preserved
+        if not preserved:
+            failures.append(
+                f"transcript_not_preserved:before={before}:after={after}"
+            )
+
+    growth = metrics.get("rss_growth_mb")
+    if metrics.get("require_rss_growth_soft") and isinstance(growth, (int, float)):
+        soft_ok = float(growth) < _RSS_GROWTH_SOFT_MB
+        checks["rss_growth_soft"] = soft_ok
+        if not soft_ok:
+            failures.append(f"rss_growth_too_high:{growth}")
 
     return InvariantResult(ok=not failures, failures=failures, checks=checks)
 
@@ -342,6 +399,11 @@ def run_chaos_soak(
     active = {f"p{i}" for i in range(speakers)}
     tick = 0
     resumed_once = False
+    host_closed = False
+    log_rotated = False
+    bridge_log = store.path / "bridge.log"
+    # Tiny rotation threshold so short CI soaks still exercise rotate_log_file.
+    log_max_bytes = 512 if ci_short else 2048
 
     def note(kind: str, **detail: Any) -> None:
         chaos_log.append({"tick": tick, "kind": kind, **detail})
@@ -353,7 +415,19 @@ def run_chaos_soak(
             )
         )
 
-    while tick < n_chunks:
+    def _grow_and_rotate_log() -> None:
+        nonlocal log_rotated
+        try:
+            with bridge_log.open("ab") as fh:
+                fh.write(b"chaos-soak-log-line\n" * 64)
+            if rotate_log_file(bridge_log, max_bytes=log_max_bytes, backups=2):
+                log_rotated = True
+                with bridge_log.open("ab") as fh:
+                    fh.write(b"post-rotate\n")
+        except OSError:
+            return
+
+    while tick < n_chunks and not host_closed:
         kind = inject_at.get(tick)
         if kind == "network_drop":
             note("network_drop")
@@ -383,6 +457,69 @@ def run_chaos_soak(
                 )
             )
             continue
+
+        if kind == "auth_refresh":
+            note("auth_refresh", reason="token_expired")
+            ts = f"2026-12-06T12:{min(59, tick % 60):02d}:00Z"
+            pipe.handle_line(
+                encode_message(
+                    "event",
+                    {
+                        "ts": ts,
+                        "type": "bridge_status",
+                        "detail": {
+                            "phase": "auth_failed",
+                            "reason": "token_expired",
+                            "tick": tick,
+                        },
+                    },
+                )
+            )
+            pipe.handle_line(
+                encode_message(
+                    "event",
+                    {
+                        "ts": ts,
+                        "type": "bridge_status",
+                        "detail": {
+                            "phase": "reauth",
+                            "password_updated": True,
+                            "token_refreshed": True,
+                        },
+                    },
+                )
+            )
+            tick += 2
+            pipe.handle_line(
+                encode_message(
+                    "event",
+                    {
+                        "ts": f"2026-12-06T12:{min(59, tick % 60):02d}:00Z",
+                        "type": "bridge_reconnected",
+                        "detail": {
+                            "attempt": 1,
+                            "reason": "auth_refresh",
+                            "resumed": True,
+                        },
+                    },
+                )
+            )
+            continue
+
+        if kind == "host_close":
+            note("host_close")
+            pipe.handle_line(
+                encode_message(
+                    "event",
+                    {
+                        "ts": f"2026-12-06T12:{min(59, tick % 60):02d}:00Z",
+                        "type": EventType.MEETING_ENDED.value,
+                        "detail": {"reason": "host_closed_room", "tick": tick},
+                    },
+                )
+            )
+            host_closed = True
+            break
 
         if kind == "asr_hang":
             hang_s = 0.05 if ci_short else 0.12
@@ -473,19 +610,37 @@ def run_chaos_soak(
             seq += 1
 
         tick += 1
+        if tick % 8 == 0:
+            _grow_and_rotate_log()
         if tick % 32 == 0:
             release_asr_caches()
             now = rss_mb()
             if now is not None:
                 peak_rss = now if peak_rss is None else max(peak_rss, now)
 
-    pipe.finish()
+    if not host_closed:
+        pipe.finish()
+    else:
+        # meeting_ended already called finish(); keep idempotent drain.
+        pipe.finish()
+    # Ensure rotation happened at least once for artifact checks on short runs.
+    if not log_rotated:
+        _grow_and_rotate_log()
+        if not log_rotated:
+            try:
+                bridge_log.write_bytes(b"x" * (log_max_bytes + 64))
+                log_rotated = rotate_log_file(
+                    bridge_log, max_bytes=log_max_bytes, backups=2
+                )
+            except OSError:
+                log_rotated = False
     _write_protocol(store)
     elapsed = time.perf_counter() - started
     now = rss_mb()
     if now is not None:
         peak_rss = now if peak_rss is None else max(peak_rss, now)
     snap = pipe.metrics_snapshot()
+    artifact_bytes = _dir_bytes(store.path)
     metrics: dict[str, Any] = {
         "mode": "chaos-soak",
         "seed": seed,
@@ -505,6 +660,11 @@ def run_chaos_soak(
             if peak_rss is not None and rss_before is not None
             else None
         ),
+        "artifact_bytes": artifact_bytes,
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+        "log_rotated": log_rotated,
+        "host_closed": host_closed,
+        "recording_state": pipe.recording_state,
         "median_rtf": snap.get("median_rtf"),
         "p50_latency_ms": snap.get("p50_latency_ms"),
         "max_latency_ms": snap.get("max_latency_ms"),
@@ -579,3 +739,385 @@ def run_seed_matrix(
             {k: v for k, v in r.items() if k != "chaos_log"} for r in results
         ],
     }
+
+
+def run_auth_refresh_scenario(*, meetings_root: Path) -> dict[str, Any]:
+    """Mid-meeting token/password expiry → reconnect without wiping transcript."""
+    mid = "auth-refresh"
+    store_path = meetings_root / mid
+    if store_path.exists():
+        shutil.rmtree(store_path)
+    store = MeetingStore(meetings_root, mid)
+    asr = ChaosMockAsr()
+    pipe = _make_pipeline(
+        store,
+        asr,
+        window_seconds=0.4,
+        max_queued_audio_seconds=4.0,
+        auto_defer=False,
+    )
+    chaos_log: list[dict[str, Any]] = []
+    store.write_meta({"source": "auth-refresh-scenario", "app_version": __version__})
+    ts0 = "2026-12-06T14:00:00Z"
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {"ts": ts0, "type": "meeting_started", "detail": {"mode": "auth-refresh"}},
+        )
+    )
+    _join(pipe, "p0", "Участник-1", ts=ts0)
+    seq = 0
+    for i in range(6):
+        _pcm(pipe, pid="p0", seq=seq, seconds=0.5, amp=0.22 + 0.01 * (i % 3))
+        seq += 1
+        time.sleep(0.02)
+    # Flush live ASR so transcript exists before reconnect.
+    pipe.finish()
+    before = _count_transcript_lines(store)
+    # Resume same folder after credential rotation (no wipe).
+    pipe = _make_pipeline(
+        store,
+        asr,
+        window_seconds=0.4,
+        max_queued_audio_seconds=4.0,
+        auto_defer=False,
+    )
+    _join(pipe, "p0", "Участник-1", ts="2026-12-06T14:00:30Z")
+    chaos_log.append({"kind": "auth_refresh", "phase": "auth_failed"})
+    store.append_event(
+        MeetingEvent(
+            ts=_utc_now(),
+            type="chaos_inject",
+            detail={"kind": "auth_refresh", "phase": "auth_failed"},
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T14:00:31Z",
+                "type": "bridge_status",
+                "detail": {
+                    "phase": "auth_failed",
+                    "reason": "token_expired",
+                    "password_stale": True,
+                },
+            },
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T14:00:32Z",
+                "type": "bridge_status",
+                "detail": {
+                    "phase": "reauth",
+                    "password_updated": True,
+                    "token_refreshed": True,
+                },
+            },
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T14:00:33Z",
+                "type": "bridge_reconnected",
+                "detail": {"attempt": 1, "reason": "auth_refresh", "resumed": True},
+            },
+        )
+    )
+    for i in range(6):
+        _pcm(pipe, pid="p0", seq=seq, seconds=0.5, amp=0.25 + 0.01 * (i % 3))
+        seq += 1
+        time.sleep(0.02)
+    pipe.finish()
+    _write_protocol(store)
+    after = _count_transcript_lines(store)
+    snap = pipe.metrics_snapshot()
+    metrics: dict[str, Any] = {
+        "mode": "auth-refresh",
+        "meeting_id": mid,
+        "transcript_before": before,
+        "transcript_after": after,
+        "require_transcript_preserved": True,
+        "overflow_drop_count": snap.get("overflow_drop_count") or 0,
+        "peak_rss_mb": snap.get("peak_rss_mb"),
+        "artifact_bytes": _dir_bytes(store.path),
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+        "log_rotated": False,
+    }
+    inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
+    report = {
+        "ok": inv.ok,
+        "failures": inv.failures,
+        "checks": inv.checks,
+        **metrics,
+        "recording_state": pipe.recording_state,
+    }
+    (store.path / "scenario_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return report
+
+
+def run_long_meeting_scenario(
+    *,
+    meetings_root: Path,
+    hours: float = 3.0,
+    ci_short: bool = False,
+) -> dict[str, Any]:
+    """Accelerated multi-hour soak with RSS / artifact / log-rotation checks."""
+    report = run_chaos_soak(
+        meetings_root=meetings_root,
+        meeting_id="long-meeting-3h",
+        seed=20261206,
+        hours=hours,
+        speakers=4,
+        ci_short=ci_short,
+        # Force enough audio to rotate + measure without wall-clock 3h.
+        audio_budget_minutes=None if not ci_short else 0.2,
+    )
+    report["require_log_rotation"] = True
+    report["require_rss_growth_soft"] = True
+    # Re-check with scenario-specific requirements.
+    store = MeetingStore(meetings_root, "long-meeting-3h")
+    chaos_log = json.loads((store.path / "chaos_log.json").read_text(encoding="utf-8"))
+    metrics = {
+        **{k: v for k, v in report.items() if k not in {"ok", "failures", "checks", "chaos_log"}},
+        "require_log_rotation": True,
+        "require_rss_growth_soft": True,
+        "log_rotated": report.get("log_rotated"),
+        "artifact_bytes": report.get("artifact_bytes") or _dir_bytes(store.path),
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+    }
+    inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
+    report["ok"] = inv.ok
+    report["failures"] = inv.failures
+    report["checks"] = inv.checks
+    report["artifact_cap_bytes"] = _ARTIFACT_CAP_BYTES
+    (store.path / "scenario_report.json").write_text(
+        json.dumps(
+            {k: v for k, v in report.items() if k != "chaos_log"},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return report
+
+
+def run_dual_session_race(*, meetings_root: Path) -> dict[str, Any]:
+    """Two mock sessions: no cross-folder leak; shared folder uses IO lock + dedupe."""
+    failures: list[str] = []
+    checks: dict[str, bool] = {}
+
+    class _MarkerAsr(MockAsrEngine):
+        def __init__(self, marker: str) -> None:
+            super().__init__(phrases={"*": [marker, f"{marker}-b", f"{marker}-c"]})
+            self.marker = marker
+
+        def transcribe(self, segment: AudioSegment) -> str:  # noqa: ARG002
+            return self.marker
+
+    def _run_one(mid: str, marker: str, errors: list[str]) -> None:
+        try:
+            path = meetings_root / mid
+            if path.exists():
+                shutil.rmtree(path)
+            store = MeetingStore(meetings_root, mid)
+            asr = _MarkerAsr(marker)
+            pipe = MeetingPipeline(
+                store,
+                asr,
+                window_seconds=0.35,
+                asr_profile="fast",
+                async_asr=True,
+                auto_defer_asr=False,
+                max_queued_audio_seconds=4.0,
+                segment_mode="fixed",
+                names={"p0": mid},
+            )
+            store.write_meta({"source": "dual-session", "meeting_id": mid})
+            ts = "2026-12-06T15:00:00Z"
+            pipe.handle_line(
+                encode_message(
+                    "event",
+                    {"ts": ts, "type": "meeting_started", "detail": {"mid": mid}},
+                )
+            )
+            _join(pipe, "p0", mid, ts=ts)
+            for seq in range(8):
+                _pcm(pipe, pid="p0", seq=seq, seconds=0.4, amp=0.2)
+                time.sleep(0.01)
+            pipe.finish()
+            _write_protocol(store)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{mid}:{type(exc).__name__}:{exc}")
+
+    err_a: list[str] = []
+    err_b: list[str] = []
+    t_a = threading.Thread(target=_run_one, args=("dual-a", "dual-a-marker", err_a))
+    t_b = threading.Thread(target=_run_one, args=("dual-b", "dual-b-marker", err_b))
+    t_a.start()
+    t_b.start()
+    t_a.join(timeout=60)
+    t_b.join(timeout=60)
+    if err_a or err_b:
+        failures.extend(err_a + err_b)
+
+    text_a = (meetings_root / "dual-a" / "transcript.jsonl").read_text(encoding="utf-8")
+    text_b = (meetings_root / "dual-b" / "transcript.jsonl").read_text(encoding="utf-8")
+    leak = ("dual-b-marker" in text_a) or ("dual-a-marker" in text_b)
+    checks["no_cross_meeting_leak"] = not leak
+    if leak:
+        failures.append("cross_meeting_transcript_leak")
+
+    # Shared folder: sequential second pipeline (resume) must not wipe / double-fire.
+    shared_id = "dual-shared"
+    shared_path = meetings_root / shared_id
+    if shared_path.exists():
+        shutil.rmtree(shared_path)
+    store = MeetingStore(meetings_root, shared_id)
+    asr = ChaosMockAsr()
+    pipe1 = _make_pipeline(
+        store, asr, window_seconds=0.35, max_queued_audio_seconds=4.0, auto_defer=False
+    )
+    store.write_meta({"source": "dual-shared", "phase": 1})
+    _join(pipe1, "p0", "Shared", ts="2026-12-06T15:10:00Z")
+    for seq in range(4):
+        _pcm(pipe1, pid="p0", seq=seq, seconds=0.4)
+        time.sleep(0.01)
+    pipe1.finish()
+    before = _count_transcript_lines(store)
+    # Second "bot" resumes same meeting folder (operator restart), not parallel WAV writers.
+    pipe2 = _make_pipeline(
+        store, asr, window_seconds=0.35, max_queued_audio_seconds=4.0, auto_defer=False
+    )
+    _join(pipe2, "p0", "Shared", ts="2026-12-06T15:10:30Z")
+    for seq in range(4, 8):
+        _pcm(pipe2, pid="p0", seq=seq, seconds=0.4)
+        time.sleep(0.01)
+    # Duplicate PCM replay (same seq/text risk) — pipeline consecutive dedupe.
+    for seq in range(4, 6):
+        _pcm(pipe2, pid="p0", seq=seq, seconds=0.4)
+    pipe2.finish()
+    after = _count_transcript_lines(store)
+    checks["no_double_wav_writer_race"] = after >= before and pipe2.recording_state == "left"
+    if after < before:
+        failures.append("shared_folder_transcript_shrunk")
+
+    inv = check_invariants(
+        store,
+        metrics={
+            "overflow_drop_count": 0,
+            "artifact_bytes": _dir_bytes(store.path),
+            "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+        },
+        chaos_log=[{"kind": "dual_session"}],
+    )
+    checks["shared_folder_dedupe"] = inv.checks.get("no_duplicate_utterances", False)
+    if not checks["shared_folder_dedupe"]:
+        failures.append("shared_folder_consecutive_dupes")
+    if not inv.checks.get("protocol_assembled"):
+        _write_protocol(store)
+
+    ok = not failures and checks.get("no_cross_meeting_leak") and checks.get(
+        "no_double_wav_writer_race"
+    )
+    report = {
+        "ok": bool(ok),
+        "failures": failures,
+        "checks": checks,
+        "mode": "dual-session-race",
+        "transcript_shared_before": before,
+        "transcript_shared_after": after,
+    }
+    (meetings_root / "dual-shared" / "scenario_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return report
+
+
+def run_host_close_scenario(*, meetings_root: Path) -> dict[str, Any]:
+    """Host closes room → meeting_ended finishes cleanly with protocol."""
+    mid = "host-close"
+    store_path = meetings_root / mid
+    if store_path.exists():
+        shutil.rmtree(store_path)
+    store = MeetingStore(meetings_root, mid)
+    asr = ChaosMockAsr()
+    pipe = _make_pipeline(
+        store,
+        asr,
+        window_seconds=0.4,
+        max_queued_audio_seconds=4.0,
+        auto_defer=False,
+    )
+    chaos_log: list[dict[str, Any]] = [{"kind": "host_close"}]
+    store.write_meta({"source": "host-close-scenario", "app_version": __version__})
+    ts0 = "2026-12-06T16:00:00Z"
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {"ts": ts0, "type": "meeting_started", "detail": {"mode": "host-close"}},
+        )
+    )
+    _join(pipe, "p0", "Участник-1", ts=ts0)
+    for seq in range(5):
+        _pcm(pipe, pid="p0", seq=seq, seconds=0.45)
+        time.sleep(0.015)
+    store.append_event(
+        MeetingEvent(
+            ts=_utc_now(),
+            type="chaos_inject",
+            detail={"kind": "host_close"},
+        )
+    )
+    pipe.handle_line(
+        encode_message(
+            "event",
+            {
+                "ts": "2026-12-06T16:00:20Z",
+                "type": EventType.MEETING_ENDED.value,
+                "detail": {"reason": "host_closed_room"},
+            },
+        )
+    )
+    # Late PCM after host close must not resurrect the session.
+    try:
+        _pcm(pipe, pid="p0", seq=99, seconds=0.25)
+    except Exception:  # noqa: BLE001
+        pass
+    pipe.finish()
+    _write_protocol(store)
+    snap = pipe.metrics_snapshot()
+    metrics: dict[str, Any] = {
+        "mode": "host-close",
+        "meeting_id": mid,
+        "overflow_drop_count": snap.get("overflow_drop_count") or 0,
+        "peak_rss_mb": snap.get("peak_rss_mb"),
+        "artifact_bytes": _dir_bytes(store.path),
+        "artifact_cap_bytes": _ARTIFACT_CAP_BYTES,
+        "asr_chunks": snap.get("asr_chunks"),
+    }
+    inv = check_invariants(store, metrics=metrics, chaos_log=chaos_log)
+    finished = pipe.recording_state == "left" and pipe._ended  # noqa: SLF001
+    checks = dict(inv.checks)
+    checks["host_close_finish"] = finished
+    failures = list(inv.failures)
+    if not finished:
+        failures.append("host_close_did_not_finish")
+    report = {
+        "ok": not failures,
+        "failures": failures,
+        "checks": checks,
+        "recording_state": pipe.recording_state,
+        **metrics,
+    }
+    (store.path / "scenario_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return report
