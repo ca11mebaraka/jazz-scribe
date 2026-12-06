@@ -10,6 +10,7 @@ from jazz_scribe.asr.config import AsrConfig
 from jazz_scribe.cli import main
 from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.live import run_live
+from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
 
 REPO = Path(__file__).resolve().parents[1]
 _SECRET_KEYS = (
@@ -56,6 +57,33 @@ def test_live_busy_port_is_a_russian_operator_error(
     assert "address already in use" in err
     assert "--port 8766" in err
     assert "Traceback" not in err
+
+
+def test_busy_port_restores_the_previous_latest_pointer(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed bind must not point LATEST at an empty attempt."""
+    _quiet_env(monkeypatch, tmp_path)
+    root = tmp_path / "meetings"
+    root.mkdir()
+    write_latest_pointer(root, "прошлая")
+    (root / "прошлая").mkdir()
+    held, _thread = serve_ingest(lambda _line: None, host="127.0.0.1", port=0)
+    port = int(held.server_address[1])
+    try:
+        code = run_live(
+            asr_config=AsrConfig(engine="mock", polish=False),
+            app_home=tmp_path,
+            mock=True,
+            port=port,
+            meeting_id="новая-попытка",
+        )
+    finally:
+        held.shutdown()
+        held.server_close()
+    assert code == 2
+    assert read_latest_pointer(root) == "прошлая"
+    assert "ОШИБКА [port_in_use]" in capsys.readouterr().err
 
 
 def test_serve_ingest_busy_port_is_a_russian_operator_error(
