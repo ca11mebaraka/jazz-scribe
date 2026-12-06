@@ -67,8 +67,8 @@ def read_pcm16_wav(path: Path) -> tuple[bytes, int]:
     except FileNotFoundError as exc:
         err = wav_corrupt(str(path), f"файл не найден: {exc}")
         raise AudioIoError(err.message, hint=err.hint, code=err.code) from exc
-    except wave.Error as exc:
-        err = wav_corrupt(str(path), str(exc))
+    except (wave.Error, EOFError) as exc:
+        err = wav_corrupt(str(path), str(exc) or "пустой wav")
         raise AudioIoError(err.message, hint=err.hint, code=err.code) from exc
     except OSError as exc:
         err = wav_corrupt(str(path), str(exc))
