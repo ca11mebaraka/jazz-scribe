@@ -41,7 +41,14 @@ def main() -> int:
     parser.add_argument(
         "--provider",
         default="none",
-        choices=["none", "ollama", "openai_compatible", "hybrid", "mock"],
+        choices=[
+            "none",
+            "ollama",
+            "openai_compatible",
+            "hybrid",
+            "hybrid_v2",
+            "mock",
+        ],
     )
     parser.add_argument("--model", default="qwen2.5:1.5b-instruct-q4_K_M")
     parser.add_argument("--base-url", default="http://127.0.0.1:11434")

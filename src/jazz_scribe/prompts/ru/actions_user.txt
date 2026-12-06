@@ -1,0 +1,6 @@
+Участники: {{participants_json}}
+
+Транскрипт:
+{{transcript_chunk}}
+
+Верни {"action_items":[...]}.

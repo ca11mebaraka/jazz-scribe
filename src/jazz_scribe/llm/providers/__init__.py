@@ -19,8 +19,8 @@ def build_provider(config: LlmConfig) -> LLMProvider:
         return MockLLMProvider()
     if config.provider == "ollama":
         return OllamaProvider(config)
-    if config.provider in {"openai_compatible", "hybrid"}:
-        # hybrid uses OpenAI-compat or Ollama underneath via base_url shape.
+    if config.provider in {"openai_compatible", "hybrid", "hybrid_v2"}:
+        # hybrid / hybrid_v2 use OpenAI-compat or Ollama via base_url shape.
         if "/v1" in config.base_url.rstrip("/"):
             return OpenAICompatibleProvider(config)
         return OllamaProvider(config)

@@ -19,6 +19,7 @@ ALLOWED_PROVIDERS = {
     "openai_compatible",
     "gigachat",
     "hybrid",
+    "hybrid_v2",
     "mock",
 }
 
@@ -46,7 +47,12 @@ class LlmConfig:
             raise ValueError(f"unsupported llm.provider: {self.provider}")
         if self.provider == "gigachat" and not self.allow_cloud:
             raise ValueError("gigachat requires llm.allow_cloud=true")
-        if self.provider in {"openai_compatible", "ollama", "hybrid"} and not self.allow_cloud:
+        if self.provider in {
+            "openai_compatible",
+            "ollama",
+            "hybrid",
+            "hybrid_v2",
+        } and not self.allow_cloud:
             if not _is_loopback(self.base_url):
                 raise ValueError(
                     "remote LLM base_url requires llm.allow_cloud=true "
@@ -66,6 +72,8 @@ class LlmConfig:
             return self.mode
         if self.provider == "hybrid":
             return "hybrid"
+        if self.provider == "hybrid_v2":
+            return "hybrid_v2"
         if self.provider == "none":
             return "extractive"
         return "hierarchical"

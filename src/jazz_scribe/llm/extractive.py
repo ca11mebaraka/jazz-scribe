@@ -998,3 +998,83 @@ def _guess_topic(
 def _clip(text: str, limit: int = 80) -> str:
     text = (text or "").strip()
     return (text[:limit] + "...") if len(text) > limit else text
+
+
+def refine_llm_action_item(
+    item: ActionItem,
+    *,
+    transcript_lines: list[str],
+    participants: list[dict[str, Any]] | None,
+) -> ActionItem:
+    """Rules post-process over an LLM action: owner/deadline from transcript.
+
+    Prefer extractive fields from the best supporting line; fall back to
+    deadline enrichment + participant name matching on the LLM payload.
+    """
+    names = [
+        str(p.get("name") or "").strip()
+        for p in (participants or [])
+        if str(p.get("name") or "").strip()
+    ]
+    anchor = parse_meeting_anchor(transcript_lines)
+    support = _best_support_line(item.what, transcript_lines)
+    if support:
+        body = normalize_oral(_strip_speaker(support))
+        extracted = _extract_action(support, body, names, anchor=anchor)
+        if extracted is not None:
+            deadline = extracted.deadline or enrich_deadline_label(
+                find_deadline_span(item.what) or item.deadline, anchor=anchor
+            )
+            owner = extracted.owner
+            if not owner and item.owner:
+                owner = (
+                    _match_participant(item.owner, names)
+                    or _match_dative(item.owner, names)
+                    or item.owner
+                )
+            what = _polish_action_what(item.what or extracted.what, deadline=deadline)
+            return ActionItem(
+                what=what,
+                owner=owner,
+                deadline=deadline,
+                status=item.status or extracted.status or "open",
+                source_ts=item.source_ts or extracted.source_ts,
+                confidence=item.confidence,
+            )
+
+    deadline = enrich_deadline_label(
+        find_deadline_span(item.what) or find_deadline_span(item.deadline) or item.deadline,
+        anchor=anchor,
+    )
+    owner = item.owner
+    if owner:
+        owner = _match_participant(owner, names) or _match_dative(owner, names) or owner
+    what = _polish_action_what(item.what, deadline=deadline)
+    return ActionItem(
+        what=what,
+        owner=owner,
+        deadline=deadline,
+        status=item.status or "open",
+        source_ts=item.source_ts,
+        confidence=item.confidence,
+    )
+
+
+def _best_support_line(what: str, transcript_lines: list[str]) -> str | None:
+    """Pick the transcript line that best matches an action `what`."""
+    if not what or not transcript_lines:
+        return None
+    best: str | None = None
+    best_score = 0
+    needles = [t for t in _norm_tokens(what) if len(t) >= 4]
+    if not needles:
+        return None
+    for line in transcript_lines:
+        body = normalize_simple(_strip_speaker(line))
+        score = sum(1 for t in needles if t in body or t[: max(4, len(t) - 2)] in body)
+        if _near_dup(what, body):
+            score += 3
+        if score > best_score:
+            best_score = score
+            best = line
+    return best if best_score > 0 else None

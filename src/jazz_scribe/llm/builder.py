@@ -10,6 +10,7 @@ from typing import Any
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.llm.extractive import build_extractive_protocol
 from jazz_scribe.llm.hybrid import build_hybrid_protocol
+from jazz_scribe.llm.hybrid_v2 import build_hybrid_v2_protocol
 from jazz_scribe.llm.prompts import load_template, render_template, resolve_prompts_dir
 from jazz_scribe.llm.providers import build_provider
 from jazz_scribe.llm.providers.base import LLMProvider
@@ -45,7 +46,16 @@ class ProtocolBuilder:
             }
             return protocol
         try:
-            if mode == "hybrid" or self.config.provider == "hybrid":
+            if mode == "hybrid_v2" or self.config.provider == "hybrid_v2":
+                protocol = build_hybrid_v2_protocol(
+                    transcript_lines=transcript_lines,
+                    participants=participants,
+                    config=self.config,
+                    provider=self.provider,
+                    prompts_dir=self.prompts_dir,
+                    chunk_lines_fn=_chunk_lines,
+                )
+            elif mode == "hybrid" or self.config.provider == "hybrid":
                 protocol = build_hybrid_protocol(
                     transcript_lines=transcript_lines,
                     participants=participants,
@@ -118,6 +128,8 @@ class ProtocolBuilder:
         return merged
 
     def _complete_json(self, system: str, user: str) -> MeetingProtocol:
+        # Cap tokens for CPU latency (full protocol still fits in ≤1024).
+        max_tokens = min(int(self.config.max_tokens or 1024), 1024)
         result = self.provider.complete(
             CompletionRequest(
                 messages=[
@@ -125,7 +137,7 @@ class ProtocolBuilder:
                     ChatMessage(role="user", content=user),
                 ],
                 temperature=self.config.temperature,
-                max_tokens=self.config.max_tokens,
+                max_tokens=max_tokens,
                 response_json=True,
             )
         )
@@ -145,7 +157,7 @@ class ProtocolBuilder:
                         ChatMessage(role="user", content=result.content),
                     ],
                     temperature=0,
-                    max_tokens=self.config.max_tokens,
+                    max_tokens=max_tokens,
                     response_json=True,
                 )
             )
