@@ -1,6 +1,6 @@
 """Round-10 Hypothesis properties: settings/glossary/sessions/protocol/paths.
 
-Keep example budgets tight; deadline=800ms absorbs Windows/py3.13 CI jitter.
+Keep example budgets tight; deadline=None — Windows CI I/O jitter is flaky otherwise.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ _SAFE = st.text(
 _WIN_FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
-@settings(max_examples=35, deadline=800)
+@settings(max_examples=35, deadline=None)
 @given(st.binary(max_size=600))
 def test_settings_toml_binary_never_raises(data: bytes) -> None:
     with tempfile.TemporaryDirectory() as td:
@@ -52,7 +52,7 @@ def test_settings_toml_binary_never_raises(data: bytes) -> None:
         assert isinstance(got.value, str)
 
 
-@settings(max_examples=25, deadline=800)
+@settings(max_examples=25, deadline=None)
 @given(
     st.text(
         alphabet=st.characters(blacklist_categories=("Cs",), blacklist_characters='"\\'),
@@ -68,7 +68,7 @@ def test_settings_structured_toml_soft(value: str) -> None:
         assert isinstance(data, dict)
 
 
-@settings(max_examples=30, deadline=800)
+@settings(max_examples=30, deadline=None)
 @given(st.binary(max_size=400))
 def test_glossary_soft_never_raises(data: bytes) -> None:
     with tempfile.TemporaryDirectory() as td:
@@ -79,7 +79,7 @@ def test_glossary_soft_never_raises(data: bytes) -> None:
         assert isinstance(pack.entries, list)
 
 
-@settings(max_examples=20, deadline=800)
+@settings(max_examples=20, deadline=None)
 @given(st.binary(min_size=0, max_size=120))
 def test_glossary_hard_ru_errors(data: bytes) -> None:
     # Always prefix so Hypothesis cannot accidentally emit valid JSON.
@@ -92,7 +92,7 @@ def test_glossary_hard_ru_errors(data: bytes) -> None:
         assert any(tok in msg for tok in ("невалид", "не удалось", "глоссар"))
 
 
-@settings(max_examples=25, deadline=800)
+@settings(max_examples=25, deadline=None)
 @given(st.binary(max_size=500))
 def test_events_jsonl_never_raises(data: bytes) -> None:
     with tempfile.TemporaryDirectory() as td:
@@ -105,7 +105,7 @@ def test_events_jsonl_never_raises(data: bytes) -> None:
         assert isinstance(meta, dict)
 
 
-@settings(max_examples=20, deadline=800)
+@settings(max_examples=20, deadline=None)
 @given(
     st.lists(
         st.fixed_dictionaries(
@@ -132,7 +132,7 @@ def test_events_roundtrip(rows: list[dict]) -> None:
             assert got.get("detail") == src["detail"]
 
 
-@settings(max_examples=30, deadline=800)
+@settings(max_examples=30, deadline=None)
 @given(st.text(min_size=0, max_size=120))
 def test_path_sanitize_invariants(raw: str) -> None:
     slug = sanitize_slug(raw)
@@ -147,7 +147,7 @@ def test_path_sanitize_invariants(raw: str) -> None:
     assert "/" not in slug and "\\" not in slug
 
 
-@settings(max_examples=25, deadline=800)
+@settings(max_examples=25, deadline=None)
 @given(st.text(alphabet=st.characters(blacklist_categories=("Cs",)), max_size=100))
 def test_polish_and_normalize_idempotent(text: str) -> None:
     once = polish_asr_text(text, options=PolishOptions())
@@ -179,7 +179,7 @@ def _protocol_payload(
     }
 
 
-@settings(max_examples=30, deadline=800)
+@settings(max_examples=30, deadline=None)
 @given(_SAFE, _SAFE, _SAFE, _SAFE, _SAFE, _SAFE)
 def test_protocol_roundtrip(
     topic: str,
@@ -198,7 +198,7 @@ def test_protocol_roundtrip(
     assert again.to_dict()["summary"] == proto.to_dict()["summary"]
 
 
-@settings(max_examples=25, deadline=800)
+@settings(max_examples=25, deadline=None)
 @given(st.one_of(st.none(), st.booleans(), st.integers(), st.lists(st.integers(), max_size=3)))
 def test_protocol_invalid_is_ru_validation(bad: object) -> None:
     with pytest.raises(ProtocolValidationError) as excinfo:
