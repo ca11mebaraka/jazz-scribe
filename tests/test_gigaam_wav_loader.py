@@ -115,12 +115,26 @@ def test_non_pcm16_uses_soundfile_without_ffmpeg(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("subprocess.run", _no_subprocess)
     fake = types.ModuleType("soundfile")
 
-    def read(_path: str, dtype: str = "int16", always_2d: bool = True):  # noqa: ARG001
-        import numpy as np
+    class _Flat:
+        def __init__(self, samples: list[int]) -> None:
+            self._samples = samples
 
+        def tobytes(self) -> bytes:
+            return struct.pack("<" + "h" * len(self._samples), *self._samples)
+
+    class _Frames:
+        """soundfile-shaped int16 block. CI unit jobs do not install numpy."""
+
+        ndim = 2
+        shape = (1, 2)
+
+        def reshape(self, _n: int) -> _Flat:
+            return _Flat([1000, 3000])
+
+    def read(_path: str, dtype: str = "int16", always_2d: bool = True):  # noqa: ARG001
         assert dtype == "int16"
         assert always_2d is True
-        return np.array([[1000, 3000]], dtype=np.int16), 8000
+        return _Frames(), 8000
 
     fake.read = read  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "soundfile", fake)
