@@ -1,7 +1,8 @@
 # CLI-справочник jazz-scribe
 
-Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.21**).  
-Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
+Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.21**, кандидат **0.1.22** в Unreleased).  
+Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).  
+Автотест дрейфа: `tests/test_docs_cli_drift.py`.
 
 Глобально: `-h/--help`, `--version`, `--debug` (traceback при неожиданных ошибках; по умолчанию скрыт).
 
@@ -10,7 +11,7 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | Код | Значение |
 |-----|----------|
 | `0` | Успех |
-| `1` | Логический fail (selftest/hillclimb/self-check) или неожиданная ошибка |
+| `1` | Логический fail (selftest/hillclimb/self-check/doctor/preflight FAIL) или неожиданная ошибка |
 | `2` | Ошибка использования / отказ / нет секретов / неверная подкоманда |
 
 Сообщения об ошибках — **на русском**, с кодом `[code]` и строкой `→` подсказкой действия; пишутся в **stderr**. Traceback только с `--debug`.
@@ -21,7 +22,7 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 |---------|------------|
 | `self-check` | Дымовая проверка portable install |
 | `doctor` | Полная диагностика (версия, extras, диск, ffmpeg, секреты; `--json`) |
-| `preflight` | Перед live: Node/bridge, диск→часы WAV, RAM, модели, TLS, env, ASR RTF (`--url`, `--json`) |
+| `preflight` | Перед live: Node/bridge, диск→часы WAV, RAM, модели, TLS, env, ASR RTF |
 | `completion` | Скрипт автодополнения `bash` / `zsh` |
 | `fetch-models` | Скачать профиль моделей в `models/` |
 | `simulate` | Встроенный room simulator → `meetings/` |
@@ -30,10 +31,12 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | `serve-ingest` | TCP ingest для bridge (default `127.0.0.1:8765`) |
 | `load-sim` | N-speaker load + RTF proxy |
 | `stress-sim` / `long-meeting-sim` / `contention-sim` / `resilience-load` | Нагрузочные эмуляторы |
+| `chaos-soak` | Seeded chaos на ускоренной mock-встрече (инварианты) |
 | `meetings list\|purge` | Список / очистка `meetings/` |
 | `selftest` | Offline scorer или live dual-join |
 | `evals` | `loop` / `status` / `fetch-corpus` / `hillclimb` |
 | `glossary suggest` | Локальные кандидаты в глоссарий |
+| `glossary explain` | Какие glossary/number rules сработали на тексте |
 | `selftest-dual-join` | createRoom speaker+scribe (нужен `JAZZ_SDK_KEY`) |
 | `live` | Ingest + bridge одной командой |
 
@@ -41,11 +44,11 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 
 ## Общие флаги ASR
 
-Доступны у `simulate`, `replay`, `serve-ingest`, `load-sim`, `selftest`, `evals loop`, `live`, `preflight` (где применимо):
+Доступны у `simulate`, `replay`, `serve-ingest`, `load-sim`, `selftest`, `evals loop`, `live`, `preflight`, `resilience-load` (где применимо):
 
 | Флаг | Значения / default |
 |------|-------------------|
-| `--asr` | `mock` \| `gigaam` \| `faster_whisper` \| `auto` (**CLI default: mock**; у `live` в коде продукта — **auto**) |
+| `--asr` | `mock` \| `gigaam` \| `faster_whisper` \| `auto` \| `language_router` \| `mixed` \| `none` (**CLI default: mock**; у `live` — **auto**; `none` = только WAV) |
 | `--asr-profile` | `fast` \| `balanced` \| `quality` (default `balanced`) |
 | `--asr-model` | явный id; отключает RAM auto-fallback |
 | `--asr-low-memory` | Whisper turbo→medium, medium→small |
@@ -54,7 +57,8 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 | `--asr-glossary` | repeatable → Whisper `initial_prompt` |
 | `--asr-initial-prompt` | свой prompt |
 | `--no-asr-polish` | выключить numbers/glossary polish |
-| `--asr-glossary-file` | TOML/JSON / rich pack / `manifest.toml` / каталог `config/glossaries/` |
+| `--asr-glossary-file` / `--glossary-file` | TOML/JSON / rich pack / `manifest.toml` / каталог `config/glossaries/` |
+| `--participants` / `--participants-file` | динамический glossary имён |
 | `--asr-glossary-fuzzy` | opt-in fuzzy/Levenshtein для pack-записей с `fuzzy=true` (default off) |
 
 ## `live`
@@ -147,12 +151,81 @@ jazz-scribe completion {bash,zsh}
 
 `doctor` включает проверки self-check плюс: extras GigaAM/Whisper, модели на диске, свободное место, ffmpeg, сеть (опц.), права, наличие секретов **без печати значений**. Код `0` = нет FAIL; `1` = есть FAIL.
 
-На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--doctor` / `--fetch-models` (обёртка).
+На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--doctor` / `--preflight` / `--fetch-models` (обёртка).
+
+## `preflight`
+
+Проверка **перед** live-встречей. Секреты только present/missing. Код `0` = нет `fail`; иначе ≠0.
+
+```text
+jazz-scribe preflight [--app-home] [--url URL] [--json] [--no-network]
+  [--no-asr-probe] [--hours HOURS] + ASR flags
+```
+
+| Флаг | Смысл |
+|------|--------|
+| `--url` | URL комнаты/сервера — только DNS/TLS (без секретов); default host `salutejazz.ru` |
+| `--json` | JSON-отчёт на stdout |
+| `--no-network` | не проверять DNS/TLS |
+| `--no-asr-probe` | не гонять 3 с синтетики через ASR |
+| `--hours` | целевые часы mono WAV для оценки диска (default `3`) |
+
+Типичные check id: `version`, `node`, `bridge_package` / `bridge_deps` / `bridge_bundle`, `disk` (`hours_wav≈…`), `meetings_perms`, `ram`, `models`, `env_sdk` / `env_room` / `env_password`, `salutejazz_dns` / `salutejazz_tls`, `power` (Windows StandbyIdle), `asr_probe` (WARN при RTF > 0.7).  
+`live` сам печатает облегчённый preflight; `JAZZ_SKIP_PREFLIGHT=1` отключает. Симптомы: [`runbook/troubleshooting-ru.md`](runbook/troubleshooting-ru.md).
+
+## `chaos-soak`
+
+Только **mock** ASR. Одна ускоренная встреча с инъекцией сбоев по seed. Runbook: [`runbook/chaos-soak-ru.md`](runbook/chaos-soak-ru.md).
+
+```text
+jazz-scribe chaos-soak [--meetings-root] [--meeting-id]
+  [--seed SEED] [--hours HOURS] [--speakers N]
+  [--audio-budget-minutes M] [--window-seconds]
+  [--max-queued-audio-seconds] [--ci-short]
+  [--matrix] [--seeds 1,2,3,…]
+```
+
+| Флаг | Default / смысл |
+|------|-----------------|
+| `--seed` | RNG seed (воспроизводимость) |
+| `--hours` | симулируемые wall-часы (PCM sparse) |
+| `--audio-budget-minutes` | реальные минуты PCM (default ≈0.5×hours; мало при `--ci-short`) |
+| `--ci-short` | крошечный бюджет для nightly |
+| `--matrix` | прогон `DEFAULT_SEEDS` (10) или `--seeds` + aggregate |
+| `--seeds` | CSV сидов (default `1,2,3,5,8,13,21,34,55,89`) |
+
+Nightly: `--matrix --seeds 1,8,21 --ci-short`. Артефакты: `meetings/chaos-soak-s<N>/`.
+
+## `resilience-load`
+
+```text
+jazz-scribe resilience-load [--meetings-root] [--meeting-id]
+  [--speakers] [--window-seconds] [--max-queued-audio-seconds]
+  [--silence-minutes] [--sync-asr] + ASR flags
+```
+
+30+ спикеров, churn, silence→speech, noise, reconnect flap — **без** SaluteJazz. `--silence-minutes 30` для маркера длинного idle; `--sync-asr` отключает async backlog.
+
+## `glossary suggest` / `glossary explain`
+
+```text
+jazz-scribe glossary suggest PATHS…
+  [--asr-glossary-file] [--min-count] [--max-candidates]
+  [--format {text,json}] [--out FILE]
+
+jazz-scribe glossary explain TEXT…
+  [--asr-glossary-file] [--glossary-file]
+  [--asr-glossary-fuzzy] [--format {text,json}]
+```
+
+Только локальные файлы / текст; **без сети**. Packs — opt-in (`config/glossaries/`); product default не расширяем. Дизайн: [`design/jargon-sets-ru.md`](design/jargon-sets-ru.md).
 
 ## Примеры
 
 ```bat
 jazz-scribe.cmd doctor --json --no-network
+jazz-scribe.cmd preflight --url https://salutejazz.ru --asr auto
+jazz-scribe.cmd preflight --asr mock --no-network --json
 jazz-scribe.cmd completion bash
 jazz-scribe.cmd live
 jazz-scribe.cmd simulate --asr mock --asr-profile balanced
@@ -161,6 +234,11 @@ jazz-scribe.cmd evals loop --smoke
 jazz-scribe.cmd evals loop --analyze --jev
 jazz-scribe.cmd evals fetch-corpus sova
 jazz-scribe.cmd load-sim --speakers 4 --rounds 5
+jazz-scribe.cmd resilience-load --speakers 32 --silence-minutes 5
+jazz-scribe.cmd chaos-soak --seed 1 --hours 3
+jazz-scribe.cmd chaos-soak --matrix --seeds 1,8,21 --ci-short --hours 0.05
+jazz-scribe.cmd glossary suggest meetings\last --format json --out candidates.json
+jazz-scribe.cmd glossary explain "задеплоим в кубер" --asr-glossary-file config\glossaries\manifest.toml
 jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 jazz-scribe.cmd meetings purge --meeting-id old-room --dry-run
 ```

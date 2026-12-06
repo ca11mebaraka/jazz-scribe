@@ -31,8 +31,9 @@ Dry-run на GitHub (полная сборка на `windows-latest`, **без**
 | `VERSION` | совпадает с `pyproject` на момент сборки |
 | `scripts/update-jazz-scribe.ps1` (+ `.cmd`) | updater |
 | `runtime/python` + `gigaam` + CPU `torch` | `import gigaam, torch` |
-| `SHA256SUMS` / `*.zip.sha256` | рядом с zip в Release/artifact |
+| `SHA256SUMS` / `*.zip.sha256` | рядом с zip в Release/artifact (**не** Authenticode / `signtool` — отдельный тикет + сертификат заказчика) |
 | Размер | soft ≤ 1.5 GiB, hard ≤ 2 GiB (лимит GitHub asset) |
+| CPU torch | pin `2.5.1` в portable-asr; bump >2.5.1 — отдельный регресс |
 
 ## Публикация тега (только после зелёной репетиции)
 

@@ -1,23 +1,25 @@
 # Runbook
 
-Операционные инструкции для jazz-scribe (актуально для **v0.1.21**). Live join / PCM / ASR проверены; см. [`../verification/`](../verification/).
+Операционные инструкции для jazz-scribe (актуально для **v0.1.21**, кандидат **0.1.22**). Live join / PCM / ASR проверены; см. [`../verification/`](../verification/).
 
 ## Документы раздела
 
 | Файл | Тема |
 |------|------|
-| [`user-guide-ru.md`](user-guide-ru.md) | Установка, профили, live, selftest, `/scribe` |
+| [`user-guide-ru.md`](user-guide-ru.md) | Установка, doctor/preflight, профили, live, selftest, `/scribe` |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
-| [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist |
+| [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist (без Authenticode) |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |
 | [`asr-and-bridge.md`](asr-and-bridge.md) | ASR engines + bridge |
-| [`llm-local.md`](llm-local.md) | Локальный LLM |
+| [`llm-local.md`](llm-local.md) | Локальный LLM / hybrid / ADR 0012 |
+| [`chaos-soak-ru.md`](chaos-soak-ru.md) | `chaos-soak` + live resilience mock-сценарии |
 | [`live-join-verification.md`](live-join-verification.md) | Чек-лист live join |
-| [`troubleshooting-ru.md`](troubleshooting-ru.md) | ENOENT, turbo RAM, cp1252, … |
-| [`../cli-reference-ru.md`](../cli-reference-ru.md) | CLI ↔ `--help` |
+| [`troubleshooting-ru.md`](troubleshooting-ru.md) | preflight, 48 кГц, ASR-очередь, Windows RSS, … |
+| [`../cli-reference-ru.md`](../cli-reference-ru.md) | CLI ↔ `--help` (doctor / preflight / chaos-soak / glossary) |
+| [`../morning-checklist-ru.md`](../morning-checklist-ru.md) | Утро после ночной смены |
+| [`../release-notes/v0.1.22-ru.md`](../release-notes/v0.1.22-ru.md) | Черновик notes кандидата |
 
-Архитектура: [`../architecture/README.md`](../architecture/README.md). ADR: [`../adr/README.md`](../adr/README.md).
-
+Архитектура: [`../architecture/README.md`](../architecture/README.md). ADR: [`../adr/README.md`](../adr/README.md) (0011 direct-push; 0012 protocol hybrid).
 ## Install without administrator rights
 
 1. Распакуйте `jazz-scribe-0.1.21-win-x64.zip` в каталог пользователя (не `Program Files`).
@@ -70,11 +72,25 @@ python -m jazz_scribe --help
 
 | Симптом | Куда |
 |---------|------|
-| Не стартует / missing runtime | `self-check`; полный список — [`troubleshooting-ru.md`](troubleshooting-ru.md) |
+| Не стартует / missing runtime | `doctor` / `self-check`; полный список — [`troubleshooting-ru.md`](troubleshooting-ru.md) |
+| Перед live | `preflight --url …` |
 | `JAZZ_SDK_KEY` missing | Env / `.env` / Secrets |
-| Пустой транскрипт | PCM / pause / bridge log |
-| Медленный ASR / OOM | профиль; `--asr-low-memory`; RU `auto`→GigaAM |
-| Ошибка LLM | endpoint/ключ; `provider=none` |
-| ENOENT dual-join / cp1252 / turbo | [`troubleshooting-ru.md`](troubleshooting-ru.md) |
+| Пустой транскрипт / WER cliff | PCM / 48 кГц / pause / bridge log |
+| Медленный ASR / OOM / очередь | профиль; `--asr-low-memory`; deferred; RU `auto`→GigaAM |
+| Chaos / resilience | [`chaos-soak-ru.md`](chaos-soak-ru.md); `resilience-load` |
+| Ошибка LLM | endpoint/ключ; `provider=none` / `hybrid` — [`llm-local.md`](llm-local.md) |
+| ENOENT dual-join / cp1252 / turbo / Win RSS | [`troubleshooting-ru.md`](troubleshooting-ru.md) |
+| Релиз / dry-run | [`release-windows-ru.md`](release-windows-ru.md) |
 
 Логи: `logs/`. **Не** вставляйте пароли и ключи в issue.
+
+## Live resilience (кратко)
+
+| Команда | Когда |
+|---------|--------|
+| `preflight` | Перед реальной комнатой |
+| `resilience-load` | Нагрузка 30+ спикеров / reconnect flap (без SaluteJazz) |
+| `chaos-soak --seed N` | Воспроизводимая матрица сбоев (mock) |
+| `long-meeting-sim` | 2–3 ч ускоренно (RAM/lag/артефакты) |
+
+Подробности и инварианты: [`chaos-soak-ru.md`](chaos-soak-ru.md). Релиз: [`release-windows-ru.md`](release-windows-ru.md).

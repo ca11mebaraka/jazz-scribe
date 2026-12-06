@@ -69,7 +69,17 @@ jazz-scribe.cmd preflight --asr mock --no-network
 ```
 
 Если RTF > 0.7 — снизьте профиль/модель или рассчитывайте на deferred ASR.  
-`live` сам печатает **облегчённый** preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.
+`live` сам печатает **облегчённый** preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.  
+Симптомы check id (`disk`, `env_sdk`, `asr_probe`, `power`, …): [`troubleshooting-ru.md`](troubleshooting-ru.md).
+
+Нагрузочная устойчивость **без** комнаты SaluteJazz:
+
+```bat
+jazz-scribe.cmd resilience-load --speakers 32
+jazz-scribe.cmd chaos-soak --seed 1 --hours 3
+```
+
+Подробности: [`chaos-soak-ru.md`](chaos-soak-ru.md).
 
 Self-check/doctor должны подтвердить:
 
@@ -87,7 +97,15 @@ runtime\python\python.exe -m pip install "faster-whisper>=1.0" --no-warn-script-
 
 ## 5. Профили ASR
 
-После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и словарь терминов (СалютДжаз, faster-whisper, WebRTC…). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`. Свой словарь: `--asr-glossary-file …`. Отчёт: `docs/verification/asr-polish-0.1.19-ru.md`.
+После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и узкий словарь терминов (СалютДжаз, faster-whisper, WebRTC…). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`. Свой словарь / opt-in packs: `--asr-glossary-file config\glossaries\manifest.toml` (packs **не** в product default).  
+Подобрать кандидатов / объяснить правила:
+
+```bat
+jazz-scribe.cmd glossary suggest meetings\last --format json --out candidates.json
+jazz-scribe.cmd glossary explain "задеплоим в кубер" --asr-glossary-file config\glossaries\manifest.toml
+```
+
+Дизайн packs: [`docs/design/jargon-sets-ru.md`](../design/jargon-sets-ru.md). Отчёт polish: `docs/verification/asr-polish-0.1.19-ru.md`.
 
 Дефолт: **`asr=auto`**. Для русского — **GigaAM `v2_rnnt`** (в portable zip v0.1.21+), иначе Whisper. Первый запуск GigaAM скачивает ≈**449 МиБ**.
 

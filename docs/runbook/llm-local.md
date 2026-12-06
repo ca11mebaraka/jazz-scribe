@@ -61,7 +61,8 @@ python -m jazz_scribe protocol \
 | `none` | extractive only | **дефолт продукта/CI** |
 | `ollama` | `POST /api/chat` | локальный Ollama |
 | `openai_compatible` | `POST /v1/chat/completions` | Ollama/llama.cpp OpenAI-compat |
-| `hybrid` | rules → LLM verify | локальный verify/normalize |
+| `hybrid` | rules → LLM verify | локальный verify/normalize (CLI `--provider hybrid`) |
+| `hybrid_v2` | rules decisions + LLM actions | Round 10; через `LlmConfig` / `eval_protocol_llm.py` (пока не в CLI choices) |
 
 Cloud: только `--allow-cloud` + non-loopback URL + env `JAZZ_LLM_API_KEY`.
 

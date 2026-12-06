@@ -41,10 +41,18 @@
 | Секрет в bridge.log / отчёте | Утечка в exception/argv | Проверить `scan_artifacts_for_secrets`; status-only печатает только presence/length |
 | Очередь ASR растёт / `asr_mode=deferred` | CPU overload / медленный decode | Норма под нагрузкой; PCM в `deferred_pcm/`; catch-up на leave/Ctrl+C; или `--asr-profile fast` |
 | 2+ встречи на одной машине | Общий порт / общая папка | Разные `--meeting-id` и `--port`; пул ASR шарит только веса |
-| `preflight` FAIL диск / hours_wav | Мало места под WAV | `meetings purge`; цель `--hours`; 16 кГц mono ≈ 115 МиБ/ч |
-| `preflight` WARN RTF>0.7 | ПК медленный для live ASR | `--asr-profile fast` / `--asr-low-memory` / deferred |
-| `preflight` FAIL TLS/DNS | Сеть/прокси до SaluteJazz | VPN/firewall; `--mock` для локальной проверки |
-| Ноутбук ушёл в сон mid-meeting | Windows StandbyIdle | `preflight` WARN power; `powercfg /change standby-timeout-ac 0` |
+| `preflight` FAIL `disk` / `hours_wav≈` ниже `--hours` | Мало места под WAV | `meetings purge`; цель `--hours` (default 3); 16 кГц mono ≈ 115 МиБ/ч |
+| `preflight` FAIL `env_sdk` | Нет `JAZZ_SDK_KEY` / `_FILE` | `.env` / Secrets; значения не печатаются |
+| `preflight` WARN `env_room` / `env_password` | Нет URL/пароля комнаты | Заполнить до live; WARN не блокирует dry `--mock` |
+| `preflight` FAIL `node` / `bridge_package` | Нет Node / не portable layout | Запуск из корня zip; `runtime\node` |
+| `preflight` WARN `bridge_deps` / `bridge_bundle` | Неполный `node_modules` / bundle | `npm ci` в bridge или переустановить zip |
+| `preflight` WARN `ram` / `models` | Мало RAM / нет весов | `--asr-profile fast` / `--asr-low-memory`; `fetch-models` |
+| `preflight` WARN RTF>0.7 (`asr_probe`) | ПК медленный для live ASR | `--asr-profile fast` / `--asr-low-memory` / deferred; `--no-asr-probe` только для offline CI |
+| `preflight` FAIL `salutejazz_dns` / `salutejazz_tls` | Сеть/прокси до SaluteJazz | VPN/firewall; `--no-network` / `--mock` для локальной проверки |
+| `preflight` WARN `power` | Windows StandbyIdle ≠0 | `powercfg /change standby-timeout-ac 0`; иначе сон mid-meeting |
+| `preflight` FAIL `meetings_perms` | Нет записи в `meetings/` | ACL / антивирус; домашний каталог пользователя |
+| Ноутбук ушёл в сон mid-meeting | Windows StandbyIdle | `preflight` WARN `power`; `powercfg /change standby-timeout-ac 0` |
+| `peak_rss_mb` «скачет» / assert flake на Win | HWM vs текущий RSS; старый ctypes | Tip: typed `GetProcessMemoryInfo`; смотрите `rss_mb` + `rss_plateau_delta_mb`, не только HWM `ru_maxrss` |
 | `run_meta.json` обрезан / JSON error | Crash mid-write | `finish()` восстанавливает метрики; запись атомарная (tmp+replace) |
 | ENOSPC при WAV / ASR | Диск полный | `asr_error` + RU `disk_full`; очередь жива; `meetings purge` |
 | Высокий lag / RTF при 4 треках | CPU занят Chromium/LLM | `contention-sim --cpu-contention-threads 8`; снизьте профиль / `max_queued_audio_seconds` |
