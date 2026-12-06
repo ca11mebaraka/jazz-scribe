@@ -9,7 +9,11 @@ from unittest.mock import patch
 
 import pytest
 
-from jazz_scribe.meeting_store import MeetingStore, _is_transient_share_lock, _replace_with_share_retry
+from jazz_scribe.meeting_store import (
+    MeetingStore,
+    _is_transient_share_lock,
+    _replace_with_share_retry,
+)
 from jazz_scribe.types import MeetingEvent
 
 
