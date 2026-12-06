@@ -368,13 +368,19 @@ def _bridge_env(paths: LivePaths, pipeline) -> dict[str, str]:  # noqa: ANN001
 
 
 def _install_stop_signals(stop_flag: threading.Event):
+    """Install graceful stop on SIGINT/SIGTERM and Windows Ctrl+Break (SIGBREAK)."""
+
     def _request_stop(signum: int, _frame) -> None:  # noqa: ANN001
-        name = signal.Signals(signum).name if signum else "SIGNAL"
+        try:
+            name = signal.Signals(signum).name
+        except (ValueError, AttributeError):
+            name = f"SIGNAL({signum})" if signum else "SIGNAL"
         print(f"\n{name} — корректное завершение live-сессии...", flush=True)
         stop_flag.set()
 
     prev_int = signal.getsignal(signal.SIGINT)
     prev_term = None
+    prev_break = None
     signal.signal(signal.SIGINT, _request_stop)
     if hasattr(signal, "SIGTERM"):
         prev_term = signal.getsignal(signal.SIGTERM)
@@ -382,10 +388,17 @@ def _install_stop_signals(stop_flag: threading.Event):
             signal.signal(signal.SIGTERM, _request_stop)
         except (ValueError, OSError):
             prev_term = None
-    return prev_int, prev_term
+    # Windows console: Ctrl+Break → SIGBREAK (window X often maps to SIGINT).
+    if hasattr(signal, "SIGBREAK"):
+        try:
+            prev_break = signal.getsignal(signal.SIGBREAK)
+            signal.signal(signal.SIGBREAK, _request_stop)
+        except (ValueError, OSError):
+            prev_break = None
+    return prev_int, prev_term, prev_break
 
 
-def _restore_stop_signals(prev_int, prev_term) -> None:  # noqa: ANN001
+def _restore_stop_signals(prev_int, prev_term=None, prev_break=None) -> None:  # noqa: ANN001
     try:
         signal.signal(signal.SIGINT, prev_int)
     except (ValueError, OSError):
@@ -393,6 +406,11 @@ def _restore_stop_signals(prev_int, prev_term) -> None:  # noqa: ANN001
     if prev_term is not None and hasattr(signal, "SIGTERM"):
         try:
             signal.signal(signal.SIGTERM, prev_term)
+        except (ValueError, OSError):
+            pass
+    if prev_break is not None and hasattr(signal, "SIGBREAK"):
+        try:
+            signal.signal(signal.SIGBREAK, prev_break)
         except (ValueError, OSError):
             pass
 
@@ -567,11 +585,11 @@ def _run_bridge_session(
         return 2
 
     stop_flag = threading.Event()
-    prev_int, prev_term = _install_stop_signals(stop_flag)
+    prev_handlers = _install_stop_signals(stop_flag)
     try:
         exit_code, bridge_died = _wait_bridge(bridge, stop_flag)
     finally:
-        _restore_stop_signals(prev_int, prev_term)
+        _restore_stop_signals(*prev_handlers)
         _shutdown_bridge(bridge, log_fh)
         pipeline.finish()
         server.shutdown()
