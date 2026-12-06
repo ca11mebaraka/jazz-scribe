@@ -1358,7 +1358,7 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
     )
     # Match live.py: SIGINT/SIGTERM → finish + protocol (systemd/docker stop).
     stop_flag = threading.Event()
-    prev_int, prev_term = _install_stop_signals(stop_flag)
+    prev_handlers = _install_stop_signals(stop_flag)
     try:
         while not stop_flag.is_set():
             try:
@@ -1367,7 +1367,7 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
                 print("\nCtrl+C — корректное завершение ingest...", flush=True)
                 stop_flag.set()
     finally:
-        _restore_stop_signals(prev_int, prev_term)
+        _restore_stop_signals(*prev_handlers)
         pipeline.finish()
         server.shutdown()
         try:
