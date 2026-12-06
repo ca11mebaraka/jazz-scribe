@@ -98,7 +98,17 @@ def test_chaos_soak_nightly_matrix(tmp_path: Path) -> None:
         hours=0.05,
         ci_short=True,
     )
-    assert summary["ok"], summary.get("failed_seeds")
+    if not summary["ok"]:
+        details = [
+            {
+                "seed": r.get("seed"),
+                "failures": r.get("failures"),
+                "checks": r.get("checks"),
+            }
+            for r in summary.get("results") or []
+            if not r.get("ok")
+        ]
+        raise AssertionError(f"failed_seeds={summary.get('failed_seeds')} details={details}")
     assert summary["passed"] == len(NIGHTLY_SEEDS)
 
 

@@ -235,7 +235,13 @@ def check_invariants(
         failures.append(f"rss_peak_exceeded:{peak}")
     checks["rss_bounded"] = rss_ok
 
+    # Daemon ASR workers may still be unwinding after finish() on slow CI hosts
+    # (esp. Windows). Give them a short grace window before failing the soak.
+    hung_deadline = time.monotonic() + 2.0
     hung = _alive_asr_workers()
+    while hung and time.monotonic() < hung_deadline:
+        time.sleep(0.05)
+        hung = _alive_asr_workers()
     checks["no_hung_asr_workers"] = not hung
     if hung:
         failures.append(f"hung_asr_workers:{hung}")

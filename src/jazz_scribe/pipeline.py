@@ -878,6 +878,46 @@ class MeetingPipeline:
             )
         )
 
+    def _emit_queue_overflow(
+        self, *, queued_s: float, limit_s: float, dropped_s: float
+    ) -> None:
+        from jazz_scribe.errors_ru import queue_overflow
+        from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
+
+        with self._lock:
+            drops_total = self._overflow_drop_count
+        err = queue_overflow(
+            queued_s=queued_s,
+            limit_s=limit_s,
+            dropped_s=dropped_s,
+        )
+        # Always record each drop in events.jsonl (chaos-soak invariant:
+        # no lost audio without a log line). Throttle console only.
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type=EventType.ASR_QUEUE_OVERFLOW.value,
+                detail={
+                    "code": err.code,
+                    "message": err.message,
+                    "hint": err.hint,
+                    "dropped_audio_seconds": round(dropped_s, 3),
+                    "limit_seconds": limit_s,
+                    "overflow_drop_count": drops_total,
+                },
+            )
+        )
+        now_mono = time.monotonic()
+        if now_mono - self._last_overflow_console_mono >= 5.0 or drops_total <= 1:
+            self._last_overflow_console_mono = now_mono
+            _console(f"[scribe] {err.format()}")
+        self._maybe_auto_defer_asr(
+            evaluate_alerts(
+                {"overflow_drop_count": drops_total},
+                thresholds=thresholds_from_env(),
+            )
+        )
+
     def _drop_oldest_queued(self, *, need_seconds: float) -> float:
         """Drop oldest backlog items until there is room (or queue empty). Returns dropped s."""
         dropped = 0.0
@@ -919,44 +959,28 @@ class MeetingPipeline:
             if limit > 0 and projected > limit:
                 need = projected - limit
                 dropped = self._drop_oldest_queued(need_seconds=need)
-                if dropped > 0:
-                    from jazz_scribe.errors_ru import queue_overflow
-
+                with self._lock:
+                    projected = self._queued_audio_seconds + audio_seconds
+                if projected > limit:
+                    # In-flight audio still holds the budget; queue empty so
+                    # drop-oldest cannot help — reject the incoming segment.
+                    dropped += audio_seconds
                     with self._lock:
-                        queued_now = self._queued_audio_seconds
-                        drops_total = self._overflow_drop_count
-                    err = queue_overflow(
-                        queued_s=queued_now + audio_seconds,
+                        self._lost_audio_seconds += audio_seconds
+                        self._overflow_drop_count += 1
+                    self._emit_queue_overflow(
+                        queued_s=projected,
                         limit_s=limit,
                         dropped_s=dropped,
                     )
-                    # Always record each drop in events.jsonl (chaos-soak invariant:
-                    # no lost audio without a log line). Throttle console only.
-                    self.store.append_event(
-                        MeetingEvent(
-                            ts=_utc_now(),
-                            type=EventType.ASR_QUEUE_OVERFLOW.value,
-                            detail={
-                                "code": err.code,
-                                "message": err.message,
-                                "hint": err.hint,
-                                "dropped_audio_seconds": round(dropped, 3),
-                                "limit_seconds": limit,
-                                "overflow_drop_count": drops_total,
-                            },
-                        )
-                    )
-                    now_mono = time.monotonic()
-                    if now_mono - self._last_overflow_console_mono >= 5.0 or drops_total <= 1:
-                        self._last_overflow_console_mono = now_mono
-                        _console(f"[scribe] {err.format()}")
-                    from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
-
-                    self._maybe_auto_defer_asr(
-                        evaluate_alerts(
-                            {"overflow_drop_count": drops_total},
-                            thresholds=thresholds_from_env(),
-                        )
+                    return
+                if dropped > 0:
+                    with self._lock:
+                        queued_now = self._queued_audio_seconds
+                    self._emit_queue_overflow(
+                        queued_s=queued_now + audio_seconds,
+                        limit_s=limit,
+                        dropped_s=dropped,
                     )
             with self._lock:
                 self._queued_audio_seconds += audio_seconds
