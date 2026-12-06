@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Selftest scorer: positional 1:1 alignment when ref/hyp counts match so high-WER SOVA paraphrases are not dropped as false `empty_hyp` (2→0 on n=160; sealed WER unchanged).
 - Deferred/record ASR: release in-memory PCM after writing `deferred_pcm/*.wav` so long overload sessions do not double RSS; catch-up reloads from disk (RAM fallback if WAV write fails).
 - Silence hallucination filters: drop near-exact «like and subscribe» / bare «Music» dumps; keep real speech mentioning music. SOVA sealed unchanged (postprocess-only).
 - GigaAM longform stitch: overlap dedupe ignores edge punctuation (`.`, `,`, `!`), so chunk joins no longer double the overlapped words. Synthetic punct-broken overlap WER 0.57→0.00; SOVA sealed N/A (per-clip).

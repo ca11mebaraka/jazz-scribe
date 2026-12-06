@@ -64,10 +64,46 @@ def test_score_handles_asr_skip_and_extra() -> None:
         HypothesisUtterance(text="три", participant_id="p", participant_name="A"),
         HypothesisUtterance(text="лишнее", participant_id="p", participant_name="A"),
     ]
-    result = score_transcript(refs, hyps, speaker_map={"a": "A"})
+    # Unequal lengths → greedy live alignment (not positional).
+    result = score_transcript(refs, hyps, speaker_map={"a": "A"}, positional=False)
     assert result.utterances[0].wer == 0.0
     assert result.utterances[1].aligned is False or result.utterances[1].wer == 1.0
     assert result.wer > 0.0
+
+
+def test_positional_keeps_high_wer_hyp_not_false_empty() -> None:
+    """SOVA-like paraphrase must not become empty_hyp via 0.75 align drop."""
+    refs = [
+        ReferenceUtterance(
+            id="sova_test_00454",
+            speaker="speaker_a",
+            text="если не знаю как они оценивают проекты",
+        ),
+        ReferenceUtterance(
+            id="sova_test_01149",
+            speaker="speaker_a",
+            text="с эчпочмаками ха-ха",
+        ),
+    ]
+    hyps = [
+        HypothesisUtterance(
+            text="то есть я не знаю как они оценивали мой проект и",
+            participant_name="Диктор (SOVA)",
+        ),
+        HypothesisUtterance(
+            text="с эшпы шмаками хи хи",
+            participant_name="Диктор (SOVA)",
+        ),
+    ]
+    result = score_transcript(
+        refs,
+        hyps,
+        speaker_map={"speaker_a": "Диктор (SOVA)"},
+    )
+    assert all(u.aligned for u in result.utterances)
+    assert all(u.hyp_text.strip() for u in result.utterances)
+    assert result.utterances[0].wer >= 0.75
+    assert result.attribution_accuracy == 1.0
 
 
 def test_micro_wer_sums_edits_not_concat() -> None:

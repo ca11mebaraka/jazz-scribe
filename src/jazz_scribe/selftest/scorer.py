@@ -98,8 +98,17 @@ def _align_hypotheses(
     hyps: list[HypothesisUtterance],
     *,
     yo_to_ye: bool,
+    positional: bool = False,
 ) -> list[tuple[ReferenceUtterance, HypothesisUtterance | None, bool]]:
-    """Greedy alignment by normalized string similarity (order-preserving)."""
+    """Align refs to hyps.
+
+    When ``positional`` and lengths match (offline 1:1 ASR), pair by index so
+    high-WER dumps are not dropped as ``hyp=None`` (false empty_hyp). Otherwise
+    greedy order-preserving match with a 0.75 WER look-ahead (live skips/extras).
+    """
+    if positional and len(refs) == len(hyps):
+        return [(ref, hyp, True) for ref, hyp in zip(refs, hyps, strict=True)]
+
     pairs: list[tuple[ReferenceUtterance, HypothesisUtterance | None, bool]] = []
     j = 0
     for ref in refs:
@@ -128,10 +137,17 @@ def score_transcript(
     *,
     speaker_map: dict[str, str] | None = None,
     yo_to_ye: bool = True,
+    positional: bool | None = None,
 ) -> ScoreResult:
-    """Score reference utterances against hypothesis transcript lines."""
+    """Score reference utterances against hypothesis transcript lines.
+
+    Default: positional 1:1 when ``len(refs)==len(hyps)`` (offline selftest),
+    else greedy live alignment. Pass ``positional=False`` to force greedy.
+    """
     speaker_map = speaker_map or {}
-    pairs = _align_hypotheses(refs, hyps, yo_to_ye=yo_to_ye)
+    if positional is None:
+        positional = len(refs) == len(hyps)
+    pairs = _align_hypotheses(refs, hyps, yo_to_ye=yo_to_ye, positional=positional)
 
     utterance_scores: list[UtteranceScore] = []
     ref_token_total = 0
