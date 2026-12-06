@@ -41,6 +41,9 @@ CHAOS_KINDS: tuple[str, ...] = (
     "participant_churn",
     "auth_refresh",
     "host_close",
+    "disk_full",
+    "read_only_dir",
+    "clock_skew",
 )
 
 _RSS_PEAK_HARD_MB = 2048.0
@@ -595,6 +598,72 @@ def run_chaos_soak(
                 except Exception as exc:  # noqa: BLE001 — chaos must not kill soak
                     note("bad_frame_raised", error=type(exc).__name__)
 
+        if kind == "disk_full":
+            # One ENOSPC on deferred WAV write must not kill the soak.
+            import errno
+
+            from jazz_scribe import audio_io
+
+            note("disk_full")
+            real_wav = audio_io.write_pcm16_wav
+
+            def _boom_wav(*_a: Any, **_k: Any) -> None:
+                raise OSError(errno.ENOSPC, "No space left on device")
+
+            audio_io.write_pcm16_wav = _boom_wav  # type: ignore[assignment]
+            try:
+                if pipe.asr_mode == "live":
+                    pipe.enter_deferred_asr(reason="chaos_disk_full")
+                pid = next(iter(active)) if active else "p0"
+                try:
+                    _pcm(pipe, pid=pid, seq=seq, seconds=chunk_s)
+                except OSError as exc:
+                    note("disk_full_raised", error=type(exc).__name__, errno=exc.errno)
+                seq += 1
+            finally:
+                audio_io.write_pcm16_wav = real_wav  # type: ignore[assignment]
+
+        if kind == "read_only_dir":
+            note("read_only_dir")
+            ro = store.path / "readonly_probe"
+            try:
+                ro.mkdir(exist_ok=True)
+                ro.chmod(0o555)
+                blocked = False
+                try:
+                    (ro / "probe.txt").write_text("nope", encoding="utf-8")
+                except OSError as exc:
+                    blocked = True
+                    note(
+                        "read_only_blocked",
+                        errno=getattr(exc, "errno", None),
+                        error=type(exc).__name__,
+                    )
+                if not blocked:
+                    note("read_only_unexpected_write")
+            except OSError as exc:
+                note("read_only_setup_failed", error=type(exc).__name__)
+            finally:
+                try:
+                    ro.chmod(0o755)
+                except OSError:
+                    pass
+
+        if kind == "clock_skew":
+            # Wall-clock jumps must not crash ingest; events still land.
+            note("clock_skew", past="2020-01-01T00:00:00Z", future="2030-06-01T12:00:00Z")
+            for ts in ("2020-01-01T00:00:00Z", "2030-06-01T12:00:00Z"):
+                pipe.handle_line(
+                    encode_message(
+                        "event",
+                        {
+                            "ts": ts,
+                            "type": "bridge_status",
+                            "detail": {"phase": "clock_skew_probe", "ts": ts},
+                        },
+                    )
+                )
+
         if kind == "participant_churn":
             note("participant_churn")
             victim = f"p{rng.randrange(speakers)}"
@@ -970,22 +1039,27 @@ def run_long_meeting_scenario(
     meetings_root: Path,
     hours: float = 3.0,
     ci_short: bool = False,
+    meeting_id: str | None = None,
+    seed: int = 20261206,
 ) -> dict[str, Any]:
     """Accelerated multi-hour soak with RSS / artifact / log-rotation checks."""
+    mid = meeting_id or ("long-meeting-8h" if hours >= 8 else "long-meeting-3h")
+    hours_requested = float(hours)
     report = run_chaos_soak(
         meetings_root=meetings_root,
-        meeting_id="long-meeting-3h",
-        seed=20261206,
+        meeting_id=mid,
+        seed=seed,
         hours=hours,
         speakers=4,
         ci_short=ci_short,
-        # Force enough audio to rotate + measure without wall-clock 3h.
+        # Force enough audio to rotate + measure without wall-clock hours.
         audio_budget_minutes=None if not ci_short else 0.2,
     )
+    report["hours_requested"] = hours_requested
     report["require_log_rotation"] = True
     report["require_rss_growth_soft"] = True
     # Re-check with scenario-specific requirements.
-    store = MeetingStore(meetings_root, "long-meeting-3h")
+    store = MeetingStore(meetings_root, mid)
     chaos_log = json.loads((store.path / "chaos_log.json").read_text(encoding="utf-8"))
     metrics = {
         **{k: v for k, v in report.items() if k not in {"ok", "failures", "checks", "chaos_log"}},
@@ -1009,6 +1083,21 @@ def run_long_meeting_scenario(
         encoding="utf-8",
     )
     return report
+
+
+def run_eight_hour_scenario(
+    *,
+    meetings_root: Path,
+    ci_short: bool = False,
+) -> dict[str, Any]:
+    """Accelerated 8h meeting soak (same invariants as 3–4h long-meeting)."""
+    return run_long_meeting_scenario(
+        meetings_root=meetings_root,
+        hours=8.0,
+        ci_short=ci_short,
+        meeting_id="long-meeting-8h",
+        seed=20261208,
+    )
 
 
 def run_dual_session_race(*, meetings_root: Path) -> dict[str, Any]:
