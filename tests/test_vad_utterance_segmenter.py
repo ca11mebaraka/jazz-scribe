@@ -60,6 +60,23 @@ def test_vad_flush_emits_remainder() -> None:
     assert len(flushed) == 1
 
 
+def test_vad_flush_keeps_short_backchannel_below_min() -> None:
+    """Meeting end must not drop «Ок»/«Угу» that never got silence padding."""
+    seg = VadUtteranceSegmenter(
+        min_utterance_s=0.8,
+        max_utterance_s=20.0,
+        silence_ms=700,
+        frame_ms=30,
+        rms_threshold=0.01,
+    )
+    sr = 16_000
+    assert seg.push("p1", 1, sr, _tone(sr, 0.35)) == []
+    flushed = seg.flush()
+    assert len(flushed) == 1
+    dur = len(flushed[0].pcm16_le) / (2 * sr)
+    assert 0.3 <= dur < 0.8
+
+
 def test_short_pause_does_not_split_utterance() -> None:
     """Pauses shorter than silence_ms stay in one segment (meeting backchannels)."""
     seg = VadUtteranceSegmenter(
