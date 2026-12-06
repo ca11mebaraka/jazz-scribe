@@ -198,6 +198,12 @@ SHA фикса: `36a2c64`. Прогон CI `47575512537`: **Package success 93 �
 - Tip `cf506f9` **success** (run `47586789815`): Lint + py3.11/3.12/3.13 + pwsh + Package. Wall ~5–6.5 мин (в лимите &lt;10).
 - Закрыты: `follow_symlinks` (`efd6985`) + E501 (`cf506f9`). Новых открытых красных нет.
 
+### Опрос ~03:30 MSK
+
+- Зелёные: `cf506f9` (361 с) → `eb58d38` (341 с; Lint 54 / py3.11 149 / py3.12 272 / py3.13 155 / Package 64 / pwsh 13).
+- Старые красные `5f9dab8`…`efd6985` уже диагностированы; **новых** fails нет.
+- Tip `747acd2` (docs sync) in_progress; Lint+pwsh уже success.
+
 ## Открыто на утро
 
 - UI dry-run Release (`dry_run=true`) — API 403.
