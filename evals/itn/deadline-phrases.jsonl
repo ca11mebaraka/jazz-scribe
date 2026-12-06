@@ -1,0 +1,70 @@
+{"id": "d01", "raw": "к пятнице", "itn_expect": null, "deadline_expect": "2026-12-11", "note": ""}
+{"id": "d02", "raw": "до понедельника", "itn_expect": null, "deadline_expect": "2026-12-07", "note": ""}
+{"id": "d03", "raw": "к серединке недели", "itn_expect": null, "deadline_expect": "2026-12-09", "note": ""}
+{"id": "d04", "raw": "к середине недели", "itn_expect": null, "deadline_expect": "2026-12-09", "note": ""}
+{"id": "d05", "raw": "в четверг утром", "itn_expect": null, "deadline_expect": "2026-12-10", "note": ""}
+{"id": "d06", "raw": "закрою в четверг утром", "itn_expect": null, "deadline_expect": "2026-12-10", "note": ""}
+{"id": "d07", "raw": "к обеду в пятницу", "itn_expect": null, "deadline_expect": "2026-12-11", "note": ""}
+{"id": "d08", "raw": "через две недели", "itn_expect": null, "deadline_expect": "2026-12-20", "note": ""}
+{"id": "d09", "raw": "через три дня", "itn_expect": null, "deadline_expect": "2026-12-09", "note": ""}
+{"id": "d10", "raw": "дней через пять", "itn_expect": null, "deadline_expect": "2026-12-11", "note": ""}
+{"id": "d11", "raw": "через пару дней", "itn_expect": null, "deadline_expect": "2026-12-08", "note": ""}
+{"id": "d12", "raw": "завтра", "itn_expect": null, "deadline_expect": "2026-12-07", "note": ""}
+{"id": "d13", "raw": "послезавтра", "itn_expect": null, "deadline_expect": "2026-12-08", "note": ""}
+{"id": "d14", "raw": "к концу месяца", "itn_expect": null, "deadline_expect": "2026-12-31", "note": ""}
+{"id": "d15", "raw": "к концу недели", "itn_expect": null, "deadline_expect": "2026-12-13", "note": ""}
+{"id": "d16", "raw": "пятого декабря", "itn_expect": "5", "deadline_expect": "2027-12-05", "note": ""}
+{"id": "d17", "raw": "к пятому декабря", "itn_expect": "5", "deadline_expect": "2027-12-05", "note": ""}
+{"id": "d18", "raw": "двадцать пятого", "itn_expect": "25", "deadline_expect": "2026-12-25", "note": ""}
+{"id": "d19", "raw": "к двадцать пятому", "itn_expect": "25", "deadline_expect": "2026-12-25", "note": ""}
+{"id": "d20", "raw": "двадцать второго", "itn_expect": "22", "deadline_expect": "2026-12-22", "note": ""}
+{"id": "d21", "raw": "к двадцать второму", "itn_expect": "22", "deadline_expect": "2026-12-22", "note": ""}
+{"id": "d22", "raw": "тридцать первого", "itn_expect": "31", "deadline_expect": "2026-12-31", "note": ""}
+{"id": "d23", "raw": "до тридцать первого", "itn_expect": "31", "deadline_expect": "2026-12-31", "note": ""}
+{"id": "d24", "raw": "пятнадцатое декабря", "itn_expect": "15", "deadline_expect": "2026-12-15", "note": ""}
+{"id": "d25", "raw": "с пятнадцатого по семнадцатое", "itn_expect": "15", "deadline_expect": "2026-12-17", "note": ""}
+{"id": "d26", "raw": "двадцатого", "itn_expect": "20", "deadline_expect": "2026-12-20", "note": ""}
+{"id": "d27", "raw": "к двадцатому числу", "itn_expect": "20", "deadline_expect": "2026-12-20", "note": ""}
+{"id": "d28", "raw": "двадцать третьего", "itn_expect": "23", "deadline_expect": "2026-12-23", "note": ""}
+{"id": "d29", "raw": "двадцать четвёртого", "itn_expect": "24", "deadline_expect": "2026-12-24", "note": ""}
+{"id": "d30", "raw": "двадцать шестого", "itn_expect": "26", "deadline_expect": "2026-12-26", "note": ""}
+{"id": "d31", "raw": "двадцать седьмого", "itn_expect": "27", "deadline_expect": "2026-12-27", "note": ""}
+{"id": "d32", "raw": "двадцать восьмого", "itn_expect": "28", "deadline_expect": "2026-12-28", "note": ""}
+{"id": "d33", "raw": "двадцать девятого", "itn_expect": "29", "deadline_expect": "2026-12-29", "note": ""}
+{"id": "d34", "raw": "первого января", "itn_expect": "1", "deadline_expect": "2027-01-01", "note": ""}
+{"id": "d35", "raw": "третьего числа", "itn_expect": "3", "deadline_expect": "2027-01-03", "note": ""}
+{"id": "d36", "raw": "в два часа", "itn_expect": "2:00", "deadline_expect": "2:00", "note": ""}
+{"id": "d37", "raw": "в два тридцать", "itn_expect": "2:30", "deadline_expect": "2:30", "note": ""}
+{"id": "d38", "raw": "в три пятнадцать", "itn_expect": "3:15", "deadline_expect": "3:15", "note": ""}
+{"id": "d39", "raw": "пол третьего", "itn_expect": "2:30", "deadline_expect": "2:30", "note": ""}
+{"id": "d40", "raw": "пол-третьего", "itn_expect": "2:30", "deadline_expect": "2:30", "note": ""}
+{"id": "d41", "raw": "в половине третьего", "itn_expect": "2:30", "deadline_expect": "2:30", "note": ""}
+{"id": "d42", "raw": "к двум часам", "itn_expect": "2:00", "deadline_expect": "2:00", "note": ""}
+{"id": "d43", "raw": "в десять утра", "itn_expect": "10:00", "deadline_expect": "10:00", "note": ""}
+{"id": "d44", "raw": "в шесть вечера", "itn_expect": "18:00", "deadline_expect": "18:00", "note": ""}
+{"id": "d45", "raw": "без пятнадцати три", "itn_expect": "2:45", "deadline_expect": "2:45", "note": ""}
+{"id": "d46", "raw": "by end of day Tuesday", "itn_expect": null, "deadline_expect": "2026-12-08", "note": ""}
+{"id": "d47", "raw": "COB next Monday", "itn_expect": null, "deadline_expect": "2026-12-07", "note": ""}
+{"id": "d48", "raw": "next Tuesday", "itn_expect": null, "deadline_expect": "2026-12-08", "note": ""}
+{"id": "d49", "raw": "в районе 22–24 чисел", "itn_expect": null, "deadline_expect": "2026-12-24", "note": ""}
+{"id": "d50", "raw": "на неделе 20-го", "itn_expect": null, "deadline_expect": "2026-12-20", "note": ""}
+{"id": "d51", "raw": "к первому", "itn_expect": "1", "deadline_expect": "2027-01-01", "note": ""}
+{"id": "d52", "raw": "ко второму", "itn_expect": "2", "deadline_expect": "2027-01-02", "note": ""}
+{"id": "d53", "raw": "к третьему", "itn_expect": "3", "deadline_expect": "2027-01-03", "note": ""}
+{"id": "d54", "raw": "к четвёртому", "itn_expect": "4", "deadline_expect": "2027-01-04", "note": ""}
+{"id": "d55", "raw": "к шестому", "itn_expect": "6", "deadline_expect": "2027-01-06", "note": ""}
+{"id": "d56", "raw": "к седьмому", "itn_expect": "7", "deadline_expect": "2026-12-07", "note": ""}
+{"id": "d57", "raw": "к восьмому", "itn_expect": "8", "deadline_expect": "2026-12-08", "note": ""}
+{"id": "d58", "raw": "к девятому", "itn_expect": "9", "deadline_expect": "2026-12-09", "note": ""}
+{"id": "d59", "raw": "к десятому", "itn_expect": "10", "deadline_expect": "2026-12-10", "note": ""}
+{"id": "d60", "raw": "к одиннадцатому", "itn_expect": "11", "deadline_expect": "2026-12-11", "note": ""}
+{"id": "d61", "raw": "к двенадцатому", "itn_expect": "12", "deadline_expect": "2026-12-12", "note": ""}
+{"id": "d62", "raw": "к тринадцатому", "itn_expect": "13", "deadline_expect": "2026-12-13", "note": ""}
+{"id": "d63", "raw": "к четырнадцатому", "itn_expect": "14", "deadline_expect": "2026-12-14", "note": ""}
+{"id": "d64", "raw": "к шестнадцатому", "itn_expect": "16", "deadline_expect": "2026-12-16", "note": ""}
+{"id": "d65", "raw": "к семнадцатому", "itn_expect": "17", "deadline_expect": "2026-12-17", "note": ""}
+{"id": "d66", "raw": "к восемнадцатому", "itn_expect": "18", "deadline_expect": "2026-12-18", "note": ""}
+{"id": "d67", "raw": "к девятнадцатому", "itn_expect": "19", "deadline_expect": "2026-12-19", "note": ""}
+{"id": "d68", "raw": "через одну неделю", "itn_expect": null, "deadline_expect": "2026-12-13", "note": ""}
+{"id": "d69", "raw": "в двадцать первом числе", "itn_expect": "21", "deadline_expect": "2027-01", "note": ""}
+{"id": "d70", "raw": "срок — двадцать пятое декабря", "itn_expect": "25", "deadline_expect": "2026-12-25", "note": ""}
