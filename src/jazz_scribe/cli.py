@@ -1719,14 +1719,33 @@ def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return EXIT_USAGE
-    _write_protocol(
-        store,
-        provider=args.provider,
-        allow_cloud=args.allow_cloud,
-        base_url=args.base_url,
-        model=args.model,
-        prompts_dir=args.prompts_dir,
-    )
+    try:
+        _write_protocol(
+            store,
+            provider=args.provider,
+            allow_cloud=args.allow_cloud,
+            base_url=args.base_url,
+            model=args.model,
+            prompts_dir=args.prompts_dir,
+        )
+    except ValueError as exc:
+        # allow_cloud refusals vs a missing cloud key (allow_cloud already on).
+        message = str(exc)
+        if "requires env" in message:
+            hint = (
+                "Ключ облачного LLM не задан. Проверьте переменную окружения "
+                "и --base-url. Локальный протокол: --provider none."
+            )
+        elif "allow_cloud" in message:
+            hint = (
+                "Облако выключено по умолчанию. "
+                "Для явного облачного LLM добавьте --allow-cloud. "
+                "Локальный протокол: --provider none."
+            )
+        else:
+            hint = "Проверьте --provider и --base-url. Локальный протокол: --provider none."
+        emit_cli_error(cli_usage(message, hint=hint), debug=debug)
+        return EXIT_USAGE
     print(f"Wrote protocol to {store.protocol_md_path}")
     return EXIT_OK
 

@@ -2,6 +2,8 @@
 
 Цель: надёжный пайплайн на Windows CPU без живой встречи в каждом PR/push, плюс live/selftest и nightly evals.
 
+Каталог ручных и автоматических кейсов к живым конференциям: [`test-cases-use-cases-ru.md`](test-cases-use-cases-ru.md).
+
 ## Layers
 
 | Layer | What | When |

@@ -14,6 +14,8 @@ _SECRET_ENV_KEYS = (
     "JAZZ_ROOM_PASSWORD",
     "JAZZ_ROOM_PSW",
     "TYPESAFE_API_KEY",
+    "HF_TOKEN",
+    "HF_API_KEY",
 )
 
 _KEY_HINT = re.compile(

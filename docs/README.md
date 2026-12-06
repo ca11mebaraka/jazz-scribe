@@ -20,6 +20,7 @@
 | [config/](config/README.md) | Секреты, ASR, LLM, chat ACL |
 | [privacy.md](privacy.md) | Приватность и retention |
 | [testing.md](testing.md) | Слои тестов и acceptance |
+| [test-cases-use-cases-ru.md](test-cases-use-cases-ru.md) | Каталог use-case кейсов к утру 2026-12-07 |
 | [design/](design/) | Дизайн selftest / eval / chat / Jev / jargon / ASR roadmap |
 | [verification/](verification/) | Отчёты и evidence прогонов (ночь 2026-12-06) |
 | [release-notes/v0.1.22-ru.md](release-notes/v0.1.22-ru.md) | Черновик notes кандидата 0.1.22 |

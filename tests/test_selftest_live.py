@@ -89,7 +89,8 @@ def test_estimate_playlist_ms_uses_wav(tmp_path: Path) -> None:
     assert 2500 <= ms <= 6000
 
 
-def test_live_selftest_pass_with_asr(tmp_path: Path) -> None:
+def test_live_selftest_pass_with_asr(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     capture = tmp_path / "out" / "remote_capture.wav"
 
     def _dj(**kwargs):  # noqa: ANN003
@@ -149,7 +150,8 @@ def test_live_selftest_pass_with_asr(tmp_path: Path) -> None:
     assert "password_present" in dumped or "password" not in dumped
 
 
-def test_live_selftest_fail_silent_remote(tmp_path: Path) -> None:
+def test_live_selftest_fail_silent_remote(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     silent = DualJoinResult(
         ok=True,
         roster_names=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
@@ -216,7 +218,8 @@ def test_hypotheses_from_capture_no_overconsume_drift() -> None:
     assert sum(u.wer for u in score.utterances) / len(score.utterances) == 0.0
 
 
-def test_live_selftest_report_includes_aligned(tmp_path: Path) -> None:
+def test_live_selftest_report_includes_aligned(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
     capture = tmp_path / "out" / "remote_capture.wav"
 
     def _dj(**kwargs):  # noqa: ANN003
@@ -258,22 +261,62 @@ def test_live_selftest_report_includes_aligned(tmp_path: Path) -> None:
     assert all(u["aligned"] is True for u in report.utterances)
 
 
-def test_live_selftest_missing_secrets_exit_2(tmp_path: Path) -> None:
-    missing = DualJoinResult(
-        ok=False,
-        roster_names=[],
-        room_created=False,
-        raw={"ok": False, "missing": ["JAZZ_SDK_KEY"]},
-        exit_code=2,
-    )
+def test_live_selftest_missing_secrets_exit_2(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
+    monkeypatch.delenv("JAZZ_SDK_KEY_FILE", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
     with (
-        patch("jazz_scribe.live.ensure_chromium"),
-        patch("jazz_scribe.live.resolve_live_paths"),
-        patch("jazz_scribe.selftest.live.run_dual_join", return_value=missing),
+        patch("jazz_scribe.live.ensure_chromium") as chromium,
+        patch("jazz_scribe.selftest.live.run_dual_join") as dual_join,
     ):
         report, code = run_live_selftest(
             out_dir=tmp_path / "out",
+            app_home=home,
             tts_provider_name="fixture",
         )
     assert code == 2
     assert report.pass_ is False
+    chromium.assert_not_called()
+    dual_join.assert_not_called()
+    assert any("JAZZ_SDK_KEY missing" in item for item in report.failed_checks)
+    raw = json.loads((tmp_path / "out" / "selftest-report.json").read_text(encoding="utf-8"))
+    dumped = json.dumps(raw)
+    assert "test-key" not in dumped
+    assert "JAZZ_SDK_KEY missing" in dumped
+
+
+def test_live_selftest_dotenv_key_reaches_chromium(tmp_path: Path, monkeypatch) -> None:
+    """A key that lives only in app_home/.env is honored and never written out."""
+    monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
+    monkeypatch.delenv("JAZZ_SDK_KEY_FILE", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".env").write_text("JAZZ_SDK_KEY=test-key-not-real\n", encoding="utf-8")
+    with patch("jazz_scribe.live.ensure_chromium", side_effect=RuntimeError("no-browser")):
+        report, code = run_live_selftest(
+            out_dir=tmp_path / "out",
+            app_home=home,
+            tts_provider_name="fixture",
+        )
+    assert code == 2
+    assert any("chromium" in item for item in report.failed_checks)
+    dumped = (tmp_path / "out" / "selftest-report.json").read_text(encoding="utf-8")
+    assert "test-key-not-real" not in dumped
+
+
+def test_live_selftest_missing_key_file_skips_chromium(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("JAZZ_SDK_KEY", raising=False)
+    missing = tmp_path / "no-such-key.txt"
+    monkeypatch.setenv("JAZZ_SDK_KEY_FILE", str(missing))
+    home = tmp_path / "home"
+    home.mkdir()
+    with patch("jazz_scribe.live.ensure_chromium") as chromium:
+        report, code = run_live_selftest(
+            out_dir=tmp_path / "out",
+            app_home=home,
+            tts_provider_name="fixture",
+        )
+    assert code == 2
+    chromium.assert_not_called()
+    assert any("JAZZ_SDK_KEY missing" in item for item in report.failed_checks)
