@@ -8,27 +8,22 @@ logger; never attach secret env values to log records.
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Mapping
 from pathlib import Path
 
 from jazz_scribe.disk_util import rotate_log_file
+from jazz_scribe.secret_scrub import scrub_text
 from jazz_scribe.settings import log_level
-
-# Patterns that look like secrets / tokens in free-form messages (defense in depth).
-_REDACT = re.compile(
-    r"(?i)(api[_-]?key|token|password|secret|authorization)\s*[=:]\s*\S+"
-)
 
 _CONFIGURED = False
 
 
 class RedactingFormatter(logging.Formatter):
-    """Strip obvious key=value secret fragments from the rendered message."""
+    """Scrub invite ``psw=``, known env secrets, and key=value fragments."""
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
-        return _REDACT.sub(r"\1=***", text)
+        return scrub_text(text)
 
 
 def configure_logging(
