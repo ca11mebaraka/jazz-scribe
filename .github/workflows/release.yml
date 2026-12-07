@@ -359,6 +359,9 @@ jobs:
         id: logic_gate
         shell: bash
         env:
+          # Windows runner: python stdout defaults to cp1252 without these.
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
           HAVE_BASE: ${{ steps.logic_base.outputs.have_base }}
           BASE_ZIP: ${{ steps.logic_base.outputs.base_zip }}
         run: |
@@ -366,11 +369,11 @@ jobs:
           LOGIC="$(ls dist/jazz-scribe-*-win-x64-logic.zip 2>/dev/null | head -1 || true)"
           if [ -z "$LOGIC" ]; then
             echo "publish_logic=false" >> "$GITHUB_OUTPUT"
-            echo "Logic zip отсутствует — publish только full"
+            echo "Logic zip missing — publish full only"
             exit 0
           fi
           if [ "${HAVE_BASE:-false}" != "true" ] || [ -z "${BASE_ZIP:-}" ] || [ ! -f "$BASE_ZIP" ]; then
-            echo "::warning::Logic zip есть, но базы нет — O4 drift skip; publish logic as-is"
+            echo "::warning::Logic zip present but no base — O4 drift skip; publish logic as-is"
             echo "publish_logic=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -391,14 +394,15 @@ jobs:
               should_include_path,
           )
 
+          # ASCII-only prints (Windows GHA console may still be cp1252).
           layout = Path("dist/jazz-scribe")
           fp_file = layout / "RUNTIME_FINGERPRINT"
           if not fp_file.is_file():
-              print("::error::нет RUNTIME_FINGERPRINT в OutDir после сборки")
+              print("::error::RUNTIME_FINGERPRINT missing from OutDir after build")
               sys.exit(1)
           algo, current_fp = parse_runtime_fingerprint_file(fp_file.read_text(encoding="ascii"))
           if algo != ALGO_ID:
-              print(f"::error::неожиданный algo {algo!r}")
+              print(f"::error::unexpected algo {algo!r}")
               sys.exit(1)
 
           base_zip = Path(os.environ["BASE_ZIP"])
@@ -413,7 +417,7 @@ jobs:
                   text = zf.read(key).decode("ascii", errors="replace")
                   _, base_fp = parse_runtime_fingerprint_file(text)
               else:
-                  # path-size-v1 по (name, file_size) entry zip — без полной распаковки
+                  # path-size-v1 from (name, file_size) zip entries — no full extract
                   pairs = []
                   for info in zf.infolist():
                       if info.is_dir():
@@ -430,8 +434,8 @@ jobs:
           print(f"base   ={base_fp}")
           if not fingerprints_equal(current_fp, base_fp):
               print(
-                  "::warning::O4 fingerprint drift vs LogicBase — удаляю logic-zip "
-                  "(нужен full; Q9)"
+                  "::warning::O4 fingerprint drift vs LogicBase — dropping logic-zip "
+                  "(full only; Q9)"
               )
               sys.exit(2)
           print("O4 fingerprint match — logic OK to publish")
