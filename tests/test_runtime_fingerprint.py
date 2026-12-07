@@ -20,7 +20,10 @@ _SPEC.loader.exec_module(_mod)
 ALGO_ID = _mod.ALGO_ID
 RuntimeFingerprintError = _mod.RuntimeFingerprintError
 collect_path_size_pairs = _mod.collect_path_size_pairs
+collect_path_size_pairs_from_zip = _mod.collect_path_size_pairs_from_zip
 compute_runtime_fingerprint = _mod.compute_runtime_fingerprint
+compute_runtime_fingerprint_from_zip = _mod.compute_runtime_fingerprint_from_zip
+diff_path_size_pairs = _mod.diff_path_size_pairs
 fingerprints_equal = _mod.fingerprints_equal
 format_runtime_fingerprint_file = _mod.format_runtime_fingerprint_file
 is_product_overlay_path = _mod.is_product_overlay_path
@@ -28,6 +31,7 @@ normalize_fingerprint_value = _mod.normalize_fingerprint_value
 normalize_rel_path = _mod.normalize_rel_path
 parse_runtime_fingerprint_file = _mod.parse_runtime_fingerprint_file
 should_include_path = _mod.should_include_path
+sync_runtime_fingerprint_from_zip = _mod.sync_runtime_fingerprint_from_zip
 write_runtime_fingerprint_file = _mod.write_runtime_fingerprint_file
 
 
@@ -164,3 +168,63 @@ def test_foreign_fingerprint_not_equal() -> None:
     right = "sha256:" + ("cd" * 32)
     assert not fingerprints_equal(left, right)
     assert fingerprints_equal(left, ("AB" * 32))
+
+
+def test_fingerprint_from_zip_matches_directory_when_sets_equal(tmp_path: Path) -> None:
+    import zipfile
+
+    root = tmp_path / "inst"
+    (root / "runtime" / "python").mkdir(parents=True)
+    (root / "runtime" / "node").mkdir(parents=True)
+    (root / "runtime" / "python" / "a.dll").write_bytes(b"abc")
+    (root / "runtime" / "node" / "node.exe").write_bytes(b"node")
+    (root / "bridge" / "x.js").parent.mkdir(parents=True, exist_ok=True)
+    (root / "bridge" / "x.js").write_text("code\n", encoding="utf-8")
+
+    zpath = tmp_path / "full.zip"
+    with zipfile.ZipFile(zpath, "w") as zf:
+        for abs_path in root.rglob("*"):
+            if abs_path.is_file():
+                zf.write(abs_path, arcname=abs_path.relative_to(root).as_posix())
+
+    dir_info = compute_runtime_fingerprint(root)
+    zip_info = compute_runtime_fingerprint_from_zip(zpath)
+    assert fingerprints_equal(
+        str(dir_info["runtime_fingerprint"]), str(zip_info["runtime_fingerprint"])
+    )
+    assert dir_info["file_count"] == zip_info["file_count"] == 2
+    assert collect_path_size_pairs_from_zip(zpath) == collect_path_size_pairs(root)
+
+
+def test_diff_path_size_pairs_reports_changes() -> None:
+    base = [("runtime/python/a.dll", 10), ("runtime/python/b.dll", 20)]
+    cur = [("runtime/python/a.dll", 11), ("runtime/python/c.dll", 5)]
+    diff = diff_path_size_pairs(base, cur)
+    assert diff["only_in_base"] == ["runtime/python/b.dll"]
+    assert diff["only_in_current"] == ["runtime/python/c.dll"]
+    assert diff["size_changed"] == [("runtime/python/a.dll", 10, 11)]
+
+
+def test_sync_runtime_fingerprint_from_zip_updates_layout_and_zip(tmp_path: Path) -> None:
+    import zipfile
+
+    root = tmp_path / "layout"
+    (root / "runtime" / "python").mkdir(parents=True)
+    (root / "runtime" / "python" / "x.bin").write_bytes(b"xx")
+    zpath = tmp_path / "full.zip"
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.write(
+            root / "runtime" / "python" / "x.bin",
+            arcname="runtime/python/x.bin",
+        )
+        zf.writestr("RUNTIME_FINGERPRINT", "path-size-v1\n" + ("0" * 64) + "\n")
+
+    info = sync_runtime_fingerprint_from_zip(zpath, layout_dir=root, update_zip=True)
+    fp = str(info["runtime_fingerprint"])
+    text = (root / "RUNTIME_FINGERPRINT").read_text(encoding="ascii")
+    assert fp in text
+    with zipfile.ZipFile(zpath) as zf:
+        ztext = zf.read("RUNTIME_FINGERPRINT").decode("ascii")
+    assert fp in ztext
+    zip_again = compute_runtime_fingerprint_from_zip(zpath)["runtime_fingerprint"]
+    assert fingerprints_equal(fp, zip_again)

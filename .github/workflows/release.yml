@@ -354,8 +354,8 @@ jobs:
           echo "Build and verify logic-zip: PASS ($(basename "$LOGIC"))"
 
       - name: Gate logic fingerprint vs base (O4)
-        # При drift fingerprint-линейки logic не публикуем (Q9 → только full).
-        # Full-релиз при этом не блокируем.
+        # Compare path-size-v1 of current full-zip vs base full-zip (same zip-entry walk).
+        # Drift with HAVE_BASE=true fails the job (no silent drop of logic-zip).
         id: logic_gate
         shell: bash
         env:
@@ -377,80 +377,14 @@ jobs:
             echo "publish_logic=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          set +e
-          python - <<'PY'
-          import os
-          import sys
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          sys.path.insert(0, "scripts")
-          from runtime_fingerprint import (
-              ALGO_ID,
-              digest_pairs,
-              fingerprints_equal,
-              normalize_rel_path,
-              parse_runtime_fingerprint_file,
-              should_include_path,
-          )
-
-          # ASCII-only prints (Windows GHA console may still be cp1252).
-          layout = Path("dist/jazz-scribe")
-          fp_file = layout / "RUNTIME_FINGERPRINT"
-          if not fp_file.is_file():
-              print("::error::RUNTIME_FINGERPRINT missing from OutDir after build")
-              sys.exit(1)
-          algo, current_fp = parse_runtime_fingerprint_file(fp_file.read_text(encoding="ascii"))
-          if algo != ALGO_ID:
-              print(f"::error::unexpected algo {algo!r}")
-              sys.exit(1)
-
-          base_zip = Path(os.environ["BASE_ZIP"])
-          base_fp = None
-          with ZipFile(base_zip) as zf:
-              names = {n.replace("\\", "/"): n for n in zf.namelist()}
-              key = next(
-                  (names[k] for k in names if normalize_rel_path(k) == "runtime_fingerprint"),
-                  None,
-              )
-              if key is not None:
-                  text = zf.read(key).decode("ascii", errors="replace")
-                  _, base_fp = parse_runtime_fingerprint_file(text)
-              else:
-                  # path-size-v1 from (name, file_size) zip entries — no full extract
-                  pairs = []
-                  for info in zf.infolist():
-                      if info.is_dir():
-                          continue
-                      norm = normalize_rel_path(info.filename)
-                      if not should_include_path(norm):
-                          continue
-                      pairs.append((norm, int(info.file_size)))
-                  pairs.sort(key=lambda x: x[0])
-                  base_fp = f"sha256:{digest_pairs(pairs)}"
-                  print(f"base fingerprint computed from zip entries ({len(pairs)} files)")
-
-          print(f"current={current_fp}")
-          print(f"base   ={base_fp}")
-          if not fingerprints_equal(current_fp, base_fp):
-              print(
-                  "::warning::O4 fingerprint drift vs LogicBase — dropping logic-zip "
-                  "(full only; Q9)"
-              )
-              sys.exit(2)
-          print("O4 fingerprint match — logic OK to publish")
-          PY
-          status=$?
-          set -e
-          if [ "$status" -eq 2 ]; then
-            rm -f dist/jazz-scribe-*-win-x64-logic.zip \
-              dist/build-a/jazz-scribe-*-win-x64-logic.zip || true
-            echo "publish_logic=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          CURRENT_ZIP="$(ls dist/jazz-scribe-*-win-x64.zip 2>/dev/null | grep -v -- '-logic\.zip$' | head -1 || true)"
+          if [ -z "$CURRENT_ZIP" ] || [ ! -f "$CURRENT_ZIP" ]; then
+            echo "::error::O4 gate needs built full zip (dist/jazz-scribe-*-win-x64.zip)"
+            exit 1
           fi
-          if [ "$status" -ne 0 ]; then
-            exit "$status"
-          fi
+          python scripts/gate_logic_fingerprint.py \
+            --current-zip "$CURRENT_ZIP" \
+            --base-zip "$BASE_ZIP"
           echo "publish_logic=true" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaged zip self-check + composition

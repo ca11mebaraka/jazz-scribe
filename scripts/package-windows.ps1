@@ -447,21 +447,63 @@ if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
 $DistDir = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
-# RUNTIME_FINGERPRINT + logic-zip (без пересборки runtime).
+# Fingerprint канон = записи full-zip (path-size-v1), не обход OutDir:
+# Compress-Archive может пропустить часть файлов (длинные пути и т.п.), а updater
+# считает fingerprint по установленному дереву из zip.
 $buildLogic = ($PackageKind -eq "logic") -or ($PackageKind -eq "both")
-if ($buildLogic) {
-  Write-Host "Computing RUNTIME_FINGERPRINT (path-size-v1)"
-  $fpPy = Join-Path $Root "scripts/runtime_fingerprint.py"
-  $buildPy = Join-Path $Root "scripts/build_logic_package.py"
-  $hostPy = $null
-  foreach ($candidate in @((Join-Path $OutDir "runtime\python\python.exe"), (Join-Path $OutDir "runtime/python/python.exe"), (Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source))) {
-    if ($candidate -and (Test-Path -LiteralPath $candidate)) { $hostPy = $candidate; break }
-  }
-  if (-not $hostPy) { throw "Нет python для fingerprint/logic (ни в OutDir, ни в PATH)" }
+$buildFullZip = (($PackageKind -eq "full") -or ($PackageKind -eq "both")) -and (-not $SkipZip)
+$fpPy = Join-Path $Root "scripts/runtime_fingerprint.py"
+$buildPy = Join-Path $Root "scripts/build_logic_package.py"
+$hostPy = $null
+foreach ($candidate in @((Join-Path $OutDir "runtime\python\python.exe"), (Join-Path $OutDir "runtime/python/python.exe"), (Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source))) {
+  if ($candidate -and (Test-Path -LiteralPath $candidate)) { $hostPy = $candidate; break }
+}
+if (($buildLogic -or $buildFullZip) -and (-not $hostPy)) {
+  throw "Нет python для fingerprint/logic (ни в OutDir, ни в PATH)"
+}
 
+$ZipName = "jazz-scribe-$Version-win-x64.zip"
+$ZipPath = Join-Path $DistDir $ZipName
+$FullZipForFingerprint = $null
+
+if ($buildFullZip) {
+  # Placeholder RUNTIME_FINGERPRINT (не входит в path-size pairs) — затем sync из zip.
+  Write-Host "Writing preliminary RUNTIME_FINGERPRINT from OutDir (will sync from full-zip)"
   & "$hostPy" "$fpPy" "$OutDir" --write
-  if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py failed" }
+  if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py failed (preliminary)" }
 
+  if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
+  Compress-Archive -Path (Join-Path $OutDir "*") -DestinationPath $ZipPath -Force
+  Write-Host "Wrote $ZipPath"
+
+  Write-Host "Syncing RUNTIME_FINGERPRINT from full-zip entries (path-size-v1)"
+  & "$hostPy" "$fpPy" --sync-from-zip "$ZipPath" --layout "$OutDir"
+  if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py --sync-from-zip failed" }
+  $FullZipForFingerprint = $ZipPath
+} elseif ($buildLogic) {
+  # PackageKind=logic: взять уже собранный full-zip той же версии, если есть.
+  if (Test-Path -LiteralPath $ZipPath) {
+    $FullZipForFingerprint = $ZipPath
+  } else {
+    $existing = Get-ChildItem -Path $DistDir -Filter "jazz-scribe-*-win-x64.zip" -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+      Select-Object -First 1
+    if ($null -ne $existing) {
+      $FullZipForFingerprint = $existing.FullName
+    }
+  }
+  if ($null -ne $FullZipForFingerprint) {
+    Write-Host "Syncing RUNTIME_FINGERPRINT from existing full-zip: $FullZipForFingerprint"
+    & "$hostPy" "$fpPy" --sync-from-zip "$FullZipForFingerprint" --layout "$OutDir"
+    if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py --sync-from-zip failed" }
+  } else {
+    Write-Warning "Full-zip not found — fingerprint for logic-manifest falls back to OutDir walk"
+    & "$hostPy" "$fpPy" "$OutDir" --write
+    if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py failed" }
+  }
+}
+
+if ($buildLogic) {
   $baseVer = Resolve-LogicBaseVersion -Explicit $LogicBaseVersion -TargetVersion $Version -BaseDir $LogicBaseDir
   Write-Host "Building logic package (base_version=$baseVer) without rebuilding runtime"
   $LogicZipName = "jazz-scribe-$Version-win-x64-logic.zip"
@@ -474,6 +516,9 @@ if ($buildLogic) {
     "--out-zip", "$LogicZipPath",
     "--skip-fingerprint-file"
   )
+  if ($null -ne $FullZipForFingerprint) {
+    $logicArgs += @("--fingerprint-from-zip", "$FullZipForFingerprint")
+  }
   if (-not [string]::IsNullOrWhiteSpace($LogicBaseDir)) {
     if (-not [System.IO.Path]::IsPathRooted($LogicBaseDir)) {
       $LogicBaseDir = Join-Path $Root $LogicBaseDir
@@ -499,14 +544,6 @@ if ($buildLogic) {
     & "$hostPy" "$verifyPy" "$LogicZipPath" --expect-version "$Version"
     if ($LASTEXITCODE -ne 0) { throw "verify_logic_zip.py failed" }
   }
-}
-
-if (($PackageKind -eq "full" -or $PackageKind -eq "both") -and (-not $SkipZip)) {
-  $ZipName = "jazz-scribe-$Version-win-x64.zip"
-  $ZipPath = Join-Path $DistDir $ZipName
-  if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
-  Compress-Archive -Path (Join-Path $OutDir "*") -DestinationPath $ZipPath -Force
-  Write-Host "Wrote $ZipPath"
 }
 
 Write-Host "Package OK"

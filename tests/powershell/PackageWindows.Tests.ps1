@@ -27,6 +27,8 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'LogicBaseVersion'
     $text | Should -Match 'build_logic_package\.py'
     $text | Should -Match 'RUNTIME_FINGERPRINT'
+    $text | Should -Match 'fingerprint-from-zip'
+    $text | Should -Match 'sync-from-zip'
   }
 
   It "parses version from pyproject.toml the same way as the packager" {
