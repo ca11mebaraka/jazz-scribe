@@ -536,6 +536,9 @@ if ($buildLogic) {
   if ($logicExit -eq 2) {
     # Q6: пустой delta — не публикуем logic-asset (консервативно).
     Write-Warning "Logic-пакет пуст (нет изменений относительно базы) — пропускаю публикацию logic-zip"
+    if (Test-Path -LiteralPath $LogicZipPath) {
+      Remove-Item -LiteralPath $LogicZipPath -Force
+    }
   } elseif ($logicExit -ne 0) {
     throw "build_logic_package.py failed ($logicExit)"
   } else {

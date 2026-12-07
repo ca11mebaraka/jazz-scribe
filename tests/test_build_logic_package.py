@@ -375,6 +375,41 @@ def test_cli_empty_delta_exit_code_via_validate() -> None:
     assert "return 2" in src
 
 
+def test_cli_logic_empty_removes_stale_out_zip(tmp_path: Path) -> None:
+    """LOGIC_EMPTY: CLI exit 2 и удаляет уже лежащий out-zip (защита от stale publish)."""
+    out_dir = tmp_path / "out"
+    base = tmp_path / "base"
+    _make_full_layout(out_dir, version="0.1.27", bundle="same\n")
+    _make_full_layout(base, version="0.1.27", bundle="same\n")
+    zpath = tmp_path / "stale-logic.zip"
+    zpath.write_bytes(b"stale-zip-bytes")
+    assert zpath.is_file()
+    code = _build.main(
+        [
+            "--out-dir",
+            str(out_dir),
+            "--version",
+            "0.1.27",
+            "--base-version",
+            "0.1.26",
+            "--out-zip",
+            str(zpath),
+            "--base-dir",
+            str(base),
+            "--skip-fingerprint-file",
+        ]
+    )
+    assert code == 2
+    assert not zpath.exists()
+
+
+def test_package_windows_removes_logic_zip_on_empty_exit() -> None:
+    """Packager зеркалит удаление stale logic-zip при exit 2 от build_logic_package."""
+    text = (_SCRIPTS / "package-windows.ps1").read_text(encoding="utf-8")
+    assert "logicExit -eq 2" in text
+    assert "Remove-Item -LiteralPath $LogicZipPath" in text
+
+
 def test_b1_validate_rejects_protected_deleted_paths() -> None:
     is_protected = _build.is_protected_install_path
     for path in (
