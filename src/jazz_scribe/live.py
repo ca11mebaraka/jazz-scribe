@@ -544,6 +544,7 @@ def _prepare_live_session(
 
         if not is_addr_in_use(exc):
             raise
+        pipeline.finish()
         _restore_latest_after_failed_bind(
             paths.meetings_root,
             previous=previous_latest,

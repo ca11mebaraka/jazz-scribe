@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,14 @@ _SECRET_KEYS = (
     "JAZZ_ROOM_URL",
     "JAZZ_ROOM_ID",
 )
+
+
+def _alive_asr_workers() -> list[str]:
+    return [
+        t.name
+        for t in threading.enumerate()
+        if t.is_alive() and t.name.startswith("asr-worker")
+    ]
 
 
 def _quiet_env(monkeypatch: pytest.MonkeyPatch, tmp: Path) -> None:
@@ -57,6 +66,7 @@ def test_live_busy_port_is_a_russian_operator_error(
     assert "address already in use" in err
     assert "--port 8766" in err
     assert "Traceback" not in err
+    assert _alive_asr_workers() == []
 
 
 def test_busy_port_restores_the_previous_latest_pointer(
@@ -84,6 +94,7 @@ def test_busy_port_restores_the_previous_latest_pointer(
     assert code == 2
     assert read_latest_pointer(root) == "прошлая"
     assert "ОШИБКА [port_in_use]" in capsys.readouterr().err
+    assert _alive_asr_workers() == []
 
 
 def test_serve_ingest_busy_port_is_a_russian_operator_error(
@@ -111,6 +122,7 @@ def test_serve_ingest_busy_port_is_a_russian_operator_error(
     assert code == 2
     assert "ОШИБКА [port_in_use]" in err
     assert "cli_unexpected" not in err
+    assert _alive_asr_workers() == []
 
 
 def test_runbook_quotes_the_phrases_the_operator_actually_sees() -> None:

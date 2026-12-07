@@ -1358,6 +1358,7 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
 
         if not is_addr_in_use(exc):
             raise
+        pipeline.finish()
         emit_cli_error(port_in_use(args.port, exc), debug=debug, exc=exc)
         return EXIT_USAGE
     print(
