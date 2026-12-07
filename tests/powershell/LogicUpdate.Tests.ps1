@@ -260,7 +260,8 @@ Describe "logic update helpers" {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     Set-Content -Path (Join-Path $dir "keep.txt") -Value "broken" -Encoding utf8
     Set-Content -Path (Join-Path $dir "VERSION") -Value "0.1.27-half" -Encoding ASCII
-    $backup = Join-Path $dir ".update-backup-repair"
+    # N4: имя backup_root должно быть .update-backup-yyyyMMdd-HHmmss
+    $backup = Join-Path $dir ".update-backup-20261207-120000"
     New-Item -ItemType Directory -Force -Path $backup | Out-Null
     Set-Content -Path (Join-Path $backup "keep.txt") -Value "original" -Encoding utf8
     Set-Content -Path (Join-Path $backup "VERSION") -Value "0.1.26" -Encoding ASCII

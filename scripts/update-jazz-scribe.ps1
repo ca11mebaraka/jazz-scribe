@@ -106,6 +106,14 @@ function Exit-WithCode {
       Write-Host "ОШИБКА: $Message" -ForegroundColor Red
     }
   }
+  # Under Pester (dot-source import) bare exit aborts the whole suite (Pester 5 marks
+  # remaining Its failed). Throw so callers can Should -Throw and the run continues.
+  if ($env:JAZZ_SCRIBE_UPDATE_TEST_IMPORT) {
+    if ($Code -ne 0) {
+      throw ("Exit-WithCode {0}: {1}" -f $Code, $Message)
+    }
+    return
+  }
   exit $Code
 }
 
