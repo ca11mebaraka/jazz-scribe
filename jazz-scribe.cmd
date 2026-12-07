@@ -33,6 +33,8 @@ exit /b %ERRORLEVEL%
 echo jazz-scribe portable launcher
 echo.
 echo   jazz-scribe.cmd --self-check
+echo   jazz-scribe.cmd doctor [--no-network] [--json]
+echo   jazz-scribe.cmd preflight [--asr auto] [--asr-profile balanced]
 echo   jazz-scribe.cmd --fetch-models [--profile fast^|balanced^|quality^|smoke]
 echo   jazz-scribe.cmd live [--asr-profile balanced] [--asr-low-memory]
 echo   jazz-scribe.cmd selftest [--mode offline^|live] [--corpus smoke_ru] [--perfect-hyp]

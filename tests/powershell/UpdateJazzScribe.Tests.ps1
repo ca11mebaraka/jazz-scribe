@@ -86,6 +86,17 @@ Describe "update-jazz-scribe.ps1 helpers" {
     (Get-Content (Join-Path $dest "nested/file.txt") -Raw).Trim() | Should -Be "ok"
   }
 
+  It "a missing tag is not described as a network outage" {
+    $msg = Convert-GitHubReleaseError -Message "GitHub API (404): Not Found" -Tag "v0.1.23"
+    $msg | Should -Match "не опубликован"
+    $msg | Should -Match "не обрыв сети"
+    $formatted = Format-ReleaseLookupError -Message $msg
+    $formatted | Should -Match "Релиз не найден"
+    $formatted | Should -Not -Match "Сеть/GitHub"
+    Format-ReleaseLookupError -Message "GitHub API: The operation has timed out" |
+      Should -BeNullOrEmpty
+  }
+
   It "DryRun path is documented and exits before download when imported Main skipped" {
     $text = Get-Content -Raw -Path $script:UpdateScript
     $text | Should -Match '\$DryRun'

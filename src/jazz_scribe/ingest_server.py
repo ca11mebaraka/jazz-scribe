@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import socket
 import socketserver
 import threading
@@ -56,7 +57,10 @@ class _LineHandler(socketserver.StreamRequestHandler):
 
 
 class ThreadedTCPServer(socketserver.ThreadingTCPServer):
-    allow_reuse_address = True
+    # POSIX keeps SO_REUSEADDR so a restart can bind during TIME_WAIT.
+    # On Windows that flag lets a second live bind the same port, so the
+    # operator never sees "address already in use" and the process waits forever.
+    allow_reuse_address = os.name != "nt"
 
     def __init__(self, host: str, port: int, on_line: Callable[[bytes], None]) -> None:
         self.on_line = on_line

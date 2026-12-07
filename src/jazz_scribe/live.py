@@ -458,6 +458,27 @@ def _shutdown_bridge(bridge: subprocess.Popen, log_fh) -> None:  # noqa: ANN001
     log_fh.close()
 
 
+def _restore_latest_after_failed_bind(
+    meetings_root: Path,
+    *,
+    previous: str | None,
+    attempted: str,
+) -> None:
+    """Do not leave LATEST on a session that never started listening."""
+    from jazz_scribe.session_id import read_latest_pointer, write_latest_pointer
+
+    if read_latest_pointer(meetings_root) != attempted:
+        return
+    if previous == attempted:
+        return
+    if previous:
+        write_latest_pointer(meetings_root, previous)
+        return
+    pointer = meetings_root / "LATEST"
+    if pointer.is_file():
+        pointer.unlink()
+
+
 def _prepare_live_session(
     *,
     asr_config: AsrConfig,
@@ -472,7 +493,11 @@ def _prepare_live_session(
     from jazz_scribe import __version__
     from jazz_scribe.meeting_store import MeetingStore
     from jazz_scribe.scribe_commands import LOG_ANY_WARNING, ChatCommandsConfig
-    from jazz_scribe.session_id import resolve_meeting_id, write_latest_pointer
+    from jazz_scribe.session_id import (
+        read_latest_pointer,
+        resolve_meeting_id,
+        write_latest_pointer,
+    )
 
     try:
         asr = build_asr_engine(asr_config)
@@ -480,6 +505,7 @@ def _prepare_live_session(
         print(f"ASR engine import failed:\n{exc}", flush=True)
         return 2
     session_id = resolve_meeting_id(meeting_id)
+    previous_latest = read_latest_pointer(paths.meetings_root)
     store = MeetingStore(paths.meetings_root, session_id)
     write_latest_pointer(paths.meetings_root, session_id)
     chat_commands = ChatCommandsConfig.resolve()
@@ -511,7 +537,21 @@ def _prepare_live_session(
             "recording_state": pipeline.recording_state,
         }
     )
-    server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    try:
+        server, _thread = serve_ingest(pipeline.handle_line, host=host, port=port)
+    except OSError as exc:
+        from jazz_scribe.errors_ru import emit_cli_error, is_addr_in_use, port_in_use
+
+        if not is_addr_in_use(exc):
+            raise
+        pipeline.finish()
+        _restore_latest_after_failed_bind(
+            paths.meetings_root,
+            previous=previous_latest,
+            attempted=session_id,
+        )
+        emit_cli_error(port_in_use(port, exc))
+        return 2
     pipeline.set_control_sender(server.send_line)
     asr_line = format_live_asr_line(asr_config.engine, asr_config.profile)
     print(
