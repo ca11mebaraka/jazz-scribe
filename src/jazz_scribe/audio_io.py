@@ -164,6 +164,13 @@ class StreamingWavWriter:
         self.path = Path(path)
         self.sample_rate = int(sample_rate)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # A later open at another rate (input device change, or resume after
+        # the ASR rate moved) must not truncate the recording already on disk.
+        other = self._header_sample_rate()
+        if other is not None and other != self.sample_rate:
+            self.path = self.path.with_name(
+                f"{self.path.stem}-{self.sample_rate}{self.path.suffix}"
+            )
         resumed = self._try_open_existing()
         if resumed:
             return
@@ -171,6 +178,21 @@ class StreamingWavWriter:
         self._fh = self.path.open("wb")
         self._fh.write(_pcm16_wav_header(self.sample_rate, 0))
         self._fh.flush()
+
+    def _header_sample_rate(self) -> int | None:
+        """Sample rate of an existing PCM WAV, or None when the file is not one."""
+        if not self.path.is_file():
+            return None
+        try:
+            raw = self.path.read_bytes()
+        except OSError:
+            return None
+        if len(raw) < _WAV_HDR_SIZE or raw[0:4] != b"RIFF" or raw[8:12] != b"WAVE":
+            return None
+        try:
+            return int(struct.unpack_from("<I", raw, 24)[0])
+        except struct.error:
+            return None
 
     def _try_open_existing(self) -> bool:
         """Resume an on-disk WAV when sample rate matches; else False."""

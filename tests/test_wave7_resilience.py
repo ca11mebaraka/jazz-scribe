@@ -293,6 +293,27 @@ def test_streaming_wav_writer_resumes_without_wiping(tmp_path: Path) -> None:
     assert abs(len(pcm) / 2 / rate - 0.75) < 0.08
 
 
+def test_reopen_at_a_new_rate_keeps_the_previous_wav(tmp_path: Path) -> None:
+    """A device that changes rate must not truncate the recording already on disk."""
+    path = tmp_path / "анна.wav"
+    first = StreamingWavWriter(path, 16_000)
+    first.write_pcm(tone_pcm(16_000, 0.5, amp=0.2))
+    first.close()
+
+    second = StreamingWavWriter(path, 48_000)
+    second.write_pcm(tone_pcm(48_000, 0.2, amp=0.2))
+    second.close()
+
+    pcm, rate = read_pcm16_wav(path)
+    assert rate == 16_000
+    assert abs(len(pcm) / 2 / rate - 0.5) < 0.05
+    sibling = tmp_path / "анна-48000.wav"
+    assert second.path == sibling
+    pcm2, rate2 = read_pcm16_wav(sibling)
+    assert rate2 == 48_000
+    assert abs(len(pcm2) / 2 / rate2 - 0.2) < 0.05
+
+
 def test_race_two_pipelines_same_root(tmp_path: Path) -> None:
     barrier = threading.Barrier(2)
     errors: list[BaseException] = []
