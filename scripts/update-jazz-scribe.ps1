@@ -32,6 +32,10 @@
   full — только полный zip.
   logic — только logic-zip (ошибка при несовместимости, без silent fallback).
 
+.PARAMETER LogicZip
+  Локальный путь к *-win-x64-logic.zip (офлайн / QA). Только с -Mode logic.
+  Пропускает GitHub API и скачивание; проверка манифеста/fingerprint/атомарный apply — как обычно.
+
 .PARAMETER AllowInsecureNoChecksum
   Разрешить продолжение без digest/SHA256SUMS (только size). По умолчанию отказ (exit 3).
   Не рекомендуется; логируется красным предупреждением.
@@ -63,6 +67,7 @@ param(
   [switch]$KeepZip,
   [switch]$Prerelease,
   [ValidateSet("auto", "full", "logic")][string]$Mode = "auto",
+  [string]$LogicZip = "",
   [switch]$AllowInsecureNoChecksum
 )
 
@@ -1535,6 +1540,67 @@ function Main {
 
   if ($Mode -eq "logic" -and -not $hasInstall) {
     Exit-WithCode -Code 5 -Message " -Mode logic требует существующую portable-установку. Для первой установки используйте -Mode full."
+  }
+
+  # Локальный logic-zip (офлайн / QA): без GitHub.
+  if (-not [string]::IsNullOrWhiteSpace($LogicZip)) {
+    if ($Mode -ne "logic") {
+      Exit-WithCode -Code 1 -Message "-LogicZip допустим только вместе с -Mode logic."
+    }
+    if (-not (Test-Path -LiteralPath $LogicZip -PathType Leaf)) {
+      Exit-WithCode -Code 1 -Message "LogicZip не найден: $LogicZip"
+    }
+    $localLogicZip = (Resolve-Path -LiteralPath $LogicZip).Path
+    Write-Info "Локальный logic-zip: $localLogicZip (GitHub пропущен)"
+    if ($DryRun) {
+      Write-Host "[DryRun] Канал: logic (локальный zip)"
+      Write-Host "[DryRun] Загрузка пропущена; был бы apply из $localLogicZip"
+      Exit-WithCode -Code 0
+    }
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-logic-local-" + [guid]::NewGuid().ToString("n"))
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    try {
+      $extractDir = Join-Path $work "extract-logic"
+      New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+      try {
+        Expand-SafeArchive -ZipPath $localLogicZip -Destination $extractDir
+      } catch {
+        Exit-WithCode -Code 4 -Message "Не удалось распаковать LogicZip: $($_.Exception.Message)"
+      }
+      $staging = Get-StagingRootContent -ExtractDir $extractDir
+      try {
+        $manifest = Read-LogicManifest -StagingRoot $staging
+      } catch {
+        Exit-WithCode -Code 4 -Message $_.Exception.Message
+      }
+      Write-Step "Проверка совместимости logic (fingerprint / base_version)"
+      $gate = Test-LogicManifestCompatible -Manifest $manifest -InstallDir $install `
+        -InstalledVersion $installed -Force:$Force
+      if (-not $gate.Ok) {
+        Exit-WithCode -Code $gate.Code -Message $gate.Reason
+      }
+      Write-Info "Logic совместим (fingerprint OK, base_version OK)"
+      Write-Step "Атомарное применение logic-обновления"
+      try {
+        $backup = Invoke-LogicUpdate -InstallDir $install -StagingRoot $staging -Manifest $manifest
+        Write-Info "Резервная копия сохранена в: $backup"
+      } catch {
+        Exit-WithCode -Code 4 -Message "Logic-установка не удалась: $($_.Exception.Message)"
+      }
+      if ($KeepZip) {
+        $kept = Join-Path $install ([System.IO.Path]::GetFileName($localLogicZip))
+        Copy-Item -LiteralPath $localLogicZip -Destination $kept -Force
+        Write-Info "Zip сохранён: $kept"
+      }
+      Write-Host ""
+      Write-Host "Готово (канал logic, локальный zip). Установлена версия $($gate.TargetVersion) → $install"
+      Write-Host "Проверка: jazz-scribe.cmd --version   и   jazz-scribe.cmd --self-check"
+      Exit-WithCode -Code 0
+    } finally {
+      if ((-not $KeepZip) -and (Test-Path $work)) {
+        try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+      }
+    }
   }
 
   $tokenPresent = [bool](Get-GitHubToken)

@@ -420,4 +420,12 @@ Describe "logic update helpers" {
     Test-IsHttpsUri -Uri "ftp://example.com/a.zip" | Should -Be $false
   }
 
+  It "LogicZip parameter is declared for offline/QA local zip apply" {
+    $text = Get-Content -Raw -Path $script:UpdateScript
+    $text | Should -Match '\$LogicZip'
+    $text | Should -Match 'Локальный logic-zip'
+    $text | Should -Match 'GitHub пропущен'
+    $text | Should -Match 'LogicZip допустим только вместе с -Mode logic'
+  }
+
 }
