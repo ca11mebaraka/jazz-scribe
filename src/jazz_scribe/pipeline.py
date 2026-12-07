@@ -256,20 +256,24 @@ class MeetingPipeline:
         except (UnicodeError, ValueError, TypeError) as exc:
             _LOG.info("ignoring undecodable IPC frame: %s", exc)
             return
-        if msg_type == "event":
-            self.handle_event_payload(payload)
-        elif msg_type == "pcm_frame":
-            self.handle_pcm_payload(payload)
-        elif msg_type == "shutdown":
-            self.finish()
-        elif msg_type == "control":
-            # control is python→bridge; ignore if echoed/misdirected.
-            _LOG.debug("ignoring inbound control on pipeline (python→bridge only)")
-            return
-        else:
-            # Forward-compat: unknown envelope types must not crash ingest.
-            _LOG.info("ignoring unknown IPC message type: %s", msg_type)
-            return
+        # A full disk or a dropped share must not tear down the bridge socket.
+        try:
+            if msg_type == "event":
+                self.handle_event_payload(payload)
+            elif msg_type == "pcm_frame":
+                self.handle_pcm_payload(payload)
+            elif msg_type == "shutdown":
+                self.finish()
+            elif msg_type == "control":
+                # control is python→bridge; ignore if echoed/misdirected.
+                _LOG.debug("ignoring inbound control on pipeline (python→bridge only)")
+                return
+            else:
+                # Forward-compat: unknown envelope types must not crash ingest.
+                _LOG.info("ignoring unknown IPC message type: %s", msg_type)
+                return
+        except OSError as exc:
+            self._note_disk_write_failure(exc, path=str(self.store.path))
 
     def _dedupe_chat_message(self, event: MeetingEvent) -> MeetingEvent | None:
         """Normalize chat event; return None when duplicate message_id."""
@@ -1026,6 +1030,10 @@ class MeetingPipeline:
                 self.note_queue_lag(wait_s)
                 self._apply_pending_profile()
                 self._transcribe_and_flush(segment)
+            except OSError as exc:
+                # ENOSPC / EACCES on the worker used to kill the thread, so
+                # every later utterance stayed in the queue until finish().
+                self._note_disk_write_failure(exc, path=str(self.store.path))
             finally:
                 with self._lock:
                     self._queued_audio_seconds = max(
@@ -1033,6 +1041,20 @@ class MeetingPipeline:
                     )
                     self._queue_depth = max(0, self._queue_depth - 1)
                 self._q.task_done()
+
+    def _note_disk_write_failure(self, exc: OSError, *, path: str) -> None:
+        """Tell the operator the disk rejected a write and keep recording."""
+        from jazz_scribe.errors_ru import disk_full, emit_cli_error, path_not_writable
+
+        win = getattr(exc, "winerror", None)
+        # 112/39 are Windows disk-full. 28 is ENOSPC. 122 is EDQUOT on POSIX;
+        # on Windows that winerror is a different code, so trust winerror first.
+        if win in {112, 39} or (win is None and exc.errno in {28, 122}):
+            err = disk_full(exc, path=path)
+        else:
+            err = path_not_writable(path, exc)
+        emit_cli_error(err)
+        _LOG.warning("disk write failed (%s): %s", err.code, exc)
 
     def _record_asr_error(self, segment: Any, exc: BaseException) -> None:
         from jazz_scribe.errors_ru import asr_worker_crash
@@ -1137,29 +1159,32 @@ class MeetingPipeline:
         routed = getattr(self.asr, "last_engine_name", None)
         if isinstance(routed, str) and routed:
             engine_name = routed
-        self.store.append_event(
-            MeetingEvent(
-                ts=_utc_now(),
-                type=EventType.ASR_CHUNK.value,
-                participant_id=segment.participant_id,
-                participant_name=name,
-                detail={
-                    "engine": engine_name,
-                    "model": model,
-                    "profile": self.asr_profile,
-                    "audio_seconds": round(audio_seconds, 3),
-                    "latency_ms": round(latency_ms, 1),
-                    "rtf": round(rtf, 3),
-                    "cpu_seconds": round(cpu_seconds, 3),
-                    "cpu_threads": self._cpu_threads,
-                    "queue_lag_seconds": round(self._max_queue_lag, 3),
-                    "text_chars": len(text),
-                    "raw_text_chars": len(raw_text),
-                    "empty": not bool(text),
-                    "polish": bool(self.polish.enabled),
-                },
+        try:
+            self.store.append_event(
+                MeetingEvent(
+                    ts=_utc_now(),
+                    type=EventType.ASR_CHUNK.value,
+                    participant_id=segment.participant_id,
+                    participant_name=name,
+                    detail={
+                        "engine": engine_name,
+                        "model": model,
+                        "profile": self.asr_profile,
+                        "audio_seconds": round(audio_seconds, 3),
+                        "latency_ms": round(latency_ms, 1),
+                        "rtf": round(rtf, 3),
+                        "cpu_seconds": round(cpu_seconds, 3),
+                        "cpu_threads": self._cpu_threads,
+                        "queue_lag_seconds": round(self._max_queue_lag, 3),
+                        "text_chars": len(text),
+                        "raw_text_chars": len(raw_text),
+                        "empty": not bool(text),
+                        "polish": bool(self.polish.enabled),
+                    },
+                )
             )
-        )
+        except OSError as exc:
+            self._note_disk_write_failure(exc, path=str(self.store.events_path))
         if self._release_every > 0 and self._segment_count % self._release_every == 0:
             release_asr_caches()
             now_rss = rss_mb()
@@ -1174,20 +1199,26 @@ class MeetingPipeline:
         dedupe_key = (segment.participant_id, body)
         if dedupe_key == self._last_transcript_key:
             return
-        self._last_transcript_key = dedupe_key
         now = _utc_now()
-        self.store.append_transcript_segment(
-            TranscriptSegment(
-                ts_start=now,
-                ts_end=now,
-                participant_id=segment.participant_id,
-                participant_name=name,
-                text=body,
-                engine=engine_name,
-                model=model,
-                raw_text=raw_text if raw_text != body else None,
+        try:
+            self.store.append_transcript_segment(
+                TranscriptSegment(
+                    ts_start=now,
+                    ts_end=now,
+                    participant_id=segment.participant_id,
+                    participant_name=name,
+                    text=body,
+                    engine=engine_name,
+                    model=model,
+                    raw_text=raw_text if raw_text != body else None,
+                )
             )
-        )
+        except OSError as exc:
+            # Do not remember this line: the next identical utterance must
+            # still land once the disk accepts a write.
+            self._note_disk_write_failure(exc, path=str(self.store.transcript_md_path))
+            return
+        self._last_transcript_key = dedupe_key
 
     def metrics_snapshot(self) -> dict[str, Any]:
         with self._lock:
