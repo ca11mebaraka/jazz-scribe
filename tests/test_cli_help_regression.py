@@ -56,7 +56,7 @@ def test_cli_help_exits_zero(argv: tuple[str, ...]) -> None:
 def test_version_flag() -> None:
     proc = _run_cli("--version")
     assert proc.returncode == 0
-    assert "0.1.23" in proc.stdout
+    assert "0.1.24" in proc.stdout
 
 
 def test_asr_common_flags_on_simulate() -> None:

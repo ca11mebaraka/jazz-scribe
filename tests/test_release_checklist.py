@@ -27,7 +27,7 @@ def test_release_checklist_passes_locally() -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     data = json.loads(proc.stdout)
     assert data["ok"] is True
-    assert data["package_version"] == "0.1.23"
+    assert data["package_version"] == "0.1.24"
     assert data.get("candidate") in (None, "")
 
 
