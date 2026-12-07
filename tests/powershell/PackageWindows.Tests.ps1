@@ -22,6 +22,11 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'VERSION'
     $text | Should -Match 'SkipZip'
     $text | Should -Match 'SkipGigaAM'
+    $text | Should -Match 'PackageKind'
+    $text | Should -Match 'SkipLogic'
+    $text | Should -Match 'LogicBaseVersion'
+    $text | Should -Match 'build_logic_package\.py'
+    $text | Should -Match 'RUNTIME_FINGERPRINT'
   }
 
   It "parses version from pyproject.toml the same way as the packager" {

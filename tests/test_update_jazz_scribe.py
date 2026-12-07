@@ -67,8 +67,17 @@ def test_update_scripts_exist() -> None:
 
 def test_ps1_declares_required_parameters() -> None:
     text = PS1.read_text(encoding="utf-8")
-    for name in ("InstallDir", "Version", "Force", "DryRun", "KeepZip", "Prerelease"):
+    for name in (
+        "InstallDir",
+        "Version",
+        "Force",
+        "DryRun",
+        "KeepZip",
+        "Prerelease",
+        "Mode",
+    ):
         assert name in text, f"parameter -{name} missing"
+    assert "ValidateSet" in text and "auto" in text and "logic" in text
     assert "GITHUB_TOKEN" in text and "GH_TOKEN" in text
     assert "jazz-scribe-" in text and "win-x64.zip" in text
     # Token must not be accepted as a CLI parameter
@@ -92,8 +101,11 @@ def test_ps1_has_zip_slip_safe_extract() -> None:
 def test_ps1_exit_codes_documented() -> None:
     text = PS1.read_text(encoding="utf-8")
     assert "Коды выхода" in text or "коды выхода" in text.lower()
-    for code in ("0", "1", "2", "3", "4"):
+    for code in ("0", "1", "2", "3", "4", "5"):
         assert re.search(rf"\b{code}\b", text)
+    assert "fingerprint" in text.lower() or "runtime_fingerprint" in text
+    assert ".update-in-progress.json" in text
+    assert "Invoke-LogicUpdate" in text
 
 
 def test_cmd_wrapper_invokes_ps1() -> None:
@@ -134,3 +146,25 @@ def test_asset_regex_matches_release_name() -> None:
     assert ok.group("ver") == "0.1.20"
     assert rx.match("jazz-scribe-0.1.21-win-x64.zip")
     assert rx.match("notes.txt") is None
+    # Full regex must NOT match logic assets (Q6 / design §9).
+    assert rx.match("jazz-scribe-0.1.20-win-x64-logic.zip") is None
+
+
+def test_logic_asset_regex_matches_logic_only() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    m = re.search(r"LogicAssetRegex\s*=\s*'([^']+)'", text)
+    assert m, "LogicAssetRegex not found"
+    py_pat = re.sub(r"\(\?<ver>", "(?P<ver>", m.group(1))
+    rx = re.compile(py_pat)
+    ok = rx.match("jazz-scribe-0.1.27-win-x64-logic.zip")
+    assert ok is not None
+    assert ok.group("ver") == "0.1.27"
+    assert rx.match("jazz-scribe-0.1.27-win-x64.zip") is None
+
+
+def test_ps1_avoids_powershell_71_operators() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    # Грубый guard: нет ?? и ?: (PS 7+); допускаем ? в regex/help.
+    assert "??" not in text
+    assert "?: " not in text
+    assert "?:{" not in text
