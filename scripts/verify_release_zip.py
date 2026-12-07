@@ -23,6 +23,13 @@ REQUIRED_SUFFIXES = (
     "scripts/update-jazz-scribe.ps1",
     "scripts/update-jazz-scribe.cmd",
     "runtime/python/python.exe",
+    # VC++ runtime next to python.exe: torchaudio's libtorchaudio.pyd needs
+    # VCOMP140.DLL, which a clean Windows install does not have in System32.
+    # Without these the zip only works on machines with the VS toolchain.
+    "runtime/python/VCOMP140.DLL",
+    "runtime/python/MSVCP140.dll",
+    "runtime/python/VCRUNTIME140.dll",
+    "runtime/python/VCRUNTIME140_1.dll",
     "bridge/browser/join_host.bundle.js",
     # Prebuilt before npm prune — live selftest must not call pruned esbuild/npx.
     "bridge/scripts/selftest_audio_spike_host.esm.js",

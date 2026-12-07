@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-07
+
+Исправлена переносимость Windows-сборки: 0.1.23 на машине без Visual C++
+падала в `--self-check` с `Could not find module ...libtorchaudio.pyd`. Причина —
+архив не вёз CRT-библиотеки, которые на образе `windows-latest` есть в System32.
+
+### Fixed
+
+- Portable zip: `package-windows.ps1` копирует `VCOMP140.DLL`, `MSVCP140.dll`,
+  `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll` из `System32` в `runtime/python` и
+  падает, если какой-то из них нет на образе сборки. Каталог приложения
+  предшествует System32 в порядке поиска DLL, поэтому архив работает на чистой
+  Windows без прав администратора и без установки распространителя.
+- `libtorchaudio.pyd` импортирует `VCOMP140.DLL` (OpenMP), а `torch_cpu.dll` и
+  `c10.dll` — нет. Поэтому `import torch` проходил, а падало только на
+  torchaudio, который подтягивает `gigaam/preprocess.py`.
+- Нативные ошибки загрузки: `gigaam_status()`/`faster_whisper_status()`
+  (`asr_deps.py`), `live.py`, `selftest/live.py` ловят `(ImportError, OSError)`
+  вместо только `ImportError`. `OSError`/`WinError 126` от отсутствующей DLL
+  больше не выходит как `ОШИБКА [cli_unexpected]`, а превращается в сообщение с
+  названием отсутствующей библиотеки и ссылкой на x64-распространитель.
+- Новый `describe_import_failure()` и `missing_crt_dlls()` в `asr_deps.py`:
+  определяют, каких CRT-библиотек нет ни рядом с `python.exe`, ни в `System32`,
+  и подставляют это в текст ошибки.
+- `self_check.py` и `doctor.py` сообщают «не работает» с причиной вместо
+  «отсутствует» с текстом исключения.
+- `verify_release_zip.py`: четыре CRT-DLL добавлены в `REQUIRED_SUFFIXES`, так
+  что архив без них не проходит структурную проверку. Покрыто двумя тестами в
+  `tests/test_verify_release_zip.py`.
+
 ## [0.1.23] - 2026-12-07
 
 Кандидат Windows dry-run от `main` `a064b2a`. Тег `v0.1.23` и GitHub Release этим изменением не создаются. PR 118 не использовался.

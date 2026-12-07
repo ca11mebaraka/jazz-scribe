@@ -61,16 +61,16 @@ def _check_asr_extras(home: Path, result: SelfCheckResult) -> None:
             "portable zip must ship it)"
         )
 
-    ga_ok, ga_info = gigaam_status()
+    ga_ok, ga_info = gigaam_status(home)
     allow_flag = os.environ.get("JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM", "").strip().lower()
     allow_missing_gigaam = allow_flag in {"1", "true", "yes"}
     if ga_ok:
         result.checks.append(f"asr-gigaam gigaam={ga_info}")
     elif looks_like_portable_home(home) and not allow_missing_gigaam:
         result.failures.append(
-            "gigaam missing in portable runtime - RU auto cannot use GigaAM. "
+            "gigaam unusable in portable runtime - RU auto cannot use GigaAM. "
             + portable_gigaam_hint()
-            + f" Import error: {ga_info}"
+            + f" Cause: {ga_info}"
         )
     else:
         result.warnings.append(

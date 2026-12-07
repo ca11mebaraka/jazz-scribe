@@ -110,6 +110,36 @@ print('$okMsg')
   }
 }
 
+function Copy-PortableVCRuntime([string]$PyDir) {
+  # torchaudio/lib/libtorchaudio.pyd imports VCOMP140.DLL (OpenMP) and the MSVC
+  # runtime; torch_cpu.dll does not, so `import torch` succeeds and only
+  # torchaudio fails. Build images (windows-latest) have these in System32 via
+  # the Visual Studio toolchain, a clean Windows box does not — a zip that relies
+  # on System32 is therefore not portable (issue: 0.1.23 self-check on a user
+  # machine died on libtorchaudio.pyd with WinError 126).
+  #
+  # Copy them next to python.exe: the application directory precedes System32 in
+  # the default DLL search order, so the zip becomes self-contained and no admin
+  # rights or redistributable install are needed.
+  if ($env:OS -ne "Windows_NT") {
+    Write-Warning "Not Windows — skipping VC++ runtime DLL copy"
+    return
+  }
+  $sys32 = Join-Path $env:SystemRoot "System32"
+  $dlls = @("VCOMP140.DLL", "MSVCP140.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll")
+  foreach ($dll in $dlls) {
+    $src = Join-Path $sys32 $dll
+    if (-not (Test-Path -LiteralPath $src)) {
+      throw ("Visual C++ runtime DLL missing on build image: $src. " +
+        "torchaudio needs it; a zip built without it fails on clean Windows.")
+    }
+    Copy-Item -LiteralPath $src -Destination (Join-Path $PyDir $dll) -Force
+    $size = (Get-Item -LiteralPath (Join-Path $PyDir $dll)).Length
+    Write-Host ("VC++ runtime: {0} ({1:N0} bytes)" -f $dll, $size)
+  }
+}
+
+
 function Remove-PortableBloat([string]$RootDir) {
   # Drop test suites / caches that are not needed at runtime (keeps zip smaller).
   # Keep pip/setuptools so field troubleshooting still works.
@@ -227,6 +257,9 @@ if ($SkipGigaAM) {
   Write-Host "Pinning numpy<2 for onnxruntime 1.17.3 (gigaam)"
   & "$EmbedPy" -m pip install --no-warn-script-location "numpy>=1.26,<2"
   if ($LASTEXITCODE -ne 0) { throw "pip install numpy<2 failed" }
+  # Must run before the import gate: the gate is what would otherwise fail with
+  # the opaque "could not find module libtorchaudio.pyd" on a clean machine.
+  Copy-PortableVCRuntime -PyDir (Join-Path $OutDir "runtime\python")
   Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-gigaam-install" -RequireGigaAM
 }
 

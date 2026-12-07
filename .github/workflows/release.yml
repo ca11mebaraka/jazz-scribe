@@ -225,6 +225,16 @@ jobs:
           Write-Host "SHA256 $hash → $($zip.Name)"
           if (-not (Test-Path $sums)) { throw "SHA256SUMS missing after write" }
 
+      - name: Verify portable zip composition
+        # Structural gate: required paths and marker trees. Catches a zip that
+        # would only work on this image — e.g. VC++ runtime DLLs left in System32
+        # instead of being packaged next to python.exe.
+        shell: bash
+        run: |
+          ZIP="$(ls dist/jazz-scribe-*-win-x64.zip | head -1)"
+          VER="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
+          python scripts/verify_release_zip.py "$ZIP" --expect-version "$VER"
+
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

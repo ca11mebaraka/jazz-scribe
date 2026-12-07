@@ -132,7 +132,7 @@ def run_doctor(
             message=(
                 f"extra asr-gigaam: gigaam={ga_info}"
                 if ga_ok
-                else f"extra asr-gigaam: отсутствует ({ga_info})"
+                else f"extra asr-gigaam: не работает ({ga_info})"
             ),
             hint=""
             if ga_ok

@@ -35,6 +35,10 @@ def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
         "models/manifest.json",
         "LICENSE",
         "README.txt",
+        "runtime/python/VCOMP140.DLL",
+        "runtime/python/MSVCP140.dll",
+        "runtime/python/VCRUNTIME140.dll",
+        "runtime/python/VCRUNTIME140_1.dll",
         "runtime/python/Lib/site-packages/gigaam/__init__.py",
         "runtime/python/Lib/site-packages/torch/__init__.py",
         "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
@@ -56,6 +60,41 @@ def test_required_suffixes_include_spike_and_ps1() -> None:
     assert any("onnxruntime" in m for m in REQUIRED_MARKERS)
     assert any("ctranslate2" in m for m in REQUIRED_MARKERS)
     assert any("numpy" in m for m in REQUIRED_MARKERS)
+
+
+def test_required_suffixes_include_vc_runtime() -> None:
+    # torchaudio needs VCOMP140.DLL; a zip without it fails on clean Windows.
+    for dll in ("VCOMP140.DLL", "MSVCP140.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"):
+        assert f"runtime/python/{dll}" in REQUIRED_SUFFIXES
+
+
+def test_verify_flags_missing_vc_runtime(tmp_path: Path) -> None:
+    zpath = tmp_path / "no-crt.zip"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name in [
+            "jazz-scribe.cmd",
+            "jazz-scribe.ps1",
+            "VERSION",
+            "scripts/update-jazz-scribe.ps1",
+            "scripts/update-jazz-scribe.cmd",
+            "runtime/python/python.exe",
+            "bridge/browser/join_host.bundle.js",
+            "bridge/scripts/selftest_audio_spike_host.esm.js",
+            "models/manifest.json",
+            "LICENSE",
+            "README.txt",
+            "runtime/python/Lib/site-packages/gigaam/__init__.py",
+            "runtime/python/Lib/site-packages/torch/__init__.py",
+            "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
+            "runtime/python/Lib/site-packages/ctranslate2/__init__.py",
+            "runtime/python/Lib/site-packages/onnxruntime/__init__.py",
+            "runtime/python/Lib/site-packages/numpy/__init__.py",
+        ]:
+            zf.writestr(name, b"0.1.24" if name == "VERSION" else b"x")
+    zpath.write_bytes(buf.getvalue())
+    errs = verify(zpath, expect_version="0.1.24")
+    assert any("VCOMP140.DLL" in e for e in errs), errs
 
 
 def test_verify_accepts_complete_layout(tmp_path: Path) -> None:

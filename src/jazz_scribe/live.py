@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from jazz_scribe.asr import AsrConfig, build_asr_engine
+from jazz_scribe.asr_deps import NATIVE_IMPORT_ERRORS, describe_import_failure
 from jazz_scribe.dotenv_util import load_dotenv
 from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.pipeline import MeetingPipeline
@@ -234,7 +235,12 @@ def _ensure_live_asr_deps(asr_config: AsrConfig, home: Path) -> int | None:
     """Fail fast on ASR deps. Returns exit code on hard failure, else None."""
     if asr_config.engine not in {"faster_whisper", "auto", "gigaam"}:
         return None
-    from jazz_scribe.asr_deps import ensure_faster_whisper, looks_like_portable_home
+    from jazz_scribe.asr_deps import (
+        NATIVE_IMPORT_ERRORS,
+        describe_import_failure,
+        ensure_faster_whisper,
+        looks_like_portable_home,
+    )
 
     lang = (asr_config.language or "ru").lower()
     want_gigaam = asr_config.engine == "gigaam" or (
@@ -245,20 +251,26 @@ def _ensure_live_asr_deps(asr_config: AsrConfig, home: Path) -> int | None:
             import gigaam  # type: ignore  # noqa: F401
 
             print("ASR dependency OK: gigaam (RU primary)", flush=True)
-        except ImportError:
+        except NATIVE_IMPORT_ERRORS as exc:
+            # OSError means the package is present but a native dependency of it
+            # (VC++ runtime for torchaudio) is missing. That is still "gigaam is
+            # unusable", so it must fall back or fail with the same clear message
+            # instead of escaping as an unexpected CLI error.
+            detail = describe_import_failure(exc, home)
             if asr_config.engine == "gigaam":
                 print(
-                    "ASR dependency error: gigaam is not installed. "
-                    'Install with: pip install "jazz-scribe[asr-gigaam]" '
-                    "(or use --asr faster_whisper / auto).",
+                    "ASR dependency error: gigaam is installed but cannot be "
+                    f"imported.\n{detail}",
                     flush=True,
                 )
                 return 2
             print(
-                "ASR note: gigaam not installed — auto falls back to faster-whisper",
+                "ASR note: gigaam unusable — auto falls back to faster-whisper. "
+                f"Cause: {detail}",
                 flush=True,
             )
             want_gigaam = False
+
     if asr_config.engine == "faster_whisper" or (
         asr_config.engine == "auto" and not want_gigaam
     ):
@@ -509,9 +521,13 @@ def _prepare_live_session(
 
     try:
         asr = build_asr_engine(asr_config)
-    except ImportError as exc:
-        print(f"ASR engine import failed:\n{exc}", flush=True)
+    except NATIVE_IMPORT_ERRORS as exc:
+        print(
+            f"ASR engine import failed:\n{describe_import_failure(exc)}",
+            flush=True,
+        )
         return 2
+
     from jazz_scribe.win_path import ArtifactPathError
 
     session_id = resolve_meeting_id(meeting_id, meetings_root=paths.meetings_root)

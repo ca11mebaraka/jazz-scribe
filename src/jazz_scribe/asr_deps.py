@@ -2,9 +2,24 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+# A native extension that is present but cannot resolve one of its own imports
+# raises OSError (WinError 126), not ImportError. Catching only ImportError lets
+# that escape every guard written to give the user an actionable message, and it
+# surfaces as "cli_unexpected" with a traceback hint instead. Both are "the
+# dependency is not usable".
+NATIVE_IMPORT_ERRORS = (ImportError, OSError)
+
+# Windows-only: the Visual C++ runtime libraries that CPU torch/torchaudio need.
+# torchaudio/lib/libtorchaudio.pyd imports VCOMP140.DLL (OpenMP); torch_cpu.dll
+# and c10.dll do not. Build images and developer boxes have these in System32 via
+# the Visual Studio toolchain, clean Windows does not — so a portable zip that
+# only works where they happen to exist is not portable.
+CRT_DLLS = ("VCOMP140.DLL", "MSVCP140.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll")
 
 PORTABLE_PIP_HINT = (
     r'runtime\python\python.exe -m pip install "faster-whisper>=1.0" '
@@ -19,28 +34,83 @@ PORTABLE_GIGAAM_HINT = (
     r'runtime\python\python.exe -m pip install "gigaam>=0.1.0" '
     r"--no-warn-script-location"
 )
+PORTABLE_VCRUNTIME_HINT = (
+    "Visual C++ runtime is incomplete: {missing} not found next to the portable "
+    "python.exe or in System32. libtorchaudio.pyd needs VCOMP140.DLL (OpenMP) and "
+    "the MSVC runtime, which a clean Windows install may not have. Install the "
+    "x64 redistributable (https://aka.ms/vs/17/release/vc_redist.x64.exe, needs "
+    "admin) or copy the DLLs into:\n  "
+    r"runtime\python\ "
+    "— the application directory is searched before System32, so no admin is "
+    "needed. Release zips from v0.1.24 onward ship these DLLs already."
+)
 
 
-def faster_whisper_status() -> tuple[bool, str]:
+def missing_crt_dlls(root: Path | None = None) -> tuple[str, ...]:
+    """Return CRT DLLs absent from both the portable python dir and System32.
+
+    Only meaningful on Windows; returns () elsewhere so callers can stay
+    platform-agnostic. Never touches the network.
+    """
+    if sys.platform != "win32":
+        return ()
+
+    candidates: list[Path] = []
+    if root is not None:
+        candidates.append(Path(root) / "runtime" / "python")
+    candidates.append(Path(sys.executable).parent)
+    system_root = os.environ.get("SystemRoot", r"C:\Windows")
+    candidates.append(Path(system_root) / "System32")
+
+    missing = [
+        dll
+        for dll in CRT_DLLS
+        if not any((base / dll).is_file() for base in candidates)
+    ]
+    return tuple(missing)
+
+
+def describe_import_failure(exc: BaseException, root: Path | None = None) -> str:
+    """Turn a native load failure into a message that names the actual cause.
+
+    `OSError` from a .pyd almost always means a missing DLL dependency. Report the
+    missing CRT libraries when that is what it is, instead of echoing the opaque
+    "could not find module X.pyd (or one of its dependencies)".
+    """
+    text = f"{type(exc).__name__}: {exc}"
+    if isinstance(exc, OSError):
+        missing = missing_crt_dlls(root)
+        if missing:
+            return PORTABLE_VCRUNTIME_HINT.format(missing=", ".join(missing)) + f" Original error: {text}"
+    return text
+
+
+
+def faster_whisper_status(root: Path | None = None) -> tuple[bool, str]:
     """Return (ok, version_or_error). Never logs secrets."""
     try:
         import faster_whisper  # type: ignore
 
         version = getattr(faster_whisper, "__version__", "unknown")
         return True, str(version)
-    except ImportError as exc:
-        return False, str(exc)
+    except NATIVE_IMPORT_ERRORS as exc:
+        return False, describe_import_failure(exc, root)
 
 
-def gigaam_status() -> tuple[bool, str]:
-    """Return (ok, version_or_error). Never logs secrets."""
+def gigaam_status(root: Path | None = None) -> tuple[bool, str]:
+    """Return (ok, version_or_error). Never logs secrets.
+
+    `import gigaam` pulls torchaudio at module level, whose native library needs
+    the VC++ runtime. A missing DLL arrives as OSError here, not ImportError, so
+    both are caught and reported as a dependency problem with a remedy.
+    """
     try:
         import gigaam  # type: ignore
 
         version = getattr(gigaam, "__version__", "installed")
         return True, str(version)
-    except ImportError as exc:
-        return False, str(exc)
+    except NATIVE_IMPORT_ERRORS as exc:
+        return False, describe_import_failure(exc, root)
 
 
 def portable_install_hint() -> str:

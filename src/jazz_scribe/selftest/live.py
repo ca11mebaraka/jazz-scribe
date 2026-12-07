@@ -12,6 +12,7 @@ from typing import Any
 from jazz_scribe import __version__
 from jazz_scribe.asr.config import AsrConfig
 from jazz_scribe.asr.factory import build_asr_engine
+from jazz_scribe.asr_deps import NATIVE_IMPORT_ERRORS, describe_import_failure
 from jazz_scribe.selftest.corpus import Corpus, load_corpus
 from jazz_scribe.selftest.dual_join import DualJoinResult, run_dual_join
 from jazz_scribe.selftest.metrics import metrics_from_dual_join
@@ -501,11 +502,12 @@ def run_live_selftest(
             if asr_engine_name in {"auto", "gigaam"}:
                 try:
                     import gigaam  # type: ignore  # noqa: F401
-                except ImportError:
+                except NATIVE_IMPORT_ERRORS as exc:
+                    cause = describe_import_failure(exc)
                     msg = (
-                        "gigaam not installed — auto/live selftest falls back to "
+                        "gigaam is not usable — auto/live selftest falls back to "
                         "faster-whisper (install jazz-scribe[asr-gigaam] / use a "
-                        "portable zip that ships it)"
+                        f"portable zip that ships it). Cause: {cause}"
                     )
                     print(f"ASR note: {msg}", flush=True)
                     asr_notes.append(msg)
