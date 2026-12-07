@@ -75,12 +75,15 @@ def test_ps1_declares_required_parameters() -> None:
         "KeepZip",
         "Prerelease",
         "Mode",
+        "LogicZip",
         "AllowInsecureNoChecksum",
     ):
         assert name in text, f"parameter -{name} missing"
     assert "ValidateSet" in text and "auto" in text and "logic" in text
     assert "GITHUB_TOKEN" in text and "GH_TOKEN" in text
     assert "jazz-scribe-" in text and "win-x64.zip" in text
+    assert "Локальный logic-zip" in text
+    assert "GitHub пропущен" in text
     # Token must not be accepted as a CLI parameter
     assert not re.search(r"\[string\]\s*\$Token\b", text)
     assert not re.search(r"\[string\]\s*\$GitHubToken\b", text)
