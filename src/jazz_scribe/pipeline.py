@@ -727,6 +727,10 @@ class MeetingPipeline:
             except OSError as exc:
                 _LOG.warning("emergency wav write failed: %s", exc)
         self._close_record_wavs()
+        # Same sentinel as finish(), without the 600s join. The worker leaves
+        # after the in-flight transcribe instead of blocking forever on get().
+        if self._async and self._worker is not None:
+            self._q.put(None)
 
     def crash_cleanup(self) -> None:
         """Best-effort cleanup after process abort (tests / SIGKILL survivors)."""

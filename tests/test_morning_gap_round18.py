@@ -74,10 +74,15 @@ def test_console_close_saves_open_utterance_without_waiting_for_asr(
         assert len(pcm) >= 16_000
         assert wrote == ["none"]
         assert "протокол" in store.protocol_md_path.read_text(encoding="utf-8")
+        # Flush must not have waited out the hung transcribe.
+        assert pipe._worker is not None and pipe._worker.is_alive()
+        # Sentinel is queued so the worker can exit once this utterance returns.
+        assert pipe._q.qsize() >= 1
     finally:
         asr.release.set()
         assert pipe._worker is not None
         pipe._worker.join(timeout=2.0)
+        assert not pipe._worker.is_alive()
 
 
 def test_slow_protocol_does_not_blow_the_close_budget(tmp_path: Path) -> None:
