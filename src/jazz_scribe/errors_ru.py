@@ -332,8 +332,11 @@ def chromium_blocked(exc: BaseException) -> RuError:
     return RuError(
         code="chromium_blocked",
         message=f"Не удалось запустить Chromium для bridge: {exc}",
-        hint="Добавьте runtime\\browser в исключения антивируса. Из корня zip: "
+        hint="Добавьте runtime\\browser в исключения антивируса. Если в логе "
+        "SELF_SIGNED_CERT_IN_CHAIN — это корпоративный TLS-инспектор (DLP/прокси): "
+        "запустите live с --trust-system-ca. Из корня zip вручную: "
         "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
+        "set NODE_USE_SYSTEM_CA=1 && "
         "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
         "install chromium. Затем снова: jazz-scribe live.",
     )

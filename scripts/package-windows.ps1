@@ -3,7 +3,10 @@
 param(
   [string]$OutDir = "dist/jazz-scribe",
   [string]$PythonVersion = "3.12.8",
-  [string]$NodeVersion = "22.12.0",
+  # 22.19.0+ understands NODE_USE_SYSTEM_CA, which jazz-scribe sets when the
+  # corporate TLS chain is signed by an internal root (DLP/proxy). 22.12.0
+  # ignored it and Chromium download died with SELF_SIGNED_CERT_IN_CHAIN.
+  [string]$NodeVersion = "22.23.5",
   [switch]$SkipBrowser,
   [switch]$SkipGigaAM,
   [switch]$SkipZip

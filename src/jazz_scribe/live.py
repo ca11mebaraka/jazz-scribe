@@ -152,7 +152,7 @@ def ensure_browser_bundle(paths: LivePaths) -> None:
         )
 
 
-def ensure_chromium(paths: LivePaths) -> None:
+def ensure_chromium(paths: LivePaths, *, trust_system_ca: bool = False) -> None:
     paths.browser_dir.mkdir(parents=True, exist_ok=True)
     marker = list(paths.browser_dir.rglob("chrome.exe")) + list(
         paths.browser_dir.rglob("chrome")
@@ -174,6 +174,15 @@ def ensure_chromium(paths: LivePaths) -> None:
         )
     env = os.environ.copy()
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
+    # Behind a TLS-inspecting proxy or a DLP agent the chain ends in an internal
+    # root that Node's bundled CA list does not know, so the download fails with
+    # SELF_SIGNED_CERT_IN_CHAIN. Chromium itself validates with the Windows
+    # store, which already trusts that root; make the downloader agree.
+    # NODE_USE_SYSTEM_CA needs Node >= 22.19; older builds ignore it silently.
+    # Off by default: the Windows store is broad, so only opt in when the
+    # operator hit a corporate root (--trust-system-ca or NODE_USE_SYSTEM_CA=1).
+    if trust_system_ca:
+        env["NODE_USE_SYSTEM_CA"] = "1"
     print(
         f"Устанавливаю Playwright Chromium в {paths.browser_dir} (первый live)…",
         flush=True,
@@ -363,8 +372,15 @@ def _resolve_node_exe(paths: LivePaths) -> Path | None:
     return node_path if node_path.is_file() else None
 
 
-def _bridge_env(paths: LivePaths, pipeline) -> dict[str, str]:  # noqa: ANN001
+def _bridge_env(
+    paths: LivePaths,
+    pipeline,  # noqa: ANN001
+    *,
+    trust_system_ca: bool = False,
+) -> dict[str, str]:
     env = os.environ.copy()
+    if trust_system_ca:
+        env["NODE_USE_SYSTEM_CA"] = "1"
     env["JAZZ_SCRIBE_HOME"] = str(paths.home)
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
     node_dir = str(paths.home / "runtime" / "node")
@@ -611,6 +627,7 @@ def _run_bridge_session(
     headed: bool,
     protocol_provider: str,
     write_protocol_fn,
+    trust_system_ca: bool = False,
 ) -> int:
     from jazz_scribe.console_stop import emergency_flush, install_windows_console_close
     from jazz_scribe.disk_util import open_rotating_log
@@ -628,7 +645,7 @@ def _run_bridge_session(
     if headed:
         bridge_cmd.append("--headed")
 
-    env = _bridge_env(paths, pipeline)
+    env = _bridge_env(paths, pipeline, trust_system_ca=trust_system_ca)
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
 
@@ -714,6 +731,7 @@ def run_live(
     protocol_provider: str = "none",
     write_protocol_fn=None,
     polish=None,
+    trust_system_ca: bool = False,
 ) -> int:
     """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
     paths = resolve_live_paths(app_home)
@@ -765,9 +783,18 @@ def run_live(
             )
         return 2
 
+    if trust_system_ca:
+        # The bridge's own TLS handshake hits the same corporate root, so set it
+        # process-wide before the child inherits the environment.
+        os.environ["NODE_USE_SYSTEM_CA"] = "1"
+        print(
+            "TLS: trusting the Windows certificate store (--trust-system-ca)",
+            flush=True,
+        )
+
     if not mock:
         ensure_browser_bundle(paths)
-        ensure_chromium(paths)
+        ensure_chromium(paths, trust_system_ca=trust_system_ca)
 
     prepared = _prepare_live_session(
         asr_config=asr_config,
@@ -794,4 +821,5 @@ def run_live(
         headed=headed,
         protocol_provider=protocol_provider,
         write_protocol_fn=write_protocol_fn,
+        trust_system_ca=trust_system_ca,
     )

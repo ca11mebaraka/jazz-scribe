@@ -981,6 +981,16 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         help="Показать окно Chromium (отладка; по умолчанию headless)",
     )
     live.add_argument(
+        "--trust-system-ca",
+        action="store_true",
+        default=False,
+        help=(
+            "Доверять хранилищу сертификатов Windows при TLS (Chromium download и "
+            "bridge). Нужно за корпоративным прокси/DLP с собственным корнем: "
+            "иначе SELF_SIGNED_CERT_IN_CHAIN"
+        ),
+    )
+    live.add_argument(
         "--protocol-provider",
         choices=["none", "openai_compatible", "ollama", "hybrid", "gigachat"],
         default="none",
@@ -1754,6 +1764,7 @@ def _cmd_live(args: argparse.Namespace, *, debug: bool = False) -> int:
         mock=bool(args.mock),
         headed=bool(args.headed),
         protocol_provider=args.protocol_provider,
+        trust_system_ca=bool(getattr(args, "trust_system_ca", False)),
         write_protocol_fn=_proto,
         polish=_polish_from_asr_config(
             asr_cfg,

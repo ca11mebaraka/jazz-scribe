@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-07
+
+`live` больше не падает в сетях с корпоративным TLS-инспектором (DLP/прокси).
+
+Node.js доверяет только встроенному списку корневых сертификатов, поэтому
+загрузка Chromium обрывалась с `SELF_SIGNED_CERT_IN_CHAIN`, хотя Chromium и
+Python используют хранилище сертификатов Windows и работают нормально.
+
+- Node обновлён 22.12.0 -> 22.23.5 LTS: `NODE_USE_SYSTEM_CA` появился только в
+  22.19.0, в прежней сборке переменная игнорировалась.
+- Добавлен `live --trust-system-ca`: Node доверяет хранилищу Windows и при
+  загрузке Chromium, и в bridge. Выключен по умолчанию — хранилище ОС шире
+  встроенного списка Node, расширять доверие без запроса не нужно.
+- Сообщение `chromium_blocked` подсказывает `--trust-system-ca` и ручную
+  команду с `NODE_USE_SYSTEM_CA=1`, если в логе `SELF_SIGNED_CERT_IN_CHAIN`.
+
 ## [0.1.24] - 2026-12-07
 
 Исправлена переносимость Windows-сборки: 0.1.23 на машине без Visual C++
