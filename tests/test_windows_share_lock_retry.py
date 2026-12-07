@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
+from jazz_scribe.chat_store import ChatRecord
 from jazz_scribe.meeting_store import (
     MeetingStore,
     _is_transient_share_lock,
@@ -196,3 +197,57 @@ def test_transcript_md_share_lock_still_raises_when_it_persists(
             store.append_transcript_segment(_segment("эта строка не должна исчезнуть молча"))
     assert getattr(ei.value, "winerror", None) == 32
     assert "эта строка" not in store.transcript_md_path.read_text(encoding="utf-8")
+
+
+def _chat(text: str, message_id: str = "m1") -> ChatRecord:
+    return ChatRecord(
+        ts="2026-12-07T04:31:00Z",
+        message_id=message_id,
+        participant_id="анна",
+        participant_name="Анна",
+        text=text,
+    )
+
+
+def test_chat_md_retries_onedrive_share_lock(tmp_path: Path, monkeypatch) -> None:
+    """WinError 32 on chat.md uses the same retry as transcript.md."""
+    monkeypatch.setattr("jazz_scribe.meeting_store.time.sleep", lambda _s: None)
+    store = MeetingStore(tmp_path / "OneDrive" / "Документы", "чат")
+    opens = {"n": 0}
+    real_open = Path.open
+
+    def flaky_open(self: Path, *args: object, **kwargs: object):  # noqa: ANN001
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if self.name == "chat.md" and mode == "a":
+            opens["n"] += 1
+            if opens["n"] < 3:
+                raise _sharing_oserror()
+        return real_open(self, *args, **kwargs)
+
+    with patch.object(Path, "open", flaky_open):
+        assert store.append_chat(_chat("пауза на пять минут")) is True
+
+    assert opens["n"] >= 3
+    text = store.chat_md_path.read_text(encoding="utf-8")
+    assert "пауза на пять минут" in text
+    assert "Анна" in text
+
+
+def test_chat_md_share_lock_still_raises_when_it_persists(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr("jazz_scribe.meeting_store.time.sleep", lambda _s: None)
+    store = MeetingStore(tmp_path, "chat-stuck")
+    real_open = Path.open
+
+    def locked_open(self: Path, *args: object, **kwargs: object):  # noqa: ANN001
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if self.name == "chat.md" and mode == "a":
+            raise _sharing_oserror()
+        return real_open(self, *args, **kwargs)
+
+    with patch.object(Path, "open", locked_open):
+        with pytest.raises(OSError) as ei:
+            store.append_chat(_chat("эта реплика чата не должна исчезнуть молча"))
+    assert getattr(ei.value, "winerror", None) == 32
+    assert "эта реплика чата" not in store.chat_md_path.read_text(encoding="utf-8")
