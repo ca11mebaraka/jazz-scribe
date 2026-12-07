@@ -80,21 +80,38 @@ def check_changelog(ver: str) -> CheckResult:
     return CheckResult("changelog-version", True, f"CHANGELOG has [{ver}] + Unreleased")
 
 
+# Пользовательские / индексные доки: должны упоминать текущую версию пакета.
+# Исторические CHANGELOG / release-notes / ADR / verification сюда НЕ входят —
+# там намеренно остаются старые номера.
+DOCS_VERSION_REF_PATHS: tuple[str, ...] = (
+    "README.md",
+    "packaging/README.txt",
+    "docs/README.md",
+    "docs/cli-reference-ru.md",
+    "docs/runbook/portable-windows.md",
+    "docs/runbook/user-guide-ru.md",
+)
+
 def check_docs_version_refs(ver: str) -> CheckResult:
-    """README / packaging should mention current shipped version."""
+    """User-facing docs must mention the current shipped package version."""
     hits: list[str] = []
-    for rel in ("README.md", "packaging/README.txt", "docs/runbook/portable-windows.md"):
+    missing: list[str] = []
+    for rel in DOCS_VERSION_REF_PATHS:
         path = ROOT / rel
         if not path.is_file():
+            missing.append(f"{rel} (missing file)")
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if ver in text or f"v{ver}" in text:
             hits.append(rel)
-    if not hits:
+        else:
+            missing.append(rel)
+    if missing:
         return CheckResult(
             "docs-version-refs",
             False,
-            f"no docs mention {ver} (checked README/packaging/portable runbook)",
+            f"package {ver} not mentioned in: {', '.join(missing)}"
+            + (f" (ok: {', '.join(hits)})" if hits else ""),
         )
     return CheckResult("docs-version-refs", True, f"version mentioned in: {', '.join(hits)}")
 
@@ -291,6 +308,7 @@ def run_checklist(
     candidate: str | None = None,
     zip_path: Path | None = None,
     skip_network: bool = False,
+    only: str | None = None,
 ) -> ChecklistReport:
     ver = package_version()
     checks: list[CheckResult] = [
@@ -315,8 +333,24 @@ def run_checklist(
                 "OK" if not hard else "; ".join(hard[:5]),
             )
         )
-    ok = all(c.ok or c.soft for c in checks) and all(c.ok for c in checks if not c.soft)
-    # soft failures don't fail ok if we marked soft=True and ok=True above.
+    if only:
+        checks = [c for c in checks if c.id == only]
+        if not checks:
+            checks = [
+                CheckResult(
+                    only,
+                    False,
+                    f"unknown check id {only!r}; known: "
+                    + ", ".join(sorted({c.id for c in [
+                        check_changelog(ver),
+                        check_docs_version_refs(ver),
+                        check_todo_in_docs(),
+                        check_local_doc_links(),
+                        check_requirements_pins(),
+                        check_candidate_notes(ver, candidate),
+                    ]})),
+                )
+            ]
     # Hard rule: any non-soft ok=False fails.
     ok = all(c.ok for c in checks if not c.soft)
     return ChecklistReport(ok=ok, package_version=ver, candidate=candidate, checks=checks)
@@ -324,6 +358,12 @@ def run_checklist(
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "check",
+        nargs="?",
+        default=None,
+        help="Optional single check id (e.g. docs-version-refs)",
+    )
     p.add_argument(
         "--candidate",
         default=None,
@@ -340,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         candidate=args.candidate,
         zip_path=args.zip,
         skip_network=args.skip_network,
+        only=args.check,
     )
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))

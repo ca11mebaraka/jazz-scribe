@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте `jazz-scribe-0.1.23-win-x64.zip`.
+1. Скачайте полный архив `jazz-scribe-0.1.28-win-x64.zip` (первая установка всегда с полного пакета).
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -20,13 +20,37 @@
 
 После распаковки рядом с `jazz-scribe.cmd` должны быть каталоги `runtime\python`, `runtime\node`, `bridge`, `models`, `meetings`, `logs`.
 
-Чтобы обновить уже установленную portable-сборку без ручного скачивания zip:
+### Обновление (full и logic)
+
+Уже установленную сборку обновляйте так:
 
 ```bat
 scripts\update-jazz-scribe.cmd
 ```
 
-Подробности и параметры: [`update-windows-ru.md`](update-windows-ru.md).
+По умолчанию режим `-Mode auto`: если рантайм той же линейки, что в новом релизе, скачивается маленький **logic**-пакет (~0.4–3 MB) вместо полного zip (~380 MB). Если рантайм не совпал (другая линейка Python/Node и т.п.) — обновление само уйдёт на **полный** пакет; это нормально, не ошибка.
+
+Посмотреть текущую версию и быстро проверить установку:
+
+```bat
+jazz-scribe.cmd --version
+jazz-scribe.cmd --self-check
+```
+
+Режим канала задаётся явно, если нужно:
+
+```bat
+scripts\update-jazz-scribe.cmd -Mode full
+scripts\update-jazz-scribe.cmd -Mode logic
+```
+
+Если при `-Mode logic` скрипт пишет, что **отпечаток не совпал** (код выхода **5**), рантайм установки и logic-пакет из разных линеек. Сделайте полное обновление:
+
+```bat
+scripts\update-jazz-scribe.cmd -Mode full
+```
+
+Подробности и параметры: [`update-windows-ru.md`](update-windows-ru.md), [`release-channels-ru.md`](release-channels-ru.md).
 
 ## 3. Первичная настройка
 

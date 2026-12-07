@@ -47,6 +47,12 @@ jazz-scribe 0.1.28 — быстрый старт (Windows 10/11, без прав
 8. Обновление с GitHub Releases (без admin):
      scripts\update-jazz-scribe.cmd
    Сохраняет models/, meetings/, logs/, runtime/browser, .env.
+   Чем обновляться: scripts\update-jazz-scribe.cmd (по умолчанию -Mode auto:
+   маленький logic-пакет ~0.4-3 MB, иначе полный zip). Первая установка —
+   только полный jazz-scribe-*-win-x64.zip; после logic-обновления рантаймы
+   не перекачиваются (модели/первый GigaAM — как при полной установке, если
+   ещё не скачаны). При «отпечаток не совпал» — -Mode full.
    Подробности: docs\runbook\update-windows-ru.md
+   Каналы релизов: docs\runbook\release-channels-ru.md
 
 Подробности: docs\runbook\user-guide-ru.md
