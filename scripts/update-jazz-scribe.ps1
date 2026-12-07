@@ -294,6 +294,41 @@ function Find-LogicZipAsset {
   return $null
 }
 
+function Resolve-UpdateChannel {
+  <#
+  .SYNOPSIS
+    Выбор канала full / logic / logic-candidate по -Mode и наличию установки/актива.
+    Возвращает hashtable @{ Channel = string; Reason = string }.
+    Channel: full | logic | logic-candidate | none
+  #>
+  param(
+    [ValidateSet("auto", "full", "logic")][string]$Mode,
+    [bool]$LogicAssetPresent,
+    [bool]$HasInstall,
+    [string]$InstalledVersion
+  )
+  if ($Mode -eq "full") {
+    return @{ Channel = "full"; Reason = "режим full" }
+  }
+  if ($Mode -eq "logic") {
+    if (-not $LogicAssetPresent) {
+      return @{ Channel = "none"; Reason = "нет logic-актива"; Code = 5 }
+    }
+    return @{ Channel = "logic"; Reason = "режим logic" }
+  }
+  # auto
+  if ($LogicAssetPresent -and $HasInstall -and -not [string]::IsNullOrWhiteSpace($InstalledVersion)) {
+    return @{ Channel = "logic-candidate"; Reason = "есть logic и известна VERSION" }
+  }
+  if (-not $LogicAssetPresent) {
+    return @{ Channel = "full"; Reason = "Logic-актив отсутствует — канал full" }
+  }
+  if ([string]::IsNullOrWhiteSpace($InstalledVersion)) {
+    return @{ Channel = "full"; Reason = "Версия установки неизвестна — канал full (logic требует VERSION)" }
+  }
+  return @{ Channel = "full"; Reason = "Нет portable-установки — канал full" }
+}
+
 function New-AssetReleaseInfo {
   param($ReleaseInfo, $Asset)
   if ($null -eq $Asset) { return $null }
@@ -1317,27 +1352,16 @@ function Main {
   }
 
   # Выбор канала
-  $channel = "full"
-  if ($Mode -eq "logic") {
-    $channel = "logic"
-    if ($null -eq $logicAssetInfo) {
-      Exit-WithCode -Code 5 -Message "В релизе $($release.Tag) нет актива *-win-x64-logic.zip"
-    }
-  } elseif ($Mode -eq "auto") {
-    if ($null -ne $logicAssetInfo -and $hasInstall -and $installed) {
-      $channel = "logic-candidate"
-    } else {
-      if ($null -eq $logicAssetInfo) {
-        Write-Info "Logic-актив отсутствует — канал full"
-      } elseif (-not $installed) {
-        Write-Info "Версия установки неизвестна — канал full (logic требует VERSION)"
-      } else {
-        Write-Info "Нет portable-установки — канал full"
-      }
-      $channel = "full"
-    }
-  } else {
-    $channel = "full"
+  $channelPick = Resolve-UpdateChannel -Mode $Mode `
+    -LogicAssetPresent ($null -ne $logicAssetInfo) `
+    -HasInstall ([bool]$hasInstall) `
+    -InstalledVersion $(if ($installed) { $installed } else { "" })
+  if ($channelPick.Channel -eq "none") {
+    Exit-WithCode -Code 5 -Message "В релизе $($release.Tag) нет актива *-win-x64-logic.zip"
+  }
+  $channel = $channelPick.Channel
+  if ($Mode -eq "auto" -and $channel -eq "full" -and $channelPick.Reason) {
+    Write-Info $channelPick.Reason
   }
 
   Write-Host ""

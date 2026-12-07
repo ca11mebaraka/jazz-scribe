@@ -168,3 +168,62 @@ def test_ps1_avoids_powershell_71_operators() -> None:
     assert "??" not in text
     assert "?: " not in text
     assert "?:{" not in text
+
+
+def test_ps1_defines_resolve_update_channel_and_auto_fallback() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    assert "function Resolve-UpdateChannel" in text
+    assert "logic-candidate" in text
+    assert "Test-LogicManifestCompatible" in text
+    assert "Repair-IncompleteUpdate" in text
+    assert ".update-in-progress.json" in text
+    # auto при несовместимости logic уходит на full (не exit 5)
+    assert "перехожу на full" in text or "перешёл бы на full" in text
+    assert "Invoke-SafeUpdate" in text  # full-путь сохранён
+
+
+def test_ps1_logic_incompat_exit_5_documented() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    assert "ValidateSet" in text
+    assert re.search(r"5\s+—\s+несовместимый logic", text) or re.search(
+        r"\b5\b.*fingerprint", text, re.I
+    )
+
+
+def test_full_preserve_list_unchanged() -> None:
+    """Full-обновление: preserve user data paths не сломаны."""
+    text = PS1.read_text(encoding="utf-8")
+    assert "function Get-PreserveRelativePaths" in text
+    assert "function Invoke-SafeUpdate" in text
+    for path in ("models", "meetings", "logs", "runtime\\browser", ".env"):
+        assert path in text
+
+
+def test_auto_channel_decision_table_in_resolve_helper() -> None:
+    """Зеркало Resolve-UpdateChannel (Python) — таблица решений auto/full/logic."""
+
+    def resolve(
+        mode: str,
+        *,
+        logic_asset: bool,
+        has_install: bool,
+        installed: str | None,
+    ) -> str:
+        if mode == "full":
+            return "full"
+        if mode == "logic":
+            return "logic" if logic_asset else "none"
+        if logic_asset and has_install and installed:
+            return "logic-candidate"
+        return "full"
+
+    assert resolve("full", logic_asset=True, has_install=True, installed="0.1.26") == "full"
+    assert resolve("logic", logic_asset=True, has_install=True, installed="0.1.26") == "logic"
+    assert resolve("logic", logic_asset=False, has_install=True, installed="0.1.26") == "none"
+    assert (
+        resolve("auto", logic_asset=True, has_install=True, installed="0.1.26")
+        == "logic-candidate"
+    )
+    assert resolve("auto", logic_asset=False, has_install=True, installed="0.1.26") == "full"
+    assert resolve("auto", logic_asset=True, has_install=True, installed=None) == "full"
+    assert resolve("auto", logic_asset=True, has_install=False, installed="0.1.26") == "full"

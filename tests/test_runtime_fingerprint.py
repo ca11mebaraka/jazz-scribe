@@ -124,3 +124,41 @@ def test_symlink_rejected(tmp_path: Path) -> None:
         assert False, "expected symlink error"
     except RuntimeFingerprintError as exc:
         assert "symlink" in str(exc).lower() or "reparse" in str(exc).lower()
+
+
+def test_dist_info_and_editable_overlay_excluded() -> None:
+    assert is_product_overlay_path(
+        "runtime/python/lib/site-packages/jazz_scribe-0.1.27.dist-info/RECORD"
+    )
+    assert is_product_overlay_path(
+        "runtime/python/lib/site-packages/__editable__.jazz_scribe-0.1.27.pth"
+    )
+    assert not should_include_path(
+        "runtime/python/lib/site-packages/jazz_scribe-0.1.27.dist-info/METADATA"
+    )
+
+
+def test_fingerprint_ignores_file_order_on_disk(tmp_path: Path) -> None:
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    for root, names in (
+        (a, ("zzz.bin", "aaa.bin")),
+        (b, ("aaa.bin", "zzz.bin")),
+    ):
+        (root / "runtime" / "python").mkdir(parents=True)
+        (root / "runtime" / "node").mkdir(parents=True)
+        for name, payload in zip(names, (b"one", b"two"), strict=True):
+            (root / "runtime" / "python" / name).write_bytes(payload)
+        (root / "runtime" / "node" / "node.exe").write_bytes(b"node")
+    fa = compute_runtime_fingerprint(a)
+    fb = compute_runtime_fingerprint(b)
+    assert fingerprints_equal(
+        str(fa["runtime_fingerprint"]), str(fb["runtime_fingerprint"])
+    )
+
+
+def test_foreign_fingerprint_not_equal() -> None:
+    left = "sha256:" + ("ab" * 32)
+    right = "sha256:" + ("cd" * 32)
+    assert not fingerprints_equal(left, right)
+    assert fingerprints_equal(left, ("AB" * 32))

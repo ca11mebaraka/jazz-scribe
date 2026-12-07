@@ -189,6 +189,10 @@ jobs:
           fi
           pwsh -NoProfile -Command '$PSVersionTable.PSVersion'
 
+      - name: Logic fingerprint / rollback / auto channel gates
+        shell: pwsh
+        run: ./scripts/run-powershell-tests.ps1 -Path ./tests/powershell/LogicUpdate.Tests.ps1
+
       - name: Run Pester suites
         shell: pwsh
         run: ./scripts/run-powershell-tests.ps1
