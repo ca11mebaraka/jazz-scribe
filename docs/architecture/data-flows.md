@@ -23,11 +23,19 @@ sequenceDiagram
         Pipe->>Disk: transcript.jsonl / transcript.md
     end
     Note over Pipe,Bridge: control: chat_send / pause capture / rename / leave
-    SJ-->>Bridge: end / User stop
-    Bridge->>Pipe: shutdown
+    alt Конференция закрыта на стороне SaluteJazz
+        SJ-->>Bridge: leave(callEnd) / destroy / disconnected
+        Bridge->>Bridge: markRoomEnded → event room_ended + leave_requested
+        Note over Bridge: dwell timer (JAZZ_BRIDGE_DWELL_MS) — только страховка
+    else Оператор / control leave
+        User->>Bridge: Ctrl+C / leave_room (SDK leave localEnd не стопает сессию)
+    end
+    Bridge->>Pipe: meeting_ended + shutdown
     Pipe->>Pipe: LLM protocol (optional)
     Pipe->>Disk: protocol.md (+ meta)
 ```
+
+**Факт (v0.1.26+):** раньше сессия после ухода всех держалась на dwell до Ctrl+C / таймера. Сейчас `join_host.mjs` подписан на SDK `leave`(`callEnd`), `destroy`, `disconnected` → `room_ended` в store и ранний выход dwell через `leave_requested`; таймер — fallback (`sdk_session.mjs` `Promise.race` + `page.waitForTimeout(dwellMs)`).
 
 ## Artifacts per meeting
 
@@ -36,7 +44,7 @@ sequenceDiagram
 | Файл | Содержание |
 |------|------------|
 | `participants.json` | Состав, вход/выход |
-| `events.jsonl` | Журнал событий (roster, chat, scribe, bridge_status, …) |
+| `events.jsonl` | Журнал событий (roster, chat, scribe, bridge_status, `room_ended`, …) |
 | `transcript.md` | Хронологическая лента |
 | `transcript.jsonl` | Сегменты; `text` после polish, `raw_text` при отличии |
 | `chat.jsonl` / `chat.md` | Лента чата (если доступен chatPlugin) |

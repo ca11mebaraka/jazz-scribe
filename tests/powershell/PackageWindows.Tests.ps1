@@ -29,6 +29,8 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'RUNTIME_FINGERPRINT'
     $text | Should -Match 'fingerprint-from-zip'
     $text | Should -Match 'sync-from-zip'
+    $text | Should -Match 'logicExit -eq 2'
+    $text | Should -Match 'Remove-Item -LiteralPath \$LogicZipPath'
   }
 
   It "parses version from pyproject.toml the same way as the packager" {

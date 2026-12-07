@@ -597,6 +597,10 @@ def main(argv: list[str] | None = None) -> int:
         msg = str(exc)
         if msg.startswith("LOGIC_EMPTY:"):
             print(msg)
+            # Не оставляем прежний logic-zip: иначе CI/повторный прогон
+            # мог бы опубликовать устаревший ассет как «пустой delta».
+            if args.out_zip.is_file():
+                args.out_zip.unlink()
             return 2
         print(f"ОШИБКА: {msg}")
         return 1
