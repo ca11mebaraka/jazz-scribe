@@ -692,6 +692,46 @@ class MeetingPipeline:
                 _LOG.warning("streaming wav close failed (%s): %s", pid, exc)
         self._record_wavs.clear()
 
+    def _append_streaming_wav(self, segment: AudioSegment) -> None:
+        """Append one utterance to the per-participant WAV. No ASR."""
+        from jazz_scribe.audio_io import StreamingWavWriter
+        from jazz_scribe.audio_path import prepare_pcm_for_asr
+
+        if not segment.pcm16_le:
+            return
+        pcm, rate = prepare_pcm_for_asr(segment.pcm16_le, segment.sample_rate)
+        writer = self._record_wavs.get(segment.participant_id)
+        if writer is None:
+            stream_path = (
+                self.store.path / "recordings" / f"{segment.participant_id}.wav"
+            )
+            writer = StreamingWavWriter(stream_path, rate)
+            self._record_wavs[segment.participant_id] = writer
+        writer.write_pcm(pcm)
+
+    def emergency_stop(self) -> None:
+        """Flush the open utterance and close WAV headers. Do not wait for ASR.
+
+        The Windows console-close handler has about five seconds before the
+        process is killed, and it must not join the ASR worker.
+        """
+        self._ended = True
+        try:
+            segments = self.segmenter.flush()
+        except Exception:
+            _LOG.exception("emergency segmenter flush failed")
+            segments = []
+        for segment in segments:
+            try:
+                self._append_streaming_wav(segment)
+            except OSError as exc:
+                _LOG.warning("emergency wav write failed: %s", exc)
+        self._close_record_wavs()
+        # Same sentinel as finish(), without the 600s join. The worker leaves
+        # after the in-flight transcribe instead of blocking forever on get().
+        if self._async and self._worker is not None:
+            self._q.put(None)
+
     def crash_cleanup(self) -> None:
         """Best-effort cleanup after process abort (tests / SIGKILL survivors)."""
         self._close_record_wavs()
