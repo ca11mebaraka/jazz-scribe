@@ -114,3 +114,41 @@ def test_verify_flags_missing_spike(tmp_path: Path) -> None:
     zpath.write_bytes(buf.getvalue())
     errs = verify(zpath, expect_version="0.1.22")
     assert any("selftest_audio_spike_host.esm.js" in e for e in errs)
+
+def test_verify_accepts_lowercase_vcruntime(tmp_path: Path) -> None:
+    """The embeddable CPython ships vcruntime140.dll in lowercase.
+
+    Windows paths are case-insensitive, so the required-path check must be too:
+    a case-sensitive compare rejects a perfectly good zip.
+    """
+    zpath = tmp_path / "lower.zip"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name in [
+            "jazz-scribe.cmd",
+            "jazz-scribe.ps1",
+            "VERSION",
+            "scripts/update-jazz-scribe.ps1",
+            "scripts/update-jazz-scribe.cmd",
+            "runtime/python/python.exe",
+            "runtime/python/vcomp140.dll",
+            "runtime/python/msvcp140.dll",
+            "runtime/python/vcruntime140.dll",
+            "runtime/python/vcruntime140_1.dll",
+            "bridge/browser/join_host.bundle.js",
+            "bridge/scripts/selftest_audio_spike_host.esm.js",
+            "models/manifest.json",
+            "LICENSE",
+            "README.txt",
+            "runtime/python/Lib/site-packages/gigaam/__init__.py",
+            "runtime/python/Lib/site-packages/torch/__init__.py",
+            "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
+            "runtime/python/Lib/site-packages/ctranslate2/__init__.py",
+            "runtime/python/Lib/site-packages/onnxruntime/__init__.py",
+            "runtime/python/Lib/site-packages/numpy/__init__.py",
+        ]:
+            zf.writestr(name, b"0.1.24" if name == "VERSION" else b"x")
+    zpath.write_bytes(buf.getvalue())
+    errs = verify(zpath, expect_version="0.1.24")
+    hard = [e for e in errs if not e.startswith("WARNING")]
+    assert hard == [], hard

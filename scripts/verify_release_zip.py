@@ -64,8 +64,14 @@ def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
         names = [_norm(n) for n in zf.namelist()]
         name_set = set(names)
 
+        # Windows paths are case-insensitive and the embeddable CPython ships
+        # vcruntime140.dll in lowercase; compare casefolded so a required name
+        # does not fail on spelling alone.
         def has_suffix(suf: str) -> bool:
-            return any(n == suf or n.endswith("/" + suf) for n in names)
+            low = suf.casefold()
+            return any(
+                n.casefold() == low or n.casefold().endswith("/" + low) for n in names
+            )
 
         for suf in REQUIRED_SUFFIXES:
             if not has_suffix(suf):
