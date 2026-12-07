@@ -111,7 +111,7 @@ jobs:
 
       - name: Fetch logic base from previous GitHub Release
         # Design §6.3 / O4: LogicBaseZip = previous full asset (или кеш .cache/portable).
-        # Без базы package-windows соберёт полный logic-tree (риск >32 MiB).
+        # Без базы package-windows соберёт полный logic-tree (риск >32 MiB).
         id: logic_base
         shell: bash
         env:
