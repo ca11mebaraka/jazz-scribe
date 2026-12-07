@@ -133,8 +133,20 @@ function Get-RuntimePathSizePairs {
     }
   }
 
-  $sorted = @($pairs | Sort-Object -Property Path)
-  return $sorted
+  # Design §4: lexicographic ordinal by normalized_path (already lowercase).
+  # Default Sort-Object uses culture word-sort and can ignore '_', so
+  # e.g. node_modules sorts before node.exe and the digest diverges from
+  # Python sorted() / zip-canon RUNTIME_FINGERPRINT (blocks logic updates).
+  $pairList = New-Object 'System.Collections.Generic.List[object]'
+  foreach ($pair in $pairs) {
+    [void]$pairList.Add($pair)
+  }
+  $comparison = [Comparison[object]] {
+    param($a, $b)
+    return [string]::CompareOrdinal([string]$a.Path, [string]$b.Path)
+  }
+  $pairList.Sort($comparison)
+  return @($pairList.ToArray())
 }
 
 function Get-RuntimeFingerprintDigestFromPairs {
