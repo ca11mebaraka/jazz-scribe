@@ -88,11 +88,30 @@ def allocate_session_id(
     *,
     room: str | None = None,
     when: datetime | None = None,
+    meetings_root: Path | None = None,
 ) -> str:
-    """Return ``YYYY-MM-DD_HH-MM-SS_<room>`` (local time)."""
+    """Return ``YYYY-MM-DD_HH-MM-SS_<room>`` (local time).
+
+    When ``meetings_root`` already holds that folder (a second start in the
+    same second, or the system clock jumped backwards), append ``-2``, ``-3``,
+    … so the new meeting does not resume the old transcript.
+    """
     ts = (when or datetime.now()).strftime("%Y-%m-%d_%H-%M-%S")
     slug = sanitize_slug(room or room_slug_from_env())
-    return f"{ts}_{slug}"
+    base = f"{ts}_{slug}"
+    if meetings_root is None:
+        return base
+    root = Path(meetings_root)
+    candidate = base
+    n = 2
+    while (root / candidate).exists():
+        suffix = f"-{n}"
+        trimmed = base[: 120 - len(suffix)].rstrip("-")
+        candidate = f"{trimmed}{suffix}"
+        n += 1
+        if n > 100:
+            break
+    return candidate
 
 
 def latest_pointer_path(meetings_root: Path) -> Path:
@@ -118,10 +137,14 @@ def read_latest_pointer(meetings_root: Path) -> str | None:
     return sanitize_meeting_folder_name(value)
 
 
-def resolve_meeting_id(explicit: str | None) -> str:
+def resolve_meeting_id(
+    explicit: str | None,
+    *,
+    meetings_root: Path | None = None,
+) -> str:
     """Use explicit id when set; otherwise allocate a timestamped session id."""
     if explicit and explicit.strip() and explicit.strip().lower() not in {"auto", "new"}:
         # Preserve explicit custom ids (tests / load-sim). Treat bare "live" as auto.
         if explicit.strip() != "live":
             return sanitize_meeting_folder_name(explicit.strip())
-    return allocate_session_id()
+    return allocate_session_id(meetings_root=meetings_root)

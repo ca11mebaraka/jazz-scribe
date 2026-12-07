@@ -504,7 +504,7 @@ def _prepare_live_session(
     except ImportError as exc:
         print(f"ASR engine import failed:\n{exc}", flush=True)
         return 2
-    session_id = resolve_meeting_id(meeting_id)
+    session_id = resolve_meeting_id(meeting_id, meetings_root=paths.meetings_root)
     previous_latest = read_latest_pointer(paths.meetings_root)
     store = MeetingStore(paths.meetings_root, session_id)
     write_latest_pointer(paths.meetings_root, session_id)

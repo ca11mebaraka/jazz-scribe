@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from jazz_scribe.llm.types import ActionItem, Decision, MeetingProtocol
 
 
@@ -34,8 +36,38 @@ def sort_action_items(items: list[ActionItem]) -> list[ActionItem]:
     )
 
 
+def _stamp(raw: str | None) -> datetime | None:
+    if not raw:
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _clock_went_backwards(stamps: list[str | None]) -> bool:
+    """True when a later line jumps more than two minutes behind an earlier one.
+
+    A small inversion is still sorted by the stamp (nearby lines swapped).
+    A multi-minute step back is the system clock, and speech order wins.
+    """
+    seen: datetime | None = None
+    for raw in stamps:
+        cur = _stamp(raw)
+        if cur is None:
+            continue
+        if seen is not None and (seen - cur).total_seconds() > 120:
+            return True
+        if seen is None or cur > seen:
+            seen = cur
+    return False
+
+
 def sort_decisions(items: list[Decision]) -> list[Decision]:
     # Prefer chronological by source_ts when present; else stable input order.
+    # A backwards system clock makes ISO order the reverse of speech order.
+    if _clock_went_backwards([item.source_ts for item in items]):
+        return list(items)
     indexed = list(enumerate(items))
     indexed.sort(key=lambda pair: (pair[1].source_ts or "", pair[0]))
     return [d for _, d in indexed]
