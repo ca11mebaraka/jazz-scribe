@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -28,12 +29,26 @@ _SECRET_KEYS = (
 )
 
 
-def _alive_asr_workers() -> list[str]:
-    return [
-        t.name
+def _asr_worker_ids() -> set[int]:
+    return {
+        id(t)
         for t in threading.enumerate()
         if t.is_alive() and t.name.startswith("asr-worker")
-    ]
+    }
+
+
+def _assert_no_new_asr_workers(before: set[int]) -> None:
+    """A failed bind must join the worker it started.
+
+    Windows can still report the joined daemon for a short unwind window.
+    Workers left by an earlier test are not this call's leak.
+    """
+    deadline = time.monotonic() + 2.0
+    extra = _asr_worker_ids() - before
+    while extra and time.monotonic() < deadline:
+        time.sleep(0.05)
+        extra = _asr_worker_ids() - before
+    assert extra == set()
 
 
 def _quiet_env(monkeypatch: pytest.MonkeyPatch, tmp: Path) -> None:
@@ -48,6 +63,7 @@ def test_live_busy_port_is_a_russian_operator_error(
 ) -> None:
     """A second live on the same port must not dump a traceback."""
     _quiet_env(monkeypatch, tmp_path)
+    before_workers = _asr_worker_ids()
     held, _thread = serve_ingest(lambda _line: None, host="127.0.0.1", port=0)
     port = int(held.server_address[1])
     try:
@@ -66,7 +82,7 @@ def test_live_busy_port_is_a_russian_operator_error(
     assert "address already in use" in err
     assert "--port 8766" in err
     assert "Traceback" not in err
-    assert _alive_asr_workers() == []
+    _assert_no_new_asr_workers(before_workers)
 
 
 def test_busy_port_restores_the_previous_latest_pointer(
@@ -78,6 +94,7 @@ def test_busy_port_restores_the_previous_latest_pointer(
     root.mkdir()
     write_latest_pointer(root, "прошлая")
     (root / "прошлая").mkdir()
+    before_workers = _asr_worker_ids()
     held, _thread = serve_ingest(lambda _line: None, host="127.0.0.1", port=0)
     port = int(held.server_address[1])
     try:
@@ -94,13 +111,14 @@ def test_busy_port_restores_the_previous_latest_pointer(
     assert code == 2
     assert read_latest_pointer(root) == "прошлая"
     assert "ОШИБКА [port_in_use]" in capsys.readouterr().err
-    assert _alive_asr_workers() == []
+    _assert_no_new_asr_workers(before_workers)
 
 
 def test_serve_ingest_busy_port_is_a_russian_operator_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _quiet_env(monkeypatch, tmp_path)
+    before_workers = _asr_worker_ids()
     held, _thread = serve_ingest(lambda _line: None, host="127.0.0.1", port=0)
     port = int(held.server_address[1])
     try:
@@ -122,7 +140,7 @@ def test_serve_ingest_busy_port_is_a_russian_operator_error(
     assert code == 2
     assert "ОШИБКА [port_in_use]" in err
     assert "cli_unexpected" not in err
-    assert _alive_asr_workers() == []
+    _assert_no_new_asr_workers(before_workers)
 
 
 def test_runbook_quotes_the_phrases_the_operator_actually_sees() -> None:
