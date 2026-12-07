@@ -24,7 +24,7 @@
 2. **Python CLI / pipeline** (`jazz-scribe`) — ingest, VAD/сегментация, ASR на CPU, полировка текста, локальный store `meetings/`, опциональный LLM-протокол, selftest/evals.
 3. **ASR** — движки `gigaam` и `faster_whisper`; продукт `live`/`auto`: для `ru` сначала GigaAM (`v2_rnnt` / `v2_ctc` по профилю), иначе Whisper; VAD по умолчанию `energy` (Silero — opt-in).
 4. **Диаризация акустическая отсутствует** — атрибуция спикера из per-participant MediaStream + roster.
-5. **Упаковка** — `scripts/package-windows.ps1` → full `jazz-scribe-<ver>-win-x64.zip` и logic `*-win-x64-logic.zip`; обновление — `scripts/update-jazz-scribe.cmd` (`-Mode auto|full|logic`, отпечаток `path-size-v1`; [ADR-0016](../adr/0016-release-channels-full-logic.md)).
+5. **Упаковка** — `scripts/package-windows.ps1` (`-PackageKind both`) → full `jazz-scribe-<ver>-win-x64.zip` и (при непустом delta) logic `*-win-x64-logic.zip`; обновление — `scripts/update-jazz-scribe.cmd` (`-Mode auto|full|logic`, отпечаток `path-size-v1`; [ADR-0016](../adr/0016-release-channels-full-logic.md)).
 
 ---
 
@@ -197,13 +197,20 @@ sequenceDiagram
     Pipe->>Disk: events / participants / transcript*
     Note over Pipe: control → bridge<br/>chat_send / set_pcm_capture / set_display_name / leave
   end
-  User->>CLI: Ctrl+C / leave
-  Bridge->>Ingest: shutdown
+  alt Конференция закрыта (SDK)
+    SJ-->>Chromium: leave(callEnd) / destroy / disconnected
+    Chromium->>Bridge: event room_ended + leave_requested
+    Note over Bridge: dwellMs только страховка (poll 200ms)
+  else Оператор
+    User->>CLI: Ctrl+C / control leave_room
+    Note over Chromium: leave(localEnd) намеренно не стопает сессию
+  end
+  Bridge->>Ingest: meeting_ended + shutdown
   CLI->>Pipe: finish + optional protocol
   Pipe->>Disk: protocol.json/md · run_meta.json
 ```
 
-Подробнее артефакты: [`data-flows.md`](data-flows.md). IPC: [`ipc.md`](ipc.md).
+Подробнее артефакты: [`data-flows.md`](data-flows.md). IPC: [`ipc.md`](ipc.md) (`room_ended`, page→session `leave_requested`).
 
 ---
 
@@ -259,15 +266,16 @@ flowchart TB
 flowchart LR
   DEV["Коммит на main<br/>см. ADR-0011"] --> CI["CI windows-latest<br/>ruff · pytest · selftest · evals smoke · bridge · package"]
   CI -->|green| TAG["git tag vX.Y.Z<br/>== HEAD origin/main"]
-  TAG --> REL["release.yml<br/>package-windows.ps1"]
-  REL --> ZIP["GH Release<br/>full + logic zip<br/>ADR-0016"]
+  TAG --> REL["release.yml<br/>PackageKind both · O4 gate · verify logic"]
+  REL --> ZIP["GH Release<br/>full + optional logic zip<br/>ADR-0016"]
   ZIP --> UPD["update-jazz-scribe.cmd<br/>-Mode auto|full|logic"]
   NIGHT["evals-nightly.yml"] -.-> CI
   LIVEW["selftest-live.yml"] -.-> CI
 ```
 
 Ограничение: release workflow **отклонит** тег, если он не на HEAD `main`.  
-PR create у GitHub App может давать **403** — тогда прямой push в `main` после зелёного CI ([ADR-0011](../adr/0011-direct-push-main.md)).
+PR create у GitHub App может давать **403** — тогда прямой push в `main` после зелёного CI ([ADR-0011](../adr/0011-direct-push-main.md)).  
+Каналы full/logic и `RUNTIME_FINGERPRINT`: [ADR-0016](../adr/0016-release-channels-full-logic.md), [`components.md`](components.md#packaging--release-channels-scripts), [`../runbook/release-channels-ru.md`](../runbook/release-channels-ru.md).
 
 ---
 
@@ -301,6 +309,8 @@ TOML: `config/jazz-scribe.toml` или `JAZZ_SCRIBE_CONFIG` (битый TOML →
 | ADR-0002: FW turbo primary, GigaAM-v3 `e2e_rnnt`, Silero default, `auto` FW-first | RU GigaAM `v2_*` first; Whisper `balanced→medium`; VAD `energy` |
 | «Диаризация» как отдельный ASR-шаг | Только per-track attribution |
 | ё/yo как polish продукта | Только eval normalize |
+| Запись «до Ctrl+C» / только dwell | SDK `callEnd`/`destroy`/`disconnected` → `room_ended` + early leave; dwell — страховка |
+| Один zip в Release | full + optional logic (`*-win-x64-logic.zip`) |
 
 ---
 

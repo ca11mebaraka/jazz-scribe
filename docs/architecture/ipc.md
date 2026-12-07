@@ -47,7 +47,17 @@ One JSON object per line (UTF-8), terminated by `\n`:
 
 ### Roster / session `type` values
 
-`meeting_started`, `meeting_ended`, `participant_joined`, `participant_left`, `kicked`, `participant_updated`, `bridge_reconnected`. `kicked` is a leave: the roster sets `left_at`, and the next join of that id increments `rejoin_count`.
+`meeting_started`, `meeting_ended`, `room_ended`, `participant_joined`, `participant_left`, `kicked`, `participant_updated`, `bridge_reconnected`. `kicked` is a leave: the roster sets `left_at`, and the next join of that id increments `rejoin_count`.
+
+| type | Meaning |
+|------|---------|
+| `room_ended` | Room closed on the SaluteJazz side (`detail.reason`: `callEnd` \| `destroy` \| `disconnected`). Written to `events.jsonl`. Does **not** by itself call pipeline `finish()` — session teardown still goes through `meeting_ended` + `shutdown` after the bridge dwell race ends. |
+
+**Why `leave` / `localEnd` does not end the session.** In `join_host.mjs`, SDK `leave` with reason `callEnd` calls `markRoomEnded`; reasons `destroy` and `disconnected` do the same. Reason `localEnd` (our own leave via control `leave_room`) is intentionally ignored for session stop — otherwise the dwell race would abort as soon as we started leaving and the final audio / flush window would be lost (`bridge/browser/join_host.mjs` `unsubLeave` / `markRoomEnded`; `bridge/src/sdk_session.mjs` known event set includes `room_ended`).
+
+### Page → session signal (not a TCP envelope `type`)
+
+Inside the bridge, the Chromium page talks to `sdk_session.mjs` via Playwright `jazzScribeSend`. Message `{ type: "leave_requested", reason }` is **not** an IPC envelope on the TCP socket: `markRoomEnded` emits TCP `event`/`room_ended`, then sends `leave_requested` so `sessionHooks.leaveRequested = true` and the dwell `Promise.race` (default `JAZZ_BRIDGE_DWELL_MS` = 900 000, polled every 200 ms) exits without waiting for the full timer. The dwell timer remains the fallback if the SDK never signals room end.
 
 ### Chat / scribe `type` values (v1.1)
 

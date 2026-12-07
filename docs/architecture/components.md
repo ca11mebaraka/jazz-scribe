@@ -31,10 +31,23 @@ flowchart TB
 
 | Компонент | Роль |
 |-----------|------|
-| Session | Join/leave, dwell, reconnect, display name rename |
-| Roster/chat | participant_* events, chatPlugin → chat_message / scribe |
+| Session | Join/leave, dwell (fallback), room-end via SDK `callEnd`/`destroy`/`disconnected` → `leave_requested`, reconnect, display name rename |
+| Roster/chat | participant_* events, chatPlugin → chat_message / scribe; `room_ended` в events.jsonl |
 | Audio | Per remote track → PCM s16le 16 kHz base64 frames |
 | Control | `chat_send`, `leave_room`, `set_pcm_capture`, `set_display_name`, `ack` |
+
+## Packaging / release channels (scripts)
+
+Не часть runtime-графа выше; артефакты релиза `release.yml` + `package-windows.ps1`.
+
+| Модуль | Роль |
+|--------|------|
+| `scripts/runtime_fingerprint.py` (+ `.ps1`) | Отпечаток рантайма `path-size-v1`; файл `RUNTIME_FINGERPRINT` в full-zip |
+| `scripts/build_logic_package.py` | Сборка `*-win-x64-logic.zip` + `logic-manifest.json` (delta или полный logic-tree) |
+| `scripts/verify_logic_zip.py` | Проверка logic-zip (forbidden paths, size ≤32 MiB, манифест) |
+| `scripts/gate_logic_fingerprint.py` | O4: сравнение fingerprint текущего full-zip с base full-zip |
+| `scripts/package-windows.ps1` | `-PackageKind full\|logic\|both`, `-LogicBaseZip` / `-LogicBaseVersion` |
+| `scripts/update-jazz-scribe.ps1` | `-Mode auto\|full\|logic`, `Invoke-LogicUpdate` / rollback |
 
 ## Python Pipeline
 
