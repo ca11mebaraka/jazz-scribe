@@ -66,7 +66,7 @@ jobs:
           if [ -n "${{ github.event.inputs.candidate_label }}" ]; then
             echo "label=${{ github.event.inputs.candidate_label }}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.ref }}" = "refs/heads/cursor/release-rehearsal-ff11" ]; then
-            echo "label=0.1.22-candidate" >> "$GITHUB_OUTPUT"
+            echo "label=0.1.23-candidate" >> "$GITHUB_OUTPUT"
           else
             echo "label=release" >> "$GITHUB_OUTPUT"
           fi
