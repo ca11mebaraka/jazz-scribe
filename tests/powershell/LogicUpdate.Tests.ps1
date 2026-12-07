@@ -396,6 +396,39 @@ Describe "logic update helpers" {
     $got | Should -Be $info.RuntimeFingerprint
   }
 
+  It "path-size-v1 sorts paths ordinal (node.exe before node_modules)" {
+    # Culture word-sort ignores '_', so node_modules < node.exe and digests diverge
+    # from Python/zip canon — must use CompareOrdinal (design §4).
+    $dir = Join-Path $TestDrive "fp-ordinal"
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\node\node_modules\corepack") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\python") | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\node\node.exe"), [byte[]](1, 2, 3, 4))
+    [System.IO.File]::WriteAllBytes(
+      (Join-Path $dir "runtime\node\node_modules\corepack\package.json"),
+      [byte[]](5, 6)
+    )
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\python\python.exe"), [byte[]](7))
+    $pairs = @(Get-RuntimePathSizePairs -Root $dir)
+    $paths = @($pairs | ForEach-Object { $_.Path })
+    $paths | Should -Be @(
+      "runtime/node/node.exe",
+      "runtime/node/node_modules/corepack/package.json",
+      "runtime/python/python.exe"
+    )
+    $info = Get-RuntimeFingerprint -Root $dir
+    Write-RuntimeFingerprintFile -Root $dir -Fingerprint $info.RuntimeFingerprint | Out-Null
+    (Get-InstallRuntimeFingerprint -Root $dir) | Should -Be $info.RuntimeFingerprint
+    # Culture Sort-Object would put node_modules first and mismatch this marker.
+    $cultureOrder = @(
+      $pairs | Sort-Object -Property Path | ForEach-Object { $_.Path }
+    )
+    $cultureOrder[0] | Should -Be "runtime/node/node_modules/corepack/package.json"
+    $cultureDigest = Get-RuntimeFingerprintDigestFromPairs -Pairs @(
+      $pairs | Sort-Object -Property Path
+    )
+    ("sha256:$cultureDigest") | Should -Not -Be $info.RuntimeFingerprint
+  }
+
   It "N2 Test-IsSafeLogicRelPath rejects ADS reserved trailing" {
     Test-IsSafeLogicRelPath -Path "bridge/foo:ADS" | Should -Be $false
     Test-IsSafeLogicRelPath -Path "CON" | Should -Be $false
