@@ -24,6 +24,7 @@ from runtime_fingerprint import (  # noqa: E402
     ALGO_ID,
     RuntimeFingerprintError,
     compute_runtime_fingerprint,
+    compute_runtime_fingerprint_from_zip,
     normalize_fingerprint_value,
     normalize_rel_path,
     write_runtime_fingerprint_file,
@@ -435,8 +436,15 @@ def build_logic_package(
     base_zip: Path | None = None,
     write_fingerprint_file: bool = True,
     created_utc: str | None = None,
+    runtime_fingerprint: str | None = None,
+    fingerprint_from_zip: Path | None = None,
 ) -> dict:
-    """Собрать logic-zip; вернуть манифест (dict)."""
+    """Собрать logic-zip; вернуть манифест (dict).
+
+    runtime_fingerprint / fingerprint_from_zip: канон для манифеста —
+    отпечаток full-zip той же сборки (не обход OutDir, где могут быть
+    файлы, не попавшие в Compress-Archive).
+    """
     ver = normalize_version_string(version)
     base_ver = normalize_version_string(base_version)
     if not ver:
@@ -446,7 +454,19 @@ def build_logic_package(
     if compare_semver(base_ver, ver) >= 0:
         raise ValueError("base_version должна быть строго старше version")
 
-    fp_info = compute_runtime_fingerprint(layout_dir)
+    if fingerprint_from_zip is not None:
+        fp_info = compute_runtime_fingerprint_from_zip(fingerprint_from_zip)
+    elif runtime_fingerprint is not None:
+        canon = normalize_fingerprint_value(runtime_fingerprint)
+        fp_info = {
+            "algo": ALGO_ID,
+            "runtime_fingerprint": canon,
+            "runtime_fingerprint_algo": ALGO_ID,
+            "file_count": None,
+            "pairs": [],
+        }
+    else:
+        fp_info = compute_runtime_fingerprint(layout_dir)
     if write_fingerprint_file:
         write_runtime_fingerprint_file(
             layout_dir, fingerprint=str(fp_info["runtime_fingerprint"])
@@ -548,6 +568,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base-dir", type=Path, default=None)
     p.add_argument("--base-zip", type=Path, default=None)
     p.add_argument("--skip-fingerprint-file", action="store_true")
+    p.add_argument(
+        "--runtime-fingerprint",
+        default=None,
+        help="Канонический fingerprint (sha256:…) для logic-manifest; обычно из full-zip",
+    )
+    p.add_argument(
+        "--fingerprint-from-zip",
+        type=Path,
+        default=None,
+        help="Взять runtime_fingerprint из записей full-zip (предпочтительно)",
+    )
     args = p.parse_args(argv)
 
     try:
@@ -559,6 +590,8 @@ def main(argv: list[str] | None = None) -> int:
             base_dir=args.base_dir,
             base_zip=args.base_zip,
             write_fingerprint_file=not args.skip_fingerprint_file,
+            runtime_fingerprint=args.runtime_fingerprint,
+            fingerprint_from_zip=args.fingerprint_from_zip,
         )
     except ValueError as exc:
         msg = str(exc)

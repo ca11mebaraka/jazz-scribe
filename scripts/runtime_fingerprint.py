@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
+import zipfile
 from pathlib import Path, PurePosixPath
 
 ALGO_ID = "path-size-v1"
@@ -99,6 +100,33 @@ def collect_path_size_pairs(root: Path) -> list[tuple[str, int]]:
     return pairs
 
 
+def collect_path_size_pairs_from_zip(zip_path: Path) -> list[tuple[str, int]]:
+    """Собрать path-size пары из записей zip (без распаковки).
+
+    Источник истины для установленного full-zip: central directory
+    (имя + uncompressed size), фильтр should_include_path.
+    """
+    zip_path = Path(zip_path)
+    if not zip_path.is_file():
+        raise RuntimeFingerprintError(f"zip не найден: {zip_path}")
+
+    pairs: list[tuple[str, int]] = []
+    with zipfile.ZipFile(zip_path) as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            name = info.filename.replace("\\", "/")
+            if name.endswith("/"):
+                continue
+            norm = normalize_rel_path(name)
+            if not should_include_path(norm):
+                continue
+            pairs.append((norm, int(info.file_size)))
+
+    pairs.sort(key=lambda x: x[0])
+    return pairs
+
+
 def serialize_pairs(pairs: list[tuple[str, int]]) -> bytes:
     chunks: list[str] = []
     for path, size in pairs:
@@ -144,6 +172,108 @@ def compute_runtime_fingerprint(root: Path) -> dict[str, object]:
     }
 
 
+def compute_runtime_fingerprint_from_zip(zip_path: Path) -> dict[str, object]:
+    """Посчитать fingerprint по записям full-zip (тот же path-size-v1)."""
+    pairs = collect_path_size_pairs_from_zip(zip_path)
+    digest = digest_pairs(pairs)
+    return {
+        "algo": ALGO_ID,
+        "runtime_fingerprint": f"sha256:{digest}",
+        "runtime_fingerprint_algo": ALGO_ID,
+        "file_count": len(pairs),
+        "pairs": pairs,
+    }
+
+
+def diff_path_size_pairs(
+    base_pairs: list[tuple[str, int]],
+    current_pairs: list[tuple[str, int]],
+) -> dict[str, object]:
+    """Сравнить два набора (path, size): only_in_base / only_in_current / size_changed."""
+    base_map = {path: size for path, size in base_pairs}
+    current_map = {path: size for path, size in current_pairs}
+    only_in_base = sorted(set(base_map) - set(current_map))
+    only_in_current = sorted(set(current_map) - set(base_map))
+    size_changed = sorted(
+        (path, base_map[path], current_map[path])
+        for path in set(base_map) & set(current_map)
+        if base_map[path] != current_map[path]
+    )
+    return {
+        "only_in_base": only_in_base,
+        "only_in_current": only_in_current,
+        "size_changed": size_changed,
+    }
+
+
+def format_pair_diff_lines(
+    diff: dict[str, object],
+    *,
+    limit: int = 20,
+) -> list[str]:
+    """ASCII-строки диагностики дрейфа (до limit штук)."""
+    lines: list[str] = []
+    for path in diff.get("only_in_base") or []:
+        if len(lines) >= limit:
+            break
+        lines.append(f"only_in_base: {path}")
+    for path in diff.get("only_in_current") or []:
+        if len(lines) >= limit:
+            break
+        lines.append(f"only_in_current: {path}")
+    for item in diff.get("size_changed") or []:
+        if len(lines) >= limit:
+            break
+        path, old, new = item  # type: ignore[misc]
+        lines.append(f"size_changed: {path} {old} -> {new}")
+    return lines
+
+
+def replace_zip_text_member(zip_path: Path, member_name: str, text: str) -> None:
+    """Заменить/добавить текстовую запись в zip через временный архив."""
+    zip_path = Path(zip_path)
+    member_norm = member_name.replace("\\", "/")
+    tmp_path = zip_path.with_suffix(zip_path.suffix + ".tmp")
+    if tmp_path.exists():
+        tmp_path.unlink()
+    with zipfile.ZipFile(zip_path, "r") as zin, zipfile.ZipFile(
+        tmp_path, "w", compression=zipfile.ZIP_DEFLATED
+    ) as zout:
+        replaced = False
+        for info in zin.infolist():
+            name = info.filename.replace("\\", "/")
+            if name.endswith("/"):
+                zout.writestr(info, b"")
+                continue
+            if normalize_rel_path(name) == normalize_rel_path(member_norm):
+                # Preserve original arcname spelling when replacing.
+                data = text.encode("ascii")
+                zout.writestr(info.filename, data)
+                replaced = True
+                continue
+            zout.writestr(info, zin.read(info.filename))
+        if not replaced:
+            zout.writestr(member_norm, text.encode("ascii"))
+    tmp_path.replace(zip_path)
+
+
+def sync_runtime_fingerprint_from_zip(
+    zip_path: Path,
+    layout_dir: Path | None = None,
+    *,
+    update_zip: bool = True,
+) -> dict[str, object]:
+    """Вычислить fingerprint из full-zip; опционально записать в layout и в zip."""
+    info = compute_runtime_fingerprint_from_zip(zip_path)
+    fp = str(info["runtime_fingerprint"])
+    body = format_runtime_fingerprint_file(fp)
+    if layout_dir is not None:
+        write_runtime_fingerprint_file(layout_dir, fingerprint=fp)
+    if update_zip:
+        replace_zip_text_member(zip_path, "RUNTIME_FINGERPRINT", body)
+    return info
+
+
 def format_runtime_fingerprint_file(fingerprint: str, *, algo: str = ALGO_ID) -> str:
     """Содержимое файла RUNTIME_FINGERPRINT (ASCII, две строки + перевод строки)."""
     canon = normalize_fingerprint_value(fingerprint)
@@ -176,11 +306,40 @@ def write_runtime_fingerprint_file(root: Path, *, fingerprint: str | None = None
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("root", type=Path, help="Корень portable layout / установки")
+    p.add_argument(
+        "root",
+        type=Path,
+        nargs="?",
+        default=None,
+        help="Корень portable layout / установки (если не --zip / --sync-from-zip)",
+    )
+    p.add_argument(
+        "--zip",
+        type=Path,
+        default=None,
+        help="Считать fingerprint по записям full-zip (path-size-v1)",
+    )
+    p.add_argument(
+        "--sync-from-zip",
+        type=Path,
+        default=None,
+        help="Синхронизировать RUNTIME_FINGERPRINT layout/zip с отпечатком full-zip",
+    )
+    p.add_argument(
+        "--layout",
+        type=Path,
+        default=None,
+        help="OutDir для --sync-from-zip (запись RUNTIME_FINGERPRINT)",
+    )
+    p.add_argument(
+        "--no-update-zip",
+        action="store_true",
+        help="С --sync-from-zip: не переписывать RUNTIME_FINGERPRINT внутри zip",
+    )
     p.add_argument(
         "--write",
         action="store_true",
-        help="Записать файл RUNTIME_FINGERPRINT в корень",
+        help="Записать файл RUNTIME_FINGERPRINT в корень (только для root)",
     )
     p.add_argument(
         "--json",
@@ -189,11 +348,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = p.parse_args(argv)
 
-    info = compute_runtime_fingerprint(args.root)
-    if args.write:
-        write_runtime_fingerprint_file(
-            args.root, fingerprint=str(info["runtime_fingerprint"])
+    if args.sync_from_zip is not None:
+        info = sync_runtime_fingerprint_from_zip(
+            args.sync_from_zip,
+            layout_dir=args.layout,
+            update_zip=not args.no_update_zip,
         )
+    elif args.zip is not None:
+        info = compute_runtime_fingerprint_from_zip(args.zip)
+    else:
+        if args.root is None:
+            p.error("нужен root или --zip / --sync-from-zip")
+        info = compute_runtime_fingerprint(args.root)
+        if args.write:
+            write_runtime_fingerprint_file(
+                args.root, fingerprint=str(info["runtime_fingerprint"])
+            )
+
     if args.json:
         import json
 
@@ -204,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
                     "runtime_fingerprint": info["runtime_fingerprint"],
                     "file_count": info["file_count"],
                 },
-                ensure_ascii=False,
+                ensure_ascii=True,
                 indent=2,
             )
         )
