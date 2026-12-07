@@ -17,16 +17,13 @@ _FILLER_RE = re.compile(
     r"uh+|um+|like|you know|kinda|sort of|basically"
     r")\b[,.\s]*"
 )
-# «в понедельник… нет, во вторник» / «договор, ой, точнее приложение»
-_SELF_CORRECT_RE = re.compile(
-    r"(?is)"
-    r"(?P<head>.+?)"
-    r"(?:\.{2,}|…|,)?\s*"
-    r"(?:ой[, ]+)?"
-    # English "no" needs comma/period — avoid eating "no later than".
-    r"(?:нет[, ]+|точнее[, ]+|скорее[, ]+|или лучше[, ]+|wait,\s+|no,\s+|no\.\s+)"
-    r"(?P<tail>.+)"
+# Marker only. A leading `.+?` plus this tail backtracks for seconds on a long
+# line that never self-corrects («слово слово …»).
+# English "no" needs comma/period — avoid eating "no later than".
+_CORRECT_MARK_RE = re.compile(
+    r"(?i)(?:нет[, ]+|точнее[, ]+|скорее[, ]+|или лучше[, ]+|wait,\s+|no,\s+|no\.\s+)"
 )
+_HEAD_TRAIL_RE = re.compile(r"(?i)(?:\.{2,}|…|,|\s|ой[, ]+)+$")
 _COMMIT_PREFIX_RE = re.compile(
     r"(?is)^(?P<commit>(?:я|мы|i|we)\s+\w+)\b(?P<rest>.*)$"
 )
@@ -42,11 +39,13 @@ _UNFINISHED_RE = re.compile(r"(?i)\bя\s*(?:\.{2,}|…)\s*(?:ну\s*)?(?:\.{2,}|
 
 
 def _apply_self_correct(body: str) -> str:
-    m = _SELF_CORRECT_RE.search(body)
-    if not m or len(m.group("tail").strip()) < 3:
+    m = _CORRECT_MARK_RE.search(body)
+    if not m:
         return body
-    head = m.group("head").strip()
-    tail = m.group("tail").strip()
+    head = _HEAD_TRAIL_RE.sub("", body[: m.start()]).strip()
+    tail = body[m.end() :].strip()
+    if len(tail) < 3:
+        return body
     commit = _COMMIT_PREFIX_RE.match(head)
     if commit:
         # «Я подготовлю договор, точнее приложение…» → keep verb stem.
