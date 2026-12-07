@@ -520,6 +520,11 @@ class MeetingPipeline:
             return
         if self.recording_state == "paused":
             return
+        # PCM is dropped while paused, so the VAD never sees the silence that
+        # would close the utterance. Flush now or resume glues the next
+        # speech onto the words from before the pause.
+        for segment in self.segmenter.flush():
+            self._enqueue_segment(segment)
         self._set_recording_state("paused")
         self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=False))
 
