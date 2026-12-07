@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from jazz_scribe.chat_sanitize import sanitize_display_name
 from jazz_scribe.meeting_store import MeetingStore
 from jazz_scribe.types import EventType, MeetingEvent, ParticipantRecord
+
+
+def _safe_participant_name(raw: str | None, *, fallback: str) -> str:
+    """Blank, newline-only, and bidi-only names become fallback (usually the id)."""
+    return sanitize_display_name(raw, fallback=fallback)
 
 
 class Roster:
@@ -22,7 +28,7 @@ class Roster:
             pid = str(row.get("id") or "").strip()
             if not pid:
                 continue
-            name = str(row.get("name") or pid)
+            name = _safe_participant_name(row.get("name"), fallback=pid)
             joined_at = str(row.get("joined_at") or "")
             left_raw = row.get("left_at")
             left_at = str(left_raw) if left_raw not in (None, "") else None
@@ -59,7 +65,7 @@ class Roster:
         pid = event.participant_id
         if not pid:
             return
-        name = event.participant_name or pid
+        name = _safe_participant_name(event.participant_name, fallback=pid)
         existing = self._by_id.get(pid)
         if existing is None:
             self._by_id[pid] = ParticipantRecord(
@@ -89,5 +95,6 @@ class Roster:
         existing = self._by_id.get(pid)
         if existing is None:
             return
-        if event.participant_name:
-            existing.name = event.participant_name
+        cleaned = _safe_participant_name(event.participant_name, fallback="")
+        if cleaned:
+            existing.name = cleaned

@@ -6,6 +6,7 @@ import re
 from datetime import date
 from typing import Any
 
+from jazz_scribe.chat_sanitize import sanitize_display_name
 from jazz_scribe.llm.confidence import (
     DEFAULT_ACTION_THRESHOLD,
     filter_actions_by_confidence,
@@ -61,8 +62,10 @@ _IMPLICIT_ACTION_RE = re.compile(
     r")"
 )
 # «смету скину…» / «ссылку кину утром» — object then 1st-person delivery verb.
+# The verb is searched on its own. A leading `.+?` retries every split of a
+# long line that never contains the verb and stalls protocol build.
 _OBJECT_THEN_VERB_RE = re.compile(
-    r"(?i)(?P<obj>.+?)\s+\b(?P<verb>"
+    r"(?i)\b(?P<verb>"
     r"скину|отдам|выложу|переложу|кину|допилю|закрою|отправлю|пришлю"
     r")\b(?P<tail>.*)$"
 )
@@ -267,14 +270,16 @@ def build_extractive_protocol(
     warnings: list[str] | None = None,
     meeting_date: str | None = None,
 ) -> MeetingProtocol:
-    people = [
-        ProtocolParticipant(
-            name=str(p.get("name") or p.get("id") or "Участник"),
-            joined_at=p.get("joined_at"),
-            left_at=p.get("left_at"),
+    people = []
+    for p in participants or []:
+        pid = str(p.get("id") or "").strip()
+        people.append(
+            ProtocolParticipant(
+                name=sanitize_display_name(p.get("name"), fallback=pid or "Участник"),
+                joined_at=p.get("joined_at"),
+                left_at=p.get("left_at"),
+            )
         )
-        for p in (participants or [])
-    ]
     participant_names = [p.name for p in people]
     texts = [ln.strip() for ln in transcript_lines if ln.strip()]
     bodies = [normalize_oral(_normalize_asr(_strip_speaker(t))) for t in texts]
@@ -513,8 +518,10 @@ def _extract_action(
         )
 
     m_obj = _OBJECT_THEN_VERB_RE.search(body)
+    if m_obj and (m_obj.start() == 0 or not body[m_obj.start() - 1].isspace()):
+        m_obj = None
     if m_obj:
-        obj = _clean_tail(m_obj.group("obj") or "")
+        obj = _clean_tail(body[: m_obj.start()])
         tail = _clean_tail(m_obj.group("tail") or "")
         # «ссылку кину…» → object; «… я пришлю ссылку» → tail after verb.
         if re.fullmatch(r"(?i)я|мы|i|we", obj.split()[-1] if obj else "") and tail:
