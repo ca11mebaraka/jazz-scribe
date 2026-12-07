@@ -67,6 +67,17 @@ def test_sanitize_truncate_is_idempotent() -> None:
         assert not slug.endswith(("-", ".", "_"))
 
 
+def test_forbidden_char_does_not_leave_a_leading_space() -> None:
+    """`: A` used to become ` A`, then `A` on the next pass."""
+    assert sanitize_meeting_folder_name(": A") == "A"
+    assert sanitize_meeting_folder_name("  :  Анна  ") == "Анна"
+    for raw in (": A", " : Анна", "A: B", "<b>Анна</b>"):
+        folder = sanitize_meeting_folder_name(raw)
+        assert folder == sanitize_meeting_folder_name(folder)
+        assert folder == folder.strip()
+        assert not folder.endswith((".", " ", "-"))
+
+
 def test_meeting_folder_strips_bidi_overrides() -> None:
     """RLO in a folder name spoofs the path in Explorer; drop the marks."""
     assert sanitize_meeting_folder_name("Анна\u202e") == "Анна"

@@ -52,13 +52,15 @@ def sanitize_meeting_folder_name(
     # become `Анна-` on the first pass and `Анна` on the second, and
     # `.\x08` must not become `.` (the current directory).
     cleaned = cleaned.replace("..", "-")
-    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").rstrip(" .")
+    # `: A` becomes `- A`. strip("-") leaves the space, and the next pass
+    # trims it, so the id is not stable. Drop end whitespace in the same pass.
+    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-").strip().rstrip(" .")
     if not cleaned or cleaned.strip(".") == "":
         return fallback
     # A max_len cut can end on `.`, space, or `-` (`А`*119 + `.хвост`,
     # or `x`*118 + `-.y` → cut leaves `-.`). Strip all three in one pass:
     # `.strip("-").rstrip(" .")` alone leaves a trailing `-` after removing `.`.
-    cleaned = cleaned[:max_len].rstrip(" .-").strip("-")
+    cleaned = cleaned[:max_len].rstrip(" .-").strip("-").strip()
     if not cleaned or cleaned.strip(".") == "":
         return fallback
     stem = cleaned.split(".")[0].upper()
