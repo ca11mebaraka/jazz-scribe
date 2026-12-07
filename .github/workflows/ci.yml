@@ -254,7 +254,7 @@ jobs:
             throw "self-check did not report asr-whisper faster_whisper"
           }
           # live: skip lightweight preflight so smoke still proves ASR→secrets order
-          # (preflight would FAIL [env_sdk] in RU and never print "Missing required secrets").
+          # (preflight would FAIL [env_sdk] in RU and never print the secrets banner).
           $env:JAZZ_SKIP_PREFLIGHT = "1"
           $liveLog = Join-Path $env:RUNNER_TEMP "jazz-scribe-live-smoke.txt"
           cmd.exe /c "`"$launcher`" live --asr faster_whisper --asr-profile balanced" | Tee-Object -FilePath $liveLog
@@ -265,7 +265,8 @@ jobs:
           if ($liveOut -notmatch "ASR dependency OK: faster-whisper") {
             throw "live did not confirm faster-whisper before secrets check"
           }
-          if ($liveOut -notmatch "Missing required secrets") {
+          # Product banner is RU; keep EN as fallback if a build still prints it.
+          if ($liveOut -notmatch "Не заданы обязательные секреты|Missing required secrets") {
             throw "live did not report missing secrets after ASR OK"
           }
           $fmLog = Join-Path $env:RUNNER_TEMP "fetch-models.txt"
