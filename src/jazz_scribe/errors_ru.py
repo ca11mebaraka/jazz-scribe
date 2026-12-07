@@ -310,6 +310,15 @@ def port_in_use(port: int, exc: BaseException | None = None) -> RuError:
     )
 
 
+def path_too_long(path: str) -> RuError:
+    return RuError(
+        code="path_too_long",
+        message=f"Путь слишком длинный для Windows: «{path}».",
+        hint="Распакуйте jazz-scribe ближе к корню диска, например C:\\jazz-scribe, "
+        "без глубокой вложенности. Либо включите LongPathsEnabled.",
+    )
+
+
 def path_not_writable(path: str, exc: BaseException) -> RuError:
     return RuError(
         code="path_not_writable",

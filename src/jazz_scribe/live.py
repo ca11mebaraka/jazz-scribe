@@ -512,9 +512,17 @@ def _prepare_live_session(
     except ImportError as exc:
         print(f"ASR engine import failed:\n{exc}", flush=True)
         return 2
+    from jazz_scribe.win_path import ArtifactPathError
+
     session_id = resolve_meeting_id(meeting_id, meetings_root=paths.meetings_root)
     previous_latest = read_latest_pointer(paths.meetings_root)
-    store = MeetingStore(paths.meetings_root, session_id)
+    try:
+        store = MeetingStore(paths.meetings_root, session_id)
+    except ArtifactPathError as exc:
+        from jazz_scribe.errors_ru import emit_cli_error
+
+        emit_cli_error(exc.ru)
+        return 2
     write_latest_pointer(paths.meetings_root, session_id)
     chat_commands = ChatCommandsConfig.resolve()
     if chat_commands.allow == "any":

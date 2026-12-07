@@ -253,10 +253,15 @@ def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> No
     # 2b) Long path probe (warn only): deep nesting under meetings/ can exceed
     # MAX_PATH≈260 when LongPathsEnabled is off. Prefer short extract dirs.
     try:
+        from jazz_scribe.win_path import ensure_artifact_path
+
         pad = "д" * 40
-        long_root = home / "meetings" / ("длинный-путь-" + pad) / ("вложенность-" + pad)
+        logical_root = home / "meetings" / ("длинный-путь-" + pad) / ("вложенность-" + pad)
+        logical = logical_root / ("файл-" + pad + ".txt")
+        path_len = len(str(logical))
+        long_root = ensure_artifact_path(logical_root)
         long_root.mkdir(parents=True, exist_ok=True)
-        long_probe = long_root / ("файл-" + pad + ".txt")
+        long_probe = ensure_artifact_path(logical)
         long_probe.write_text("длинный путь ok", encoding="utf-8")
         _ = long_probe.read_text(encoding="utf-8")
         long_probe.unlink(missing_ok=True)
@@ -265,7 +270,6 @@ def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> No
             long_root.parent.rmdir()
         except OSError:
             pass
-        path_len = len(str(long_probe))
         result.checks.append(f"long path probe ok (~{path_len} chars)")
         if path_len >= 240:
             result.warnings.append(

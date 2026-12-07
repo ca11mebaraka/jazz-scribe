@@ -1765,10 +1765,17 @@ def _cmd_live(args: argparse.Namespace, *, debug: bool = False) -> int:
 
 def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``protocol`` CLI command."""
+    from jazz_scribe.win_path import ArtifactPathError
+
     try:
         store = _meeting_store_from_protocol_args(args)
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
+        return EXIT_USAGE
+    except ArtifactPathError as exc:
+        from jazz_scribe.errors_ru import emit_cli_error
+
+        emit_cli_error(exc.ru)
         return EXIT_USAGE
     try:
         _write_protocol(

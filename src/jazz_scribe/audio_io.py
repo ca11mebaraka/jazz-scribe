@@ -8,6 +8,7 @@ import wave
 from pathlib import Path
 
 from jazz_scribe.errors_ru import sample_rate_unusual, wav_corrupt, wav_empty
+from jazz_scribe.win_path import ensure_artifact_path
 
 # Rates commonly seen from browsers / WebRTC; 16 kHz is preferred for ASR.
 PREFERRED_SAMPLE_RATE = 16_000
@@ -57,6 +58,7 @@ class AudioIoError(ValueError):
 
 def read_pcm16_wav(path: Path) -> tuple[bytes, int]:
     """Read mono PCM16 WAV. Raises AudioIoError with RU hint on bad files."""
+    path = ensure_artifact_path(Path(path))
     try:
         with wave.open(str(path), "rb") as wf:
             channels = wf.getnchannels()
@@ -91,7 +93,7 @@ def read_pcm16_wav(path: Path) -> tuple[bytes, int]:
 
 def write_pcm16_wav(path: Path, pcm16_le: bytes, sample_rate: int) -> Path:
     """Write mono PCM16 LE WAV. Creates parent dirs."""
-    path = Path(path)
+    path = ensure_artifact_path(Path(path))
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(1)
@@ -124,7 +126,7 @@ def recover_wav_header(path: Path, *, sample_rate: int | None = None) -> Path | 
     chunk sizes, or a truncated write that left PCM after a 44-byte header.
     Returns ``path`` when repaired, ``None`` when the file is not recoverable.
     """
-    path = Path(path)
+    path = ensure_artifact_path(Path(path))
     if not path.is_file():
         return None
     raw = path.read_bytes()
@@ -161,7 +163,7 @@ class StreamingWavWriter:
     """
 
     def __init__(self, path: Path, sample_rate: int) -> None:
-        self.path = Path(path)
+        self.path = ensure_artifact_path(Path(path))
         self.sample_rate = int(sample_rate)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # A later open at another rate (input device change, or resume after
