@@ -62,14 +62,10 @@ def test_self_check_fails_portable_without_whisper(tmp_path: Path) -> None:
         assert any("faster-whisper missing" in f for f in result.failures)
     if ga_ok:
         assert any("asr-gigaam" in c for c in result.checks)
-        assert not any(
-            ("gigaam missing" in f or "gigaam unusable" in f) for f in result.failures
-        )
+        assert not any("gigaam unusable" in f for f in result.failures)
     else:
         assert result.ok is False
-        assert any(
-            ("gigaam missing" in f or "gigaam unusable" in f) for f in result.failures
-        )
+        assert any("gigaam unusable" in f for f in result.failures)
 
 
 def test_self_check_allows_missing_gigaam_via_env(
@@ -88,16 +84,14 @@ def test_self_check_allows_missing_gigaam_via_env(
     monkeypatch.setenv("JAZZ_SCRIBE_ALLOW_MISSING_GIGAAM", "1")
     monkeypatch.setattr(
         "jazz_scribe.asr_deps.gigaam_status",
-        lambda *_a, **_k: (False, "No module named 'gigaam'"),
+        lambda *a, **k: (False, "No module named 'gigaam'"),
     )
     monkeypatch.setattr(
         "jazz_scribe.asr_deps.faster_whisper_status",
-        lambda *_a, **_k: (True, "1.0.0"),
+        lambda *a, **k: (True, "1.0.0"),
     )
     result = run_self_check(app_home=home)
-    assert not any(
-        ("gigaam missing" in f or "gigaam unusable" in f) for f in result.failures
-    )
+    assert not any("gigaam unusable" in f for f in result.failures)
     assert any("gigaam not installed" in w for w in result.warnings)
 
 

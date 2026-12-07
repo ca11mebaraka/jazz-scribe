@@ -82,8 +82,9 @@ def describe_import_failure(exc: BaseException, root: Path | None = None) -> str
         missing = missing_crt_dlls(root)
         if missing:
             hint = PORTABLE_VCRUNTIME_HINT.format(missing=", ".join(missing))
-            return hint + f" Original error: {text}"
+            return f"{hint} Original error: {text}"
     return text
+
 
 
 def faster_whisper_status(root: Path | None = None) -> tuple[bool, str]:

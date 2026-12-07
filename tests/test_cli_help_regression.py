@@ -54,9 +54,11 @@ def test_cli_help_exits_zero(argv: tuple[str, ...]) -> None:
 
 
 def test_version_flag() -> None:
+    from jazz_scribe import __version__ as pkg_version
+
     proc = _run_cli("--version")
     assert proc.returncode == 0
-    assert "0.1.24" in proc.stdout
+    assert pkg_version in proc.stdout
 
 
 def test_asr_common_flags_on_simulate() -> None:

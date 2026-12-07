@@ -27,7 +27,10 @@ def test_release_checklist_passes_locally() -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     data = json.loads(proc.stdout)
     assert data["ok"] is True
-    assert data["package_version"] == "0.1.24"
+    # Compare against the package itself, not a literal: bumping the version
+    # should not require editing this test.
+    from jazz_scribe import __version__ as pkg_version
+    assert data["package_version"] == pkg_version
     assert data.get("candidate") in (None, "")
 
 
