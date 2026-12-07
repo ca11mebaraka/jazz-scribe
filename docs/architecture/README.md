@@ -24,7 +24,7 @@
 2. **Python CLI / pipeline** (`jazz-scribe`) — ingest, VAD/сегментация, ASR на CPU, полировка текста, локальный store `meetings/`, опциональный LLM-протокол, selftest/evals.
 3. **ASR** — движки `gigaam` и `faster_whisper`; продукт `live`/`auto`: для `ru` сначала GigaAM (`v2_rnnt` / `v2_ctc` по профилю), иначе Whisper; VAD по умолчанию `energy` (Silero — opt-in).
 4. **Диаризация акустическая отсутствует** — атрибуция спикера из per-participant MediaStream + roster.
-5. **Упаковка** — `scripts/package-windows.ps1` → `jazz-scribe-<ver>-win-x64.zip`; обновление — `scripts/update-jazz-scribe.cmd`.
+5. **Упаковка** — `scripts/package-windows.ps1` → full `jazz-scribe-<ver>-win-x64.zip` и logic `*-win-x64-logic.zip`; обновление — `scripts/update-jazz-scribe.cmd` (`-Mode auto|full|logic`, отпечаток `path-size-v1`; [ADR-0016](../adr/0016-release-channels-full-logic.md)).
 
 ---
 
@@ -260,8 +260,8 @@ flowchart LR
   DEV["Коммит на main<br/>см. ADR-0011"] --> CI["CI windows-latest<br/>ruff · pytest · selftest · evals smoke · bridge · package"]
   CI -->|green| TAG["git tag vX.Y.Z<br/>== HEAD origin/main"]
   TAG --> REL["release.yml<br/>package-windows.ps1"]
-  REL --> ZIP["GH Release<br/>jazz-scribe-*-win-x64.zip"]
-  ZIP --> UPD["update-jazz-scribe.cmd<br/>на машине пользователя"]
+  REL --> ZIP["GH Release<br/>full + logic zip<br/>ADR-0016"]
+  ZIP --> UPD["update-jazz-scribe.cmd<br/>-Mode auto|full|logic"]
   NIGHT["evals-nightly.yml"] -.-> CI
   LIVEW["selftest-live.yml"] -.-> CI
 ```
