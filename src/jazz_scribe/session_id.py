@@ -12,6 +12,8 @@ _LATEST_NAME = "LATEST"
 _SAFE = re.compile(r"[^a-zA-Z0-9._-]+")
 # NTFS / Windows CreateFile forbidden characters (keep Unicode letters intact).
 _WIN_FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Bidi overrides spoof the folder name in Explorer the same way they spoof chat.
+_BIDI = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _WIN_RESERVED = {
     "CON",
     "PRN",
@@ -43,7 +45,8 @@ def sanitize_meeting_folder_name(
     Replaces ``<>:"/\\|?*`` and control chars with ``-``, trims trailing dots/spaces
     (invalid on Win32), and rejects reserved device names (``CON``, ``NUL``, …).
     """
-    cleaned = _WIN_FORBIDDEN.sub("-", (value or "").strip()).rstrip(" .")
+    cleaned = _BIDI.sub("", value or "")
+    cleaned = _WIN_FORBIDDEN.sub("-", cleaned.strip()).rstrip(" .")
     # Neutralize parent-dir tokens so LATEST / folder joins cannot traverse.
     # Strip dots before and after that replacement: `Анна...` must not
     # become `Анна-` on the first pass and `Анна` on the second, and
