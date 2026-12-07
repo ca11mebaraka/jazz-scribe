@@ -14,7 +14,7 @@ from jazz_scribe.meeting_store import (
     _is_transient_share_lock,
     _replace_with_share_retry,
 )
-from jazz_scribe.types import MeetingEvent
+from jazz_scribe.types import MeetingEvent, TranscriptSegment
 
 
 def _sharing_oserror() -> OSError:
@@ -140,3 +140,59 @@ def test_append_retries_when_antivirus_holds_file(tmp_path: Path) -> None:
         if ln.strip()
     ]
     assert len(lines) == 2
+
+
+def _segment(text: str) -> TranscriptSegment:
+    return TranscriptSegment(
+        ts_start="2026-12-07T04:30:00Z",
+        ts_end="2026-12-07T04:30:02Z",
+        participant_id="анна",
+        participant_name="Анна",
+        text=text,
+        engine="mock",
+        model="mock",
+    )
+
+
+def test_transcript_md_retries_onedrive_share_lock(tmp_path: Path, monkeypatch) -> None:
+    """WinError 32 on transcript.md must not drop the line."""
+    monkeypatch.setattr("jazz_scribe.meeting_store.time.sleep", lambda _s: None)
+    store = MeetingStore(tmp_path / "OneDrive" / "Документы", "встреча")
+    opens = {"n": 0}
+    real_open = Path.open
+
+    def flaky_open(self: Path, *args: object, **kwargs: object):  # noqa: ANN001
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if self.name == "transcript.md" and mode == "a":
+            opens["n"] += 1
+            if opens["n"] < 3:
+                raise _sharing_oserror()
+        return real_open(self, *args, **kwargs)
+
+    with patch.object(Path, "open", flaky_open):
+        store.append_transcript_segment(_segment("перенесём релиз на пятницу"))
+
+    assert opens["n"] >= 3
+    text = store.transcript_md_path.read_text(encoding="utf-8")
+    assert "перенесём релиз на пятницу" in text
+    assert "Анна" in text
+
+
+def test_transcript_md_share_lock_still_raises_when_it_persists(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr("jazz_scribe.meeting_store.time.sleep", lambda _s: None)
+    store = MeetingStore(tmp_path, "onedrive-stuck")
+    real_open = Path.open
+
+    def locked_open(self: Path, *args: object, **kwargs: object):  # noqa: ANN001
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if self.name == "transcript.md" and mode == "a":
+            raise _sharing_oserror()
+        return real_open(self, *args, **kwargs)
+
+    with patch.object(Path, "open", locked_open):
+        with pytest.raises(OSError) as ei:
+            store.append_transcript_segment(_segment("эта строка не должна исчезнуть молча"))
+    assert getattr(ei.value, "winerror", None) == 32
+    assert "эта строка" not in store.transcript_md_path.read_text(encoding="utf-8")

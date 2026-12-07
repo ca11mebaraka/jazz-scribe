@@ -182,9 +182,10 @@ class MeetingStore:
         with self._writer_guard():
             self._append_jsonl(self.transcript_jsonl_path, segment.to_dict())
             MeetingStore._heal_trailing_partial(self.transcript_md_path)
-            with self.transcript_md_path.open("a", encoding="utf-8", newline="\n") as fh:
-                fh.write(segment.markdown_line() + "\n")
-                fh.flush()
+            # OneDrive / Explorer can lock the markdown the same way as JSONL.
+            MeetingStore._append_text(
+                self.transcript_md_path, segment.markdown_line() + "\n"
+            )
 
     def append_chat(self, record: ChatRecord, *, dedupe: bool = True) -> bool:
         """Append chat.jsonl + chat.md. Returns False if skipped (dedupe)."""
@@ -344,21 +345,20 @@ class MeetingStore:
             return
 
     @staticmethod
-    def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
-        """Append one JSONL row; retry open/write on transient share locks (AV)."""
-        MeetingStore._heal_trailing_partial(path)
-        line = json.dumps(payload, ensure_ascii=False) + "\n"
+    def _append_text(path: Path, text: str, *, restrict: bool = False) -> None:
+        """Append text, retrying a brief OneDrive / antivirus share lock."""
         last: OSError | None = None
         for i in range(8):
             try:
                 with path.open("a", encoding="utf-8", newline="\n") as fh:
-                    fh.write(line)
+                    fh.write(text)
                     fh.flush()
                     try:
                         os.fsync(fh.fileno())
                     except OSError:
                         pass
-                restrict_file(path)
+                if restrict:
+                    restrict_file(path)
                 return
             except OSError as exc:
                 last = exc
@@ -367,3 +367,10 @@ class MeetingStore:
                 time.sleep(0.05 * (1.5**i))
         if last is not None:  # pragma: no cover
             raise last
+
+    @staticmethod
+    def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+        """Append one JSONL row; retry open/write on transient share locks (AV)."""
+        MeetingStore._heal_trailing_partial(path)
+        line = json.dumps(payload, ensure_ascii=False) + "\n"
+        MeetingStore._append_text(path, line, restrict=True)
