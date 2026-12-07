@@ -163,7 +163,7 @@ def test_interruption_keeps_speakers_apart_then_exports(
 
 
 def test_updater_sees_0_1_23_candidate_without_tagging() -> None:
-    assert __version__ == "0.1.22"
+    assert __version__ == "0.1.23"
     assert compare_semver("0.1.22", "0.1.23") < 0
     assert compare_semver("0.1.23-rc.1", "0.1.22") > 0
     assert compare_semver("0.1.23-rc.1", "0.1.23") < 0

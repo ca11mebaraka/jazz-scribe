@@ -1,6 +1,6 @@
 # CLI-справочник jazz-scribe
 
-Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.21**, кандидат **0.1.22** в Unreleased).  
+Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.23**).  
 Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).  
 Автотест дрейфа: `tests/test_docs_cli_drift.py`.
 

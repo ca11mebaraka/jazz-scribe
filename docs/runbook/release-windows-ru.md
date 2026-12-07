@@ -4,25 +4,25 @@
 
 ## Кандидат (репетиция, без тега)
 
-После bump пакета до `0.1.22` репетиция — dry-run без тега. Кандидат-лейбл артефакта:
+После bump пакета до `0.1.23` репетиция — dry-run без тега. Кандидат-лейбл артефакта:
 
-- `CHANGELOG.md` → секция `[Unreleased]`
-- GitHub Actions → workflow **Release** → `workflow_dispatch` с `dry_run=true`, `candidate_label=0.1.22-candidate`
+- `CHANGELOG.md` → секция `[0.1.23]`, сверху пустой `[Unreleased]`
+- GitHub Actions → workflow **Release** → `workflow_dispatch` с `dry_run=true`, `candidate_label=0.1.23-candidate`
 
 ```bash
 # Локально (линт чек-листа, без сети):
 python scripts/release_checklist.py --skip-network
 
 # Структурная проверка уже собранного zip (Linux OK):
-python scripts/verify_release_zip.py path/to/jazz-scribe-*-win-x64.zip --expect-version 0.1.22
+python scripts/verify_release_zip.py path/to/jazz-scribe-*-win-x64.zip --expect-version 0.1.23
 ```
 
 Dry-run на GitHub (полная сборка на `windows-latest`, **без** Create Release):
 
 1. Actions → Release → Run workflow  
-2. `dry_run=true`, `candidate_label=0.1.22-candidate`  
+2. `dry_run=true`, `candidate_label=0.1.23-candidate`  
 3. Опционально `compare_builds=true` (две полные сборки + drift; долго)  
-4. Скачать artifact `jazz-scribe-win-x64-0.1.22-candidate` (zip + `.sha256` + `SHA256SUMS`)
+4. Скачать artifact `jazz-scribe-win-x64-0.1.23-candidate` (zip + `.sha256` + `SHA256SUMS`)
 
 Ожидания в zip:
 
