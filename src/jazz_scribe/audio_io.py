@@ -8,7 +8,7 @@ import wave
 from pathlib import Path
 
 from jazz_scribe.errors_ru import sample_rate_unusual, wav_corrupt, wav_empty
-from jazz_scribe.win_path import ensure_artifact_path
+from jazz_scribe.win_path import ensure_artifact_path, ensure_dir
 
 # Rates commonly seen from browsers / WebRTC; 16 kHz is preferred for ASR.
 PREFERRED_SAMPLE_RATE = 16_000
@@ -94,7 +94,7 @@ def read_pcm16_wav(path: Path) -> tuple[bytes, int]:
 def write_pcm16_wav(path: Path, pcm16_le: bytes, sample_rate: int) -> Path:
     """Write mono PCM16 LE WAV. Creates parent dirs."""
     path = ensure_artifact_path(Path(path))
-    path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_dir(path.parent)
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -165,7 +165,7 @@ class StreamingWavWriter:
     def __init__(self, path: Path, sample_rate: int) -> None:
         self.path = ensure_artifact_path(Path(path))
         self.sample_rate = int(sample_rate)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        ensure_dir(self.path.parent)
         # A later open at another rate (input device change, or resume after
         # the ASR rate moved) must not truncate the recording already on disk.
         other = self._header_sample_rate()

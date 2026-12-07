@@ -1773,8 +1773,6 @@ def _cmd_protocol(args: argparse.Namespace, *, debug: bool = False) -> int:
         print(str(exc), file=sys.stderr)
         return EXIT_USAGE
     except ArtifactPathError as exc:
-        from jazz_scribe.errors_ru import emit_cli_error
-
         emit_cli_error(exc.ru)
         return EXIT_USAGE
     try:
@@ -1846,9 +1844,11 @@ _COMMAND_HANDLERS: dict[str, Callable[..., int]] = {
 
 def _meeting_store_from_protocol_args(args: argparse.Namespace) -> MeetingStore:
     """Resolve ``protocol`` target from path and/or ``--meeting-id``."""
+    from jazz_scribe.win_path import ensure_artifact_path
+
     meeting_path = getattr(args, "meeting", None)
     if meeting_path is not None:
-        path = Path(meeting_path).expanduser().resolve()
+        path = ensure_artifact_path(Path(meeting_path).expanduser().resolve())
         if path.is_dir():
             return MeetingStore(path.parent, path.name)
         # Allow bare id as positional when folder exists under meetings-root.

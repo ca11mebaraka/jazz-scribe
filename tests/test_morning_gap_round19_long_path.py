@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -37,9 +38,28 @@ def test_long_unc_path_gets_unc_prefix() -> None:
     assert str(got).startswith("\\\\?\\UNC\\server\\share\\")
 
 
-def test_already_extended_path_is_kept() -> None:
+def test_short_extended_prefix_from_resolve_is_removed() -> None:
+    """Windows resolve() adds \\\\?\\ even under MAX_PATH. Keep the normal path."""
     path = Path("\\\\?\\C:\\jazz\\already")
-    assert ensure_artifact_path(path, platform="nt") == path
+    got = ensure_artifact_path(path, platform="nt")
+    assert os.fspath(got) == "C:\\jazz\\already"
+
+
+def test_long_extended_path_is_kept() -> None:
+    logical = "C:\\jazz\\" + ("д" * 250)
+    path = Path("\\\\?\\" + logical)
+    got = ensure_artifact_path(path, platform="nt")
+    assert os.fspath(got).startswith("\\\\?\\C:\\")
+    assert "д" * 40 in os.fspath(got)
+
+
+def test_short_absolute_with_prefix_keeps_the_caller_path(tmp_path: Path) -> None:
+    got = ensure_artifact_path(
+        tmp_path,
+        platform="nt",
+        absolute="\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pytest",
+    )
+    assert got == tmp_path
 
 
 def test_unusable_long_path_names_a_short_folder() -> None:

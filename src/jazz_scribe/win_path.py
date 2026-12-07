@@ -28,6 +28,31 @@ class ArtifactPathError(OSError):
         self.filename = path
 
 
+def _logical_windows_path(text: str) -> str:
+    """Drop a ``\\\\?\\`` prefix so a short path stays a normal Win32 path.
+
+    ``Path.resolve()`` on Windows calls ``GetFinalPathNameByHandle`` and
+    returns ``\\\\?\\`` even when the path is far below MAX_PATH. Keeping
+    that prefix makes ``mkdir(exist_ok=True)`` raise on a folder that
+    already exists.
+    """
+    text = text.replace("/", "\\")
+    if text.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + text[len("\\\\?\\UNC\\") :]
+    if text.startswith("\\\\?\\"):
+        return text[len("\\\\?\\") :]
+    return text
+
+
+def ensure_dir(path: Path) -> None:
+    """``mkdir -p`` that accepts an existing directory."""
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        if not path.is_dir():
+            raise
+
+
 def ensure_artifact_path(
     path: Path,
     *,
@@ -43,22 +68,23 @@ def ensure_artifact_path(
     path = Path(path)
     if plat != "nt":
         return path
-    raw = os.fspath(path)
+    raw = os.fspath(path).replace("/", "\\")
     if raw.startswith("\\\\?\\"):
-        return path
+        logical = _logical_windows_path(raw)
+        if len(logical) < _LEGACY_LIMIT:
+            return Path(logical)
+        return Path(raw)
     if absolute is None:
-        absolute = os.path.abspath(raw)
-    absolute = absolute.replace("/", "\\")
-    if absolute.startswith("\\\\?\\"):
-        return Path(absolute)
-    if len(absolute) < _LEGACY_LIMIT:
+        absolute = os.path.abspath(os.fspath(path))
+    logical = _logical_windows_path(absolute)
+    if len(logical) < _LEGACY_LIMIT:
         return path
-    if absolute.startswith("\\\\"):
-        extended = "\\\\?\\UNC\\" + absolute[2:]
-    elif len(absolute) >= 3 and absolute[1] == ":":
-        extended = "\\\\?\\" + absolute
+    if logical.startswith("\\\\"):
+        extended = "\\\\?\\UNC\\" + logical[2:]
+    elif len(logical) >= 3 and logical[1] == ":":
+        extended = "\\\\?\\" + logical
     else:
-        raise ArtifactPathError(absolute)
+        raise ArtifactPathError(logical)
     if len(extended) > _EXTENDED_LIMIT:
-        raise ArtifactPathError(absolute)
+        raise ArtifactPathError(logical)
     return Path(extended)

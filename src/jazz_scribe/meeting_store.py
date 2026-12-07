@@ -17,7 +17,7 @@ from jazz_scribe.file_lock import exclusive_file_lock
 from jazz_scribe.fs_security import restrict_dir, restrict_file
 from jazz_scribe.session_id import sanitize_meeting_folder_name
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
-from jazz_scribe.win_path import ensure_artifact_path
+from jazz_scribe.win_path import ensure_artifact_path, ensure_dir
 
 # Windows sharing violation (AV / Explorer / second process holding the target).
 _WINERROR_SHARING_VIOLATION = 32
@@ -74,10 +74,10 @@ class MeetingStore:
     def __init__(self, root: Path, meeting_id: str) -> None:
         self.meeting_id = sanitize_meeting_folder_name(meeting_id)
         root = ensure_artifact_path(Path(root))
-        root.mkdir(parents=True, exist_ok=True)
+        ensure_dir(root)
         restrict_dir(root)
         self.path = ensure_artifact_path(root / self.meeting_id)
-        self.path.mkdir(parents=True, exist_ok=True)
+        ensure_dir(self.path)
         restrict_dir(self.path)
         self.participants_path = self.path / "participants.json"
         self.events_path = self.path / "events.jsonl"
