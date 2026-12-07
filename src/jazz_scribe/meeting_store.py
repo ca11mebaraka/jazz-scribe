@@ -197,9 +197,8 @@ class MeetingStore:
             ensure_chat_md_header(self.chat_md_path, self.meeting_id)
             self._append_jsonl(self.chat_jsonl_path, record.to_dict())
             MeetingStore._heal_trailing_partial(self.chat_md_path)
-            with self.chat_md_path.open("a", encoding="utf-8", newline="\n") as fh:
-                fh.write(record.markdown_line() + "\n")
-                fh.flush()
+            # Same OneDrive / Explorer retry as transcript.md.
+            MeetingStore._append_text(self.chat_md_path, record.markdown_line() + "\n")
             restrict_file(self.chat_jsonl_path)
             restrict_file(self.chat_md_path)
             return True
