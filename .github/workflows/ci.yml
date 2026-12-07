@@ -4,7 +4,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # main: обычный gate. cursor/release-channels: временный обход —
+    # после серии startup_failure GitHub перестал слать pull_request runs на PR 190
+    # (mergeable=clean, empty commit не помогает; нет actions:write для Re-run).
+    branches: [main, cursor/release-channels]
   pull_request:
     branches: [main]
 
