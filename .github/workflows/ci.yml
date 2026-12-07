@@ -4,7 +4,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # main: обычный gate. cursor/release-channels: временный обход —
+    # после серии startup_failure GitHub перестал слать pull_request runs на PR 190
+    # (mergeable=clean, empty commit не помогает; нет actions:write для Re-run).
+    branches: [main, cursor/release-channels]
   pull_request:
     branches: [main]
 
@@ -66,7 +69,6 @@ jobs:
   test:
     name: Test (py${{ matrix.python-version }})
     runs-on: windows-latest
-    needs: []
     strategy:
       fail-fast: false
       matrix:
@@ -169,7 +171,6 @@ jobs:
   powershell-tests:
     name: PowerShell script tests (pwsh)
     runs-on: ubuntu-latest
-    needs: []
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -188,6 +189,10 @@ jobs:
             sudo apt-get install -y -qq powershell
           fi
           pwsh -NoProfile -Command '$PSVersionTable.PSVersion'
+
+      - name: Logic fingerprint / rollback / auto channel gates
+        shell: pwsh
+        run: ./scripts/run-powershell-tests.ps1 -Path ./tests/powershell/LogicUpdate.Tests.ps1
 
       - name: Run Pester suites
         shell: pwsh
@@ -223,8 +228,9 @@ jobs:
       - name: Build portable layout + zip
         shell: pwsh
         run: |
-          # CI smoke skips GigaAM/CPU torch (multi-GB) — full stack is release.yml.
-          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM
+          # CI smoke: full zip only (заказчик: Package смотрит full). Logic — release.yml.
+          # -SkipLogic → PackageKind=full; иначе both требует LogicBaseVersion/теги.
+          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM -SkipLogic
 
       - name: Verify packaged zip self-check
         shell: pwsh

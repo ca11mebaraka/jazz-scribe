@@ -73,7 +73,7 @@ scripts\update-jazz-scribe.cmd
 scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -DryRun
 ```
 
-Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `.env`; поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md).
+Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `.env`; поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md). Каналы full/logic (`-Mode auto|full|logic`): [`release-channels-ru.md`](release-channels-ru.md).
 
 ## Чистая учётка (чеклист)
 

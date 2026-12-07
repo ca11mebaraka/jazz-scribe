@@ -38,9 +38,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-jazz-scribe
 | `-InstallDir <путь>` | Каталог установки |
 | `-Version <версия>` | Конкретная версия (`0.1.20` или `v0.1.20`) |
 | `-Force` | Переустановить даже при той же / более новой версии |
-| `-DryRun` | Только план, без загрузки и записи |
+| `-DryRun` | План без записи в install; при кандидате logic скачивает logic-zip для проверки совместимости |
 | `-KeepZip` | Оставить zip в каталоге установки |
 | `-Prerelease` | Учитывать pre-release при выборе «последнего» |
+| `-Mode auto\|full\|logic` | Канал обновления (по умолчанию `auto`) — см. [`release-channels-ru.md`](release-channels-ru.md) |
 
 Примеры:
 
@@ -49,6 +50,7 @@ scripts\update-jazz-scribe.cmd -DryRun
 scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 scripts\update-jazz-scribe.cmd -Version 0.1.20 -Force
 scripts\update-jazz-scribe.cmd -Prerelease -KeepZip
+scripts\update-jazz-scribe.cmd -Mode logic -Version 0.1.27
 ```
 
 ## Приватный репозиторий
@@ -71,6 +73,9 @@ scripts\update-jazz-scribe.cmd
 | `2` | Сеть / GitHub API |
 | `3` | Несовпадение размера или SHA256 |
 | `4` | Ошибка распаковки / установки / отката |
+| `5` | Несовместимый logic при `-Mode logic` (fingerprint / schema / base_version) |
+
+Каналы full/logic, откат и FAQ: [`release-channels-ru.md`](release-channels-ru.md).
 
 ## Замечания
 
