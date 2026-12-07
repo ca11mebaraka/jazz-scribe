@@ -388,7 +388,8 @@ def _install_stop_signals(stop_flag: threading.Event):
             signal.signal(signal.SIGTERM, _request_stop)
         except (ValueError, OSError):
             prev_term = None
-    # Windows console: Ctrl+Break → SIGBREAK (window X often maps to SIGINT).
+    # Windows Ctrl+Break → SIGBREAK. Closing the console is CTRL_CLOSE_EVENT:
+    # Python's signal handler does not run for it (see console_stop).
     if hasattr(signal, "SIGBREAK"):
         try:
             prev_break = signal.getsignal(signal.SIGBREAK)
@@ -396,6 +397,13 @@ def _install_stop_signals(stop_flag: threading.Event):
         except (ValueError, OSError):
             prev_break = None
     return prev_int, prev_term, prev_break
+
+
+def _finish_unless_console_closed(pipeline, console_closed: threading.Event) -> None:
+    """Skip the 600s ASR drain when the console-close handler already saved audio."""
+    if console_closed.is_set():
+        return
+    pipeline.finish()
 
 
 def _restore_stop_signals(prev_int, prev_term=None, prev_break=None) -> None:  # noqa: ANN001
@@ -580,6 +588,7 @@ def _run_bridge_session(
     protocol_provider: str,
     write_protocol_fn,
 ) -> int:
+    from jazz_scribe.console_stop import emergency_flush, install_windows_console_close
     from jazz_scribe.disk_util import open_rotating_log
     from jazz_scribe.errors_ru import chromium_blocked, disk_full
 
@@ -625,15 +634,31 @@ def _run_bridge_session(
         return 2
 
     stop_flag = threading.Event()
+    console_closed = threading.Event()
     prev_handlers = _install_stop_signals(stop_flag)
+
+    def _on_console_close() -> None:
+        # Set the flag first so a concurrent finally-block does not join ASR.
+        if console_closed.is_set():
+            return
+        console_closed.set()
+        emergency_flush(
+            pipeline,
+            store,
+            write_protocol_fn,
+            provider=protocol_provider,
+        )
+
+    uninstall_close = install_windows_console_close(_on_console_close)
     try:
         exit_code, bridge_died = _wait_bridge(bridge, stop_flag)
     finally:
+        uninstall_close()
         _restore_stop_signals(*prev_handlers)
         _shutdown_bridge(bridge, log_fh)
-        pipeline.finish()
+        _finish_unless_console_closed(pipeline, console_closed)
         server.shutdown()
-        if write_protocol_fn is not None:
+        if not console_closed.is_set() and write_protocol_fn is not None:
             try:
                 write_protocol_fn(store, provider=protocol_provider)
                 print(f"Wrote protocol to {store.protocol_md_path}", flush=True)
