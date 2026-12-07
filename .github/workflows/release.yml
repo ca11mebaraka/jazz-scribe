@@ -169,17 +169,17 @@ jobs:
         run: |
           # PackageKind=both: full layout + logic-zip без повторной сборки runtime.
           # LogicBase* — delta относительно предыдущего full-релиза (design §6.3).
-          $pkgArgs = @('-SkipBrowser', '-PackageKind', 'both')
+          # Не используем array-splat (@args): pwsh биндит switch/ValidateSet как positional
+          # и PackageKind получает "-LogicBaseVersion" (см. run 47906967922).
           if ($env:LOGIC_HAVE_BASE -eq 'true' -and -not [string]::IsNullOrWhiteSpace($env:LOGIC_BASE_ZIP)) {
-            $pkgArgs += @(
-              '-LogicBaseVersion', $env:LOGIC_BASE_VERSION,
-              '-LogicBaseZip', $env:LOGIC_BASE_ZIP
-            )
             Write-Host "Logic base: version=$($env:LOGIC_BASE_VERSION) zip=$($env:LOGIC_BASE_ZIP)"
+            ./scripts/package-windows.ps1 -SkipBrowser -PackageKind both `
+              -LogicBaseVersion $env:LOGIC_BASE_VERSION `
+              -LogicBaseZip $env:LOGIC_BASE_ZIP
           } else {
             Write-Host "Logic base unavailable — PackageKind=both без -LogicBaseZip (полный logic-tree)"
+            ./scripts/package-windows.ps1 -SkipBrowser -PackageKind both
           }
-          ./scripts/package-windows.ps1 @pkgArgs
           New-Item -ItemType Directory -Force -Path dist/build-a | Out-Null
           $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip |
             Where-Object { $_.Name -notmatch '-logic\.zip$' } |
