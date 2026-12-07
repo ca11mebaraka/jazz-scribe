@@ -1,6 +1,6 @@
 # Документация jazz-scribe
 
-Актуально для релизов **0.1.x** (пакет **v0.1.22**). Язык операторских документов — русский.  
+Актуально для релизов **0.1.x** (пакет **v0.1.23**). Язык операторских документов — русский.  
 Главный архитектурный снимок: [`architecture/README.md`](architecture/README.md).  
 Финальная синхронизация docs после ночи: [`verification/docs-final-sync-2026-12-06-ru.md`](verification/docs-final-sync-2026-12-06-ru.md).
 
@@ -24,7 +24,7 @@
 | [test-cases-use-cases-ru.md](test-cases-use-cases-ru.md) | Каталог use-case кейсов к утру 2026-12-07 |
 | [design/](design/) | Дизайн selftest / eval / chat / Jev / jargon / ASR roadmap |
 | [verification/](verification/) | Отчёты и evidence прогонов (ночь 2026-12-06) |
-| [release-notes/v0.1.22-ru.md](release-notes/v0.1.22-ru.md) | Черновик notes кандидата 0.1.22 |
+| [release-notes/v0.1.23-ru.md](release-notes/v0.1.23-ru.md) | Заметки кандидата 0.1.23 |
 | [morning-checklist-ru.md](morning-checklist-ru.md) | Утренний чеклист после ночной смены |
 | [plans/](plans/) | Планы реализации |
 | [research/](research/) | Исследования (могут содержать устаревшие model id) |

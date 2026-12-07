@@ -1,6 +1,6 @@
 # Пример: первая mock-встреча без комнаты SaluteJazz
 
-Сценарий новичка на **0.1.22+**: установка из исходников или portable zip → `doctor` → `simulate --asr mock` → артефакты → `protocol` → (опционально) `meetings list`.
+Сценарий новичка на **0.1.23+**: установка из исходников или portable zip → `doctor` → `simulate --asr mock` → артефакты → `protocol` → (опционально) `meetings list`.
 
 Сеть и `JAZZ_SDK_KEY` **не нужны**.
 

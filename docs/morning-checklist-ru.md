@@ -10,13 +10,13 @@
 - Probe/housekeeping (если ещё open): [#1](https://github.com/ca11mebaraka/jazz-scribe/issues/1), [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42), [#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43), [#115](https://github.com/ca11mebaraka/jazz-scribe/issues/115), [#116](https://github.com/ca11mebaraka/jazz-scribe/issues/116)
 - Epic research [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) — чеклист выполнен (см. `docs/backlog.md`)
 
-## 2. Release dry-run 0.1.22 candidate
+## 2. Release dry-run 0.1.23 candidate
 
-Пакет на tip: **0.1.22**. GitHub → Actions → **Release** → Run workflow:
+Пакет на tip: **0.1.23**. GitHub → Actions → **Release** → Run workflow, ветка **main**:
 
 - `dry_run=true`
-- `candidate_label=0.1.22-candidate`
-- опционально `compare_builds=true`
+- `candidate_label=0.1.23-candidate`
+- `compare_builds=false`, если не нужна вторая полная сборка
 
 Локально до клика:
 
@@ -25,7 +25,7 @@ python scripts/release_checklist.py --skip-network
 ```
 
 Репетиция: [`docs/verification/qa-release-rehearsal-0.1.22-ru.md`](verification/qa-release-rehearsal-0.1.22-ru.md).  
-Черновик notes: [`docs/release-notes/v0.1.22-ru.md`](release-notes/v0.1.22-ru.md).  
+Заметки кандидата: [`docs/release-notes/v0.1.23-ru.md`](release-notes/v0.1.23-ru.md).  
 Статический разбор workflow/updater: [`docs/verification/qa-release-workflow-static-2026-12-06-ru.md`](verification/qa-release-workflow-static-2026-12-06-ru.md).  
 Аудит зависимостей: [`docs/verification/qa-deps-audit-2026-12-06-ru.md`](verification/qa-deps-audit-2026-12-06-ru.md).
 
@@ -63,7 +63,7 @@ python scripts/eval_protocol_llm.py --provider hybrid_v2 \
 Подробнее: [`docs/runbook/llm-local.md`](runbook/llm-local.md); ADR [`0014`](adr/0014-protocol-honest-baseline-and-defaults.md);
 probe-v6: [`verification/protocol-probe-v6-oneshot-2026-12-06.md`](verification/protocol-probe-v6-oneshot-2026-12-06.md).
 
-## 4. Windows-прогон кандидата 0.1.22
+## 4. Windows-прогон кандидата 0.1.23
 
 После dry-run artifact / или текущий `v0.1.21` zip + tip `main`:
 
@@ -107,5 +107,5 @@ pwsh -File scripts/update-jazz-scribe.ps1 -InstallDir <extract> -Force -DryRun
 | Live/bridge | [`docs/verification/qa-night-live-2026-12-06-ru.md`](verification/qa-night-live-2026-12-06-ru.md) |
 | CI duty | [`docs/verification/qa-ci-duty-2026-12-06-ru.md`](verification/qa-ci-duty-2026-12-06-ru.md) |
 | Deps audit | [`docs/verification/qa-deps-audit-2026-12-06-ru.md`](verification/qa-deps-audit-2026-12-06-ru.md) |
-| Release notes 0.1.22 | [`docs/release-notes/v0.1.22-ru.md`](release-notes/v0.1.22-ru.md) |
+| Release notes 0.1.23 | [`docs/release-notes/v0.1.23-ru.md`](release-notes/v0.1.23-ru.md) |
 | Board | [`docs/backlog.md`](backlog.md) · процесс [`docs/tracker-process-ru.md`](tracker-process-ru.md) |

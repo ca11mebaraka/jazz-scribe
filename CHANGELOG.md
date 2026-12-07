@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-07
+
+Кандидат Windows dry-run от `main` `a064b2a`. Тег `v0.1.23` и GitHub Release этим изменением не создаются. PR 118 не использовался.
+
+Заметки оператора: [`docs/release-notes/v0.1.23-ru.md`](docs/release-notes/v0.1.23-ru.md).
+
 ### Fixed
 
 - Quiet-clip preamp: RMS threshold 0.01→0.02 for distant/far-mic mid-quiet; keep short fillers `хм`/`эм`/`ээ` through no_speech filters. Distant gain=0.15 n=20 mean WER −0.36 pp; clean sealed ΔWER=0 on newly boosted clips.
@@ -25,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Portable: pin `numpy>=1.26,<2` after gigaam (onnxruntime 1.17.3 ABI; Release 47636792056).
 - Portable Release trim no longer deletes `numpy`/`torch` `testing/` modules (broke `import gigaam` after install in dry-run).
 - Portable trim: only strip `*/tests` outside ASR packages; pre/post-trim import gate for whisper/gigaam stack; Release rehearsal branch `cursor/release-rehearsal-ff11` (no publish).
+
+### Ночь 7 декабря, PR 119–188
+
+Срез `main` до bump: pytest 1215 passed, 2 skipped (нет пакета `gigaam`), ruff 0.
+
+- Каталог use-case и сквозные проверки утра (#119, #127, #131, #141, #146, #156, #162).
+- Обрыв записи: битый jsonl и markdown долечиваются (#122, #134), wav продолжается без стирания (#133), ротация лога не затирает файл (#135), roster читается с диска (#136), fsync до replace (#154), отложенный PCM лежит на диске (#143).
+- ASR: короткий «Ок»/«Угу» не теряется (#161, #183), смена частоты не смешивает буфер и не стирает старый wav (#144, #182), пауза закрывает реплику (#180), тихий вход усиливается (#169), таймаут не блокирует вызывающего (#125, #152), soft-cap не принимает новый звук поверх занятого воркера (#153), Ctrl+C на serve-ingest пишет протокол (#150).
+- Глоссарий: IT-фонетика в default (#157), голые «джира»/«онколл» убраны (#167), битый и пустой файл не роняет полировку (#168).
+- Live: новая папка не называется продолжением (#158), `kicked` ставит `left_at` (#168), нет места на диске — воркер жив (#181), закрытие окна консоли сбрасывает открытую реплику без ожидания ASR (#185), Ctrl+Break (#164).
+- Windows: повтор `os.replace` и допись `transcript.md` / `chat.md` при WinError 32 (#163, #186, #187), межпроцессный lock папки (#165), консоль cp866/cp1251 (#166), длинный путь открывается расширенным префиксом Windows, короткий путь без него (#188).
+- Имена: bidi и враждебный чат (#176, #177), пробел после запрещённого символа (#179), пустые имена и длинные строки протокола (#178), срез пути идемпотентен (#171), откат часов не дописывает новую встречу в старую папку (#184).
+- Оператор: занятый порт и отсутствующий релиз названы по-русски (#175). Как резать 0.1.23 от текущего `main`: #174.
 
 ### Planned
 
