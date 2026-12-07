@@ -92,6 +92,10 @@ def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
         else:
             errors.append("VERSION entry not found")
 
+        # RUNTIME_FINGERPRINT (design §3.3): soft for старых zip; hard — в release.yml
+        if not has_suffix("RUNTIME_FINGERPRINT"):
+            errors.append("WARNING missing RUNTIME_FINGERPRINT (ожидается в full-релизе path-size-v1)")
+
         # CUDA wheel smell (optional warn)
         cudaish = [n for n in names if "cuda" in n.lower() and n.endswith((".dll", ".so", ".pyd"))]
         if len(cudaish) > 20:

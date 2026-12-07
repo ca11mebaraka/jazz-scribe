@@ -1,4 +1,5 @@
 # Build portable Windows zip on version tags, or dry-run via workflow_dispatch (no publish).
+# Full + logic channels: jazz-scribe-<ver>-win-x64.zip and *-win-x64-logic.zip (+ SHA256).
 
 name: Release
 
@@ -36,6 +37,8 @@ env:
   # GitHub Releases soft/hard asset size gates (bytes). Hard limit is 2 GiB.
   RELEASE_ZIP_SOFT_MAX_BYTES: "1610612736" # 1.5 GiB warn
   RELEASE_ZIP_HARD_MAX_BYTES: "2147483648" # 2 GiB fail
+  # Logic-zip hard gate (design Q7 / verify_logic_zip).
+  LOGIC_ZIP_HARD_MAX_BYTES: "33554432" # 32 MiB
 
 jobs:
   release-windows:
@@ -94,41 +97,199 @@ jobs:
             pip-portable-release-${{ runner.os }}-
             pip-portable-${{ runner.os }}-
 
+      - name: Fetch logic base from previous GitHub Release
+        # Design §6.3 / O4: LogicBaseZip = previous full asset (или кеш .cache/portable).
+        # Без базы package-windows соберёт полный logic-tree (риск >32 MiB).
+        id: logic_base
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CURRENT="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
+          mkdir -p dist/logic-base .cache/portable/logic-base
+          PREV=""
+          while IFS= read -r tag; do
+            v="${tag#v}"
+            if [ "$v" != "$CURRENT" ] && [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              PREV="$v"
+              break
+            fi
+          done < <(git tag -l 'v*' --sort=-v:refname)
+
+          echo "current_version=$CURRENT" >> "$GITHUB_OUTPUT"
+          if [ -z "$PREV" ]; then
+            echo "have_base=false" >> "$GITHUB_OUTPUT"
+            echo "No previous v* tag — logic без LogicBaseZip"
+            exit 0
+          fi
+
+          ASSET="jazz-scribe-${PREV}-win-x64.zip"
+          DEST="dist/logic-base/${ASSET}"
+          CACHE_DEST=".cache/portable/logic-base/${ASSET}"
+          if [ -f "$CACHE_DEST" ]; then
+            cp -f "$CACHE_DEST" "$DEST"
+            echo "Logic base from cache: $CACHE_DEST"
+          elif gh release download "v${PREV}" -p "$ASSET" -D dist/logic-base/; then
+            cp -f "$DEST" "$CACHE_DEST"
+            echo "Logic base downloaded from release v${PREV}"
+          else
+            echo "::warning::Не удалось скачать $ASSET с v${PREV} — logic без LogicBaseZip"
+            echo "have_base=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ ! -f "$DEST" ]; then
+            echo "have_base=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "have_base=true" >> "$GITHUB_OUTPUT"
+          echo "base_version=$PREV" >> "$GITHUB_OUTPUT"
+          echo "base_zip=dist/logic-base/${ASSET}" >> "$GITHUB_OUTPUT"
+          echo "Fetched logic base ${ASSET} ($(wc -c < "$DEST") bytes)"
+
       - name: Build portable layout + zip (A)
         shell: pwsh
+        env:
+          LOGIC_HAVE_BASE: ${{ steps.logic_base.outputs.have_base }}
+          LOGIC_BASE_VERSION: ${{ steps.logic_base.outputs.base_version }}
+          LOGIC_BASE_ZIP: ${{ steps.logic_base.outputs.base_zip }}
         run: |
-          ./scripts/package-windows.ps1 -SkipBrowser
+          # PackageKind=both: full layout + logic-zip без повторной сборки runtime.
+          # LogicBase* — delta относительно предыдущего full-релиза (design §6.3).
+          $pkgArgs = @('-SkipBrowser', '-PackageKind', 'both')
+          if ($env:LOGIC_HAVE_BASE -eq 'true' -and -not [string]::IsNullOrWhiteSpace($env:LOGIC_BASE_ZIP)) {
+            $pkgArgs += @(
+              '-LogicBaseVersion', $env:LOGIC_BASE_VERSION,
+              '-LogicBaseZip', $env:LOGIC_BASE_ZIP
+            )
+            Write-Host "Logic base: version=$($env:LOGIC_BASE_VERSION) zip=$($env:LOGIC_BASE_ZIP)"
+          } else {
+            Write-Host "Logic base unavailable — PackageKind=both без -LogicBaseZip (полный logic-tree)"
+          }
+          ./scripts/package-windows.ps1 @pkgArgs
           New-Item -ItemType Directory -Force -Path dist/build-a | Out-Null
-          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip |
+            Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+            Select-Object -First 1
+          if ($null -eq $zip) { throw "portable full zip not found" }
           Copy-Item $zip.FullName dist/build-a/ -Force
           $py = "dist/jazz-scribe/runtime/python/python.exe"
           if (Test-Path $py) {
             & $py -m pip freeze | Set-Content -Path dist/build-a/pip-freeze.txt -Encoding UTF8
           }
           python scripts/portable_manifest.py $zip.FullName --out dist/build-a/manifest.json
-
-      - name: Build portable layout + zip (B, optional)
-        if: >-
-          github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.compare_builds == 'true'
-        shell: pwsh
-        run: |
-          ./scripts/package-windows.ps1 -SkipBrowser
-          New-Item -ItemType Directory -Force -Path dist/build-b | Out-Null
-          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
-          Copy-Item $zip.FullName dist/build-b/ -Force
-          $py = "dist/jazz-scribe/runtime/python/python.exe"
-          if (Test-Path $py) {
-            & $py -m pip freeze | Set-Content -Path dist/build-b/pip-freeze.txt -Encoding UTF8
+          $logic = Get-ChildItem dist/jazz-scribe-*-win-x64-logic.zip -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -ne $logic) {
+            Write-Host ("Logic zip present: {0} ({1:N0} bytes)" -f $logic.Name, $logic.Length)
+            Copy-Item $logic.FullName dist/build-a/ -Force
+          } else {
+            Write-Host "Logic zip absent (empty delta or skipped)"
           }
-          python scripts/portable_manifest.py $zip.FullName --out dist/build-b/manifest.json
-          python scripts/compare_portable_builds.py dist/build-a dist/build-b --out dist/repro-drift.json
-          if ($LASTEXITCODE -ne 0) { throw "reproducibility drift detected (see dist/repro-drift.json)" }
+
+      - name: Gate logic fingerprint vs base (O4)
+        # При drift fingerprint-линейки logic не публикуем (Q9 → только full).
+        # Full-релиз при этом не блокируем.
+        id: logic_gate
+        shell: bash
+        env:
+          HAVE_BASE: ${{ steps.logic_base.outputs.have_base }}
+          BASE_ZIP: ${{ steps.logic_base.outputs.base_zip }}
+        run: |
+          set -euo pipefail
+          LOGIC="$(ls dist/jazz-scribe-*-win-x64-logic.zip 2>/dev/null | head -1 || true)"
+          if [ -z "$LOGIC" ]; then
+            echo "publish_logic=false" >> "$GITHUB_OUTPUT"
+            echo "Logic zip отсутствует — publish только full"
+            exit 0
+          fi
+          if [ "${HAVE_BASE:-false}" != "true" ] || [ -z "${BASE_ZIP:-}" ] || [ ! -f "$BASE_ZIP" ]; then
+            echo "::warning::Logic zip есть, но базы нет — O4 drift skip; publish logic as-is"
+            echo "publish_logic=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          python - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          sys.path.insert(0, "scripts")
+          from runtime_fingerprint import (
+              ALGO_ID,
+              digest_pairs,
+              fingerprints_equal,
+              normalize_rel_path,
+              parse_runtime_fingerprint_file,
+              should_include_path,
+          )
+
+          layout = Path("dist/jazz-scribe")
+          fp_file = layout / "RUNTIME_FINGERPRINT"
+          if not fp_file.is_file():
+              print("::error::нет RUNTIME_FINGERPRINT в OutDir после сборки")
+              sys.exit(1)
+          algo, current_fp = parse_runtime_fingerprint_file(fp_file.read_text(encoding="ascii"))
+          if algo != ALGO_ID:
+              print(f"::error::неожиданный algo {algo!r}")
+              sys.exit(1)
+
+          base_zip = Path(os.environ["BASE_ZIP"])
+          base_fp = None
+          with ZipFile(base_zip) as zf:
+              names = {n.replace("\\", "/"): n for n in zf.namelist()}
+              key = next(
+                  (names[k] for k in names if normalize_rel_path(k) == "runtime_fingerprint"),
+                  None,
+              )
+              if key is not None:
+                  text = zf.read(key).decode("ascii", errors="replace")
+                  _, base_fp = parse_runtime_fingerprint_file(text)
+              else:
+                  # path-size-v1 по (name, file_size) entry zip — без полной распаковки
+                  pairs = []
+                  for info in zf.infolist():
+                      if info.is_dir():
+                          continue
+                      norm = normalize_rel_path(info.filename)
+                      if not should_include_path(norm):
+                          continue
+                      pairs.append((norm, int(info.file_size)))
+                  pairs.sort(key=lambda x: x[0])
+                  base_fp = f"sha256:{digest_pairs(pairs)}"
+                  print(f"base fingerprint computed from zip entries ({len(pairs)} files)")
+
+          print(f"current={current_fp}")
+          print(f"base   ={base_fp}")
+          if not fingerprints_equal(current_fp, base_fp):
+              print(
+                  "::warning::O4 fingerprint drift vs LogicBase — удаляю logic-zip "
+                  "(нужен full; Q9)"
+              )
+              sys.exit(2)
+          print("O4 fingerprint match — logic OK to publish")
+          PY
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            rm -f dist/jazz-scribe-*-win-x64-logic.zip \
+              dist/build-a/jazz-scribe-*-win-x64-logic.zip || true
+            echo "publish_logic=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          echo "publish_logic=true" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaged zip self-check + composition
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
+          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip |
+            Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+            Select-Object -First 1
           if ($null -eq $zip) { throw "portable zip not found" }
           $hard = [long]$env:RELEASE_ZIP_HARD_MAX_BYTES
           $soft = [long]$env:RELEASE_ZIP_SOFT_MAX_BYTES
@@ -147,6 +308,7 @@ jobs:
           foreach ($rel in @(
             "jazz-scribe.cmd",
             "VERSION",
+            "RUNTIME_FINGERPRINT",
             "scripts\update-jazz-scribe.ps1",
             "scripts\update-jazz-scribe.cmd",
             "runtime\python\python.exe",
@@ -212,28 +374,147 @@ jobs:
             throw "fetch-models printed a Python traceback"
           }
 
-      - name: Write SHA256 checksum
+      - name: Write SHA256 checksums (full + logic)
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
-          if ($null -eq $zip) { throw "portable zip not found" }
-          $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          $sumPath = Join-Path $zip.DirectoryName ($zip.Name + ".sha256")
-          "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sumPath -Encoding ASCII -NoNewline
-          $sums = Join-Path $zip.DirectoryName "SHA256SUMS"
-          "{0}  {1}" -f $hash, $zip.Name | Set-Content -Path $sums -Encoding ASCII
-          Write-Host "SHA256 $hash → $($zip.Name)"
-          if (-not (Test-Path $sums)) { throw "SHA256SUMS missing after write" }
+          $sums = Join-Path (Resolve-Path dist).Path "SHA256SUMS"
+          if (Test-Path $sums) { Remove-Item -Force $sums }
+          $lines = New-Object System.Collections.Generic.List[string]
 
-      - name: Verify portable zip composition
+          $full = Get-ChildItem dist/jazz-scribe-*-win-x64.zip |
+            Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+            Select-Object -First 1
+          if ($null -eq $full) { throw "portable full zip not found" }
+          $fullHash = (Get-FileHash -LiteralPath $full.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $fullSum = Join-Path $full.DirectoryName ($full.Name + ".sha256")
+          "{0}  {1}" -f $fullHash, $full.Name | Set-Content -Path $fullSum -Encoding ASCII -NoNewline
+          $lines.Add(("{0}  {1}" -f $fullHash, $full.Name))
+          Write-Host "SHA256 $fullHash → $($full.Name)"
+
+          $logic = Get-ChildItem dist/jazz-scribe-*-win-x64-logic.zip -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -ne $logic) {
+            $logicHard = [long]$env:LOGIC_ZIP_HARD_MAX_BYTES
+            if ($logic.Length -gt $logicHard) {
+              throw ("Logic zip exceeds 32 MiB hard gate: {0} > {1}" -f $logic.Length, $logicHard)
+            }
+            $logicHash = (Get-FileHash -LiteralPath $logic.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $logicSum = Join-Path $logic.DirectoryName ($logic.Name + ".sha256")
+            "{0}  {1}" -f $logicHash, $logic.Name | Set-Content -Path $logicSum -Encoding ASCII -NoNewline
+            $lines.Add(("{0}  {1}" -f $logicHash, $logic.Name))
+            Write-Host "SHA256 $logicHash → $($logic.Name) ($([math]::Round($logic.Length/1MB, 2)) MiB)"
+          } else {
+            Write-Host "No logic zip — SHA256SUMS только full"
+          }
+
+          ($lines -join "`n") + "`n" | Set-Content -Path $sums -Encoding ASCII -NoNewline
+          if (-not (Test-Path $sums)) { throw "SHA256SUMS missing after write" }
+          Get-Content -Raw $sums | Write-Host
+
+      - name: Verify portable zip composition (full + logic)
         # Structural gate: required paths and marker trees. Catches a zip that
         # would only work on this image — e.g. VC++ runtime DLLs left in System32
         # instead of being packaged next to python.exe.
+        # Logic: verify_logic_zip.py — forbidden roots, sha/size, zip-slip, 32 MiB.
         shell: bash
         run: |
-          ZIP="$(ls dist/jazz-scribe-*-win-x64.zip | head -1)"
+          set -euo pipefail
+          ZIP="$(ls dist/jazz-scribe-*-win-x64.zip | grep -v '\-logic\.zip$' | head -1)"
           VER="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
           python scripts/verify_release_zip.py "$ZIP" --expect-version "$VER"
+          # Hard: RUNTIME_FINGERPRINT обязателен в новом full-релизе (design §3.3).
+          FULL_ZIP="$ZIP" python - <<'PY'
+          import os
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          z = Path(os.environ["FULL_ZIP"])
+          with zipfile.ZipFile(z) as zf:
+              names = [n.replace("\\", "/").lower() for n in zf.namelist()]
+          if not any(n == "runtime_fingerprint" or n.endswith("/runtime_fingerprint") for n in names):
+              print("ERROR: full zip missing RUNTIME_FINGERPRINT")
+              sys.exit(1)
+          print("OK RUNTIME_FINGERPRINT in full zip")
+          PY
+
+          LOGIC="$(ls dist/jazz-scribe-*-win-x64-logic.zip 2>/dev/null | head -1 || true)"
+          if [ -z "$LOGIC" ]; then
+            echo "No logic zip to verify"
+            exit 0
+          fi
+          python scripts/verify_logic_zip.py "$LOGIC" --expect-version "$VER" \
+            --hard-max "${LOGIC_ZIP_HARD_MAX_BYTES}"
+          # Явная проверка отсутствия forbidden roots (дубль verify_logic_zip).
+          python - <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          logic = next(Path("dist").glob("jazz-scribe-*-win-x64-logic.zip"))
+          forbidden_exact = {".env"}
+          forbidden_prefixes = (
+              "runtime/node/",
+              "runtime/browser/",
+              "meetings/",
+              "logs/",
+          )
+          errors = []
+          with zipfile.ZipFile(logic) as zf:
+              for name in zf.namelist():
+                  n = name.replace("\\", "/").lower().rstrip("/")
+                  if not n:
+                      continue
+                  if n in forbidden_exact or n.endswith("/.env"):
+                      errors.append(name)
+                      continue
+                  if n.startswith("models/") and n != "models/manifest.json":
+                      errors.append(name)
+                      continue
+                  if any(n.startswith(p) for p in forbidden_prefixes):
+                      errors.append(name)
+                      continue
+                  if n.startswith("runtime/python/"):
+                      if "site-packages/jazz_scribe" in n:
+                          continue
+                      errors.append(name)
+          if errors:
+              print("ERROR forbidden paths in logic zip:")
+              for e in errors[:50]:
+                  print(" ", e)
+              sys.exit(1)
+          print("OK logic zip: no runtime/models/meetings/logs/.env payload")
+          PY
+
+      - name: Build portable layout + zip (B, optional)
+        # После verify A: B не должен затирать release-артефакты без восстановления.
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          github.event.inputs.compare_builds == 'true'
+        shell: pwsh
+        run: |
+          # Repro compare — только full (без logic), отдельный OutDir.
+          # package-windows пишет zip в dist/<name> и перезапишет A — после сравнения восстанавливаем A.
+          $zipA = Get-ChildItem dist/build-a/jazz-scribe-*-win-x64.zip |
+            Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+            Select-Object -First 1
+          if ($null -eq $zipA) { throw "build-a full zip missing" }
+          ./scripts/package-windows.ps1 -SkipBrowser -PackageKind full -SkipLogic -OutDir dist/jazz-scribe-b
+          New-Item -ItemType Directory -Force -Path dist/build-b | Out-Null
+          $ver = (Get-Content -TotalCount 1 dist/jazz-scribe-b/VERSION).Trim()
+          $zipBName = "jazz-scribe-$ver-win-x64.zip"
+          $zipBDist = Join-Path "dist" $zipBName
+          $zipBPath = Join-Path "dist/build-b" $zipBName
+          if (-not (Test-Path $zipBDist)) { throw "build-b full zip missing at $zipBDist" }
+          Copy-Item $zipBDist $zipBPath -Force
+          $py = "dist/jazz-scribe-b/runtime/python/python.exe"
+          if (Test-Path $py) {
+            & $py -m pip freeze | Set-Content -Path dist/build-b/pip-freeze.txt -Encoding UTF8
+          }
+          python scripts/portable_manifest.py $zipBPath --out dist/build-b/manifest.json
+          Copy-Item $zipA.FullName (Join-Path "dist" $zipA.Name) -Force
+          python scripts/compare_portable_builds.py dist/build-a dist/build-b --out dist/repro-drift.json
+          if ($LASTEXITCODE -ne 0) { throw "reproducibility drift detected (see dist/repro-drift.json)" }
 
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -242,6 +523,8 @@ jobs:
           path: |
             dist/jazz-scribe-*-win-x64.zip
             dist/jazz-scribe-*-win-x64.zip.sha256
+            dist/jazz-scribe-*-win-x64-logic.zip
+            dist/jazz-scribe-*-win-x64-logic.zip.sha256
             dist/SHA256SUMS
             dist/build-a/**
             dist/build-b/**
@@ -267,16 +550,31 @@ jobs:
             echo "::warning::no curated notes at $NOTES — falling back to generated notes"
           fi
 
+      - name: Stage release assets
+        # softprops падает на пустых glob — копируем только существующие файлы.
+        # Tags only (publish path); dry_run / branch rehearsal сюда не заходит вместе с Create Release.
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release-assets
+          FULL="$(ls dist/jazz-scribe-*-win-x64.zip | grep -v '\-logic\.zip$' | head -1)"
+          cp -f "$FULL" "${FULL}.sha256" dist/SHA256SUMS dist/release-assets/
+          if ls dist/jazz-scribe-*-win-x64-logic.zip >/dev/null 2>&1; then
+            cp -f dist/jazz-scribe-*-win-x64-logic.zip dist/jazz-scribe-*-win-x64-logic.zip.sha256 \
+              dist/release-assets/
+          fi
+          ls -la dist/release-assets/
+
       - name: Create GitHub Release
         # Tags only — branch rehearsal / workflow_dispatch must never publish.
+        # dry_run / non-tag: шаг не выполняется (нет публикации).
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
         with:
           name: jazz-scribe ${{ github.ref_name }}
           files: |
-            dist/jazz-scribe-*-win-x64.zip
-            dist/jazz-scribe-*-win-x64.zip.sha256
-            dist/SHA256SUMS
+            dist/release-assets/*
           body_path: ${{ steps.notes.outputs.body_path }}
           generate_release_notes: ${{ steps.notes.outputs.body_path == '' }}
           draft: false
