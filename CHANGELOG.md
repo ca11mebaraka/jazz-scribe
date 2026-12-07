@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-08
+
+Обновление больше не требует скачивать 380 MB: релиз содержит два артефакта.
+
+- Полный пакет `jazz-scribe-<ver>-win-x64.zip` — для первой установки и смены рантаймов.
+- Logic-пакет `jazz-scribe-<ver>-win-x64-logic.zip` (~2-3 MB) — только изменённый код.
+- Отпечаток рантайма `path-size-v1` как контракт совместимости: logic применяется только при совпадении, иначе обновление идёт полным пакетом.
+- Применение атомарное: sha256 по каждому файлу, временная папка, бэкап `.update-backup-*`, откат при сбое, маркер `.update-in-progress.json`, защита от path traversal.
+- Код выхода 5 — отпечаток не совпал, нужен полный пакет.
+- `update-jazz-scribe.ps1` с `-Mode auto|full|logic`; `package-windows.ps1` с `-PackageKind full|logic|both`.
+- Release workflow собирает и проверяет оба канала, включая gate отпечатка против предыдущего релиза.
+- Runbook `docs/runbook/release-channels-ru.md`, design note `docs/design/release-channels-ru.md`.
+- Устранён нестабильный `test_ingest_disconnect` на Windows.
+
 ## [0.1.26] - 2026-12-07
 
 Запись завершается сама, когда закрывается конференция.
