@@ -7,11 +7,11 @@
 3. сохраняет локальные артефакты встречи;
 4. по итогам строит протокол через локальный или явно разрешённый облачный LLM.
 
-> Текущий пакет: **v0.1.24** (VC++ runtime в portable zip, Windows-надёжность, VAD, глоссарий, live). Тег `v0.1.24` ставить только после зелёного dry-run с `main`.
+> Текущий пакет: **v0.1.27** (два канала релизов: полный zip и logic-пакет ~2-3 MB, live). Тег `v0.1.27` ставить только после зелёного dry-run с `main`.
 
 ## Быстрый старт: Windows 10/11 без прав администратора
 
-1. Скачайте `jazz-scribe-0.1.24-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.27-win-x64.zip` из release/CI и распакуйте в каталог пользователя, например `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Не используйте `Program Files`, не запускайте установщик и не меняйте machine PATH: дистрибутив портативный.
 3. Скопируйте [`.env.example`](.env.example) в `.env` рядом с `jazz-scribe.cmd`.
 4. Заполните **только локально**:
@@ -130,7 +130,7 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 - Проект использует **официальный SaluteJazz Web SDK**; UI scraping и обход ToS не входят в поддерживаемые сценарии.
 - В типах SDK есть bot-related сущности, но `createSdkToken` не предоставляет отдельный bot flag, поэтому участники видят display name, а не специальный системный статус бота.
 
-## Ограничения релиза v0.1.24
+## Ограничения релиза v0.1.27
 
 - Тег нужно ставить только с актуального зелёного `main`; release workflow откажется публиковать релиз, если тег указывает не на HEAD `main`.
 - Portable zip включает Python-зависимости GigaAM (CPU torch) + Whisper; **веса моделей не в zip** — первый RU-запуск скачивает GigaAM ~449 МиБ.
@@ -153,7 +153,7 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 | Раздел | Содержание |
 |--------|------------|
 | [`docs/README.md`](docs/README.md) | Оглавление документации |
-| [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура v0.1.22 (компоненты, потоки, eval/release) |
+| [`docs/architecture/README.md`](docs/architecture/README.md) | Архитектура (компоненты, потоки, eval/release) |
 | [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md) | Памятка оператора на лайве (5 мин, Windows) |
 | [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md) | Пользовательское руководство на русском |
 | [`docs/cli-reference-ru.md`](docs/cli-reference-ru.md) | CLI-справочник (сверка с `--help`) |
