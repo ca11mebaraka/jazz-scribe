@@ -221,7 +221,9 @@ def test_identical_trees_force_version_only_not_empty(tmp_path: Path) -> None:
     assert manifest["deleted"] == []
 
 
-def test_build_hard_max_rejects_oversized_zip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_hard_max_rejects_oversized_zip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     out_dir = tmp_path / "out"
     base = tmp_path / "base"
     _make_full_layout(out_dir, version="0.1.27", bundle="x" * 200)

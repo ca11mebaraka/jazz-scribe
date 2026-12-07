@@ -102,9 +102,10 @@ def test_normalize_fingerprint_value() -> None:
     assert normalize_fingerprint_value(f"SHA256:{hx.upper()}") == f"sha256:{hx}"
     try:
         normalize_fingerprint_value("nope")
-        assert False, "expected error"
     except RuntimeFingerprintError:
         pass
+    else:
+        raise AssertionError("expected error")
 
 
 def test_symlink_rejected(tmp_path: Path) -> None:
@@ -121,9 +122,10 @@ def test_symlink_rejected(tmp_path: Path) -> None:
         return
     try:
         collect_path_size_pairs(root)
-        assert False, "expected symlink error"
     except RuntimeFingerprintError as exc:
         assert "symlink" in str(exc).lower() or "reparse" in str(exc).lower()
+    else:
+        raise AssertionError("expected symlink error")
 
 
 def test_dist_info_and_editable_overlay_excluded() -> None:
