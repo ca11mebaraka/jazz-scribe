@@ -221,6 +221,14 @@ export async function runSdkSession(socket, options = {}) {
       );
       return;
     }
+    if (message?.type === "leave_requested") {
+      // The room ended on the other side (leave: callEnd / destroy /
+      // disconnected). End the session now instead of dwelling to dwellMs.
+      const reason = String(message.reason || "room_ended").slice(0, 40);
+      console.error(`Room ended (${reason}); stopping bridge`);
+      if (sessionHooks) sessionHooks.leaveRequested = true;
+      return;
+    }
     if (message?.type === "event") {
       const eventType = message.event_type || "bridge_status";
       // Map unknown bridge diagnostics into detail-bearing events the store accepts.
@@ -240,6 +248,7 @@ export async function runSdkSession(socket, options = {}) {
         "scribe_state",
         "scribe_reply",
         "chat_gap",
+        "room_ended",
       ]);
       emitEvent({
         type: known.has(eventType) ? eventType : "bridge_status",

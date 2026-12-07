@@ -14,6 +14,9 @@ class EventType(StrEnum):
     PARTICIPANT_UPDATED = "participant_updated"
     MEETING_STARTED = "meeting_started"
     MEETING_ENDED = "meeting_ended"
+    # The room itself ended (host closed it, SDK destroyed it, or the connection
+    # dropped for good) - distinct from us choosing to leave.
+    ROOM_ENDED = "room_ended"
     AUDIO_SEGMENT = "audio_segment"
     ASR_PROFILE_CHANGED = "asr_profile_changed"
     ASR_MODE_CHANGED = "asr_mode_changed"

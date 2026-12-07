@@ -475,6 +475,19 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       return null;
     }
   };
+  // Room-closed signal. sdk_session.mjs polls sessionHooks.leaveRequested every
+  // 200 ms, so one flag is enough to end the session without waiting for dwell.
+  let roomEnded = null;
+  const markRoomEnded = ({ reason }) => {
+    if (roomEnded) return;
+    roomEnded = reason;
+    report("room_ended", { detail: { reason } });
+    for (const other of [...capturers.keys()]) {
+      releaseCapturer(other, { requeue: false, reason: "room_ended" });
+    }
+    send({ type: "leave_requested", reason });
+  };
+
   const reportKick = (pid, name, reason) => {
     const why = String(reason || "kicked").slice(0, 200);
     if (pid) {
@@ -511,6 +524,32 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     pendingKick = null;
     reportKick(pid, p?.name || null, reason);
   });
+  // Conference closed by the other side. The SDK reports it as "leave" with
+  // reason "callEnd" (remote end), versus "localEnd" when we leave ourselves.
+  // Without this the bridge sat on its dwell timer for the full 15 minutes
+  // after everyone had gone, and the operator had to press Ctrl+C.
+  const unsubLeave = handleEvent(room.event$, "leave", ({ payload }) => {
+    const reason = String(payload?.reason || "leave").slice(0, 40);
+    report("bridge_status", { detail: { phase: "room_left", reason } });
+    if (reason === "callEnd") {
+      // Room is over for good: let the session stop instead of dwelling.
+      markRoomEnded({ reason: "callEnd" });
+    }
+  });
+
+  // The room object is destroyed when the conference is torn down. Covers SDK
+  // builds that destroy the room without emitting a leave reason.
+  const unsubDestroy = handleEvent(room.event$, "destroy", () => {
+    report("bridge_status", { detail: { phase: "room_destroyed" } });
+    markRoomEnded({ reason: "destroy" });
+  });
+
+  // Connection dropped and did not recover = the room is effectively gone.
+  const unsubDisconnected = handleEvent(room.event$, "disconnected", () => {
+    report("bridge_status", { detail: { phase: "room_disconnected" } });
+    markRoomEnded({ reason: "disconnected" });
+  });
+
   const unsubUpdate = handleEvent(
     room.event$,
     "participantUpdate",
@@ -794,6 +833,15 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     } catch (_) {}
     try {
       unsubKicked();
+    } catch (_) {}
+    try {
+      unsubLeave();
+    } catch (_) {}
+    try {
+      unsubDestroy();
+    } catch (_) {}
+    try {
+      unsubDisconnected();
     } catch (_) {}
     try {
       unsubUpdate();
