@@ -55,6 +55,12 @@ def test_tcp_peer_reset_does_not_print_traceback(
 ) -> None:
     """Simulate bridge hard-close (WinError 10054 style) against a live ingest."""
     lines: list[bytes] = []
+    # Windows CI: handler-thread logging can race shutdown and hit a closed
+    # stream; logging then prints "--- Logging error ---" + Traceback to stderr
+    # (raiseExceptions=True). Suppress that noise so we only assert on real
+    # unhandled peer-disconnect dumps from socketserver.handle_error.
+    prev_raise = logging.raiseExceptions
+    logging.raiseExceptions = False
     server, _t = serve_ingest(lines.append, host="127.0.0.1", port=0)
     host, port = server.server_address
     try:
@@ -67,7 +73,8 @@ def test_tcp_peer_reset_does_not_print_traceback(
     finally:
         server.shutdown()
         # Brief settle so handler-thread logging cannot race capsys teardown.
-        time.sleep(0.1)
+        time.sleep(0.2)
+        logging.raiseExceptions = prev_raise
 
     err = capsys.readouterr().err
     assert "Traceback" not in err
