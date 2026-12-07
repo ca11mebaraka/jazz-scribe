@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import array
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(slots=True)
@@ -102,6 +102,9 @@ class _VadState:
     sample_rate: int
     silence_samples: int = 0
     speech_seen: bool = False
+    # Bytes shorter than one analysis frame. Dropping them made a 20 ms
+    # device callback invisible: speech never started and silence never closed.
+    carry: bytearray = field(default_factory=bytearray)
 
 
 class VadUtteranceSegmenter:
@@ -181,14 +184,19 @@ class VadUtteranceSegmenter:
                 sample_rate=sample_rate,
             )
             self._states[participant_id] = st
-        elif st.buf and st.sample_rate != sample_rate:
-            # Keep buffered speech. A silence-only tail (speech_seen left
-            # set after an exact max split) must not become its own segment.
-            if self._rms(bytes(st.buf)) < self.rms_threshold:
+        elif st.sample_rate != sample_rate and (st.buf or st.carry):
+            # The partial frame is still the old rate. Keep it with that
+            # utterance; do not parse those bytes at the new rate.
+            if st.speech_seen and st.carry:
+                st.buf.extend(st.carry)
+            st.carry.clear()
+            # A silence-only tail (speech_seen left set after an exact max
+            # split) must not become its own segment.
+            if st.buf and self._rms(bytes(st.buf)) < self.rms_threshold:
                 st.buf.clear()
                 st.silence_samples = 0
                 st.speech_seen = False
-            else:
+            elif st.buf:
                 seg = self._emit(participant_id, st, force=True)
                 if seg is not None:
                     emitted.append(seg)
@@ -203,8 +211,9 @@ class VadUtteranceSegmenter:
         silence_need = int(sample_rate * self.silence_ms / 1000)
         max_bytes = int(self.max_utterance_s * sample_rate * 2)
 
-        # Process incoming PCM in analysis frames (keep remainder in buffer).
-        pending = pcm16_le
+        # Stitch sub-frame packets (20 ms callback vs 30 ms analysis) before VAD.
+        pending = bytes(st.carry) + bytes(pcm16_le or b"")
+        st.carry.clear()
         offset = 0
         while offset + frame_bytes <= len(pending):
             frame = pending[offset : offset + frame_bytes]
@@ -243,10 +252,14 @@ class VadUtteranceSegmenter:
                 # Keep speech_seen True if remainder still has audio.
                 st.speech_seen = bool(st.buf)
 
-        # Keep unaligned tail as speech continuation if we are in an utterance.
         rem = pending[offset:]
-        if rem and st.speech_seen:
-            st.buf.extend(rem)
+        if rem:
+            st.carry.extend(rem)
+        # An exact max window can end mid-frame. Count that tail so the
+        # split still happens in this push, at the current sample rate.
+        if st.speech_seen and st.carry and len(st.buf) + len(st.carry) >= max_bytes:
+            st.buf.extend(st.carry)
+            st.carry.clear()
             while len(st.buf) >= max_bytes:
                 chunk = bytes(st.buf[:max_bytes])
                 del st.buf[:max_bytes]
@@ -260,7 +273,8 @@ class VadUtteranceSegmenter:
                     )
                 )
                 st.seq_start = seq
-            st.speech_seen = bool(st.buf)
+                st.silence_samples = 0
+                st.speech_seen = bool(st.buf)
         return emitted
 
     def flush(self) -> list[AudioSegment]:
@@ -268,6 +282,12 @@ class VadUtteranceSegmenter:
         for pid, st in list(self._states.items()):
             # Force: meeting end / leave must keep short backchannels ("Ок", "Угу")
             # that never reached silence_ms padding above min_utterance_s.
+            if st.carry and (
+                st.speech_seen or self._rms(bytes(st.carry)) >= self.rms_threshold
+            ):
+                st.buf.extend(st.carry)
+                st.speech_seen = True
+            st.carry.clear()
             seg = self._emit(pid, st, force=True)
             if seg is not None:
                 emitted.append(seg)
