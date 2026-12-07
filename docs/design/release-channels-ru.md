@@ -1,7 +1,7 @@
 # Дизайн: каналы релизов full и logic
 
-Дата: 2026-12-07 (Europe/Moscow).  
-Статус: **design** (код реализации не входит; реализация — отдельными задачами ролей).  
+Дата: 2026-12-07 (Europe/Moscow); сверка O4/fingerprint с кодом: 2026-12-08.  
+Статус: **design** (реализация на `main`; §4.5 / O4 синхронизированы с `gate_logic_fingerprint.py` и packager after #193/#194).  
 Репозиторий: `ca11mebaraka/jazz-scribe`.  
 Бриф: Project Context `internal/release-channels-brief.md`.  
 Связанные материалы: [`docs/runbook/release-channels-ru.md`](../runbook/release-channels-ru.md), [`docs/runbook/release-windows-ru.md`](../runbook/release-windows-ru.md), [`docs/runbook/update-windows-ru.md`](../runbook/update-windows-ru.md), [`docs/runbook/portable-windows.md`](../runbook/portable-windows.md), ADR-0004, `scripts/package-windows.ps1`, `scripts/update-jazz-scribe.ps1`, `scripts/verify_release_zip.py`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`.
@@ -171,13 +171,14 @@ digest = SHA256("".join(lines).encode("utf-8"))
 
 | Место | Роль |
 |-------|------|
-| `scripts/package-windows.ps1` (или вынесенный `scripts/runtime_fingerprint.ps1` / `.py`) | Считает после trim, пишет `RUNTIME_FINGERPRINT`, кладёт значение в logic-manifest |
+| `scripts/package-windows.ps1` + `runtime_fingerprint.py` | Канон для релиза: после `Compress-Archive` — `--sync-from-zip` по **записям full-zip** (не обход OutDir: zip может не включить часть путей). Тот же zip-fingerprint → `RUNTIME_FINGERPRINT` в layout и `runtime_fingerprint` в logic-manifest (`--fingerprint-from-zip`) |
+| `scripts/gate_logic_fingerprint.py` (O4 в `release.yml`) | Сравнивает path-size-v1 **текущего full-zip** с **base full-zip**. Drift → **exit 1** (fail job), диагностика `only_in_base` / `only_in_current` / `size_changed` (лимит строк). Нет silent drop logic |
 | `scripts/update-jazz-scribe.ps1` | Читает `RUNTIME_FINGERPRINT` если валиден; иначе пересчитывает обходом; сравнивает с манифестом |
-| `scripts/verify_release_zip.py` (+ новый verify logic) | Пересчёт/сверка для full и logic артефактов в CI |
+| `scripts/verify_release_zip.py` / `verify_logic_zip.py` | Пересчёт/сверка для full и logic артефактов в CI |
 
 Рекомендация: **общий алгоритм в Python** (`scripts/runtime_fingerprint.py`) для Linux CI + тонкая PS-обёртка/вызов на Windows, плюс зеркальная функция в PS для установки без зависимости от внешнего python в PATH (portable python можно использовать, если уже есть установка; для bootstrap full — только PS).
 
-Практичный контракт: **PS 5.1 реализует тот же `path-size-v1`** (источник истины для updater на чистой машине); Python-тест сверяет фикстуры с эталоном, чтобы алгоритмы не разъехались.
+Практичный контракт: **PS 5.1 реализует тот же `path-size-v1`** (источник истины для updater на чистой машине); сортировка путей — **ordinal** (`[string]::CompareOrdinal` в `.ps1`, `list.sort` по `str` в Python — не culture word-sort). Python-тест / Pester сверяют фикстуры, чтобы алгоритмы не разъехались.
 
 ## 5. Семантика `base_version` и сравнение версий
 
@@ -466,7 +467,7 @@ CI `package-windows` (smoke) может собирать logic только ес
 | O1 | Публикация обоих активов + SHA256SUMS | `.github/workflows/release.yml` |
 | O2 | Artifact dry-run включает logic | то же |
 | O3 | Обновить `scripts/release_checklist.py` гейтами на logic (если применимо) | `scripts/release_checklist.py` |
-| O4 | Не публиковать logic при fingerprint drift vs заявленной базы (fail job) | release steps |
+| O4 | Drift fingerprint vs LogicBase → **fail job** (`gate_logic_fingerprint.py`, full-zip vs full-zip; не silent delete logic) | `scripts/gate_logic_fingerprint.py`, `.github/workflows/release.yml` |
 
 ### 14.4. Безопасность / ревью
 

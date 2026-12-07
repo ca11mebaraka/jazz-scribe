@@ -1,7 +1,7 @@
 # Каналы релизов full и logic (операторский runbook)
 
-Дата сверки с кодом: 2026-12-07 (Europe/Moscow).  
-Ветка реализации: `cursor/release-channels`.  
+Дата сверки с кодом: 2026-12-08 (Europe/Moscow).  
+Сверка O4: `gate_logic_fingerprint.py` + `release.yml` (после #193/#194 — fail job, full-zip vs full-zip, ordinal sort).  
 Дизайн: [`docs/design/release-channels-ru.md`](../design/release-channels-ru.md).  
 Связанные runbook’и: [`release-windows-ru.md`](release-windows-ru.md), [`update-windows-ru.md`](update-windows-ru.md), [`portable-windows.md`](portable-windows.md).
 
@@ -38,7 +38,7 @@
 2. `git tag vX.Y.Z` **только** на `origin/main` HEAD (guard в workflow откажет иначе).
 3. Push tag → Release workflow:
    - `package-windows.ps1 -SkipBrowser -PackageKind both` (+ `-LogicBaseVersion` / `-LogicBaseZip` с предыдущего `v*`, если скачали);
-   - gate O4: при drift `runtime_fingerprint` vs база — **logic-zip удаляется**, full идёт дальше;
+   - gate O4 (`scripts/gate_logic_fingerprint.py`): обе стороны — path-size-v1 по **записям full-zip** (текущий vs LogicBase), не обход каталога сборки; при drift — **exit 1**, джоба падает (нет тихого удаления logic); в логе `diff_counts only_in_base=… only_in_current=… size_changed=…` и до 20 строк diff. Без base — logic публикуется as-is с warning;
    - verify full (`verify_release_zip.py` + обязательный `RUNTIME_FINGERPRINT`) и logic (`verify_logic_zip.py`, лимит **32 MiB** = `LOGIC_ZIP_HARD_MAX_BYTES`);
    - staging `dist/release-assets/*` → softprops Create Release.
 
@@ -54,13 +54,16 @@ jazz-scribe-X.Y.Z-win-x64-logic.zip.sha256
 SHA256SUMS
 ```
 
-Logic **может отсутствовать**, если:
+Logic **может отсутствовать** в Release (full публикуется), если:
 
 - пустой delta (`build_logic_package.py` exit **2** → packager пропускает logic-zip);
-- O4 fingerprint drift vs LogicBase;
-- logic не собрался / превысил 32 MiB (hard fail на шаге SHA256/verify).
+- logic не собрался на этапе packager (до O4).
 
-Тогда в Release остаётся только full (+ checksums). Updater в `-Mode auto` уйдёт на full.
+Превышение 32 MiB / fail `verify_logic_zip` — hard fail шага (релиз не публикуется «тихо» без logic из‑за битого пакета).
+
+**O4 drift vs LogicBase** (есть base zip): джоба **падает целиком** (`gate_logic_fingerprint.py` exit **1**) — ни full, ни logic из этого прогона не публикуются. Это не «Release только с full». Без base — O4 skip, logic может уйти as-is.
+
+Если в Release нет logic (пустой delta) — updater в `-Mode auto` уйдёт на full.
 
 ### 1.4. Как проверить состав
 
@@ -219,7 +222,7 @@ scripts\update-jazz-scribe.cmd -Mode full -Version <предыдущая> -Force
 | Source checkout вместо portable | Укажите `-InstallDir` на распакованный zip |
 | Приватный репо 401/404 | Задайте `GITHUB_TOKEN` / `GH_TOKEN` в окружении |
 | SHA256 / size fail (код 3) | Удалите битый zip, проверьте прокси/AV, повторите |
-| В Release нет logic-zip | Пустой delta, O4 drift или fail verify — пользователям хватит full; менеджеру смотреть лог Release |
+| В Release нет logic-zip | Обычно пустой delta (`LOGIC_EMPTY` / exit 2) — пользователям хватит full. O4 drift при наличии base **валит** Release job (смотреть `only_in_base` / `only_in_current` / `size_changed` в логе), а не публикует full без logic |
 | Идентичное logic-дерево (LOGIC_EMPTY) | `build_logic_package` не публикует logic-zip (exit 2); Release ставит `publish_logic=false`; пользователям достаточно full |
 | Нужна первая установка | Только full-zip (распаковка) или updater `-Mode full` / `auto` без install |
 
@@ -252,8 +255,9 @@ scripts\update-jazz-scribe.cmd -Mode full -Version <предыдущая> -Force
 | Что | Где |
 |-----|-----|
 | Updater `-Mode`, exit codes, rollback | `scripts/update-jazz-scribe.ps1` |
-| Fingerprint twin для install | `scripts/runtime_fingerprint.ps1` (+ `.py`) |
-| Сборка full+logic | `scripts/package-windows.ps1`, `scripts/build_logic_package.py` |
+| Fingerprint twin для install | `scripts/runtime_fingerprint.ps1` (+ `.py`; PS: ordinal `CompareOrdinal`, как Python `str` sort) |
+| O4 gate (full-zip vs full-zip) | `scripts/gate_logic_fingerprint.py` |
+| Сборка full+logic | `scripts/package-windows.ps1`, `scripts/build_logic_package.py` (отпечаток в манифесте — из full-zip) |
 | Verify | `scripts/verify_release_zip.py`, `scripts/verify_logic_zip.py` |
 | CI Release | `.github/workflows/release.yml` |
 | Design | [`docs/design/release-channels-ru.md`](../design/release-channels-ru.md) |
