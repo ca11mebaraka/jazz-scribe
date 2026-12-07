@@ -1,6 +1,6 @@
 # CLI-справочник jazz-scribe
 
-Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.28**).  
+Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.29**).  
 Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).  
 Автотест дрейфа: `tests/test_docs_cli_drift.py`.  
 Обновление portable: `scripts/update-jazz-scribe.ps1` / `scripts/update-jazz-scribe.cmd` (см. раздел ниже).
@@ -258,14 +258,14 @@ jazz-scribe.cmd meetings purge --meeting-id old-room --dry-run
 | `full` | Только полный `*-win-x64.zip`. |
 | `logic` | Только logic-zip. Нет актива / нет установки / несовместимость → **ошибка**, без silent fallback на full. |
 
-Принудительно выбрать канал: `-Mode full` или `-Mode logic`. Пример: `scripts\update-jazz-scribe.cmd -Mode full -Version 0.1.28`.
+Принудительно выбрать канал: `-Mode full` или `-Mode logic`. Пример: `scripts\update-jazz-scribe.cmd -Mode full -Version 0.1.29`.
 
 ### `-LogicZip` (офлайн / QA)
 
 Локальный путь к `*-win-x64-logic.zip`. **Только** вместе с `-Mode logic`. Пропускает GitHub API и скачивание; проверка манифеста / fingerprint / атомарный apply — как обычно. Иначе exit **1** (`-LogicZip допустим только вместе с -Mode logic` / файл не найден).
 
 ```bat
-scripts\update-jazz-scribe.cmd -Mode logic -LogicZip C:\path\jazz-scribe-0.1.28-win-x64-logic.zip
+scripts\update-jazz-scribe.cmd -Mode logic -LogicZip C:\path\jazz-scribe-0.1.29-win-x64-logic.zip
 ```
 
 ### Коды выхода (из `.NOTES` скрипта)
