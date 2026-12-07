@@ -228,8 +228,9 @@ jobs:
       - name: Build portable layout + zip
         shell: pwsh
         run: |
-          # CI smoke skips GigaAM/CPU torch (multi-GB) — full stack is release.yml.
-          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM
+          # CI smoke: full zip only (заказчик: Package смотрит full). Logic — release.yml.
+          # -SkipLogic → PackageKind=full; иначе both требует LogicBaseVersion/теги.
+          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM -SkipLogic
 
       - name: Verify packaged zip self-check
         shell: pwsh

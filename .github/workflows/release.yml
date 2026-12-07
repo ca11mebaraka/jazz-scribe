@@ -211,6 +211,9 @@ jobs:
         id: logic_verify
         shell: bash
         env:
+          # Windows runner default cp1252 breaks Cyrillic/ellipsis in python prints.
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
           LOGIC_HAVE_BASE: ${{ steps.logic_base.outputs.have_base }}
           LOGIC_BASE_VERSION: ${{ steps.logic_base.outputs.base_version }}
           LOGIC_BASE_ZIP: ${{ steps.logic_base.outputs.base_zip }}
@@ -280,30 +283,31 @@ jobs:
                   ),
                   None,
               )
+              # ASCII-only prints: Windows GHA bash may still use a legacy console codepage.
               if manifest_name is None:
-                  print("ERROR: нет logic-manifest.json в logic-zip")
+                  print("ERROR: logic-manifest.json missing from logic-zip")
                   sys.exit(1)
               doc = json.loads(zf.read(manifest_name).decode("utf-8"))
               if not isinstance(doc, dict):
-                  print("ERROR: logic-manifest.json не объект")
+                  print("ERROR: logic-manifest.json is not an object")
                   sys.exit(1)
               missing = [k for k in required if k not in doc]
               if missing:
-                  print(f"ERROR: в logic-manifest.json нет полей: {missing}")
+                  print(f"ERROR: logic-manifest.json missing fields: {missing}")
                   sys.exit(1)
               if not isinstance(doc["files"], list):
-                  print("ERROR: files[] должен быть массивом")
+                  print("ERROR: files[] must be an array")
                   sys.exit(1)
               if not isinstance(doc["deleted"], list):
-                  print("ERROR: deleted[] должен быть массивом")
+                  print("ERROR: deleted[] must be an array")
                   sys.exit(1)
               for key in ("version", "base_version", "runtime_fingerprint"):
                   if not str(doc.get(key, "")).strip():
-                      print(f"ERROR: {key} пуст")
+                      print(f"ERROR: {key} is empty")
                       sys.exit(1)
               got_ver = str(doc["version"]).strip().lstrip("vV")
               if expect and got_ver != expect.lstrip("vV"):
-                  print(f"ERROR: version манифеста {doc['version']!r} != {expect!r}")
+                  print(f"ERROR: manifest version {doc['version']!r} != {expect!r}")
                   sys.exit(1)
               print(
                   "OK manifest fields:",
@@ -311,7 +315,7 @@ jobs:
                   f"base_version={doc['base_version']}",
                   f"files={len(doc['files'])}",
                   f"deleted={len(doc['deleted'])}",
-                  f"fp={str(doc['runtime_fingerprint'])[:19]}…",
+                  f"fp={str(doc['runtime_fingerprint'])[:19]}...",
               )
 
               forbidden_prefixes = (
@@ -339,7 +343,7 @@ jobs:
                   for e in errors[:50]:
                       print(" ", e)
                   sys.exit(1)
-              print("OK logic zip: нет payload runtime/models/meetings/logs/.env")
+              print("OK logic zip: no runtime/models/meetings/logs/.env payload")
           PY
 
           mkdir -p dist/build-a
