@@ -239,14 +239,34 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Resolve release notes body
+        # Curated RU notes live in docs/release-notes/v<version>-ru.md.
+        # Fall back to GitHub's generated notes when the file is absent.
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES="docs/release-notes/v${VERSION}-ru.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" dist/release-body.md
+            echo "body_path=dist/release-body.md" >> "$GITHUB_OUTPUT"
+            echo "Release body → $NOTES ($(wc -c < "$NOTES") bytes)"
+          else
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+            echo "::warning::no curated notes at $NOTES — falling back to generated notes"
+          fi
+
       - name: Create GitHub Release
         # Tags only — branch rehearsal / workflow_dispatch must never publish.
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
         with:
+          name: jazz-scribe ${{ github.ref_name }}
           files: |
             dist/jazz-scribe-*-win-x64.zip
             dist/jazz-scribe-*-win-x64.zip.sha256
             dist/SHA256SUMS
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.body_path }}
+          generate_release_notes: ${{ steps.notes.outputs.body_path == '' }}
           draft: false
