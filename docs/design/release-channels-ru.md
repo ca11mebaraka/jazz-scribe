@@ -4,7 +4,7 @@
 Статус: **design** (код реализации не входит; реализация — отдельными задачами ролей).  
 Репозиторий: `ca11mebaraka/jazz-scribe`.  
 Бриф: Project Context `internal/release-channels-brief.md`.  
-Связанные материалы: [`docs/runbook/release-windows-ru.md`](../runbook/release-windows-ru.md), [`docs/runbook/update-windows-ru.md`](../runbook/update-windows-ru.md), [`docs/runbook/portable-windows.md`](../runbook/portable-windows.md), ADR-0004, `scripts/package-windows.ps1`, `scripts/update-jazz-scribe.ps1`, `scripts/verify_release_zip.py`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`.
+Связанные материалы: [`docs/runbook/release-channels-ru.md`](../runbook/release-channels-ru.md), [`docs/runbook/release-windows-ru.md`](../runbook/release-windows-ru.md), [`docs/runbook/update-windows-ru.md`](../runbook/update-windows-ru.md), [`docs/runbook/portable-windows.md`](../runbook/portable-windows.md), ADR-0004, `scripts/package-windows.ps1`, `scripts/update-jazz-scribe.ps1`, `scripts/verify_release_zip.py`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`.
 
 ## 1. Цель и контекст
 

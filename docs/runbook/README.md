@@ -10,6 +10,7 @@
 | [`../live-operator-runbook-ru.md`](../live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
 | [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist (без Authenticode) |
+| [`release-channels-ru.md`](release-channels-ru.md) | Каналы full + logic: выпуск, updater `-Mode`, откат |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |
 | [`asr-and-bridge.md`](asr-and-bridge.md) | ASR engines + bridge |
 | [`llm-local.md`](llm-local.md) | Локальный LLM / hybrid / ADR 0012 |
@@ -82,7 +83,7 @@ python -m jazz_scribe --help
 | Chaos / resilience | [`chaos-soak-ru.md`](chaos-soak-ru.md); `resilience-load` |
 | Ошибка LLM | endpoint/ключ; `provider=none` / `hybrid` — [`llm-local.md`](llm-local.md) |
 | ENOENT dual-join / cp1252 / turbo / Win RSS | [`troubleshooting-ru.md`](troubleshooting-ru.md) |
-| Релиз / dry-run | [`release-windows-ru.md`](release-windows-ru.md) |
+| Релиз / dry-run | [`release-windows-ru.md`](release-windows-ru.md); каналы full/logic — [`release-channels-ru.md`](release-channels-ru.md) |
 
 Логи: `logs/`. **Не** вставляйте пароли и ключи в issue.
 
