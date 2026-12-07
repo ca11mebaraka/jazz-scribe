@@ -37,8 +37,11 @@ env:
   # GitHub Releases soft/hard asset size gates (bytes). Hard limit is 2 GiB.
   RELEASE_ZIP_SOFT_MAX_BYTES: "1610612736" # 1.5 GiB warn
   RELEASE_ZIP_HARD_MAX_BYTES: "2147483648" # 2 GiB fail
-  # Logic-zip hard gate (design Q7 / verify_logic_zip).
+  # Logic-zip absolute ceiling in verify_logic_zip.py (design Q7).
   LOGIC_ZIP_HARD_MAX_BYTES: "33554432" # 32 MiB
+  # Порог workflow (жёстче 32 MiB): ожидаемо 2–3 MB; ≥20 MB = смысл logic-канала потерян
+  # (случайно попал runtime/node_modules и т.п.).
+  LOGIC_ZIP_WORKFLOW_MAX_BYTES: "20971520" # 20 MiB
 
 jobs:
   release-windows:
@@ -182,11 +185,160 @@ jobs:
           $logic = Get-ChildItem dist/jazz-scribe-*-win-x64-logic.zip -ErrorAction SilentlyContinue |
             Select-Object -First 1
           if ($null -ne $logic) {
-            Write-Host ("Logic zip present: {0} ({1:N0} bytes)" -f $logic.Name, $logic.Length)
+            Write-Host ("Logic zip present after both: {0} ({1:N0} bytes)" -f $logic.Name, $logic.Length)
             Copy-Item $logic.FullName dist/build-a/ -Force
           } else {
-            Write-Host "Logic zip absent (empty delta or skipped)"
+            Write-Host "Logic zip absent after PackageKind=both (empty delta?) — явный шаг ниже пересоберёт/проверит"
           }
+
+      # ---------------------------------------------------------------------------
+      # Явный gate logic-канала (заказчик: smoke смотрит только full).
+      # Доказательство «не пропускается»:
+      #   - у шага НЕТ `if:` (в отличие от tag-only Create Release / Stage assets);
+      #   - job один (`release-windows`), `needs:` нет — шаг в линейном списке после Build A;
+      #   - `continue-on-error` не задан → ненулевой exit валит весь job на tag И dry_run.
+      # ---------------------------------------------------------------------------
+      - name: Build and verify logic-zip
+        id: logic_verify
+        shell: bash
+        env:
+          LOGIC_HAVE_BASE: ${{ steps.logic_base.outputs.have_base }}
+          LOGIC_BASE_VERSION: ${{ steps.logic_base.outputs.base_version }}
+          LOGIC_BASE_ZIP: ${{ steps.logic_base.outputs.base_zip }}
+        run: |
+          set -euo pipefail
+          if [ ! -f dist/jazz-scribe/jazz-scribe.cmd ]; then
+            echo "::error::OutDir dist/jazz-scribe отсутствует — Build A должен был собрать full layout"
+            exit 1
+          fi
+
+          # 1) Сборка logic без пересборки runtime (PackageKind=logic поверх OutDir).
+          PWSH_ARGS=(-NoProfile -File ./scripts/package-windows.ps1 -SkipBrowser -PackageKind logic)
+          if [ "${LOGIC_HAVE_BASE:-false}" = "true" ] && [ -n "${LOGIC_BASE_ZIP:-}" ]; then
+            PWSH_ARGS+=(-LogicBaseVersion "${LOGIC_BASE_VERSION}" -LogicBaseZip "${LOGIC_BASE_ZIP}")
+          fi
+          echo "pwsh ${PWSH_ARGS[*]}"
+          pwsh "${PWSH_ARGS[@]}"
+
+          LOGIC="$(ls dist/jazz-scribe-*-win-x64-logic.zip 2>/dev/null | head -1 || true)"
+          if [ -z "$LOGIC" ]; then
+            # Q6: пустой delta — package-windows предупреждает и не пишет zip; шаг уже исполнился.
+            echo "LOGIC_EMPTY: logic-zip не создан (нет delta) — не публикуем logic"
+            echo "logic_empty=true" >> "$GITHUB_OUTPUT"
+            echo "logic_verified=empty" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 5) Порог workflow 20 MiB (ожидаемо 2–3 MB; жёстче verify_logic_zip 32 MiB).
+          SIZE="$(wc -c < "$LOGIC" | tr -d ' ')"
+          WORKFLOW_MAX="${LOGIC_ZIP_WORKFLOW_MAX_BYTES}"
+          if [ "$SIZE" -ge "$WORKFLOW_MAX" ]; then
+            echo "::error::logic-zip ${SIZE} байт >= workflow gate ${WORKFLOW_MAX} (20 MiB) — смысл канала потерян"
+            exit 1
+          fi
+          echo "Logic zip size OK: ${SIZE} bytes (gate=${WORKFLOW_MAX})"
+
+          VER="$(tr -d '[:space:]' < dist/jazz-scribe/VERSION)"
+
+          # 2) scripts/verify_logic_zip.py (forbidden, sha/size, zip-slip, ≤32 MiB).
+          python scripts/verify_logic_zip.py "$LOGIC" --expect-version "$VER" \
+            --hard-max "${LOGIC_ZIP_HARD_MAX_BYTES}"
+
+          # 3–4) Манифест + явный запрет runtime/ / models/ / meetings/ / logs/ / .env
+          LOGIC_ZIP_PATH="$LOGIC" EXPECT_VERSION="$VER" python - <<'PY'
+          import json
+          import os
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          logic = Path(os.environ["LOGIC_ZIP_PATH"])
+          expect = os.environ.get("EXPECT_VERSION", "").strip()
+          required = (
+              "version",
+              "base_version",
+              "runtime_fingerprint",
+              "files",
+              "deleted",
+          )
+          with zipfile.ZipFile(logic) as zf:
+              names = [n.replace("\\", "/") for n in zf.namelist()]
+              manifest_name = next(
+                  (
+                      n
+                      for n in names
+                      if n.replace("\\", "/").lower() == "logic-manifest.json"
+                  ),
+                  None,
+              )
+              if manifest_name is None:
+                  print("ERROR: нет logic-manifest.json в logic-zip")
+                  sys.exit(1)
+              doc = json.loads(zf.read(manifest_name).decode("utf-8"))
+              if not isinstance(doc, dict):
+                  print("ERROR: logic-manifest.json не объект")
+                  sys.exit(1)
+              missing = [k for k in required if k not in doc]
+              if missing:
+                  print(f"ERROR: в logic-manifest.json нет полей: {missing}")
+                  sys.exit(1)
+              if not isinstance(doc["files"], list):
+                  print("ERROR: files[] должен быть массивом")
+                  sys.exit(1)
+              if not isinstance(doc["deleted"], list):
+                  print("ERROR: deleted[] должен быть массивом")
+                  sys.exit(1)
+              for key in ("version", "base_version", "runtime_fingerprint"):
+                  if not str(doc.get(key, "")).strip():
+                      print(f"ERROR: {key} пуст")
+                      sys.exit(1)
+              got_ver = str(doc["version"]).strip().lstrip("vV")
+              if expect and got_ver != expect.lstrip("vV"):
+                  print(f"ERROR: version манифеста {doc['version']!r} != {expect!r}")
+                  sys.exit(1)
+              print(
+                  "OK manifest fields:",
+                  f"version={doc['version']}",
+                  f"base_version={doc['base_version']}",
+                  f"files={len(doc['files'])}",
+                  f"deleted={len(doc['deleted'])}",
+                  f"fp={str(doc['runtime_fingerprint'])[:19]}…",
+              )
+
+              forbidden_prefixes = (
+                  "runtime/",
+                  "models/",
+                  "meetings/",
+                  "logs/",
+              )
+              errors = []
+              for name in names:
+                  n = name.replace("\\", "/").lower().rstrip("/")
+                  if not n or n == "logic-manifest.json":
+                      continue
+                  if n == ".env" or n.endswith("/.env"):
+                      errors.append(name)
+                      continue
+                  if n == "models/manifest.json":
+                      continue
+                  if any(n == p.rstrip("/") or n.startswith(p) for p in forbidden_prefixes):
+                      if n.startswith("runtime/python/") and "site-packages/jazz_scribe" in n:
+                          continue
+                      errors.append(name)
+              if errors:
+                  print("ERROR forbidden paths in logic zip:")
+                  for e in errors[:50]:
+                      print(" ", e)
+                  sys.exit(1)
+              print("OK logic zip: нет payload runtime/models/meetings/logs/.env")
+          PY
+
+          mkdir -p dist/build-a
+          cp -f "$LOGIC" dist/build-a/
+          echo "logic_empty=false" >> "$GITHUB_OUTPUT"
+          echo "logic_verified=true" >> "$GITHUB_OUTPUT"
+          echo "logic_zip=$(basename "$LOGIC")" >> "$GITHUB_OUTPUT"
+          echo "Build and verify logic-zip: PASS ($(basename "$LOGIC"))"
 
       - name: Gate logic fingerprint vs base (O4)
         # При drift fingerprint-линейки logic не публикуем (Q9 → только full).
@@ -394,9 +546,10 @@ jobs:
           $logic = Get-ChildItem dist/jazz-scribe-*-win-x64-logic.zip -ErrorAction SilentlyContinue |
             Select-Object -First 1
           if ($null -ne $logic) {
-            $logicHard = [long]$env:LOGIC_ZIP_HARD_MAX_BYTES
-            if ($logic.Length -gt $logicHard) {
-              throw ("Logic zip exceeds 32 MiB hard gate: {0} > {1}" -f $logic.Length, $logicHard)
+            # Тот же workflow-порог 20 MiB, что в «Build and verify logic-zip».
+            $logicWorkflow = [long]$env:LOGIC_ZIP_WORKFLOW_MAX_BYTES
+            if ($logic.Length -ge $logicWorkflow) {
+              throw ("Logic zip exceeds workflow 20 MiB gate: {0} >= {1}" -f $logic.Length, $logicWorkflow)
             }
             $logicHash = (Get-FileHash -LiteralPath $logic.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             $logicSum = Join-Path $logic.DirectoryName ($logic.Name + ".sha256")
@@ -411,11 +564,9 @@ jobs:
           if (-not (Test-Path $sums)) { throw "SHA256SUMS missing after write" }
           Get-Content -Raw $sums | Write-Host
 
-      - name: Verify portable zip composition (full + logic)
-        # Structural gate: required paths and marker trees. Catches a zip that
-        # would only work on this image — e.g. VC++ runtime DLLs left in System32
-        # instead of being packaged next to python.exe.
-        # Logic: verify_logic_zip.py — forbidden roots, sha/size, zip-slip, 32 MiB.
+      - name: Verify portable zip composition (full)
+        # Structural gate full-zip only. Logic проверяет отдельный шаг
+        # «Build and verify logic-zip» (без soft-skip).
         shell: bash
         run: |
           set -euo pipefail
@@ -436,54 +587,6 @@ jobs:
               print("ERROR: full zip missing RUNTIME_FINGERPRINT")
               sys.exit(1)
           print("OK RUNTIME_FINGERPRINT in full zip")
-          PY
-
-          LOGIC="$(ls dist/jazz-scribe-*-win-x64-logic.zip 2>/dev/null | head -1 || true)"
-          if [ -z "$LOGIC" ]; then
-            echo "No logic zip to verify"
-            exit 0
-          fi
-          python scripts/verify_logic_zip.py "$LOGIC" --expect-version "$VER" \
-            --hard-max "${LOGIC_ZIP_HARD_MAX_BYTES}"
-          # Явная проверка отсутствия forbidden roots (дубль verify_logic_zip).
-          python - <<'PY'
-          import sys
-          import zipfile
-          from pathlib import Path
-
-          logic = next(Path("dist").glob("jazz-scribe-*-win-x64-logic.zip"))
-          forbidden_exact = {".env"}
-          forbidden_prefixes = (
-              "runtime/node/",
-              "runtime/browser/",
-              "meetings/",
-              "logs/",
-          )
-          errors = []
-          with zipfile.ZipFile(logic) as zf:
-              for name in zf.namelist():
-                  n = name.replace("\\", "/").lower().rstrip("/")
-                  if not n:
-                      continue
-                  if n in forbidden_exact or n.endswith("/.env"):
-                      errors.append(name)
-                      continue
-                  if n.startswith("models/") and n != "models/manifest.json":
-                      errors.append(name)
-                      continue
-                  if any(n.startswith(p) for p in forbidden_prefixes):
-                      errors.append(name)
-                      continue
-                  if n.startswith("runtime/python/"):
-                      if "site-packages/jazz_scribe" in n:
-                          continue
-                      errors.append(name)
-          if errors:
-              print("ERROR forbidden paths in logic zip:")
-              for e in errors[:50]:
-                  print(" ", e)
-              sys.exit(1)
-          print("OK logic zip: no runtime/models/meetings/logs/.env payload")
           PY
 
       - name: Build portable layout + zip (B, optional)
