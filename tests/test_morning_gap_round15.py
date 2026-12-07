@@ -45,7 +45,9 @@ def test_pause_closes_the_open_utterance_before_resume(tmp_path: Path) -> None:
         )
     )
     # The second second must not be glued onto the speech from before the pause.
-    assert len(pipe.segmenter._states["a"].buf) == 32000
+    # A tail shorter than the 30 ms analysis frame sits in carry, not buf.
+    held = pipe.segmenter._states["a"]
+    assert len(held.buf) + len(held.carry) == 32000
     pipe.finish()
     # Mock ASR repeats the same text, so the second utterance may be deduped.
     # The pause already persisted the first one on its own.

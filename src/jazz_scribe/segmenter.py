@@ -185,20 +185,18 @@ class VadUtteranceSegmenter:
             )
             self._states[participant_id] = st
         elif st.sample_rate != sample_rate and (st.buf or st.carry):
-            # A partial frame is still the old rate. Do not parse it at the new one.
+            # The partial frame is still the old rate. Keep it with that
+            # utterance; do not parse those bytes at the new rate.
+            if st.speech_seen and st.carry:
+                st.buf.extend(st.carry)
             st.carry.clear()
-            if not st.buf:
-                st.sample_rate = sample_rate
-                st.seq_start = seq
-                st.speech_seen = False
-                st.silence_samples = 0
-            # Keep buffered speech. A silence-only tail (speech_seen left
-            # set after an exact max split) must not become its own segment.
-            elif self._rms(bytes(st.buf)) < self.rms_threshold:
+            # A silence-only tail (speech_seen left set after an exact max
+            # split) must not become its own segment.
+            if st.buf and self._rms(bytes(st.buf)) < self.rms_threshold:
                 st.buf.clear()
                 st.silence_samples = 0
                 st.speech_seen = False
-            else:
+            elif st.buf:
                 seg = self._emit(participant_id, st, force=True)
                 if seg is not None:
                     emitted.append(seg)
@@ -257,6 +255,26 @@ class VadUtteranceSegmenter:
         rem = pending[offset:]
         if rem:
             st.carry.extend(rem)
+        # An exact max window can end mid-frame. Count that tail so the
+        # split still happens in this push, at the current sample rate.
+        if st.speech_seen and st.carry and len(st.buf) + len(st.carry) >= max_bytes:
+            st.buf.extend(st.carry)
+            st.carry.clear()
+            while len(st.buf) >= max_bytes:
+                chunk = bytes(st.buf[:max_bytes])
+                del st.buf[:max_bytes]
+                emitted.append(
+                    AudioSegment(
+                        participant_id=participant_id,
+                        seq_start=st.seq_start,
+                        seq_end=seq,
+                        sample_rate=sample_rate,
+                        pcm16_le=chunk,
+                    )
+                )
+                st.seq_start = seq
+                st.silence_samples = 0
+                st.speech_seen = bool(st.buf)
         return emitted
 
     def flush(self) -> list[AudioSegment]:
