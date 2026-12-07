@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Проверка logic-zip jazz-scribe (манифест, sha/size, запреты, zip-slip).
+"""Проверка logic-zip jazz-scribe (манифест, sha/size, запреты, zip-slip, zip-bomb).
 
 Не выполняет код из архива. Exit 0 при успехе.
 """
@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 import zipfile
 from pathlib import Path
@@ -20,9 +19,12 @@ if str(_SCRIPTS) not in sys.path:
 
 from build_logic_package import (  # noqa: E402
     LOGIC_HARD_MAX_BYTES,
+    LOGIC_MAX_ZIP_ENTRIES,
+    LOGIC_UNCOMPRESSED_MAX_BYTES,
     MANIFEST_NAME,
     SCHEMA_VERSION,
     is_logic_eligible,
+    is_protected_install_path,
     is_safe_rel_path,
     normalize_version_string,
     validate_manifest_dict,
@@ -33,31 +35,17 @@ from runtime_fingerprint import (  # noqa: E402
     normalize_rel_path,
 )
 
-FORBIDDEN_PREFIXES = (
-    "runtime/node/",
-    "runtime/browser/",
-    "meetings/",
-    "logs/",
-)
-
 
 def _norm(name: str) -> str:
     return name.replace("\\", "/")
 
 
 def _is_forbidden_payload(norm_path: str) -> bool:
+    """True если path нельзя класть в logic files[] / zip payload (B1)."""
     n = normalize_rel_path(norm_path)
-    if n == ".env":
+    if is_protected_install_path(n):
         return True
-    if n.startswith("models/") and n != "models/manifest.json":
-        return True
-    for pref in FORBIDDEN_PREFIXES:
-        if n.startswith(pref):
-            return True
-    # runtime/python кроме product overlay
-    if n.startswith("runtime/python/"):
-        if is_logic_eligible(n):
-            return False
+    if not is_logic_eligible(n) and n != MANIFEST_NAME:
         return True
     return False
 
@@ -67,6 +55,8 @@ def verify_logic_zip(
     *,
     expect_version: str | None = None,
     hard_max: int = LOGIC_HARD_MAX_BYTES,
+    uncompressed_max: int = LOGIC_UNCOMPRESSED_MAX_BYTES,
+    max_entries: int = LOGIC_MAX_ZIP_ENTRIES,
 ) -> list[str]:
     errors: list[str] = []
     if not zip_path.is_file():
@@ -78,19 +68,35 @@ def verify_logic_zip(
 
     with zipfile.ZipFile(zip_path) as zf:
         names = [_norm(n) for n in zf.namelist()]
-        # zip-slip / absolute / ..
+        # zip-slip / absolute / .. / ADS / reserved
         for name in names:
             bare = name.rstrip("/")
             if not bare:
                 continue
             if not is_safe_rel_path(bare):
                 errors.append(f"небезопасное имя в zip: {name!r}")
-                continue
-            # Доп. проверка GetFullPath-семантики не нужна: is_safe_rel_path ловит ..
+
+        # B3: uncompressed budget + entry count (по заявленным ZipInfo.file_size)
+        file_infos = [i for i in zf.infolist() if not _norm(i.filename).endswith("/")]
+        if len(file_infos) > max_entries:
+            errors.append(
+                f"слишком много entry в zip: {len(file_infos)} > {max_entries}"
+            )
+        unc_total = 0
+        for info in file_infos:
+            unc_total += int(info.file_size)
+            if int(info.file_size) < 0:
+                errors.append(f"отрицательный file_size: {info.filename}")
+        if unc_total > uncompressed_max:
+            errors.append(
+                f"uncompressed total {unc_total} превышает лимит {uncompressed_max}"
+            )
 
         manifest_names = [n for n in names if normalize_rel_path(n) == MANIFEST_NAME]
         if len(manifest_names) != 1:
-            errors.append(f"нужен ровно один {MANIFEST_NAME}, найдено {len(manifest_names)}")
+            errors.append(
+                f"нужен ровно один {MANIFEST_NAME}, найдено {len(manifest_names)}"
+            )
             return errors
 
         try:
@@ -114,17 +120,12 @@ def verify_logic_zip(
 
         try:
             normalize_fingerprint_value(str(doc.get("runtime_fingerprint", "")))
-        except Exception as exc:  # noqa: BLE001 — собираем в errors
+        except Exception as exc:  # noqa: BLE001
             errors.append(f"runtime_fingerprint: {exc}")
-
-        if doc.get("runtime_fingerprint_algo") not in (None, ALGO_ID):
-            # validate_manifest уже ругается; дублируем мягко
-            pass
 
         files = doc.get("files") if isinstance(doc.get("files"), list) else []
         deleted = doc.get("deleted") if isinstance(doc.get("deleted"), list) else []
 
-        # Индекс файловых entry zip (без каталогов и без манифеста)
         file_entries: dict[str, zipfile.ZipInfo] = {}
         for info in zf.infolist():
             name = _norm(info.filename)
@@ -152,6 +153,12 @@ def verify_logic_zip(
                 continue
             data = zf.read(info)
             actual_size = len(data)
+            # B3: сверка заявленного ZipInfo.file_size с фактическими байтами
+            if actual_size != int(info.file_size):
+                errors.append(
+                    f"ZipInfo.file_size mismatch {path}: "
+                    f"declared={info.file_size} actual={actual_size}"
+                )
             try:
                 expected_size = int(item.get("size"))
             except (TypeError, ValueError):
@@ -167,22 +174,19 @@ def verify_logic_zip(
 
         for key, info in file_entries.items():
             if key not in manifest_keys:
-                errors.append(
-                    f"лишний файл в zip вне манифеста: {info.filename}"
-                )
+                errors.append(f"лишний файл в zip вне манифеста: {info.filename}")
             if _is_forbidden_payload(key):
                 errors.append(f"запрещённый payload в zip: {info.filename}")
 
+        # B1: любой deleted с protected / non-eligible
         for path in deleted:
-            n = normalize_rel_path(str(path))
-            if not is_safe_rel_path(str(path)):
+            p = str(path)
+            n = normalize_rel_path(p)
+            if not is_safe_rel_path(p):
                 continue  # уже в validate
-            if _is_forbidden_payload(n) and n != ".env":
-                # удаление .env не должно быть в deleted; запрет runtime — ок как ошибка
-                if n.startswith("runtime/node/") or n.startswith("runtime/browser/"):
-                    errors.append(f"deleted указывает на forbidden runtime: {path}")
+            if is_protected_install_path(n) or not is_logic_eligible(n):
+                errors.append(f"запрещённый path в deleted[]: {path}")
 
-        # schema_version ceiling для будущих установщиков
         try:
             sv = int(doc.get("schema_version", -1))
             if sv > SCHEMA_VERSION:
@@ -203,11 +207,27 @@ def main(argv: list[str] | None = None) -> int:
         "--hard-max",
         type=int,
         default=LOGIC_HARD_MAX_BYTES,
-        help="Hard fail size gate (байты)",
+        help="Hard fail compressed size gate (байты)",
+    )
+    p.add_argument(
+        "--uncompressed-max",
+        type=int,
+        default=LOGIC_UNCOMPRESSED_MAX_BYTES,
+        help="Hard fail uncompressed total (байты)",
+    )
+    p.add_argument(
+        "--max-entries",
+        type=int,
+        default=LOGIC_MAX_ZIP_ENTRIES,
+        help="Max file entries in zip",
     )
     args = p.parse_args(argv)
     errs = verify_logic_zip(
-        args.zip_path, expect_version=args.expect_version, hard_max=args.hard_max
+        args.zip_path,
+        expect_version=args.expect_version,
+        hard_max=args.hard_max,
+        uncompressed_max=args.uncompressed_max,
+        max_entries=args.max_entries,
     )
     warns = [e for e in errs if e.startswith("WARNING")]
     hard = [e for e in errs if not e.startswith("WARNING")]

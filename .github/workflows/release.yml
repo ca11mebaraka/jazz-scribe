@@ -68,15 +68,24 @@ jobs:
       - name: Resolve artifact label
         id: meta
         shell: bash
+        env:
+          # N7: не интерполировать input прямо в bash → GITHUB_OUTPUT
+          CANDIDATE_LABEL: ${{ github.event.inputs.candidate_label }}
+          GITHUB_REF: ${{ github.ref }}
         run: |
-          if [ -n "${{ github.event.inputs.candidate_label }}" ]; then
-            echo "label=${{ github.event.inputs.candidate_label }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.ref }}" = "refs/heads/cursor/release-rehearsal-ff11" ]; then
-            echo "label=0.1.23-candidate" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [ -n "${CANDIDATE_LABEL}" ]; then
+            if ! printf '%s' "${CANDIDATE_LABEL}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+              echo "Invalid candidate_label (allowed: A-Za-z0-9._-): ${CANDIDATE_LABEL}" >&2
+              exit 1
+            fi
+            printf 'label=%s\n' "${CANDIDATE_LABEL}" >> "$GITHUB_OUTPUT"
+          elif [ "${GITHUB_REF}" = "refs/heads/cursor/release-rehearsal-ff11" ]; then
+            printf 'label=%s\n' "0.1.23-candidate" >> "$GITHUB_OUTPUT"
           else
-            echo "label=release" >> "$GITHUB_OUTPUT"
+            printf 'label=%s\n' "release" >> "$GITHUB_OUTPUT"
           fi
-          echo "Artifact label → $(grep label= "$GITHUB_OUTPUT" | tail -1)"
+          echo "Artifact label → $(grep '^label=' "$GITHUB_OUTPUT" | tail -1)"
 
       - name: Set up Python 3.12 (manifest / checklist helpers)
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0

@@ -75,6 +75,7 @@ def test_ps1_declares_required_parameters() -> None:
         "KeepZip",
         "Prerelease",
         "Mode",
+        "AllowInsecureNoChecksum",
     ):
         assert name in text, f"parameter -{name} missing"
     assert "ValidateSet" in text and "auto" in text and "logic" in text
@@ -227,3 +228,23 @@ def test_auto_channel_decision_table_in_resolve_helper() -> None:
     assert resolve("auto", logic_asset=False, has_install=True, installed="0.1.26") == "full"
     assert resolve("auto", logic_asset=True, has_install=True, installed=None) == "full"
     assert resolve("auto", logic_asset=True, has_install=False, installed="0.1.26") == "full"
+
+
+def test_security_guards_present_in_updater() -> None:
+    text = PS1.read_text(encoding="utf-8")
+    assert "Test-IsLogicProtectedPath" in text
+    assert "Test-IsBackupRootSafe" in text
+    assert "Test-IsHttpsUri" in text
+    assert "AllowAutoRedirect = $false" in text
+    assert "nochecksum" in text
+    assert "MaxZipUncompressedBytes" in text
+    assert "TOCTOU" in text
+    assert "защищённый path в deleted" in text
+
+
+def test_n7_release_yml_candidate_label_via_env() -> None:
+    yml = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "CANDIDATE_LABEL:" in yml
+    assert "printf 'label=%s\\n'" in yml or 'printf \'label=%s\\n\'' in yml
+    # no direct interpolation of inputs into echo label=
+    assert 'echo "label=${{ github.event.inputs.candidate_label }}"' not in yml

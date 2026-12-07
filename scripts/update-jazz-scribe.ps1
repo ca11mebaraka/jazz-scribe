@@ -32,6 +32,10 @@
   full — только полный zip.
   logic — только logic-zip (ошибка при несовместимости, без silent fallback).
 
+.PARAMETER AllowInsecureNoChecksum
+  Разрешить продолжение без digest/SHA256SUMS (только size). По умолчанию отказ (exit 3).
+  Не рекомендуется; логируется красным предупреждением.
+
 .EXAMPLE
   .\scripts\update-jazz-scribe.cmd
 
@@ -58,7 +62,8 @@ param(
   [switch]$DryRun,
   [switch]$KeepZip,
   [switch]$Prerelease,
-  [ValidateSet("auto", "full", "logic")][string]$Mode = "auto"
+  [ValidateSet("auto", "full", "logic")][string]$Mode = "auto",
+  [switch]$AllowInsecureNoChecksum
 )
 
 Set-StrictMode -Version Latest
@@ -72,6 +77,14 @@ $script:LogicManifestSchemaMax = 1
 $script:DownloadTimeoutSec = 7200
 $script:MaxDownloadAttempts = 5
 $script:ApiTimeoutSec = 120
+# B3: лимиты распаковки (zip bomb); сжатый logic-zip дополнительно ≤ 32 MiB на verify.
+$script:MaxZipUncompressedBytes = 128L * 1024L * 1024L
+$script:MaxZipEntries = 5000
+$script:WinReservedNames = @(
+  'con', 'prn', 'aux', 'nul',
+  'com1', 'com2', 'com3', 'com4', 'com5', 'com6', 'com7', 'com8', 'com9',
+  'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9'
+)
 
 # path-size-v1 twin (без внешних зависимостей)
 $script:FingerprintScript = Join-Path $PSScriptRoot "runtime_fingerprint.ps1"
@@ -354,14 +367,60 @@ function Test-IsSafeLogicRelPath {
   param([string]$Path)
   if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
   if ($Path.IndexOf([char]0) -ge 0) { return $false }
-  $p = $Path.Replace('\', '/').Trim()
+  # N2: не Trim() до проверки хвоста сегментов
+  $p = $Path.Replace('\', '/')
   if ($p -eq "" -or $p -eq "." -or $p -eq "/") { return $false }
-  if ($p.StartsWith('/') -or $p.StartsWith('\\')) { return $false }
+  if ($p.StartsWith('/') -or $p.StartsWith('\\') -or $p.StartsWith('//')) { return $false }
   if ($p -match '^[A-Za-z]:') { return $false }
   $parts = @($p.Split('/') | Where-Object { $_ -ne '' -and $_ -ne '.' })
   if ($parts.Count -eq 0) { return $false }
   foreach ($part in $parts) {
     if ($part -eq '..') { return $false }
+    if ($part.Contains(':')) { return $false }  # NTFS ADS
+    if ($part.EndsWith(' ') -or $part.EndsWith('.')) { return $false }
+    $stem = ($part.Split('.', 2)[0]).ToLowerInvariant()
+    if ($script:WinReservedNames -contains $stem) { return $false }
+  }
+  return $true
+}
+
+function Test-IsLogicProtectedPath {
+  <#
+  .SYNOPSIS
+    B1: пути, которые logic не может писать/удалять (user data + runtime вне overlay).
+  #>
+  param([string]$RelativePath)
+  if (Test-IsPreservedPath -RelativePath $RelativePath) { return $true }
+  $n = ($RelativePath -replace '\\', '/').Trim().TrimStart('/').ToLowerInvariant()
+  if ($n -eq '.env' -or $n.StartsWith('.env/')) { return $true }
+  if ($n -eq 'meetings' -or $n.StartsWith('meetings/')) { return $true }
+  if ($n -eq 'logs' -or $n.StartsWith('logs/')) { return $true }
+  if ($n -eq 'models' -or ($n.StartsWith('models/') -and $n -ne 'models/manifest.json')) { return $true }
+  if ($n -eq 'runtime' -or $n.StartsWith('runtime/')) {
+    # product overlay разрешён
+    if ($n -match '^runtime/python/lib/site-packages/jazz_scribe(/|$)') { return $false }
+    if ($n -match '^runtime/python/lib/site-packages/jazz_scribe-[^/]*\.dist-info(/|$)') { return $false }
+    if ($n -match '^runtime/python/lib/site-packages/__editable__\.[^/]*jazz_scribe') { return $false }
+    return $true
+  }
+  return $false
+}
+
+function Test-IsBackupRootSafe {
+  param(
+    [string]$InstallDir,
+    [string]$BackupRoot
+  )
+  if ([string]::IsNullOrWhiteSpace($BackupRoot)) { return $false }
+  $installFull = [System.IO.Path]::GetFullPath($InstallDir).Replace('/', '\').TrimEnd('\')
+  $bakFull = [System.IO.Path]::GetFullPath($BackupRoot).Replace('/', '\').TrimEnd('\')
+  $prefix = $installFull + '\'
+  if (-not $bakFull.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    return $false
+  }
+  $leaf = Split-Path -Leaf $bakFull
+  if ($leaf -notmatch '^\.update-backup-\d{8}-\d{6}$') {
+    return $false
   }
   return $true
 }
@@ -427,6 +486,13 @@ function Repair-IncompleteUpdate {
     $backupRoot = [string]$doc.backup_root
   }
   if (-not [string]::IsNullOrWhiteSpace($backupRoot) -and (Test-Path -LiteralPath $backupRoot)) {
+    # N4: backup_root только под InstallDir и с именем .update-backup-yyyyMMdd-HHmmss
+    if (-not (Test-IsBackupRootSafe -InstallDir $InstallDir -BackupRoot $backupRoot)) {
+      Exit-WithCode -Code 4 -Message (
+        "backup_root в маркере вне каталога установки или с недопустимым именем: $backupRoot. " +
+        "Откат не выполнен. Проверьте .update-backup-* вручную, затем удалите маркер."
+      )
+    }
     Write-Info "Автооткат незавершённого обновления из $backupRoot"
     try {
       Invoke-Rollback -InstallDir $InstallDir -BackupRoot $backupRoot
@@ -582,6 +648,17 @@ function Resolve-ExpectedSha256 {
 
 # --- Download with resume / retries ----------------------------------------
 
+function Test-IsHttpsUri {
+  param([string]$Uri)
+  if ([string]::IsNullOrWhiteSpace($Uri)) { return $false }
+  try {
+    $u = [Uri]$Uri
+    return ($u.Scheme -eq 'https')
+  } catch {
+    return $false
+  }
+}
+
 function Invoke-DownloadFile {
   param(
     [string]$Uri,
@@ -601,6 +678,10 @@ function Invoke-DownloadFile {
   if ($ApiAssetUrl -and (Get-GitHubToken)) {
     $downloadUri = $ApiAssetUrl
     $headers["Accept"] = "application/octet-stream"
+  }
+  # N8: только HTTPS (в т.ч. после ручных redirect).
+  if (-not (Test-IsHttpsUri -Uri $downloadUri)) {
+    throw "Запрещена загрузка по не-HTTPS URI: $downloadUri"
   }
 
   $attempt = 0
@@ -627,11 +708,12 @@ function Invoke-DownloadFile {
       }
 
       # Prefer HttpWebRequest for Range resume + progress (PS 5.1 compatible).
+      # N8: AllowAutoRedirect=false — только ручной переход на https Location.
       $request = [System.Net.HttpWebRequest]::Create($downloadUri)
       $request.Method = "GET"
       $request.Timeout = $script:DownloadTimeoutSec * 1000
       $request.ReadWriteTimeout = $script:DownloadTimeoutSec * 1000
-      $request.AllowAutoRedirect = $true
+      $request.AllowAutoRedirect = $false
       $request.UserAgent = "jazz-scribe-updater"
       foreach ($key in $headers.Keys) {
         if ($key -eq "Accept") {
@@ -656,10 +738,44 @@ function Invoke-DownloadFile {
           $existing = 0L
           continue
         }
+        # Некоторые 3xx приходят как WebException
+        if ($_.Exception.Response) {
+          $redirCode = [int]$_.Exception.Response.StatusCode
+          if ($redirCode -ge 300 -and $redirCode -lt 400) {
+            $loc = $_.Exception.Response.Headers['Location']
+            $_.Exception.Response.Close()
+            if ([string]::IsNullOrWhiteSpace($loc)) {
+              throw "Redirect без Location ($redirCode)"
+            }
+            if (-not [System.Uri]::IsWellFormedUriString($loc, [System.UriKind]::Absolute)) {
+              $loc = ([System.Uri]([System.Uri]$downloadUri, $loc)).AbsoluteUri
+            }
+            if (-not (Test-IsHttpsUri -Uri $loc)) {
+              throw "Redirect на не-HTTPS запрещён: $loc"
+            }
+            $downloadUri = $loc
+            continue
+          }
+        }
         throw
       }
 
       $statusCode = [int]$response.StatusCode
+      if ($statusCode -ge 300 -and $statusCode -lt 400) {
+        $loc = $response.Headers['Location']
+        $response.Dispose()
+        if ([string]::IsNullOrWhiteSpace($loc)) {
+          throw "Redirect без Location ($statusCode)"
+        }
+        if (-not [System.Uri]::IsWellFormedUriString($loc, [System.UriKind]::Absolute)) {
+          $loc = ([System.Uri]([System.Uri]$downloadUri, $loc)).AbsoluteUri
+        }
+        if (-not (Test-IsHttpsUri -Uri $loc)) {
+          throw "Redirect на не-HTTPS запрещён: $loc"
+        }
+        $downloadUri = $loc
+        continue
+      }
       # If we asked for a Range but got 200, the server ignored it — rewrite from scratch.
       if ($existing -gt 0 -and $statusCode -eq 200) {
         Write-WarnRu "Сервер не поддержал докачку (HTTP 200 вместо 206) — скачиваю заново."
@@ -785,32 +901,58 @@ function Get-StagingRootContent {
 function Expand-SafeArchive {
   <#
   .SYNOPSIS
-    Распаковка zip с защитой от zip-slip (пути вне Destination / абсолютные / ..).
+    Распаковка zip с защитой от zip-slip и zip-bomb (B3).
   #>
   param(
     [Parameter(Mandatory = $true)][string]$ZipPath,
-    [Parameter(Mandatory = $true)][string]$Destination
+    [Parameter(Mandatory = $true)][string]$Destination,
+    [long]$MaxUncompressedBytes = 0,
+    [int]$MaxEntries = 0
   )
+  if ($MaxUncompressedBytes -le 0) { $MaxUncompressedBytes = $script:MaxZipUncompressedBytes }
+  if ($MaxEntries -le 0) { $MaxEntries = $script:MaxZipEntries }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $destFull = [System.IO.Path]::GetFullPath($Destination)
-  # Normalize for cross-platform prefix checks (Windows '\', Linux/macOS '/').
   $destFullNorm = $destFull.Replace('/', '\').TrimEnd('\')
   if (-not (Test-Path -LiteralPath $destFull)) {
     New-Item -ItemType Directory -Force -Path $destFull | Out-Null
   }
   $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ZipPath).Path)
   try {
+    $fileEntries = @($archive.Entries | Where-Object {
+      -not ([string]::IsNullOrWhiteSpace($_.FullName)) -and
+      -not ($_.FullName.EndsWith('/') -or $_.FullName.EndsWith('\'))
+    })
+    if ($fileEntries.Count -gt $MaxEntries) {
+      throw "Слишком много файлов в zip: $($fileEntries.Count) > $MaxEntries (zip bomb?)"
+    }
+    $declaredTotal = 0L
+    foreach ($e in $fileEntries) {
+      $declaredTotal += [int64]$e.Length
+      if ($declaredTotal -gt $MaxUncompressedBytes) {
+        throw "Заявленный uncompressed размер zip > $MaxUncompressedBytes байт (zip bomb?)"
+      }
+    }
+    $writtenTotal = 0L
     foreach ($entry in $archive.Entries) {
       $name = $entry.FullName
       if ([string]::IsNullOrWhiteSpace($name)) { continue }
-      # Normalize separators; reject absolute / drive / parent traversal.
       $norm = $name -replace '/', '\'
       if ($norm.StartsWith('\') -or $norm -match '^[A-Za-z]:') {
         throw "Небезопасный путь в архиве (абсолютный): $name"
       }
-      $parts = $norm.Split('\') | Where-Object { $_ -ne '' }
+      $parts = @($norm.Split('\') | Where-Object { $_ -ne '' })
       if ($parts | Where-Object { $_ -eq '..' }) {
         throw "Небезопасный путь в архиве (zip-slip ..): $name"
+      }
+      foreach ($part in $parts) {
+        if ($part.Contains(':') -or $part.EndsWith(' ') -or $part.EndsWith('.')) {
+          throw "Небезопасный сегмент пути в архиве: $name"
+        }
+        $stem = ($part.Split('.', 2)[0]).ToLowerInvariant()
+        if ($script:WinReservedNames -contains $stem) {
+          throw "Зарезервированное имя в архиве: $name"
+        }
       }
       $target = [System.IO.Path]::GetFullPath((Join-Path $destFull ($parts -join [System.IO.Path]::DirectorySeparatorChar)))
       $targetNorm = $target.Replace('/', '\').TrimEnd('\')
@@ -828,7 +970,16 @@ function Expand-SafeArchive {
       if ($parent -and -not (Test-Path -LiteralPath $parent)) {
         New-Item -ItemType Directory -Force -Path $parent | Out-Null
       }
+      $declared = [int64]$entry.Length
+      if (($writtenTotal + $declared) -gt $MaxUncompressedBytes) {
+        throw "Превышен лимит распаковки $MaxUncompressedBytes байт (zip bomb?)"
+      }
       [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+      $actual = [int64](Get-Item -LiteralPath $target).Length
+      if ($actual -ne $declared) {
+        throw "Размер после распаковки не совпал с заявленным для $name : $actual ≠ $declared"
+      }
+      $writtenTotal += $actual
     }
   } finally {
     $archive.Dispose()
@@ -1096,10 +1247,16 @@ function Invoke-LogicUpdate {
 
   # Validate paths + staging sha/size BEFORE any install writes.
   $stagingFiles = @{}
+  $stagingExpectedSha = @{}
+  $installFullPre = [System.IO.Path]::GetFullPath($InstallDir)
+  $installPrefixPre = $installFullPre.Replace('/', '\').TrimEnd('\') + '\'
   foreach ($item in $files) {
     $rel = ConvertTo-LogicRelPath -Path ([string]$item.path)
     if (-not (Test-IsSafeLogicRelPath -Path $rel)) {
       throw "небезопасный path в манифесте: $($item.path)"
+    }
+    if (Test-IsLogicProtectedPath -RelativePath $rel) {
+      throw "защищённый path в files[] запрещён: $rel"
     }
     $src = Join-Path $StagingRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
     $srcFull = [System.IO.Path]::GetFullPath($src)
@@ -1110,10 +1267,18 @@ function Invoke-LogicUpdate {
         -not $srcNorm.StartsWith($stagePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
       throw "path traversal в staging: $rel"
     }
+    $destProbe = [System.IO.Path]::GetFullPath(
+      (Join-Path $InstallDir ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar))
+    )
+    $destProbeNorm = $destProbe.Replace('/', '\').TrimEnd('\')
+    if ($destProbeNorm -ne $installFullPre.Replace('/', '\').TrimEnd('\') -and
+        -not $destProbeNorm.StartsWith($installPrefixPre, [System.StringComparison]::OrdinalIgnoreCase)) {
+      throw "path traversal в destination (files): $rel"
+    }
     if (-not (Test-Path -LiteralPath $srcFull -PathType Leaf)) {
       throw "в staging нет файла из манифеста: $rel"
     }
-    $fi = Get-Item -LiteralPath $srcFull
+    $fi = Get-Item -LiteralPath $srcFull -Force
     if ($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
       throw "symlink/reparse в staging запрещён: $rel"
     }
@@ -1128,11 +1293,23 @@ function Invoke-LogicUpdate {
       throw "sha256 mismatch staging $rel"
     }
     $stagingFiles[$rel] = $srcFull
+    $stagingExpectedSha[$rel] = $expectedSha
   }
   foreach ($d in $deleted) {
     $rel = ConvertTo-LogicRelPath -Path ([string]$d)
     if (-not (Test-IsSafeLogicRelPath -Path $rel)) {
       throw "небезопасный path в deleted: $d"
+    }
+    if (Test-IsLogicProtectedPath -RelativePath $rel) {
+      throw "защищённый path в deleted[] запрещён: $rel"
+    }
+    $destProbe = [System.IO.Path]::GetFullPath(
+      (Join-Path $InstallDir ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar))
+    )
+    $destProbeNorm = $destProbe.Replace('/', '\').TrimEnd('\')
+    if ($destProbeNorm -ne $installFullPre.Replace('/', '\').TrimEnd('\') -and
+        -not $destProbeNorm.StartsWith($installPrefixPre, [System.StringComparison]::OrdinalIgnoreCase)) {
+      throw "path traversal в destination (deleted): $rel"
     }
   }
 
@@ -1195,9 +1372,24 @@ function Invoke-LogicUpdate {
     # Сначала удаления, потом записи.
     foreach ($d in $deleted) {
       $rel = ConvertTo-LogicRelPath -Path ([string]$d)
+      if (Test-IsLogicProtectedPath -RelativePath $rel) {
+        throw "защищённый path в deleted[] при apply: $rel"
+      }
       $dest = Join-Path $InstallDir ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-      if (Test-Path -LiteralPath $dest) {
-        Remove-Item -LiteralPath $dest -Force -ErrorAction Stop
+      $destFull = [System.IO.Path]::GetFullPath($dest)
+      $installFull = [System.IO.Path]::GetFullPath($InstallDir)
+      $installPrefix = $installFull.Replace('/', '\').TrimEnd('\') + '\'
+      $destNorm = $destFull.Replace('/', '\').TrimEnd('\')
+      if ($destNorm -ne $installFull.Replace('/', '\').TrimEnd('\') -and
+          -not $destNorm.StartsWith($installPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "path traversal при delete: $rel"
+      }
+      if (Test-Path -LiteralPath $destFull) {
+        $destItem = Get-Item -LiteralPath $destFull -Force
+        if ($destItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+          throw "symlink/reparse в destination при delete запрещён: $rel"
+        }
+        Remove-Item -LiteralPath $destFull -Force -ErrorAction Stop
       }
       $applied++
       Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "applying" `
@@ -1206,6 +1398,9 @@ function Invoke-LogicUpdate {
 
     foreach ($item in $files) {
       $rel = ConvertTo-LogicRelPath -Path ([string]$item.path)
+      if (Test-IsLogicProtectedPath -RelativePath $rel) {
+        throw "защищённый path в files[] при apply: $rel"
+      }
       $srcFull = $stagingFiles[$rel]
       $dest = Join-Path $InstallDir ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
       $destFull = [System.IO.Path]::GetFullPath($dest)
@@ -1215,6 +1410,22 @@ function Invoke-LogicUpdate {
       if ($destNorm -ne $installFull.Replace('/', '\').TrimEnd('\') -and
           -not $destNorm.StartsWith($installPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "path traversal при apply: $rel"
+      }
+      # N3: destination не должен быть reparse/junction
+      if (Test-Path -LiteralPath $destFull) {
+        $destItem = Get-Item -LiteralPath $destFull -Force
+        if ($destItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+          throw "symlink/reparse в destination при apply запрещён: $rel"
+        }
+      }
+      # N6: повторный hash перед copy (TOCTOU staging)
+      $rehash = Get-FileSha256Hex -Path $srcFull
+      if ($rehash -ne $stagingExpectedSha[$rel]) {
+        throw "TOCTOU: sha256 staging изменился перед copy: $rel"
+      }
+      $srcItem = Get-Item -LiteralPath $srcFull -Force
+      if ($srcItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "symlink/reparse в staging перед copy запрещён: $rel"
       }
       $destDir = Split-Path -Parent $destFull
       if ($destDir -and -not (Test-Path -LiteralPath $destDir)) {
@@ -1273,7 +1484,13 @@ function Invoke-DownloadAndVerifyAsset {
       throw "sha256"
     }
   } else {
-    Write-WarnRu "SHA256 для $($AssetRelease.AssetName) не найден — продолжаю только с проверкой размера."
+    # N1: hard-fail без checksum (logic всегда; full — только с -AllowInsecureNoChecksum)
+    if ($AllowInsecureNoChecksum) {
+      Write-WarnRu ("SHA256 для $($AssetRelease.AssetName) не найден — продолжаю ТОЛЬКО из-за " +
+        "-AllowInsecureNoChecksum (небезопасно).")
+    } else {
+      throw "nochecksum"
+    }
   }
   return $zipPath
 }
@@ -1383,8 +1600,8 @@ function Main {
           $logicZip = Invoke-DownloadAndVerifyAsset -AssetRelease $logicAssetInfo -WorkDir $dryWork
         } catch {
           $msg = $_.Exception.Message
-          if ($msg -eq "sha256" -or $msg.StartsWith("size:")) {
-            Exit-WithCode -Code 3 -Message "DryRun: повреждён logic-zip ($msg)"
+          if ($msg -eq "sha256" -or $msg -eq "nochecksum" -or $msg.StartsWith("size:")) {
+            Exit-WithCode -Code 3 -Message "DryRun: проверка logic-zip не прошла ($msg)"
           }
           Exit-WithCode -Code 2 -Message "DryRun: не удалось скачать logic-zip: $msg"
         }
@@ -1430,8 +1647,8 @@ function Main {
         $logicZip = Invoke-DownloadAndVerifyAsset -AssetRelease $logicAssetInfo -WorkDir $work
       } catch {
         $msg = $_.Exception.Message
-        if ($msg -eq "sha256" -or $msg.StartsWith("size:")) {
-          Exit-WithCode -Code 3 -Message "Проверка logic-zip не прошла ($msg)"
+        if ($msg -eq "sha256" -or $msg -eq "nochecksum" -or $msg.StartsWith("size:")) {
+          Exit-WithCode -Code 3 -Message "Проверка logic-zip не прошла ($msg). Нужен SHA256 digest/checksum."
         }
         if ($Mode -eq "logic") {
           Exit-WithCode -Code 2 -Message "Загрузка logic-zip не удалась: $msg"
@@ -1544,7 +1761,17 @@ function Main {
       }
       Write-Info "SHA256 OK"
     } else {
-      Write-WarnRu "SHA256 для актива не найден (нет digest и checksum-файла) — продолжаю только с проверкой размера."
+      # N1: без checksum — отказ, кроме явного -AllowInsecureNoChecksum
+      if ($AllowInsecureNoChecksum) {
+        Write-WarnRu ("SHA256 для актива не найден — продолжаю ТОЛЬКО из-за " +
+          "-AllowInsecureNoChecksum (небезопасно).")
+      } else {
+        Exit-WithCode -Code 3 -Message (
+          "SHA256 для актива не найден (нет digest и checksum-файла). " +
+          "Отказ в целях безопасности. Повторите когда Release публикует .sha256/SHA256SUMS, " +
+          "или (на свой риск) -AllowInsecureNoChecksum."
+        )
+      }
     }
 
     Write-Step "Распаковка (zip-slip safe)"

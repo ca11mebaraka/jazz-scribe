@@ -202,23 +202,22 @@ def test_validate_rejects_nonempty_post_install() -> None:
     assert any("post_install" in e for e in errs)
 
 
-def test_identical_trees_force_version_only_not_empty(tmp_path: Path) -> None:
-    """Design: VERSION всегда в files[]; при идентичном дереве пакет = только VERSION."""
+def test_identical_trees_yield_logic_empty(tmp_path: Path) -> None:
+    """Q6: идентичное logic-дерево → LOGIC_EMPTY, не VERSION-only пакет."""
     out_dir = tmp_path / "out"
     base = tmp_path / "base"
     _make_full_layout(out_dir, version="0.1.27", bundle="same\n")
     _make_full_layout(base, version="0.1.27", bundle="same\n")
     zpath = tmp_path / "logic.zip"
-    manifest = build_logic_package(
-        out_dir,
-        version="0.1.27",
-        base_version="0.1.26",
-        out_zip=zpath,
-        base_dir=base,
-    )
-    assert len(manifest["files"]) == 1
-    assert manifest["files"][0]["path"].lower() == "version"
-    assert manifest["deleted"] == []
+    with pytest.raises(ValueError, match="LOGIC_EMPTY"):
+        build_logic_package(
+            out_dir,
+            version="0.1.27",
+            base_version="0.1.26",
+            out_zip=zpath,
+            base_dir=base,
+        )
+    assert not zpath.exists()
 
 
 def test_build_hard_max_rejects_oversized_zip(
@@ -374,3 +373,45 @@ def test_cli_empty_delta_exit_code_via_validate() -> None:
     src = (_SCRIPTS / "build_logic_package.py").read_text(encoding="utf-8")
     assert "LOGIC_EMPTY:" in src
     assert "return 2" in src
+
+
+def test_b1_validate_rejects_protected_deleted_paths() -> None:
+    is_protected = _build.is_protected_install_path
+    for path in (
+        ".env",
+        "meetings/secret.md",
+        "logs/app.log",
+        "models/weights.bin",
+        "runtime/python/python.exe",
+        "runtime/node/node.exe",
+        "runtime/browser/chrome.exe",
+    ):
+        assert is_protected(path), path
+        doc = {
+            "schema_version": 1,
+            "version": "0.1.27",
+            "base_version": "0.1.26",
+            "runtime_fingerprint": "sha256:" + ("ab" * 32),
+            "runtime_fingerprint_algo": "path-size-v1",
+            "files": [
+                {
+                    "path": "VERSION",
+                    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "size": 0,
+                }
+            ],
+            "deleted": [path],
+            "post_install": [],
+        }
+        errs = validate_manifest_dict(doc)
+        assert any("deleted" in e for e in errs), (path, errs)
+
+
+def test_n2_is_safe_rel_path_rejects_ads_reserved_trailing() -> None:
+    assert is_safe_rel_path("bridge/ok.js")
+    assert not is_safe_rel_path("bridge/foo:ADS")
+    assert not is_safe_rel_path("CON")
+    assert not is_safe_rel_path("NUL")
+    assert not is_safe_rel_path("com1.txt")
+    assert not is_safe_rel_path("bridge/foo.")
+    assert not is_safe_rel_path("bridge/foo ")

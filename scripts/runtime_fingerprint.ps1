@@ -19,7 +19,6 @@ function Normalize-FingerprintRelPath {
   $p = $Path.Replace('\', '/').Trim()
   while ($p.StartsWith('./')) { $p = $p.Substring(2) }
   while ($p.StartsWith('/')) { $p = $p.Substring(1) }
-  # Схлопнуть пустые сегменты
   $parts = @($p.Split('/') | Where-Object { $_ -ne '' -and $_ -ne '.' })
   if ($parts.Count -eq 0) { return "" }
   return ($parts -join '/').ToLowerInvariant()
@@ -75,6 +74,11 @@ function Test-RuntimeFingerprintsEqual {
   }
 }
 
+function Test-IsReparseItem {
+  param([Parameter(Mandatory = $true)]$Item)
+  return [bool]($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+}
+
 function Get-RuntimePathSizePairs {
   param([Parameter(Mandatory = $true)][string]$Root)
   $rootFull = [System.IO.Path]::GetFullPath($Root)
@@ -93,20 +97,39 @@ function Get-RuntimePathSizePairs {
   foreach ($dir in $roots) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
     $dirFull = [System.IO.Path]::GetFullPath($dir)
-    if ($seenDirs.ContainsKey($dirFull.ToLowerInvariant())) { continue }
-    $seenDirs[$dirFull.ToLowerInvariant()] = $true
+    $dirKey = $dirFull.ToLowerInvariant()
+    if ($seenDirs.ContainsKey($dirKey)) { continue }
+    $seenDirs[$dirKey] = $true
 
-    Get-ChildItem -LiteralPath $dirFull -Recurse -Force -File -ErrorAction Stop | ForEach-Object {
-      $item = $_
-      # ReparsePoint / symlink
-      if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-        $relBad = $item.FullName.Substring($rootFull.Length).TrimStart('\', '/')
-        throw "symlink/reparse не допускается в runtime fingerprint: $relBad"
+    # N5: не следовать directory junctions — ручной обход, fail closed на ReparsePoint.
+    $stack = New-Object System.Collections.Generic.Stack[string]
+    $stack.Push($dirFull)
+    while ($stack.Count -gt 0) {
+      $current = $stack.Pop()
+      $dirItem = Get-Item -LiteralPath $current -Force
+      if (Test-IsReparseItem -Item $dirItem) {
+        $relBad = $current.Substring($rootFull.Length).TrimStart('\', '/')
+        throw "symlink/reparse/junction каталог не допускается в runtime fingerprint: $relBad"
       }
-      $rel = $item.FullName.Substring($rootFull.Length).TrimStart('\', '/')
-      $norm = Normalize-FingerprintRelPath -Path $rel
-      if (-not (Test-ShouldIncludeFingerprintPath -NormalizedPath $norm)) { return }
-      $pairs.Add([pscustomobject]@{ Path = $norm; Size = [int64]$item.Length }) | Out-Null
+      $children = @(Get-ChildItem -LiteralPath $current -Force -ErrorAction Stop)
+      foreach ($child in $children) {
+        if ($child.PSIsContainer) {
+          if (Test-IsReparseItem -Item $child) {
+            $relBad = $child.FullName.Substring($rootFull.Length).TrimStart('\', '/')
+            throw "symlink/reparse/junction каталог не допускается в runtime fingerprint: $relBad"
+          }
+          $stack.Push($child.FullName)
+          continue
+        }
+        if (Test-IsReparseItem -Item $child) {
+          $relBad = $child.FullName.Substring($rootFull.Length).TrimStart('\', '/')
+          throw "symlink/reparse не допускается в runtime fingerprint: $relBad"
+        }
+        $rel = $child.FullName.Substring($rootFull.Length).TrimStart('\', '/')
+        $norm = Normalize-FingerprintRelPath -Path $rel
+        if (-not (Test-ShouldIncludeFingerprintPath -NormalizedPath $norm)) { continue }
+        $pairs.Add([pscustomobject]@{ Path = $norm; Size = [int64]$child.Length }) | Out-Null
+      }
     }
   }
 
@@ -172,7 +195,6 @@ function Write-RuntimeFingerprintFile {
   }
   $path = Join-Path $Root "RUNTIME_FINGERPRINT"
   $content = "{0}`n{1}`n" -f $script:RuntimeFingerprintAlgo, $Fingerprint
-  # ASCII без BOM (PS 5.1 Set-Content -Encoding UTF8 пишет BOM).
   $enc = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText($path, $content, $enc)
   return $path
@@ -181,22 +203,31 @@ function Write-RuntimeFingerprintFile {
 function Get-InstallRuntimeFingerprint {
   <#
   .SYNOPSIS
-    Читает RUNTIME_FINGERPRINT если валиден; иначе пересчитывает обходом.
+    Всегда пересчитывает path-size-v1 (B2). Файл RUNTIME_FINGERPRINT — кэш:
+    при mismatch с обходом — отказ (не доверяем файлу как источнику истины).
   #>
   param([Parameter(Mandatory = $true)][string]$Root)
-  try {
-    $fromFile = Read-RuntimeFingerprintFile -Root $Root
-    if ($null -ne $fromFile -and $fromFile.Algo -eq $script:RuntimeFingerprintAlgo) {
-      return [string]$fromFile.RuntimeFingerprint
-    }
-  } catch {
-    # fallback на обход
-  }
   $py = Join-Path $Root "runtime\python"
-  $node = Join-Path $Root "runtime\node"
-  if (-not (Test-Path -LiteralPath $py) -and -not (Test-Path -LiteralPath (Join-Path $Root "runtime/python"))) {
+  $pyAlt = Join-Path $Root "runtime/python"
+  if (-not (Test-Path -LiteralPath $py) -and -not (Test-Path -LiteralPath $pyAlt)) {
     return $null
   }
   $info = Get-RuntimeFingerprint -Root $Root
-  return [string]$info.RuntimeFingerprint
+  $computed = [string]$info.RuntimeFingerprint
+  try {
+    $fromFile = Read-RuntimeFingerprintFile -Root $Root
+    if ($null -ne $fromFile -and $fromFile.Algo -eq $script:RuntimeFingerprintAlgo) {
+      $fileFp = [string]$fromFile.RuntimeFingerprint
+      if (-not (Test-RuntimeFingerprintsEqual -Left $fileFp -Right $computed)) {
+        throw ("RUNTIME_FINGERPRINT не совпал с пересчётом path-size-v1 " +
+          "(файл=$fileFp, факт=$computed). Возможна подмена маркера — нужен full или восстановление.")
+      }
+    }
+  } catch {
+    # mismatch / битый файл — пробрасываем; отсутствие файла OK
+    if ($_.Exception.Message -match 'не совпал|RUNTIME_FINGERPRINT:') {
+      throw
+    }
+  }
+  return $computed
 }

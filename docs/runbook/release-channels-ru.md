@@ -220,18 +220,24 @@ scripts\update-jazz-scribe.cmd -Mode full -Version <предыдущая> -Force
 | Приватный репо 401/404 | Задайте `GITHUB_TOKEN` / `GH_TOKEN` в окружении |
 | SHA256 / size fail (код 3) | Удалите битый zip, проверьте прокси/AV, повторите |
 | В Release нет logic-zip | Пустой delta, O4 drift или fail verify — пользователям хватит full; менеджеру смотреть лог Release |
-| Logic «почти пустой» (только `VERSION`) | Возможна no-op публикация при идентичном logic-дереве — не считать это полезным delta; предпочтительно не выпускать без реальных изменений (замечание QA) |
+| Идентичное logic-дерево (LOGIC_EMPTY) | `build_logic_package` не публикует logic-zip (exit 2); Release ставит `publish_logic=false`; пользователям достаточно full |
 | Нужна первая установка | Только full-zip (распаковка) или updater `-Mode full` / `auto` без install |
 
 ---
 
-## 5. Ограничения (не проверено без Windows PowerShell 5.1)
+## 5. Ограничения
+
+### 5.1. Остаточный риск fingerprint (N9, accepted)
+
+Алгоритм `path-size-v1` хеширует только `(relative_path, size)` по `runtime/python`+`runtime/node` (без product overlay). **Не ловит** подмену байт внутри файла при том же path и size. Это сознательный компромисс (полный sha256 ~1.5 ГБ отвергнут). Защита от чужой runtime-линейки и смены pin'ов — да; Authenticode / targeted same-size attack — нет. Опциональное усиление (sha256 `python.exe`/`node.exe`/torch libs) — отдельная задача.
+
+### 5.2. Не проверено без Windows PowerShell 5.1
 
 Честно **не** считать проверенным только по Linux `pwsh` / pytest (отчёты QA/DevOps):
 
 1. BOM / `Set-Content -Encoding UTF8` vs ASCII при записи `VERSION` / marker JSON на **Windows PowerShell 5.1**.
 2. `HttpWebRequest` Range resume и корпоративный прокси на 5.1 при скачивании full/logic.
-3. NTFS reparse / symlink edge cases при extract/apply.
+3. NTFS reparse / symlink / junction / ADS edge cases при extract/apply.
 4. E2E: full → logic с GitHub Release → `jazz-scribe.cmd --version` / `--self-check` / `doctor` на пользовательской Windows без admin.
 5. Время обхода fingerprint на ~1.5 ГБ `runtime/python`+`runtime/node` на холодном диске.
 6. Блокировки файлов антивирусом во время atomic apply.

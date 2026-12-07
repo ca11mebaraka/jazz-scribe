@@ -182,3 +182,76 @@ def test_verify_size_gate(tmp_path: Path) -> None:
     errs = verify_logic_zip(zpath, hard_max=10)
     assert any("превышает лимит" in e for e in errs), errs
     assert LOGIC_HARD_MAX_BYTES == 32 * 1024 * 1024
+
+
+def test_b1_verify_rejects_protected_deleted(tmp_path: Path) -> None:
+    empty_sha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    deleted_paths = (
+        ".env",
+        "meetings/x.md",
+        "logs/a.log",
+        "models/w.bin",
+        "runtime/python/python.exe",
+    )
+    for deleted in deleted_paths:
+        zpath = tmp_path / f"del-{deleted.replace('/', '_')}.zip"
+        manifest = {
+            "schema_version": 1,
+            "version": "0.1.27",
+            "base_version": "0.1.26",
+            "runtime_fingerprint": "sha256:" + ("ab" * 32),
+            "runtime_fingerprint_algo": "path-size-v1",
+            "files": [{"path": "VERSION", "sha256": empty_sha, "size": 0}],
+            "deleted": [deleted],
+            "post_install": [],
+        }
+        with zipfile.ZipFile(zpath, "w") as zf:
+            zf.writestr("logic-manifest.json", json.dumps(manifest))
+            zf.writestr("VERSION", b"")
+        errs = verify_logic_zip(zpath)
+        assert any("deleted" in e for e in errs), (deleted, errs)
+
+
+def test_b3_verify_rejects_uncompressed_bomb(tmp_path: Path) -> None:
+    """Сжатый zip маленький, uncompressed >> лимит."""
+    zpath = tmp_path / "bomb.zip"
+    # 1 MiB zeros compresses tiny; claim via ZipInfo is automatic from writestr
+    blob = b"\x00" * (1024 * 1024)
+    digest = __import__("hashlib").sha256(blob).hexdigest()
+    manifest = {
+        "schema_version": 1,
+        "version": "0.1.27",
+        "base_version": "0.1.26",
+        "runtime_fingerprint": "sha256:" + ("cd" * 32),
+        "runtime_fingerprint_algo": "path-size-v1",
+        "files": [{"path": "bridge/big.bin", "sha256": digest, "size": len(blob)}],
+        "deleted": [],
+        "post_install": [],
+    }
+    with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("logic-manifest.json", json.dumps(manifest))
+        zf.writestr("bridge/big.bin", blob)
+    # compressed may be << 1MiB; force uncompressed_max tiny
+    errs = verify_logic_zip(zpath, hard_max=10 * 1024 * 1024, uncompressed_max=1000)
+    assert any("uncompressed" in e for e in errs), errs
+
+
+def test_n2_verify_rejects_ads_name(tmp_path: Path) -> None:
+    empty_sha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    zpath = tmp_path / "ads.zip"
+    manifest = {
+        "schema_version": 1,
+        "version": "0.1.27",
+        "base_version": "0.1.26",
+        "runtime_fingerprint": "sha256:" + ("ef" * 32),
+        "runtime_fingerprint_algo": "path-size-v1",
+        "files": [{"path": "VERSION", "sha256": empty_sha, "size": 0}],
+        "deleted": [],
+        "post_install": [],
+    }
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.writestr("logic-manifest.json", json.dumps(manifest))
+        zf.writestr("VERSION", b"")
+        zf.writestr("bridge/foo:ADS", b"x")
+    errs = verify_logic_zip(zpath)
+    assert any("небезопас" in e for e in errs), errs

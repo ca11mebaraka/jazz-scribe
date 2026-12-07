@@ -334,4 +334,89 @@ Describe "logic update helpers" {
     Test-IsPreservedPath -RelativePath ".env" | Should -Be $true
     Test-IsPreservedPath -RelativePath "jazz-scribe.cmd" | Should -Be $false
   }
+
+  It "B1 Test-IsLogicProtectedPath blocks user data and runtime" {
+    Test-IsLogicProtectedPath -RelativePath ".env" | Should -Be $true
+    Test-IsLogicProtectedPath -RelativePath "meetings/x.md" | Should -Be $true
+    Test-IsLogicProtectedPath -RelativePath "logs/a.log" | Should -Be $true
+    Test-IsLogicProtectedPath -RelativePath "models/weights.bin" | Should -Be $true
+    Test-IsLogicProtectedPath -RelativePath "runtime/python/python.exe" | Should -Be $true
+    Test-IsLogicProtectedPath -RelativePath "bridge/app.js" | Should -Be $false
+    Test-IsLogicProtectedPath -RelativePath "runtime/python/Lib/site-packages/jazz_scribe/x.py" | Should -Be $false
+  }
+
+  It "B1 Invoke-LogicUpdate rejects protected deleted before writes" {
+    $dir = Join-Path $TestDrive "prot-del"
+    $stage = Join-Path $TestDrive "prot-del-stage"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    New-Item -ItemType Directory -Force -Path $stage | Out-Null
+    Set-Content -Path (Join-Path $dir "VERSION") -Value "0.1.26" -Encoding ASCII
+    Set-Content -Path (Join-Path $dir ".env") -Value "SECRET=1" -Encoding utf8
+    Set-Content -Path (Join-Path $stage "VERSION") -Value "0.1.27" -Encoding ASCII
+    $shaVer = (Get-FileHash -LiteralPath (Join-Path $stage "VERSION") -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sizeVer = [int64](Get-Item (Join-Path $stage "VERSION")).Length
+    $manifest = [pscustomobject]@{
+      schema_version = 1
+      version = "0.1.27"
+      base_version = "0.1.26"
+      runtime_fingerprint = "sha256:" + ("aa" * 32)
+      runtime_fingerprint_algo = "path-size-v1"
+      files = @([pscustomobject]@{ path = "VERSION"; sha256 = $shaVer; size = $sizeVer })
+      deleted = @(".env")
+      post_install = @()
+    }
+    { Invoke-LogicUpdate -InstallDir $dir -StagingRoot $stage -Manifest $manifest } |
+      Should -Throw -ExpectedMessage "*защищённый*"
+    (Get-Content (Join-Path $dir ".env") -Raw).Trim() | Should -Be "SECRET=1"
+    (Get-Content (Join-Path $dir "VERSION") -Raw).Trim() | Should -Be "0.1.26"
+  }
+
+  It "B2 Get-InstallRuntimeFingerprint refuses mismatched RUNTIME_FINGERPRINT file" {
+    $dir = Join-Path $TestDrive "fp-trust"
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\python") | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\python\python.exe"), [byte[]](1, 2, 3))
+    $real = Get-RuntimeFingerprint -Root $dir
+    $fake = "sha256:" + ("bb" * 32)
+    $enc = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText((Join-Path $dir "RUNTIME_FINGERPRINT"), "path-size-v1`n$fake`n", $enc)
+    { Get-InstallRuntimeFingerprint -Root $dir } | Should -Throw -ExpectedMessage "*не совпал*"
+    # файл не источник истины — после записи корректного маркера пересчёт совпадает
+    Write-RuntimeFingerprintFile -Root $dir -Fingerprint $real.RuntimeFingerprint | Out-Null
+    (Get-InstallRuntimeFingerprint -Root $dir) | Should -Be $real.RuntimeFingerprint
+  }
+
+  It "B2 Get-InstallRuntimeFingerprint returns recomputed when file matches" {
+    $dir = Join-Path $TestDrive "fp-ok"
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\python") | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\python\python.exe"), [byte[]](9, 9))
+    $info = Get-RuntimeFingerprint -Root $dir
+    Write-RuntimeFingerprintFile -Root $dir -Fingerprint $info.RuntimeFingerprint | Out-Null
+    $got = Get-InstallRuntimeFingerprint -Root $dir
+    $got | Should -Be $info.RuntimeFingerprint
+  }
+
+  It "N2 Test-IsSafeLogicRelPath rejects ADS reserved trailing" {
+    Test-IsSafeLogicRelPath -Path "bridge/foo:ADS" | Should -Be $false
+    Test-IsSafeLogicRelPath -Path "CON" | Should -Be $false
+    Test-IsSafeLogicRelPath -Path "NUL" | Should -Be $false
+    Test-IsSafeLogicRelPath -Path "bridge/foo." | Should -Be $false
+    Test-IsSafeLogicRelPath -Path "bridge/foo " | Should -Be $false
+  }
+
+  It "N4 Test-IsBackupRootSafe requires install prefix and name pattern" {
+    $dir = Join-Path $TestDrive "bak-safe"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $good = Join-Path $dir ".update-backup-20261207-120000"
+    New-Item -ItemType Directory -Force -Path $good | Out-Null
+    Test-IsBackupRootSafe -InstallDir $dir -BackupRoot $good | Should -Be $true
+    Test-IsBackupRootSafe -InstallDir $dir -BackupRoot (Join-Path $TestDrive "outside") | Should -Be $false
+    Test-IsBackupRootSafe -InstallDir $dir -BackupRoot (Join-Path $dir "evil") | Should -Be $false
+  }
+
+  It "N8 Test-IsHttpsUri rejects http" {
+    Test-IsHttpsUri -Uri "https://example.com/a.zip" | Should -Be $true
+    Test-IsHttpsUri -Uri "http://example.com/a.zip" | Should -Be $false
+    Test-IsHttpsUri -Uri "ftp://example.com/a.zip" | Should -Be $false
+  }
+
 }

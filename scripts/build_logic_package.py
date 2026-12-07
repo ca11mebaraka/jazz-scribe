@@ -31,9 +31,39 @@ from runtime_fingerprint import (  # noqa: E402
 
 SCHEMA_VERSION = 1
 MANIFEST_NAME = "logic-manifest.json"
-LOGIC_HARD_MAX_BYTES = 32 * 1024 * 1024  # Q7: 32 MiB
+LOGIC_HARD_MAX_BYTES = 32 * 1024 * 1024  # Q7: сжатый zip ≤ 32 MiB
+LOGIC_UNCOMPRESSED_MAX_BYTES = 128 * 1024 * 1024  # B3: сумма ZipInfo.file_size
+LOGIC_MAX_ZIP_ENTRIES = 5000  # B3: число файловых entry (без каталогов)
 
 _VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+
+# Windows reserved device names (N2).
+_WIN_RESERVED = frozenset(
+    {
+        "con",
+        "prn",
+        "aux",
+        "nul",
+        "com1",
+        "com2",
+        "com3",
+        "com4",
+        "com5",
+        "com6",
+        "com7",
+        "com8",
+        "com9",
+        "lpt1",
+        "lpt2",
+        "lpt3",
+        "lpt4",
+        "lpt5",
+        "lpt6",
+        "lpt7",
+        "lpt8",
+        "lpt9",
+    }
+)
 
 # Корни / маски logic-eligible (design §6.2).
 _ROOT_FILES = {
@@ -104,25 +134,61 @@ def compare_semver(left: str, right: str) -> int:
 
 
 def is_safe_rel_path(path: str) -> bool:
-    """Отвергнуть absolute / .. / пустые / NUL (design §7)."""
+    """Отвергнуть absolute / .. / пустые / NUL / ADS / reserved / trailing .|space (design §7, N2)."""
     if path is None:
         return False
     raw = str(path)
     if "\x00" in raw:
         return False
-    p = raw.replace("\\", "/").strip()
+    # Не trim() целиком до проверки хвоста: «foo » и «foo.» должны отсекаться.
+    p = raw.replace("\\", "/")
     if not p or p in (".", "/"):
         return False
     if p.startswith("/") or p.startswith("//"):
         return False
     if re.match(r"^[A-Za-z]:", p):
         return False
-    parts = [x for x in p.split("/") if x not in ("", ".")]
+    # UNC / mixed
+    if p.startswith("//") or p.startswith("\\\\"):
+        return False
+    parts_raw = p.split("/")
+    parts = [x for x in parts_raw if x not in ("", ".")]
     if not parts:
         return False
-    if any(part == ".." for part in parts):
-        return False
+    for part in parts:
+        if part == "..":
+            return False
+        # NTFS ADS: "file:stream" (исключая drive "C:" уже выше на всём пути)
+        if ":" in part:
+            return False
+        if part.endswith(" ") or part.endswith("."):
+            return False
+        # reserved: CON, NUL, COM1.txt → stem before first dot
+        stem = part.split(".", 1)[0].lower()
+        if stem in _WIN_RESERVED:
+            return False
     return True
+
+
+def is_protected_install_path(normalized_path: str) -> bool:
+    """Пути, которые logic не имеет права писать/удалять (B1): user data + runtime вне overlay."""
+    n = normalize_rel_path(normalized_path)
+    if not n:
+        return True
+    if n == ".env" or n.startswith(".env/"):
+        return True
+    if n == "meetings" or n.startswith("meetings/"):
+        return True
+    if n == "logs" or n.startswith("logs/"):
+        return True
+    if n == "models" or (n.startswith("models/") and n != "models/manifest.json"):
+        return True
+    if n == "runtime" or n.startswith("runtime/"):
+        # product overlay — не protected (логика пакета)
+        if is_logic_eligible(n):
+            return False
+        return True
+    return False
 
 
 def is_logic_eligible(normalized_path: str) -> bool:
@@ -320,11 +386,10 @@ def validate_manifest_dict(doc: dict) -> list[str]:
             if n in file_paths:
                 errors.append(f"дубликат path в files: {n}")
             file_paths.add(n)
-            if not is_logic_eligible(n) and n != "version":
-                # VERSION уже eligible; на всякий случай
-                if n != MANIFEST_NAME:
-                    if not is_logic_eligible(n):
-                        errors.append(f"path не logic-eligible: {n}")
+            if is_protected_install_path(n) or (
+                not is_logic_eligible(n) and n != MANIFEST_NAME
+            ):
+                errors.append(f"path не logic-eligible / защищён: {n}")
         sha = str(item.get("sha256", ""))
         if not re.fullmatch(r"[0-9a-f]{64}", sha.lower()):
             errors.append(f"плохой sha256 для {path}")
@@ -344,6 +409,9 @@ def validate_manifest_dict(doc: dict) -> list[str]:
         if n in del_paths:
             errors.append(f"дубликат в deleted: {n}")
         del_paths.add(n)
+        # B1: deleted только logic-eligible; user data / runtime вне overlay — hard fail.
+        if is_protected_install_path(n) or not is_logic_eligible(n):
+            errors.append(f"запрещённый path в deleted[]: {p}")
     overlap = file_paths & del_paths
     if overlap:
         errors.append(f"files и deleted пересекаются: {sorted(overlap)[:5]}")
@@ -397,23 +465,8 @@ def build_logic_package(
 
     files, deleted = build_delta(current, base_map)
 
-    # Гарантировать VERSION в files[] (даже если совпал — обычно не совпадает).
-    ver_entry = {
-        "path": "version",
-        "sha256": current["version"]["sha256"],
-        "size": current["version"]["size"],
-    }
-    # В манифесте путь VERSION с правильным регистром канона — "version" lowercase.
-    # На диске Windows файл VERSION; в zip кладём с именем version (POSIX lowercase).
-    # Для читаемости пользователем используем "VERSION" в манифесте? Design: lowercase
-    # normalization for fingerprint; for files path "POSIX separators, no leading /, no ..".
-    # Design example uses bridge/... mixed case. We'll store the on-disk relative path
-    # with forward slashes but keep original casing from relative_to — except we keyed
-    # by lowercase. Prefer writing "VERSION" as path for the version file.
-    ver_abs = current["version"]["abs"]
-    ver_rel = Path(ver_abs).relative_to(layout_dir.resolve()).as_posix()
-    ver_entry["path"] = ver_rel.replace("\\", "/")
-    # Re-key files paths to on-disk casing where possible.
+    # Q6 / security follow-up: идентичное дерево (нет изменений в logic-eligible) → LOGIC_EMPTY.
+    # VERSION попадает в files[] только если реально изменился (не форсируем VERSION-only).
     files_out: list[dict[str, object]] = []
     seen: set[str] = set()
     for item in files:
@@ -425,14 +478,18 @@ def build_logic_package(
         if n in seen:
             continue
         seen.add(n)
+        if is_protected_install_path(n):
+            raise ValueError(f"logic delta содержит защищённый path: {rel}")
         files_out.append({"path": rel, "sha256": src["sha256"], "size": src["size"]})
-    if normalize_rel_path(ver_entry["path"]) not in {
-        normalize_rel_path(str(x["path"])) for x in files_out
-    }:
-        files_out.append(ver_entry)
-        files_out.sort(key=lambda x: normalize_rel_path(str(x["path"])))
+    files_out.sort(key=lambda x: normalize_rel_path(str(x["path"])))
 
-    deleted_out = sorted(normalize_rel_path(d) for d in deleted)
+    deleted_out: list[str] = []
+    for d in deleted:
+        n = normalize_rel_path(d)
+        if is_protected_install_path(n) or not is_logic_eligible(n):
+            raise ValueError(f"logic deleted содержит защищённый path: {d}")
+        deleted_out.append(n)
+    deleted_out = sorted(deleted_out)
 
     if created_utc is None:
         created_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
