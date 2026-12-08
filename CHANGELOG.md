@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Адрес выставляется в `JAZZ_ROOM_URL` процесса до preflight, проверки секретов, `allocate_session_id` и спавна bridge — один адрес на весь запуск, без рассогласования папки встречи и подключения.
 - Новый модуль `room_url.py` (маскирование, разрешение, применение) + 18 тестов.
 - Документация: `docs/cli-options.yaml` / `-ru.md` / `-en.md`, runbook оператора, `cli-reference`, `.env.example`.
+- **Сборка:** `hf_xet` запинен на `1.8.0` в `scripts/package-windows.ps1` и `requirements/portable-asr.txt`. Незапиненная зависимость тянулась через `huggingface_hub` без верхней границы; `hf_xet 1.8.2` вышел 2026-12-08 18:25 MSK и изменил `hf_xet.pyd` с 9512960 на 10208256 байт, из-за чего гейт O4 отверг logic-пакет как «runtime lineage changed» при неизменном коде. Теперь сборка воспроизводима.
+
 
 ## [0.1.30] - 2026-12-08
 

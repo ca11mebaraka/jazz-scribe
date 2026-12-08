@@ -290,6 +290,13 @@ Write-Host "Installing ASR extras: jazz-scribe[asr-whisper]"
 $AsrReq = "{0}[asr-whisper]" -f $Root
 & "$EmbedPy" -m pip install --no-build-isolation $AsrReq --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
+# huggingface_hub pulls "hf_xet" with no upper bound; an unpinned build then takes
+# whatever was published last, and a single binary bump in that package reads as
+# "runtime lineage changed" to the O4 logic gate. Pin both stacks to the version
+# shipped by 0.1.29/0.1.30 (mirrored in requirements/portable-asr.txt).
+Write-Host "Pinning hf_xet==1.8.0 for reproducible runtime fingerprint"
+& "$EmbedPy" -m pip install --no-warn-script-location "hf_xet==1.8.0"
+if ($LASTEXITCODE -ne 0) { throw "pip install hf_xet==1.8.0 failed" }
 if ($SkipGigaAM) {
   Write-Host "Skipping GigaAM/CPU torch (-SkipGigaAM); CI smoke uses Whisper-only zip"
   Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-whisper-install"

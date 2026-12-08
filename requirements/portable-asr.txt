@@ -5,6 +5,13 @@ torch==2.5.1
 torchaudio==2.5.1
 # gigaam → onnxruntime==1.17.3 needs NumPy 1.x ABI (Release run 47636792056).
 numpy>=1.26,<2
+# huggingface_hub declares "hf_xet" without an upper bound, so an unpinned
+# portable build silently picks up whatever was published last. hf_xet 1.8.2 was
+# released 2026-12-08 18:25 MSK and changed hf_xet.pyd from 9512960 to 10208256
+# bytes, which tripped the O4 logic gate ("runtime lineage changed") on the
+# 0.1.31 build while the code itself was unchanged. Pin it to the version that
+# 0.1.29/0.1.30 actually shipped.
+hf_xet==1.8.0
 # Install torch/torchaudio from https://download.pytorch.org/whl/cpu then:
 #   pip install "jazz-scribe[asr-whisper,asr-gigaam]"
 #   pip install "numpy>=1.26,<2"
