@@ -372,7 +372,9 @@ def main(argv: list[str] | None = None) -> int:
     argv, explain = extract_explain_flag(argv)
     lang = resolve_lang(lang_token)
     if explain:
-        # Available via jazz_scribe.cli:main (tests) and cli_entry (light path).
+        # Handled inside main() so the console_scripts entry point stays on
+        # jazz_scribe.cli:main — changing it rewrites the launcher exe and would
+        # register as runtime drift in the logic-package fingerprint gate.
         from jazz_scribe.cli_catalog import render_explain
 
         text, code = render_explain(argv, lang=lang)

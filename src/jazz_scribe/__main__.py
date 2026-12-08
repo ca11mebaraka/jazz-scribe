@@ -1,4 +1,4 @@
-from jazz_scribe.cli_entry import main
+from jazz_scribe.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

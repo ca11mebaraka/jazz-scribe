@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.scripts]
-jazz-scribe = "jazz_scribe.cli_entry:main"
+jazz-scribe = "jazz_scribe.cli:main"
 
 [project.optional-dependencies]
 dev = [
