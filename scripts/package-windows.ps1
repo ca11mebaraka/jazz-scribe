@@ -287,16 +287,20 @@ if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
 # Product ASR stack: Whisper (multilingual / EN fallback) + GigaAM (RU default via auto).
 # Quote carefully: PowerShell treats $Root[asr-whisper] as an index expression.
 Write-Host "Installing ASR extras: jazz-scribe[asr-whisper]"
+# Pull the ASR stack through a constraints file instead of installing the
+# floating package explicitly. An explicit `pip install hf_xet==X` marks the
+# package as directly requested, which makes pip write an extra
+# `dist-info/requested` marker and extend `dist-info/RECORD` — both are runtime
+# files, so the O4 logic gate reads that as drift (only_in_current=requested,
+# size_changed=record 701 -> 788) even though the binary is identical.
+# Constraints keep hf_xet transitive, exactly as in the 0.1.29/0.1.30 builds.
+# Mirrored in requirements/portable-asr.txt.
+$ConstraintsFile = Join-Path $PSScriptRoot "..\requirements\portable-constraints.txt"
+if (-not (Test-Path $ConstraintsFile)) { throw "constraints file missing: $ConstraintsFile" }
+Write-Host "Using portable constraints: $ConstraintsFile (pins hf_xet==1.8.0)"
 $AsrReq = "{0}[asr-whisper]" -f $Root
-& "$EmbedPy" -m pip install --no-build-isolation $AsrReq --no-warn-script-location
+& "$EmbedPy" -m pip install --no-build-isolation --no-warn-script-location -c $ConstraintsFile $AsrReq
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
-# huggingface_hub pulls "hf_xet" with no upper bound; an unpinned build then takes
-# whatever was published last, and a single binary bump in that package reads as
-# "runtime lineage changed" to the O4 logic gate. Pin both stacks to the version
-# shipped by 0.1.29/0.1.30 (mirrored in requirements/portable-asr.txt).
-Write-Host "Pinning hf_xet==1.8.0 for reproducible runtime fingerprint"
-& "$EmbedPy" -m pip install --no-warn-script-location "hf_xet==1.8.0"
-if ($LASTEXITCODE -ne 0) { throw "pip install hf_xet==1.8.0 failed" }
 if ($SkipGigaAM) {
   Write-Host "Skipping GigaAM/CPU torch (-SkipGigaAM); CI smoke uses Whisper-only zip"
   Test-PortableAsrImports -PythonExe $EmbedPy -Label "after-whisper-install"

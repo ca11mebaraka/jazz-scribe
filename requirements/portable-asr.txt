@@ -12,6 +12,11 @@ numpy>=1.26,<2
 # 0.1.31 build while the code itself was unchanged. Pin it to the version that
 # 0.1.29/0.1.30 actually shipped.
 hf_xet==1.8.0
+# huggingface_hub declares "hf_xet" without an upper bound. Pinned via
+# requirements/portable-constraints.txt (passed to pip -c) rather than installed
+# explicitly, so it stays transitive and pip writes no extra
+# dist-info/requested marker (that marker shifts the runtime fingerprint).
+# See portable-constraints.txt for the 1.8.2 incident.
 # Install torch/torchaudio from https://download.pytorch.org/whl/cpu then:
 #   pip install "jazz-scribe[asr-whisper,asr-gigaam]"
 #   pip install "numpy>=1.26,<2"

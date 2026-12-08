@@ -1,0 +1,18 @@
+# Build constraints for the portable Windows zip (pip -c).
+#
+# Why a constraints file and not an explicit install:
+#   `pip install pkg==X` marks pkg as directly requested, so pip writes an extra
+#   `<pkg>.dist-info/requested` marker and extends `<pkg>.dist-info/RECORD`.
+#   Both live under runtime/python and are counted by the path-size-v1 runtime
+#   fingerprint, so the O4 logic gate reports drift even when the installed
+#   binary is byte-identical. Constraints keep the package transitive (as it was
+#   in the 0.1.29/0.1.30 builds) while still pinning the version.
+#
+# hf_xet: huggingface_hub declares it without an upper bound, so a rebuild picks
+# up whatever PyPI published last. hf_xet 1.8.2 landed 2026-12-08 18:25 MSK and
+# changed hf_xet.pyd 9512960 -> 10208256 bytes, which failed the O4 gate on the
+# 0.1.31 build with no project code change.
+hf_xet==1.8.0
+
+# gigaam -> onnxruntime==1.17.3 requires the NumPy 1.x ABI.
+numpy>=1.26,<2
