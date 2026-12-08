@@ -34,6 +34,55 @@ def test_release_checklist_passes_locally() -> None:
     assert data.get("candidate") in (None, "")
 
 
+def test_docs_version_refs_covers_user_facing_docs() -> None:
+    """Гейт docs-version-refs требует текущую версию в user-facing доках.
+
+    Исторические CHANGELOG / release-notes / ADR / verification не входят в список —
+    там старые номера допустимы.
+    """
+    sys.path.insert(0, str(REPO / "scripts"))
+    from release_checklist import DOCS_VERSION_REF_PATHS, check_docs_version_refs, package_version
+
+    required = set(DOCS_VERSION_REF_PATHS)
+    assert "docs/cli-reference-ru.md" in required
+    assert "docs/runbook/user-guide-ru.md" in required
+    assert "docs/README.md" in required
+    assert "packaging/README.txt" in required
+    # Исторические пути не гейтим как «должны содержать текущую версию».
+    for hist in (
+        "CHANGELOG.md",
+        "docs/release-notes",
+        "docs/adr",
+        "docs/verification",
+    ):
+        assert not any(p == hist or p.startswith(hist + "/") for p in required)
+
+    ver = package_version()
+    result = check_docs_version_refs(ver)
+    assert result.id == "docs-version-refs"
+    assert result.ok, result.detail
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "scripts" / "release_checklist.py"),
+            "docs-version-refs",
+            "--skip-network",
+            "--json",
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    data = json.loads(proc.stdout)
+    assert data["ok"] is True
+    assert len(data["checks"]) == 1
+    assert data["checks"][0]["id"] == "docs-version-refs"
+    assert data["checks"][0]["ok"] is True
+
+
 def test_doctor_alias_runs_self_check() -> None:
     # Full ``doctor`` extends self-check; pin offline + low disk floor for CI stability.
     env = os.environ.copy()

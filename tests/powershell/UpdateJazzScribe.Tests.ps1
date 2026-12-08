@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Pester tests for scripts/update-jazz-scribe.ps1 (version, zip-slip, preserve, DryRun).
 $ErrorActionPreference = "Stop"
 

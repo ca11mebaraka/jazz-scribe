@@ -78,5 +78,6 @@ python scripts/release_checklist.py --skip-network
 
 - [`portable-windows.md`](portable-windows.md) — раскладка zip  
 - [`update-windows-ru.md`](update-windows-ru.md) — updater  
+- [`release-channels-ru.md`](release-channels-ru.md) — каналы full + logic (выпуск, `-Mode`, откат)  
 - [`docs/licenses-ru.md`](../licenses-ru.md) — лицензии / SBOM  
 - ADR-0004 packaging (architecture)  

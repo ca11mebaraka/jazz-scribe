@@ -25,10 +25,11 @@
 | [0013](0013-probe-v5-sealed-after-itn-contamination.md) | Probe-v5 sealed after ITN contaminated probe-v4 | **accepted** |
 | [0014](0014-protocol-honest-baseline-and-defaults.md) | Honest protocol baseline, defaults, customer decisions | **accepted** |
 | [0015](0015-gigaam-pause-snap-longform.md) | GigaAM longform: pause-snap cuts + 0.5 s overlap | **accepted** |
+| [0016](0016-release-channels-full-logic.md) | Каналы релизов full + logic, отпечаток path-size-v1 | **accepted** |
 
 ## Notes
 
 - Live join / PCM / Whisper ASR: verified (2026-12-04+); см. `docs/verification/`.
 - Архитектурный снимок v0.1.21+ (кандидат 0.1.22): [`docs/architecture/README.md`](../architecture/README.md).
-- Нумерация **без дыр**: 0001–0012 подряд (0000 = template).
+- Нумерация **без дыр**: 0001–0016 подряд (0000 = template).
 - Ключ Studio: только env / gitignored file; ротация — [runbook](../runbook/README.md).

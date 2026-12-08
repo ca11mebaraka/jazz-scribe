@@ -4,7 +4,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # main: обычный gate. cursor/release-channels: временный обход —
+    # после серии startup_failure GitHub перестал слать pull_request runs на PR 190
+    # (mergeable=clean, empty commit не помогает; нет actions:write для Re-run).
+    branches: [main, cursor/release-channels]
   pull_request:
     branches: [main]
 
@@ -180,24 +183,50 @@ jobs:
             curl -fsSL -o /tmp/packages-microsoft-prod.deb \
               https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
               || curl -fsSL -o /tmp/packages-microsoft-prod.deb \
-              https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb
+                https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb
             sudo dpkg -i /tmp/packages-microsoft-prod.deb
             sudo apt-get update -qq
             sudo apt-get install -y -qq powershell
           fi
           pwsh -NoProfile -Command '$PSVersionTable.PSVersion'
 
+      - name: Logic fingerprint / rollback / auto channel gates
+        shell: pwsh
+        run: ./scripts/run-powershell-tests.ps1 -Path ./tests/powershell/LogicUpdate.Tests.ps1
+
       - name: Run Pester suites
         shell: pwsh
+        run: ./scripts/run-powershell-tests.ps1
+
+  # Product updater/packager targets Windows PowerShell 5.1 (#Requires -Version 5.1).
+  # ubuntu pwsh 7 is not equivalent (Sort-Object culture, host APIs).
+  powershell51-tests:
+    name: PowerShell 5.1 tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Version stamp (must be Windows PowerShell 5.x)
+        shell: powershell
+        run: |
+          $v = $PSVersionTable.PSVersion
+          Write-Host ("PSVersion={0}" -f $v)
+          Write-Host ("PSVersion.Major={0} Minor={1}" -f $v.Major, $v.Minor)
+          if ($v.Major -ne 5) {
+            throw ("Expected Windows PowerShell 5.x via shell: powershell, got Major={0}" -f $v.Major)
+          }
+
+      - name: Pester suites (all tests/powershell)
+        shell: powershell
         run: ./scripts/run-powershell-tests.ps1
 
   package-windows:
     name: Package (portable zip smoke)
     # Full GigaAM/torch lives in release.yml; CI uses -SkipGigaAM.
-    # Skip the zip smoke on PRs to keep PR wall-clock under the main gate.
-    if: github.event_name == 'push'
+    # Runs on pull_request too (fast full + synthetic O4); was push-only and skipped packaging defects on PRs.
     runs-on: windows-latest
-    needs: [lint, test, powershell-tests]
+    needs: [lint, test, powershell-tests, powershell51-tests]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -218,11 +247,20 @@ jobs:
           restore-keys: |
             pip-portable-${{ runner.os }}-
 
+      - name: Synthetic logic package + O4 gate (no -SkipLogic)
+        shell: powershell
+        run: |
+          # Tiny fake base-layout: PackageKind=logic without -SkipLogic, then real
+          # gate_logic_fingerprint.py match + negative drift (must exit 1).
+          # Runs before the full zip smoke so dist/*.zip is overwritten by the real build.
+          ./scripts/ci_pr_package_logic_smoke.ps1
+
       - name: Build portable layout + zip
         shell: pwsh
         run: |
-          # CI smoke skips GigaAM/CPU torch (multi-GB) — full stack is release.yml.
-          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM
+          # CI smoke: full zip only (заказчик: Package смотрит full). Logic — release.yml / synthetic step above.
+          # -SkipLogic → PackageKind=full; иначе both требует LogicBaseVersion/теги.
+          ./scripts/package-windows.ps1 -SkipBrowser -SkipGigaAM -SkipLogic
 
       - name: Verify packaged zip self-check
         shell: pwsh

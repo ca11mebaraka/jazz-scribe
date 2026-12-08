@@ -1,5 +1,7 @@
-# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
+﻿# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
 # Run on windows-latest. Does not require admin.
+# PackageKind: full = только полный zip; logic = только logic-zip из готового OutDir
+# (без пересборки runtime); both = full layout + logic-zip.
 param(
   [string]$OutDir = "dist/jazz-scribe",
   [string]$PythonVersion = "3.12.8",
@@ -9,12 +11,21 @@ param(
   [string]$NodeVersion = "22.23.5",
   [switch]$SkipBrowser,
   [switch]$SkipGigaAM,
-  [switch]$SkipZip
+  [switch]$SkipZip,
+  [ValidateSet("full", "logic", "both")][string]$PackageKind = "both",
+  [switch]$SkipLogic,
+  [string]$LogicBaseVersion = "",
+  [string]$LogicBaseDir = "",
+  [string]$LogicBaseZip = ""
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $Root
+
+if ($SkipLogic -and $PackageKind -eq "both") {
+  $PackageKind = "full"
+}
 
 $Version = "0.0.0"
 $PyProject = Get-Content (Join-Path $Root "pyproject.toml") -Raw
@@ -23,22 +34,60 @@ if ($PyProject -match 'version\s*=\s*"([^"]+)"') { $Version = $Matches[1] }
 if (-not [System.IO.Path]::IsPathRooted($OutDir)) {
   $OutDir = Join-Path $Root $OutDir
 }
-Write-Host "Packaging jazz-scribe $Version → $OutDir"
-
-if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$OutDir = (Resolve-Path $OutDir).Path
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\python") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\node") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\browser") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "models") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "meetings") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "logs") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "bridge") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $Root "wheels") -ErrorAction SilentlyContinue | Out-Null
+Write-Host "Packaging jazz-scribe $Version → $OutDir (PackageKind=$PackageKind)"
 
 $Cache = Join-Path $Root ".cache/portable"
 New-Item -ItemType Directory -Force -Path $Cache | Out-Null
+
+function Resolve-LogicBaseVersion {
+  param(
+    [string]$Explicit,
+    [string]$TargetVersion,
+    [string]$BaseDir
+  )
+  if (-not [string]::IsNullOrWhiteSpace($Explicit)) {
+    return $Explicit.Trim().TrimStart('v', 'V')
+  }
+  if (-not [string]::IsNullOrWhiteSpace($BaseDir)) {
+    $vf = Join-Path $BaseDir "VERSION"
+    if (Test-Path -LiteralPath $vf) {
+      $raw = (Get-Content -LiteralPath $vf -TotalCount 1).Trim().TrimStart('v', 'V')
+      if ($raw -match '^\d+\.\d+\.\d+') { return $raw }
+    }
+  }
+  # Консервативно: предыдущий git-тег (Q5: предпочтительно тот же fingerprint — проверяет CI/DevOps).
+  try {
+    $tag = & git -C $Root describe --tags --abbrev=0 2>$null
+    if ($LASTEXITCODE -eq 0 -and $tag) {
+      $t = ([string]$tag).Trim().TrimStart('v', 'V')
+      if ($t -match '^\d+\.\d+\.\d+' -and $t -ne $TargetVersion) { return $t }
+    }
+  } catch { }
+  throw ("Не удалось определить LogicBaseVersion. Укажите -LogicBaseVersion или -LogicBaseDir с VERSION.")
+}
+
+if ($PackageKind -eq "logic") {
+  if (-not (Test-Path -LiteralPath $OutDir)) {
+    throw "PackageKind=logic требует существующий OutDir (full layout): $OutDir"
+  }
+  $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
+  if (-not (Test-Path -LiteralPath (Join-Path $OutDir "jazz-scribe.cmd"))) {
+    throw "OutDir не похож на portable layout (нет jazz-scribe.cmd): $OutDir"
+  }
+  Write-Host "Logic-only: runtime не пересобирается, используем OutDir как есть"
+} else {
+  if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
+  New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+  $OutDir = (Resolve-Path $OutDir).Path
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\python") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\node") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "runtime\browser") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "models") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "meetings") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "logs") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "bridge") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $Root "wheels") -ErrorAction SilentlyContinue | Out-Null
+}
 
 function Get-Url([string]$Url, [string]$Dest) {
   if (Test-Path $Dest) { return }
@@ -199,6 +248,8 @@ function Remove-PortableBloat([string]$RootDir) {
     }
   }
 }
+
+if ($PackageKind -ne "logic") {
 
 # --- Embeddable CPython ---
 $PyZipName = "python-$PythonVersion-embed-amd64.zip"
@@ -391,14 +442,131 @@ if ($SkipGigaAM) {
 & "$EmbedPy" -m jazz_scribe self-check --app-home $OutDir
 if ($LASTEXITCODE -ne 0) { throw "self-check failed" }
 
-if (-not $SkipZip) {
-  $ZipName = "jazz-scribe-$Version-win-x64.zip"
-  $DistDir = Join-Path $Root "dist"
-  $ZipPath = Join-Path $DistDir $ZipName
-  New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+} # end PackageKind -ne logic
+
+$DistDir = Join-Path $Root "dist"
+New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+
+# Fingerprint канон = записи full-zip (path-size-v1), не обход OutDir:
+# Compress-Archive может пропустить часть файлов (длинные пути и т.п.), а updater
+# считает fingerprint по установленному дереву из zip.
+$buildLogic = ($PackageKind -eq "logic") -or ($PackageKind -eq "both")
+$buildFullZip = (($PackageKind -eq "full") -or ($PackageKind -eq "both")) -and (-not $SkipZip)
+$fpPy = Join-Path $Root "scripts/runtime_fingerprint.py"
+$buildPy = Join-Path $Root "scripts/build_logic_package.py"
+$hostPy = $null
+# Prefer a working interpreter: synthetic CI layouts may ship a dummy python.exe
+# blob for fingerprint pairs; probing avoids treating it as hostPy (PS 5.1-safe).
+$hostPyCandidates = @(
+  (Join-Path $OutDir "runtime\python\python.exe"),
+  (Join-Path $OutDir "runtime/python/python.exe")
+)
+$cmdPy = Get-Command python -ErrorAction SilentlyContinue
+if ($null -ne $cmdPy -and -not [string]::IsNullOrWhiteSpace($cmdPy.Source)) {
+  $hostPyCandidates += $cmdPy.Source
+}
+foreach ($candidate in $hostPyCandidates) {
+  if (-not $candidate) { continue }
+  if (-not (Test-Path -LiteralPath $candidate)) { continue }
+  try {
+    $probe = & $candidate -c "print(1)" 2>$null
+    if ($LASTEXITCODE -eq 0 -and ("$probe").Trim() -eq "1") {
+      $hostPy = $candidate
+      break
+    }
+  } catch {
+    # not a runnable interpreter — try next candidate
+  }
+}
+if (($buildLogic -or $buildFullZip) -and (-not $hostPy)) {
+  throw "Нет python для fingerprint/logic (ни в OutDir, ни в PATH)"
+}
+
+$ZipName = "jazz-scribe-$Version-win-x64.zip"
+$ZipPath = Join-Path $DistDir $ZipName
+$FullZipForFingerprint = $null
+
+if ($buildFullZip) {
+  # Placeholder RUNTIME_FINGERPRINT (не входит в path-size pairs) — затем sync из zip.
+  Write-Host "Writing preliminary RUNTIME_FINGERPRINT from OutDir (will sync from full-zip)"
+  & "$hostPy" "$fpPy" "$OutDir" --write
+  if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py failed (preliminary)" }
+
   if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
   Compress-Archive -Path (Join-Path $OutDir "*") -DestinationPath $ZipPath -Force
   Write-Host "Wrote $ZipPath"
+
+  Write-Host "Syncing RUNTIME_FINGERPRINT from full-zip entries (path-size-v1)"
+  & "$hostPy" "$fpPy" --sync-from-zip "$ZipPath" --layout "$OutDir"
+  if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py --sync-from-zip failed" }
+  $FullZipForFingerprint = $ZipPath
+} elseif ($buildLogic) {
+  # PackageKind=logic: взять уже собранный full-zip той же версии, если есть.
+  if (Test-Path -LiteralPath $ZipPath) {
+    $FullZipForFingerprint = $ZipPath
+  } else {
+    $existing = Get-ChildItem -Path $DistDir -Filter "jazz-scribe-*-win-x64.zip" -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -notmatch '-logic\.zip$' } |
+      Select-Object -First 1
+    if ($null -ne $existing) {
+      $FullZipForFingerprint = $existing.FullName
+    }
+  }
+  if ($null -ne $FullZipForFingerprint) {
+    Write-Host "Syncing RUNTIME_FINGERPRINT from existing full-zip: $FullZipForFingerprint"
+    & "$hostPy" "$fpPy" --sync-from-zip "$FullZipForFingerprint" --layout "$OutDir"
+    if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py --sync-from-zip failed" }
+  } else {
+    Write-Warning "Full-zip not found — fingerprint for logic-manifest falls back to OutDir walk"
+    & "$hostPy" "$fpPy" "$OutDir" --write
+    if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py failed" }
+  }
+}
+
+if ($buildLogic) {
+  $baseVer = Resolve-LogicBaseVersion -Explicit $LogicBaseVersion -TargetVersion $Version -BaseDir $LogicBaseDir
+  Write-Host "Building logic package (base_version=$baseVer) without rebuilding runtime"
+  $LogicZipName = "jazz-scribe-$Version-win-x64-logic.zip"
+  $LogicZipPath = Join-Path $DistDir $LogicZipName
+  $logicArgs = @(
+    "$buildPy",
+    "--out-dir", "$OutDir",
+    "--version", "$Version",
+    "--base-version", "$baseVer",
+    "--out-zip", "$LogicZipPath",
+    "--skip-fingerprint-file"
+  )
+  if ($null -ne $FullZipForFingerprint) {
+    $logicArgs += @("--fingerprint-from-zip", "$FullZipForFingerprint")
+  }
+  if (-not [string]::IsNullOrWhiteSpace($LogicBaseDir)) {
+    if (-not [System.IO.Path]::IsPathRooted($LogicBaseDir)) {
+      $LogicBaseDir = Join-Path $Root $LogicBaseDir
+    }
+    $logicArgs += @("--base-dir", "$LogicBaseDir")
+  }
+  if (-not [string]::IsNullOrWhiteSpace($LogicBaseZip)) {
+    if (-not [System.IO.Path]::IsPathRooted($LogicBaseZip)) {
+      $LogicBaseZip = Join-Path $Root $LogicBaseZip
+    }
+    $logicArgs += @("--base-zip", "$LogicBaseZip")
+  }
+  & "$hostPy" @logicArgs
+  $logicExit = $LASTEXITCODE
+  if ($logicExit -eq 2) {
+    # Q6: пустой delta — не публикуем logic-asset (консервативно).
+    Write-Warning "Logic-пакет пуст (нет изменений относительно базы) — пропускаю публикацию logic-zip"
+    if (Test-Path -LiteralPath $LogicZipPath) {
+      Remove-Item -LiteralPath $LogicZipPath -Force
+    }
+  } elseif ($logicExit -ne 0) {
+    throw "build_logic_package.py failed ($logicExit)"
+  } else {
+    Write-Host "Wrote $LogicZipPath"
+    $verifyPy = Join-Path $Root "scripts/verify_logic_zip.py"
+    & "$hostPy" "$verifyPy" "$LogicZipPath" --expect-version "$Version"
+    if ($LASTEXITCODE -ne 0) { throw "verify_logic_zip.py failed" }
+  }
 }
 
 Write-Host "Package OK"

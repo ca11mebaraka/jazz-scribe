@@ -1,8 +1,9 @@
 # CLI-справочник jazz-scribe
 
-Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.23**).  
+Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.29**).  
 Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).  
-Автотест дрейфа: `tests/test_docs_cli_drift.py`.
+Автотест дрейфа: `tests/test_docs_cli_drift.py`.  
+Обновление portable: `scripts/update-jazz-scribe.ps1` / `scripts/update-jazz-scribe.cmd` (см. раздел ниже).
 
 Глобально: `-h/--help`, `--version`, `--debug` (traceback при неожиданных ошибках; по умолчанию скрыт).
 
@@ -244,3 +245,51 @@ jazz-scribe.cmd meetings purge --meeting-id old-room --dry-run
 ```
 
 При расхождении с этим файлом приоритет у фактического `--help`.
+
+## `scripts/update-jazz-scribe.ps1` (каналы full / logic)
+
+Обёртка: `scripts/update-jazz-scribe.cmd`. Параметры и коды выхода — из самого скрипта (`.NOTES` / `param()` / `Exit-WithCode`), не из догадок.
+
+### `-Mode auto|full|logic|logic-chain` (default `auto`)
+
+| Mode | Поведение (по коду `Resolve-UpdateChannel` + apply) |
+|------|-----------------------------------------------------|
+| `auto` | Если в релизе есть `*-win-x64-logic.zip`, есть portable-установка и известна версия → кандидат logic; при несовместимости fingerprint/schema/`base_version` или сбое подготовки logic — **переход на full** с предупреждением. Нет logic-актива / нет VERSION / нет установки → сразу full. Цепочку сам не включает. |
+| `full` | Только полный `*-win-x64.zip`. |
+| `logic` | Только logic-zip. Нет актива / нет установки / несовместимость → **ошибка**, без silent fallback на full. С `-AllowChain` — см. ниже. |
+| `logic-chain` | То же, что `-Mode logic -AllowChain`. |
+
+Принудительно выбрать канал: `-Mode full` или `-Mode logic`. Пример: `scripts\update-jazz-scribe.cmd -Mode full -Version 0.1.29`.
+
+### `-AllowChain` (цепочка logic)
+
+Разрешает план из нескольких logic-пакетов, если `installed < base_version` цели. Лимит **`MaxLogicChainSteps = 3`**. План по метаданным **до** скачивания zip (GitHub Releases API или манифесты из `-LogicZip`). При сбое — откат к состоянию до цепочки. Длиннее лимита / нет промежуточных — EXIT **5** и предложение `-Mode full` без загрузки.
+
+```bat
+scripts\update-jazz-scribe.cmd -Mode logic -AllowChain -Version 0.1.29
+scripts\update-jazz-scribe.cmd -Mode logic-chain -Version 0.1.29
+```
+
+### `-LogicZip` (офлайн / QA)
+
+Локальный путь к `*-win-x64-logic.zip`. **Только** вместе с `-Mode logic` / `logic-chain`. Пропускает GitHub API и скачивание; проверка манифеста / fingerprint / атомарный apply — как обычно. Несколько путей (`;` / массив) или каталог с `*-win-x64-logic.zip` — для офлайн-цепочки с `-AllowChain`. Иначе exit **1**.
+
+```bat
+scripts\update-jazz-scribe.cmd -Mode logic -LogicZip C:\path\jazz-scribe-0.1.29-win-x64-logic.zip
+scripts\update-jazz-scribe.cmd -Mode logic-chain -LogicZip C:\zips\a-logic.zip;C:\zips\b-logic.zip
+```
+
+### Коды выхода (из `.NOTES` скрипта)
+
+| Код | Значение |
+|-----|----------|
+| `0` | Успех (обновлено или уже актуальная версия) |
+| `1` | Ошибка аргументов / общая |
+| `2` | Сеть / GitHub API |
+| `3` | Несовпадение размера или SHA256 |
+| `4` | Ошибка распаковки / установки / отката |
+| `5` | Несовместимый logic (fingerprint / schema / `base_version` / цепочка) при **`-Mode logic`** |
+
+При `-Mode auto` несовпадение отпечатка **не** даёт код 5 — updater уходит на full. Код **5** при отпечатке: сообщение вида `runtime_fingerprint не совпал … Нужен full-обновление (-Mode full)`.
+
+Подробнее для операторов: [`runbook/release-channels-ru.md`](runbook/release-channels-ru.md), [`runbook/update-windows-ru.md`](runbook/update-windows-ru.md).
