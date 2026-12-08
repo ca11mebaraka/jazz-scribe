@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Pester: logic fingerprint gate, path safety, atomic rollback, auto channel (pwsh/Linux или Windows).
 # Не эквивалент Windows PowerShell 5.1 — см. отчёт QA.
 $ErrorActionPreference = "Stop"

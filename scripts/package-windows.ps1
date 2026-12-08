@@ -1,4 +1,4 @@
-# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
+﻿# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
 # Run on windows-latest. Does not require admin.
 # PackageKind: full = только полный zip; logic = только logic-zip из готового OutDir
 # (без пересборки runtime); both = full layout + logic-zip.

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   PR smoke: package-windows.ps1 -PackageKind logic on a tiny fake layout (no -SkipLogic),

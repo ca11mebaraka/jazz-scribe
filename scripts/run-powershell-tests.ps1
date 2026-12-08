@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Run Pester suites under tests/powershell (Ubuntu pwsh 7 or Windows PowerShell 5.1).
@@ -26,6 +26,15 @@ function Write-AsciiHost {
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $TestsRoot = Join-Path $RepoRoot "tests/powershell"
 if (-not $Path) { $Path = $TestsRoot }
+
+# Windows PowerShell 5.1 defaults Get-Content to ANSI (cp1252); suites and
+# product scripts are UTF-8 (with BOM). Force UTF8 so Cyrillic matchers work.
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+  if ($null -eq $PSDefaultParameterValues) {
+    $PSDefaultParameterValues = @{}
+  }
+  $PSDefaultParameterValues['Get-Content:Encoding'] = 'UTF8'
+}
 
 # Prefer TLS 1.2 for Install-Module on older Windows PowerShell 5.1 images.
 try {

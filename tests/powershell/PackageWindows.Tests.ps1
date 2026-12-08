@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Lightweight checks for scripts/package-windows.ps1 (no full Windows package build).
 $ErrorActionPreference = "Stop"
 
