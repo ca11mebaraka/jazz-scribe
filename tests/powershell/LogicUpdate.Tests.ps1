@@ -443,6 +443,9 @@ Describe "logic update helpers" {
     $good = Join-Path $dir ".update-backup-20261207-120000"
     New-Item -ItemType Directory -Force -Path $good | Out-Null
     Test-IsBackupRootSafe -InstallDir $dir -BackupRoot $good | Should -Be $true
+    $goodGuid = Join-Path $dir ".update-backup-20261207-120000-abcd1234"
+    New-Item -ItemType Directory -Force -Path $goodGuid | Out-Null
+    Test-IsBackupRootSafe -InstallDir $dir -BackupRoot $goodGuid | Should -Be $true
     Test-IsBackupRootSafe -InstallDir $dir -BackupRoot (Join-Path $TestDrive "outside") | Should -Be $false
     Test-IsBackupRootSafe -InstallDir $dir -BackupRoot (Join-Path $dir "evil") | Should -Be $false
   }

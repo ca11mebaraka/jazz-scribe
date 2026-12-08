@@ -145,7 +145,7 @@ scripts\update-jazz-scribe.cmd -Mode auto -Force -DryRun
 | нет portable-установки | `-Mode logic` без существующего install |
 | нет актива `*-win-x64-logic.zip` | канал `none` |
 | неизвестна установленная версия | нет `VERSION` / не прочитан пакет |
-| `установленная < base_version` | слишком старая база для delta |
+| `установленная < base_version` | слишком старая база для delta (без `-AllowChain`); с `-AllowChain` / `-Mode logic-chain` — план цепочки до `MaxLogicChainSteps` (3), иначе предложение full |
 | уже установлена цель / новее цели без `-Force` | нужен `-Force` |
 | `runtime_fingerprint` не совпал | другая линейка рантайма → нужен `-Mode full` |
 | нет `runtime/python` для fingerprint | нужен full |

@@ -41,7 +41,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-jazz-scribe
 | `-DryRun` | План без записи в install; при кандидате logic скачивает logic-zip для проверки совместимости |
 | `-KeepZip` | Оставить zip в каталоге установки |
 | `-Prerelease` | Учитывать pre-release при выборе «последнего» |
-| `-Mode auto\|full\|logic` | Канал обновления (по умолчанию `auto`) — см. [`release-channels-ru.md`](release-channels-ru.md) |
+| `-Mode auto\|full\|logic\|logic-chain` | Канал обновления (по умолчанию `auto`) — см. [`release-channels-ru.md`](release-channels-ru.md). `logic-chain` ≡ `logic` + `-AllowChain` |
+| `-AllowChain` | Цепочка logic-пакетов, если установленная версия старше `base_version` цели (лимит **3** шага). План по метаданным до загрузки zip |
+| `-LogicZip` | Локальный `*-win-x64-logic.zip` (только с `logic` / `logic-chain`). Несколько путей через `;` или массив; каталог — все logic-zip внутри |
 
 Примеры:
 
@@ -51,7 +53,21 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe"
 scripts\update-jazz-scribe.cmd -Version 0.1.20 -Force
 scripts\update-jazz-scribe.cmd -Prerelease -KeepZip
 scripts\update-jazz-scribe.cmd -Mode logic -Version 0.1.27
+scripts\update-jazz-scribe.cmd -Mode logic -AllowChain -Version 0.1.29
+scripts\update-jazz-scribe.cmd -Mode logic-chain -LogicZip C:\zips\0.1.28-logic.zip;C:\zips\0.1.29-logic.zip
 ```
+
+### Цепочка logic (`-AllowChain` / `-Mode logic-chain`)
+
+Когда цель (например 0.1.29) требует `base_version` 0.1.28, а установлена 0.1.27, одиночный logic отказывает с кодом **5** — это правильно (`deleted[]` рассчитан на конкретную базу). С `-AllowChain` updater:
+
+1. Строит план **до скачивания** zip: онлайн — список релизов GitHub + наличие logic-активов; офлайн — `logic-manifest.json` из переданных `-LogicZip`.
+2. Печатает число шагов, версии и суммарный размер.
+3. На каждом шаге тот же gate (fingerprint / `base_version` / sha256).
+4. При сбое любого шага откатывает **к состоянию до начала цепочки** (обратный проход по `.update-backup-*`; маркер `.update-in-progress.json` с `mode=logic-chain`).
+5. Если шагов больше 3 или нет промежуточных logic — отказ с предложением `-Mode full`, **без** загрузки zip.
+
+Подробнее: [`docs/design/logic-update-chain-ru.md`](../design/logic-update-chain-ru.md).
 
 ## Приватный репозиторий
 
@@ -73,7 +89,7 @@ scripts\update-jazz-scribe.cmd
 | `2` | Сеть / GitHub API |
 | `3` | Несовпадение размера или SHA256 |
 | `4` | Ошибка распаковки / установки / отката |
-| `5` | Несовместимый logic при `-Mode logic` (fingerprint / schema / base_version) |
+| `5` | Несовместимый logic при `-Mode logic` (fingerprint / schema / base_version / недостижимая или слишком длинная цепочка) |
 
 Каналы full/logic, откат и FAQ: [`release-channels-ru.md`](release-channels-ru.md).
 
