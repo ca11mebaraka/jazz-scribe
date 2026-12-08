@@ -45,5 +45,12 @@ echo   jazz-scribe.cmd meetings list^|purge [options]
 echo   jazz-scribe.cmd serve-ingest [options]
 echo   jazz-scribe.cmd protocol [options]
 echo.
+echo Help / explain (passed through to Python; not intercepted here):
+echo   jazz-scribe.cmd --explain
+echo   jazz-scribe.cmd --lang en --explain
+echo   jazz-scribe.cmd live --explain --asr-profile
+echo   jazz-scribe.cmd --lang en live -h
+echo Full option tables: docs\cli-options-ru.md / docs\cli-options-en.md
+echo.
 echo Secrets via environment / .env only - never commit. See docs\runbook\README.md
 exit /b 0
