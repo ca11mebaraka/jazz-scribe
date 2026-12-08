@@ -1,24 +1,22 @@
 # Pinned ASR stack for portable Windows packaging (CPU-only torch).
 # Kept in sync with scripts/package-windows.ps1 install lines.
 # Do not install CUDA wheels from default PyPI for these pins.
+#
+# This file is documentation / discovery for humans — the packager does not
+# pass it to `pip -r`. Full transitive pins live in portable-constraints.txt
+# (pip -c). Etalon freeze: portable-freeze-0.1.31.txt.
 torch==2.5.1
 torchaudio==2.5.1
 # gigaam → onnxruntime==1.17.3 needs NumPy 1.x ABI (Release run 47636792056).
+# Installed explicitly in package-windows.ps1 (NOT via constraints) so the
+# dist-info/requested marker matches shipped 0.1.29–0.1.31 runtimes.
 numpy>=1.26,<2
-# huggingface_hub declares "hf_xet" without an upper bound, so an unpinned
-# portable build silently picks up whatever was published last. hf_xet 1.8.2 was
-# released 2026-12-08 18:25 MSK and changed hf_xet.pyd from 9512960 to 10208256
-# bytes, which tripped the O4 logic gate ("runtime lineage changed") on the
-# 0.1.31 build while the code itself was unchanged. Pin it to the version that
-# 0.1.29/0.1.30 actually shipped.
-hf_xet==1.8.0
 # huggingface_hub declares "hf_xet" without an upper bound. Pinned via
 # requirements/portable-constraints.txt (passed to pip -c) rather than installed
 # explicitly, so it stays transitive and pip writes no extra
 # dist-info/requested marker (that marker shifts the runtime fingerprint).
-# See portable-constraints.txt for the 1.8.2 incident.
+# See portable-constraints.txt / portable-freeze-0.1.31.txt for the full set.
 # Install torch/torchaudio from https://download.pytorch.org/whl/cpu then:
-#   pip install "jazz-scribe[asr-whisper,asr-gigaam]"
+#   pip install "jazz-scribe[asr-whisper,asr-gigaam]" -c portable-constraints.txt
 #   pip install "numpy>=1.26,<2"
-# gigaam / faster-whisper versions follow the extras at build time; freeze the
-# resulting portable env with: runtime\python\python.exe -m pip freeze
+# Freeze the resulting portable env with: runtime\python\python.exe -m pip freeze
