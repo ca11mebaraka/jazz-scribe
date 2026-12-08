@@ -163,12 +163,14 @@ Join a room: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md)
 
 Steps:
 1) Reads .env / environment (JAZZ_SDK_KEY, room URL) — never prints secret values.
-2) Starts local ingest (host/port) and the Node bridge to SaluteJazz.
-3) Writes WAV/transcript under meetings/<id>/; ASR stays local (default --asr auto).
-4) Ctrl+C → finalize and protocol.md (--protocol-provider, default none=extractive).
+2) On a TTY (unless --mock/--no-ask-url/--room-url) prompts for the conference URL;
+   Enter keeps the configured address; --room-url overrides .env for this run only.
+3) Starts local ingest (host/port) and the Node bridge to SaluteJazz.
+4) Writes WAV/transcript under meetings/<id>/; ASR stays local (default --asr auto).
+5) Ctrl+C → finalize and protocol.md (--protocol-provider, default none=extractive).
 Network: required to SaluteJazz (unless --mock). Room audio is processed locally for ASR;
 protocol text leaves the machine only with a cloud provider and explicit allow flags.
-There is no `join` alias — use live.
+There is no `join` alias — use live. The ?psw= token is masked as psw=*** in output.
 
 | Flag | Default | Description |
 |------|---------|-------------|
@@ -178,6 +180,8 @@ There is no `join` alias — use live.
 | `--port` | 8765 | Ingest bind port |
 | `--window-seconds` | 20.0 | Max utterance length for VAD segmentation (seconds) |
 | `--mock` |  | Bridge --mock without room secrets (CI / offline smoke) |
+| `--room-url` |  | Invite URL for this run (https://…/calls/<id>?psw=***); overrides .env; not saved |
+| `--no-ask-url` |  | Do not interactively prompt for the conference URL |
 | `--headed` |  | Show Chromium window (debug; default headless) |
 | `--trust-system-ca` | False | Trust Windows system CA store for TLS (corporate DLP/proxy) |
 | `--protocol-provider` | none | Protocol builder after Ctrl+C (default none = extractive) |
@@ -326,9 +330,10 @@ Self-test: offline scorer or live dual-join
 
 **What happens**
 
-offline: local fixtures/scorer without a room (CI).
+offline: local fixtures/scorer without a room (CI); no URL prompt.
 live: createRoom speaker+scribe; needs JAZZ_SDK_KEY (value never printed).
-Live audio goes to the SaluteJazz test room; reports stay local.
+In --mode live on a TTY you may be prompted for a URL (same as live) or use --room-url / --no-ask-url.
+Live audio goes to the SaluteJazz test room; reports stay local; psw= is masked.
 
 | Flag | Default | Description |
 |------|---------|-------------|
@@ -343,6 +348,8 @@ Live audio goes to the SaluteJazz test room; reports stay local.
 | `--require-audio` | False | Fail if required audio fixtures are missing |
 | `--app-home` |  | Portable install root (runtime/, models/, .env) |
 | `--timeout` |  | Live dual-join wall timeout seconds |
+| `--room-url` |  | Invite URL for this run (--mode live only; ?psw=***; overrides .env; not saved) |
+| `--no-ask-url` |  | Do not prompt for URL (--mode live only) |
 
 ### `selftest-dual-join`
 

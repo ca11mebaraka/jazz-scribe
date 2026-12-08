@@ -17,6 +17,7 @@
   - `JAZZ_SDK_KEY`
   - `JAZZ_ROOM_URL` **или** `JAZZ_ROOM_ID` + `JAZZ_ROOM_PASSWORD`
   - по желанию `JAZZ_SCRIBE_OPERATORS=ВашеИмяВJazz` (иначе `/scribe` отклонит команды)
+- [ ] На старте `live` можно ввести другой invite URL (приглашение с маской `psw=***`); Enter оставляет `.env`. Одноразово: `--room-url "https://…/calls/…?psw=…"`. Скрипты/CI: `--no-ask-url` или pipe без TTY. `.env` CLI не перезаписывает.
 - [ ] Ноутбук на питании; сон отключён: `powercfg /change standby-timeout-ac 0`
 - [ ] Антивирус не карантинит `runtime\browser` и не блокирует запись в `meetings\` / `logs\`
 - [ ] Свободно ≥ **2–3 ГБ** диска и ≥ **4 ГБ** RAM (для `balanced` / GigaAM)
@@ -56,9 +57,10 @@ jazz-scribe.cmd live
 Что увидите при нормальном старте:
 
 1. Загрузка `.env` — только **имена** ключей, в скобках `значения скрыты`.
-2. Лёгкий preflight (WARN/FAIL); при FAIL `live` не стартует.
-3. Строка ASR (`asr=auto` → для RU обычно GigaAM; иначе Whisper).
-4. Bridge + Chromium; бот появляется в roster как протоколист.
+2. Приглашение `URL конференции […?psw=***]:` (Enter = из конфига; или сразу `--room-url` / `--no-ask-url`).
+3. Лёгкий preflight (WARN/FAIL); при FAIL `live` не стартует.
+4. Строка ASR (`asr=auto` → для RU обычно GigaAM; иначе Whisper).
+5. Bridge + Chromium; бот появляется в roster как протоколист.
 
 Во время встречи:
 
