@@ -100,7 +100,7 @@ python3 -m pytest -q
 docs-version-refs True (package version mentioned in user-facing docs)
 ```
 
-CI на PR: ожидается зелёный `pwsh` Pester + pytest/ruff (подтверждение после push).
+CI на PR [#198](https://github.com/ca11mebaraka/jazz-scribe/pull/198) (commit `5d22aa9`): **все 6 checks зелёные** (2026-12-08, Europe/Moscow). Отдельной джобы Windows PowerShell 5.1 по-прежнему нет.
 
 ## Безопасность (ревью diff до PR)
 
@@ -112,5 +112,6 @@ CI на PR: ожидается зелёный `pwsh` Pester + pytest/ruff (по�
 
 ## Осталось / блокеры
 
-- Подтвердить зелёный CI на PR после push.
+- CI на PR подтверждён зелёным (6 checks; см. §5).
 - Нет прогона на встроенном Windows PowerShell 5.1 (нет среды и нет джобы на main) — риск синтаксиса PS 5.1 снижен сознательно (без `??`/тернарных), но **не** равен проверке на 5.1.
+- PR не мержить без явного запроса.
