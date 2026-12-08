@@ -204,6 +204,35 @@ function Assert-PackagedScriptsEncoding {
   }
 }
 
+function Copy-PortableUpdaterScripts {
+  <#
+  .SYNOPSIS
+    Копирует updater + runtime_fingerprint twin в layout/scripts (portable zip).
+  #>
+  param(
+    [Parameter(Mandatory = $true)][string]$RepoRoot,
+    [Parameter(Mandatory = $true)][string]$LayoutRoot
+  )
+  $scriptsOut = Join-Path $LayoutRoot "scripts"
+  New-Item -ItemType Directory -Force -Path $scriptsOut | Out-Null
+  $names = @(
+    "update-jazz-scribe.ps1",
+    "update-jazz-scribe.cmd",
+    "runtime_fingerprint.ps1"
+  )
+  foreach ($name in $names) {
+    $src = Join-Path $RepoRoot ("scripts/" + $name)
+    if (-not (Test-Path -LiteralPath $src)) {
+      throw ("Copy-PortableUpdaterScripts: missing source " + $src)
+    }
+    Copy-Item -LiteralPath $src -Destination (Join-Path $scriptsOut $name) -Force
+  }
+  $fpOut = Join-Path $scriptsOut "runtime_fingerprint.ps1"
+  if (-not (Test-Path -LiteralPath $fpOut)) {
+    throw ("Copy-PortableUpdaterScripts: layout missing " + $fpOut)
+  }
+}
+
 function Copy-PortableVCRuntime([string]$PyDir) {
   # torchaudio/lib/libtorchaudio.pyd imports VCOMP140.DLL (OpenMP) and the MSVC
   # runtime; torch_cpu.dll does not, so `import torch` succeeds and only
@@ -457,10 +486,8 @@ Copy-Item (Join-Path $Root "packaging/README.txt") (Join-Path $OutDir "README.tx
 Copy-Item (Join-Path $Root "packaging/models.manifest.json") (Join-Path $OutDir "models/manifest.json") -Force
 # Version marker for scripts/update-jazz-scribe.ps1
 Set-Content -Path (Join-Path $OutDir "VERSION") -Value $Version -Encoding ASCII -NoNewline
-# Portable self-update helpers (no admin)
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "scripts") | Out-Null
-Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.ps1") (Join-Path $OutDir "scripts/update-jazz-scribe.ps1") -Force
-Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.cmd") (Join-Path $OutDir "scripts/update-jazz-scribe.cmd") -Force
+# Portable self-update helpers (no admin) + fingerprint twin for logic gate
+Copy-PortableUpdaterScripts -RepoRoot $Root -LayoutRoot $OutDir
 # Fail the package build if a non-ASCII .ps1 landed in the layout without UTF-8 BOM.
 Assert-PackagedScriptsEncoding -LayoutRoot $OutDir
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "docs/runbook") | Out-Null

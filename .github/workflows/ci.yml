@@ -283,6 +283,14 @@ jobs:
           Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
           $launcher = Join-Path $extractDir "jazz-scribe.cmd"
           if (-not (Test-Path $launcher)) { throw "jazz-scribe.cmd missing in zip" }
+          $fpPs1 = Join-Path $extractDir "scripts\runtime_fingerprint.ps1"
+          if (-not (Test-Path -LiteralPath $fpPs1)) {
+            throw "scripts/runtime_fingerprint.ps1 missing in portable zip (logic fingerprint gate)"
+          }
+          $fpBom = [System.IO.File]::ReadAllBytes($fpPs1)
+          if ($fpBom.Length -lt 3 -or $fpBom[0] -ne 0xEF -or $fpBom[1] -ne 0xBB -or $fpBom[2] -ne 0xBF) {
+            throw "scripts/runtime_fingerprint.ps1 in zip must start with UTF-8 BOM"
+          }
           $py = Join-Path $extractDir "runtime\python\python.exe"
           if (-not (Test-Path $py)) { throw "portable python.exe missing in zip" }
           & $py -c "import faster_whisper, ctranslate2; print('ASR OK', faster_whisper.__version__)"

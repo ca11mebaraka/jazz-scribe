@@ -153,7 +153,9 @@ scripts\update-jazz-scribe.cmd -Mode auto -Force -DryRun
 | неизвестный `runtime_fingerprint_algo` (ожидается `path-size-v1`) | несовместимый манифест |
 | непустой `post_install` | schema 1 запрещает выполнение |
 
-Прочие ошибки манифеста / staging (**часто code 4**): битый `schema_version`, некорректные version/base, пустой files+deleted, path traversal, size/sha mismatch staging, symlink/reparse, сбой apply/rollback.
+Прочие ошибки манифеста / staging (**часто code 4**): битый `schema_version`, некорректные version/base, пустой files+deleted, path traversal, size/sha mismatch staging, symlink/reparse, сбой apply/rollback; **нет** `runtime_fingerprint.ps1` рядом с updater (функция fingerprint не загружена) — тоже **code 4**, не silent skip. Несовпадение отпечатка при загруженной функции — **code 5**.
+
+**Пользователям 0.1.30/0.1.31:** если `-Mode logic` пишет `Could not find item …/.env.example` или «Не найден runtime_fingerprint.ps1» — см. абзац в [`update-windows-ru.md`](update-windows-ru.md) (нужен один раз full-zip следующего релиза поверх установки; logic сам updater не починит).
 
 ### 2.4. Коды выхода
 

@@ -61,6 +61,46 @@ Describe "package-windows.ps1" {
     $text = Get-Content -Raw -Path $script:PackageScript
     $text | Should -Match 'update-jazz-scribe\.ps1'
     $text | Should -Match 'update-jazz-scribe\.cmd'
+    $text | Should -Match 'runtime_fingerprint\.ps1'
+  }
+
+  It "packaged layout includes scripts/runtime_fingerprint.ps1 (not just repo sources)" {
+    # Regression #14: package-windows copied only update-jazz-scribe.*; fingerprint twin
+    # never landed in portable zip → warning + gate Code=4 on -Mode logic.
+    $text = Get-Content -Raw -Path $script:PackageScript
+    $text | Should -Match 'function Copy-PortableUpdaterScripts'
+    $text | Should -Match 'Copy-PortableUpdaterScripts\s+-RepoRoot\s+\$Root\s+-LayoutRoot\s+\$OutDir'
+
+    $lines = Get-Content -Path $script:PackageScript
+    $start = ($lines | Select-String -Pattern '^function Copy-PortableUpdaterScripts' |
+      Select-Object -First 1).LineNumber
+    $start | Should -BeGreaterThan 0
+    $depth = 0
+    $buf = New-Object System.Collections.Generic.List[string]
+    for ($i = $start - 1; $i -lt $lines.Count; $i++) {
+      $line = $lines[$i]
+      $buf.Add($line) | Out-Null
+      $depth += ([regex]::Matches($line, '\{')).Count
+      $depth -= ([regex]::Matches($line, '\}')).Count
+      if ($i -gt ($start - 1) -and $depth -le 0) { break }
+    }
+    Invoke-Expression ($buf -join "`n")
+
+    $layout = Join-Path $TestDrive "portable-layout"
+    New-Item -ItemType Directory -Force -Path $layout | Out-Null
+    Copy-PortableUpdaterScripts -RepoRoot $script:RepoRoot -LayoutRoot $layout
+
+    $fp = Join-Path $layout "scripts\runtime_fingerprint.ps1"
+    $upd = Join-Path $layout "scripts\update-jazz-scribe.ps1"
+    $cmd = Join-Path $layout "scripts\update-jazz-scribe.cmd"
+    Test-Path -LiteralPath $fp | Should -Be $true
+    Test-Path -LiteralPath $upd | Should -Be $true
+    Test-Path -LiteralPath $cmd | Should -Be $true
+    $bytes = [System.IO.File]::ReadAllBytes($fp)
+    $bytes.Length | Should -BeGreaterThan 3
+    $bytes[0] | Should -Be 0xEF
+    $bytes[1] | Should -Be 0xBB
+    $bytes[2] | Should -Be 0xBF
   }
 
   It "asserts UTF-8 BOM for non-ASCII packaged .ps1 before zip" {
