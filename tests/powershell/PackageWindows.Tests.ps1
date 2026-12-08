@@ -31,6 +31,9 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'sync-from-zip'
     $text | Should -Match 'logicExit -eq 2'
     $text | Should -Match 'Remove-Item -LiteralPath \$LogicZipPath'
+    # Host interpreter probe (synthetic CI layouts may ship a dummy python.exe).
+    $text | Should -Match 'print\(1\)'
+    $text | Should -Match 'hostPyCandidates'
   }
 
   It "parses version from pyproject.toml the same way as the packager" {
