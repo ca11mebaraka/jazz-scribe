@@ -9,6 +9,7 @@
 | **Turbo / ~5 ГБ RAM** / OOM / очень медленно | `quality` или явный `large-v3-turbo` | `--asr-profile balanced` (Whisper→`medium`) или `--asr-low-memory` / `fast`; RU `auto`→GigaAM легче |
 | **Silence hallucination** (субтитры, «Продолжение следует», мусор на тишине) | Whisper на тихих/коротких чанках | Обновите ≥0.1.x с post-filter; не используйте turbo без нужды; VAD energy; при RU — GigaAM |
 | **Windows cp1252** / UnicodeEncodeError на `≈` `—` | Консоль cmd | Launcher задаёт `PYTHONUTF8=1` (0.1.x); не печатать unicode в «сырой» cp1252 pipe |
+| Updater: «Отсутствует закрывающий `}`» / `РЎРєР°Р№Р±` / `вЂ”` | `.ps1` UTF-8 **без BOM** (0.1.22–0.1.29); PS 5.1 читает как CP1251 | Распаковать full-zip **0.1.31** поверх установки: [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md) |
 | `JAZZ_SDK_KEY` missing / live exit 2 | Нет секрета | `.env` рядом с cmd / env / Cursor Secrets; не просить ключ в чат |
 | Пустой транскрипт, roster есть | PCM не идёт / pause / старый headless mute | `events.jsonl` на `set_pcm_capture`; bridge log; обновление после #20 |
 | `/scribe` «нет прав» | Пустой whitelist | `JAZZ_SCRIBE_OPERATORS=Имя` в `.env` |

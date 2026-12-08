@@ -109,3 +109,11 @@ def test_ci_smoke_resolves_zip_by_exact_version() -> None:
         "the smoke step should reject suspiciously small zips so a stub build "
         "fails clearly instead of 'not a valid application'"
     )
+
+
+def test_packager_asserts_utf8_bom_for_packaged_ps1() -> None:
+    """Package smoke surface: non-ASCII .ps1 copied into OutDir must get a BOM check."""
+    text = _read(PACKAGER)
+    assert "function Assert-Ps1Utf8BomIfNonAscii" in text
+    assert "Assert-PackagedScriptsEncoding -LayoutRoot $OutDir" in text
+    assert "UTF-8 BOM required for non-ASCII PowerShell script" in text

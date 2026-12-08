@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Pester: logic-update chain (-AllowChain). Синтетические манифесты / малые zip.
 # Проверено на pwsh 7+; Windows PowerShell 5.1 — см. CI/отчёт (отдельной джобы powershell51 нет).
 $ErrorActionPreference = "Stop"

@@ -2,11 +2,12 @@
 setlocal EnableExtensions
 REM Thin wrapper: double-click update without admin / without external tools.
 REM Uses built-in Windows PowerShell 5.1+ (or pwsh if on PATH).
+REM ASCII-only: cmd.exe uses OEM/ANSI; UTF-8 without BOM breaks on RU Windows.
 cd /d "%~dp0"
 
 set "PS1=%~dp0update-jazz-scribe.ps1"
 if not exist "%PS1%" (
-  echo [error] Не найден update-jazz-scribe.ps1 рядом с этой обёрткой.
+  echo [error] update-jazz-scribe.ps1 not found next to this wrapper.
   exit /b 1
 )
 
