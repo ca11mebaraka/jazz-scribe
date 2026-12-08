@@ -1067,7 +1067,9 @@ function Expand-SafeArchive {
         throw "Превышен лимит распаковки $MaxUncompressedBytes байт (zip bomb?)"
       }
       [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
-      $actual = [int64](Get-Item -LiteralPath $target).Length
+      # -Force: на Unix pwsh имена с ведущей «.» (напр. .env.example) скрыты без -Force
+      # → Get-Item бросает «Could not find item» и logic-распаковка падает (exit 4).
+      $actual = [int64](Get-Item -LiteralPath $target -Force).Length
       if ($actual -ne $declared) {
         throw "Размер после распаковки не совпал с заявленным для $name : $actual ≠ $declared"
       }

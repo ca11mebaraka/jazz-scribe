@@ -78,6 +78,22 @@ Describe "logic update helpers" {
     $info.RuntimeFingerprint | Should -Match '^sha256:'
   }
 
+  It "missing fingerprint twin is documented as exit 4 (not 5 / not skip)" {
+    # Не удаляем Function: в suite — ломает последующие It. Контракт в исходнике:
+    # нет Get-InstallRuntimeFingerprint → Code=4; mismatch при живой функции → Code=5
+    # (см. It "fingerprint mismatch fails before apply").
+    $text = Get-Content -Raw -Path $script:UpdateScript
+    $text | Should -Match 'нет функции fingerprint \(runtime_fingerprint\.ps1\)'
+    $idxMiss = $text.IndexOf('нет функции fingerprint (runtime_fingerprint.ps1)')
+    $idxMiss | Should -BeGreaterThan 0
+    $window = $text.Substring($idxMiss, [Math]::Min(180, $text.Length - $idxMiss))
+    $window | Should -Match 'Code = 4'
+    $text | Should -Match 'runtime_fingerprint не совпал'
+    $idxMis = $text.IndexOf('runtime_fingerprint не совпал')
+    $window2 = $text.Substring($idxMis, [Math]::Min(220, $text.Length - $idxMis))
+    $window2 | Should -Match 'Code = 5'
+  }
+
   It "base_version too new for install returns exit code 5" {
     $dir = Join-Path $TestDrive "install-base"
     New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\python") | Out-Null

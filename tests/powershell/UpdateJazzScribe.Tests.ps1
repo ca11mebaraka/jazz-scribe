@@ -86,6 +86,33 @@ Describe "update-jazz-scribe.ps1 helpers" {
     (Get-Content (Join-Path $dest "nested/file.txt") -Raw).Trim() | Should -Be "ok"
   }
 
+  It "Expand-SafeArchive staging contains .env.example (dotfile / hidden on Unix pwsh)" {
+    # Regression #14: Get-Item without -Force fails on leading-dot names under pwsh/Unix
+    # after ExtractToFile, aborting logic unzip with "Could not find item …/.env.example".
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zipPath = Join-Path $TestDrive "env-example.zip"
+    $dest = Join-Path $TestDrive "extract-env-example"
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+      $entry = $zip.CreateEntry(".env.example")
+      $sw = New-Object System.IO.StreamWriter($entry.Open())
+      try { $sw.Write("JAZZ_SDK_KEY=`n") } finally { $sw.Dispose() }
+      $ok = $zip.CreateEntry("logic-manifest.json")
+      $sw2 = New-Object System.IO.StreamWriter($ok.Open())
+      try { $sw2.Write("{}") } finally { $sw2.Dispose() }
+    } finally {
+      $zip.Dispose()
+    }
+    { Expand-SafeArchive -ZipPath $zipPath -Destination $dest } | Should -Not -Throw
+    $envPath = Join-Path $dest ".env.example"
+    Test-Path -LiteralPath $envPath | Should -Be $true
+    $fi = Get-Item -LiteralPath $envPath -Force
+    $fi.Length | Should -BeGreaterThan 0
+  }
+
   It "a missing tag is not described as a network outage" {
     $msg = Convert-GitHubReleaseError -Message "GitHub API (404): Not Found" -Tag "v0.1.23"
     $msg | Should -Match "не опубликован"
