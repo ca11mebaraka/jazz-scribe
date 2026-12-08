@@ -9,9 +9,9 @@ from __future__ import annotations
 import os
 import re
 import struct
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from jazz_scribe.selftest.roles import SPEAKER_DISPLAY_NAME
 

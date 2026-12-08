@@ -557,4 +557,10 @@ def run_offline_mp3_dir(
     )
     write_report_json(report, out_dir / "selftest-report.json")
     write_report_md(report, out_dir / "selftest-report.md")
-    return report, (0 if report.pass_ else (2 if any(f.startswith("infra:") for f in failed) else 1))
+    if report.pass_:
+        code = 0
+    elif any(f.startswith("infra:") for f in failed):
+        code = 2
+    else:
+        code = 1
+    return report, code

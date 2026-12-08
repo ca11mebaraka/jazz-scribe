@@ -724,13 +724,14 @@ def hypotheses_from_mp3_capture(
     ``full_asr_text`` is the remote capture (what the scribe heard) to prove
     the room path. Optional ``markers`` retained for diagnostics.
     """
+    import wave
+
+    from jazz_scribe.segmenter import AudioSegment
     from jazz_scribe.selftest.corpus import Utterance
     from jazz_scribe.selftest.mp3_dir import Mp3Playlist, ensure_wav_for_asr
     from jazz_scribe.selftest.offline import transcribe_utterance_wav
     from jazz_scribe.selftest.scorer import cer as cer_fn
     from jazz_scribe.selftest.scorer import wer as wer_fn
-    from jazz_scribe.segmenter import AudioSegment
-    import wave
 
     assert isinstance(playlist, Mp3Playlist)
     del markers  # join-lag makes capture slicing unreliable; kept in dual-join.json
