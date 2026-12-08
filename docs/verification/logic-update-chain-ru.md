@@ -21,9 +21,9 @@ PR: [#198](https://github.com/ca11mebaraka/jazz-scribe/pull/198) (после mer
 
 | Проверка | Результат |
 |----------|-----------|
-| Локально Windows PowerShell **5.1** | недоступен на этой VM (Linux) |
+| Локально Windows PowerShell **5.1** | недоступен на этой VM (Linux); проверка через CI |
 | `pwsh` 7.7.0 | локально: Pester OK |
-| Джоба `PowerShell 5.1 tests (Windows)` | есть на `main` после #197; прогон на PR — см. §4 |
+| Джоба `PowerShell 5.1 tests (Windows)` | **зелёная** на PR после #197 — см. §4 |
 | Реальные logic-zip GitHub | `v0.1.28` / `v0.1.29` |
 | Full install база | `jazz-scribe-0.1.27-win-x64.zip` (381 MB) |
 
@@ -64,18 +64,18 @@ Tests Passed: 46, Failed: 0, Skipped: 0  (ранее на tip до merge main)
 LogicUpdateChain.Tests.ps1 отдельно: Passed: 7, Failed: 0, Skipped: 0
 ```
 
-### CI Windows PowerShell 5.1
+### CI Windows PowerShell 5.1 (приёмка п.4)
 
-Первый прогон после merge main в ветку (`e706f95` / merge commit `d979722`):
+**Зелёный прогон** после фикса ASCII `limit=3` (commit `c1b4b5f`):
 
-- Job: [PowerShell 5.1 tests (Windows)](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996369767/job/147240582463)
-- Run: https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996369767
+- Job: [PowerShell 5.1 tests (Windows)](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996823229/job/147242198948)
+- Run: https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996823229
 - `PSVersion=5.1.26100.33822` (Major=5 Minor=1)
-- Итог: **Passed: 45, Failed: 1, Skipped: 1** — упал только матч Cyrillic `лимит 3` в `LogicUpdateChain.Tests.ps1` (кодировка PS 5.1); остальные тесты цепочки зелёные. Skipped: culture Sort-Object contrast (ожидаемо на Windows NLS).
+- Pester: **Passed: 46, Failed: 0, Skipped: 1** (discovery 47 tests / 4 files)
+- `LogicUpdateChain.Tests.ps1`: все 7 Its зелёные (включая 5 сценариев цепочки)
+- Skipped: culture Sort-Object Word-sort contrast (ожидаемо на Windows NLS / PS 5.1)
 
-После фикса ASCII `limit=3` — ожидается зелёный повторный прогон (ссылка и счётчики ниже обновляются по факту CI).
-
-<!-- PS51_RESULT_PLACEHOLDER -->
+Ранее на `e706f95` было Passed 45 / Failed 1 из‑за mojibake Cyrillic `лимит 3` в `Should -Match` на PS 5.1 без BOM; исправлено на ASCII `limit=3`.
 
 ## 5) ruff / pytest / docs-version-refs
 
@@ -93,5 +93,5 @@ docs-version-refs                → True
 
 ## Осталось / блокеры
 
-- Дождаться зелёного CI с джобой PowerShell 5.1 после фикса кодировки в тесте.
+- Приёмка п.4 по PS 5.1 закрыта (ссылка и счётчики выше).
 - PR не мержить без явного запроса.
