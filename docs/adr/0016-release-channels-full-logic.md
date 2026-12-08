@@ -74,7 +74,8 @@ Logic применим только если schema, `base_version`, целев�
 - `-Mode auto` (default): кандидат logic → при несовместимости **fallback на full** (exit 5 не возвращается).
 - `-Mode logic`: при несовпадении отпечатка / schema / base — **exit 5**, без silent fallback.
 - `-Mode full`: только полный zip.
-- `-LogicZip`: локальный `*-win-x64-logic.zip` только с `-Mode logic` (офлайн / QA; GitHub API пропускается).
+- `-LogicZip`: локальный `*-win-x64-logic.zip` только с `-Mode logic` / `logic-chain` (офлайн / QA; GitHub API пропускается). Несколько zip или каталог — для цепочки.
+- **Дополнение (цепочка):** `-AllowChain` или `-Mode logic-chain` — если `installed < base_version` цели, updater строит план по метаданным (GitHub Releases API или локальные манифесты) **до** скачивания zip и применяет до `MaxLogicChainSteps` (3) шагов подряд. Gate на каждом шаге; при сбое — обратный откат всех step-backup к состоянию до цепочки. Длиннее лимита / дырка в промежуточных — отказ с предложением `-Mode full`, без загрузки. Design: [`docs/design/logic-update-chain-ru.md`](../design/logic-update-chain-ru.md).
 
 ### Гейт O4 на релизе
 

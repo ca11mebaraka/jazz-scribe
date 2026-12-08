@@ -27,14 +27,20 @@
   Разрешить pre-release при выборе «последнего» релиза.
 
 .PARAMETER Mode
-  Канал обновления: auto (по умолчанию) | full | logic.
+  Канал обновления: auto (по умолчанию) | full | logic | logic-chain.
   auto — совместимый logic-пакет если есть, иначе full.
   full — только полный zip.
   logic — только logic-zip (ошибка при несовместимости, без silent fallback).
+  logic-chain — то же, что logic + -AllowChain (цепочка base_version).
 
 .PARAMETER LogicZip
-  Локальный путь к *-win-x64-logic.zip (офлайн / QA). Только с -Mode logic.
+  Локальный путь к *-win-x64-logic.zip (офлайн / QA). Только с -Mode logic / logic-chain.
+  Несколько путей: массив или список через ';'. Каталог — все *-win-x64-logic.zip внутри.
   Пропускает GitHub API и скачивание; проверка манифеста/fingerprint/атомарный apply — как обычно.
+
+.PARAMETER AllowChain
+  Разрешить цепочку logic-пакетов, если installed < base_version цели.
+  План по метаданным до загрузки zip; лимит MaxLogicChainSteps (3). Без флага — EXIT 5 как раньше.
 
 .PARAMETER AllowInsecureNoChecksum
   Разрешить продолжение без digest/SHA256SUMS (только size). По умолчанию отказ (exit 3).
@@ -46,8 +52,11 @@
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-jazz-scribe.ps1 -InstallDir "$env:USERPROFILE\Apps\jazz-scribe" -DryRun
 
-.EXAMPLE
+  .EXAMPLE
   .\scripts\update-jazz-scribe.cmd -Mode logic -Version 0.1.27
+
+.EXAMPLE
+  .\scripts\update-jazz-scribe.cmd -Mode logic -AllowChain -Version 0.1.29
 
 .NOTES
   Коды выхода:
@@ -56,7 +65,7 @@
     2  — сеть / GitHub API
     3  — несовпадение размера или SHA256
     4  — ошибка распаковки / установки / отката
-    5  — несовместимый logic (fingerprint / schema / base_version) при -Mode logic
+    5  — несовместимый logic (fingerprint / schema / base_version / цепочка) при -Mode logic
 #>
 [CmdletBinding()]
 param(
@@ -66,8 +75,9 @@ param(
   [switch]$DryRun,
   [switch]$KeepZip,
   [switch]$Prerelease,
-  [ValidateSet("auto", "full", "logic")][string]$Mode = "auto",
-  [string]$LogicZip = "",
+  [ValidateSet("auto", "full", "logic", "logic-chain")][string]$Mode = "auto",
+  [string[]]$LogicZip = @(),
+  [switch]$AllowChain,
   [switch]$AllowInsecureNoChecksum
 )
 
@@ -79,9 +89,13 @@ $script:RepoName = "jazz-scribe"
 $script:AssetRegex = '^jazz-scribe-(?<ver>[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)-win-x64\.zip$'
 $script:LogicAssetRegex = '^jazz-scribe-(?<ver>[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)-win-x64-logic\.zip$'
 $script:LogicManifestSchemaMax = 1
+# Максимум logic-пакетов в одной цепочке (-AllowChain / -Mode logic-chain).
+$script:MaxLogicChainSteps = 3
 $script:DownloadTimeoutSec = 7200
 $script:MaxDownloadAttempts = 5
 $script:ApiTimeoutSec = 120
+# Счётчик загрузок zip (тесты: план отказался — должно остаться 0).
+$script:LogicZipDownloadCount = 0
 # B3: лимиты распаковки (zip bomb); сжатый logic-zip дополнительно ≤ 32 MiB на verify.
 $script:MaxZipUncompressedBytes = 128L * 1024L * 1024L
 $script:MaxZipEntries = 5000
@@ -328,7 +342,7 @@ function Resolve-UpdateChannel {
     Channel: full | logic | logic-candidate | none
   #>
   param(
-    [ValidateSet("auto", "full", "logic")][string]$Mode,
+    [ValidateSet("auto", "full", "logic", "logic-chain")][string]$Mode,
     [bool]$LogicAssetPresent,
     [bool]$HasInstall,
     [string]$InstalledVersion
@@ -336,7 +350,7 @@ function Resolve-UpdateChannel {
   if ($Mode -eq "full") {
     return @{ Channel = "full"; Reason = "режим full" }
   }
-  if ($Mode -eq "logic") {
+  if ($Mode -eq "logic" -or $Mode -eq "logic-chain") {
     if (-not $LogicAssetPresent) {
       return @{ Channel = "none"; Reason = "нет logic-актива"; Code = 5 }
     }
@@ -432,7 +446,8 @@ function Test-IsBackupRootSafe {
     return $false
   }
   $leaf = Split-Path -Leaf $bakFull
-  if ($leaf -notmatch '^\.update-backup-\d{8}-\d{6}$') {
+  # Допускаем суффикс -xxxxxxxx (guid), чтобы шаги цепочки в одну секунду не делили каталог.
+  if ($leaf -notmatch '^\.update-backup-\d{8}-\d{6}(-[0-9a-f]{8})?$') {
     return $false
   }
   return $true
@@ -452,21 +467,27 @@ function Write-UpdateInProgressMarker {
     [string]$TargetVersion,
     [string]$BackupRoot,
     [int]$FilesTotal = 0,
-    [int]$FilesApplied = 0
+    [int]$FilesApplied = 0,
+    $Chain = $null
   )
   $marker = Join-Path $InstallDir ".update-in-progress.json"
   $started = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
   # PS 5.1: без null-coalescing / ternary — собираем объект явно.
+  $modeVal = "logic"
+  if ($null -ne $Chain) { $modeVal = "logic-chain" }
   $obj = [ordered]@{
     phase          = $Phase
-    mode           = "logic"
+    mode           = $modeVal
     target_version = $TargetVersion
     backup_root    = $BackupRoot
     started_utc    = $started
     files_total    = $FilesTotal
     files_applied  = $FilesApplied
   }
-  $json = ($obj | ConvertTo-Json -Depth 4)
+  if ($null -ne $Chain) {
+    $obj["chain"] = $Chain
+  }
+  $json = ($obj | ConvertTo-Json -Depth 6)
   $enc = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText($marker, $json, $enc)
   return $marker
@@ -477,6 +498,61 @@ function Remove-UpdateInProgressMarker {
   $marker = Join-Path $InstallDir ".update-in-progress.json"
   if (Test-Path -LiteralPath $marker) {
     Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Get-LogicChainBackupRootsFromMarker {
+  param($MarkerDoc)
+  $roots = New-Object System.Collections.Generic.List[string]
+  if ($null -eq $MarkerDoc) { return @() }
+  $modeVal = ""
+  if ($MarkerDoc.PSObject.Properties.Name -contains "mode") {
+    $modeVal = [string]$MarkerDoc.mode
+  }
+  if ($modeVal -eq "logic-chain" -and ($MarkerDoc.PSObject.Properties.Name -contains "chain")) {
+    $chain = $MarkerDoc.chain
+    if ($null -ne $chain -and ($chain.PSObject.Properties.Name -contains "step_backups")) {
+      foreach ($b in @($chain.step_backups)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$b)) {
+          [void]$roots.Add([string]$b)
+        }
+      }
+    }
+  }
+  if ($MarkerDoc.PSObject.Properties.Name -contains "backup_root") {
+    $br = [string]$MarkerDoc.backup_root
+    if (-not [string]::IsNullOrWhiteSpace($br)) {
+      $found = $false
+      foreach ($existing in @($roots)) {
+        if ($existing -eq $br) { $found = $true; break }
+      }
+      if (-not $found) { [void]$roots.Add($br) }
+    }
+  }
+  return @($roots)
+}
+
+function Invoke-LogicChainRollback {
+  <#
+  .SYNOPSIS
+    Обратный откат step_backups к состоянию до начала цепочки.
+  #>
+  param(
+    [string]$InstallDir,
+    [string[]]$StepBackups
+  )
+  if ($null -eq $StepBackups -or $StepBackups.Count -eq 0) { return }
+  $i = $StepBackups.Count - 1
+  while ($i -ge 0) {
+    $bak = $StepBackups[$i]
+    if (-not [string]::IsNullOrWhiteSpace($bak) -and (Test-Path -LiteralPath $bak)) {
+      if (-not (Test-IsBackupRootSafe -InstallDir $InstallDir -BackupRoot $bak)) {
+        throw "backup_root цепочки вне InstallDir или с недопустимым именем: $bak"
+      }
+      Write-Info ("Откат цепочки шаг backup [{0}]: {1}" -f $i, $bak)
+      Invoke-Rollback -InstallDir $InstallDir -BackupRoot $bak
+    }
+    $i--
   }
 }
 
@@ -494,30 +570,33 @@ function Repair-IncompleteUpdate {
       "или поставьте full-zip, затем удалите маркер."
     )
   }
-  $backupRoot = $null
-  if ($doc.PSObject.Properties.Name -contains "backup_root") {
-    $backupRoot = [string]$doc.backup_root
-  }
-  if (-not [string]::IsNullOrWhiteSpace($backupRoot) -and (Test-Path -LiteralPath $backupRoot)) {
-    # N4: backup_root только под InstallDir и с именем .update-backup-yyyyMMdd-HHmmss
-    if (-not (Test-IsBackupRootSafe -InstallDir $InstallDir -BackupRoot $backupRoot)) {
-      Exit-WithCode -Code 4 -Message (
-        "backup_root в маркере вне каталога установки или с недопустимым именем: $backupRoot. " +
-        "Откат не выполнен. Проверьте .update-backup-* вручную, затем удалите маркер."
-      )
+  $backupRoots = @(Get-LogicChainBackupRootsFromMarker -MarkerDoc $doc)
+  if ($backupRoots.Count -gt 0) {
+    $safeRoots = New-Object System.Collections.Generic.List[string]
+    foreach ($backupRoot in $backupRoots) {
+      if (-not (Test-Path -LiteralPath $backupRoot)) { continue }
+      if (-not (Test-IsBackupRootSafe -InstallDir $InstallDir -BackupRoot $backupRoot)) {
+        Exit-WithCode -Code 4 -Message (
+          "backup_root в маркере вне каталога установки или с недопустимым именем: $backupRoot. " +
+          "Откат не выполнен. Проверьте .update-backup-* вручную, затем удалите маркер."
+        )
+      }
+      [void]$safeRoots.Add($backupRoot)
     }
-    Write-Info "Автооткат незавершённого обновления из $backupRoot"
-    try {
-      Invoke-Rollback -InstallDir $InstallDir -BackupRoot $backupRoot
-      Remove-UpdateInProgressMarker -InstallDir $InstallDir
-      Write-WarnRu "Восстановлено незавершённое обновление; повторите update."
-    } catch {
-      Exit-WithCode -Code 4 -Message (
-        "Автооткат не удался: $($_.Exception.Message). " +
-        "Восстановите из .update-backup-* вручную или поставьте full-zip."
-      )
+    if ($safeRoots.Count -gt 0) {
+      Write-Info ("Автооткат незавершённого обновления ({0} backup)" -f $safeRoots.Count)
+      try {
+        Invoke-LogicChainRollback -InstallDir $InstallDir -StepBackups (ConvertFrom-GenericList -List $safeRoots)
+        Remove-UpdateInProgressMarker -InstallDir $InstallDir
+        Write-WarnRu "Восстановлено незавершённое обновление; повторите update."
+      } catch {
+        Exit-WithCode -Code 4 -Message (
+          "Автооткат не удался: $($_.Exception.Message). " +
+          "Восстановите из .update-backup-* вручную или поставьте full-zip."
+        )
+      }
+      return
     }
-    return
   }
   Exit-WithCode -Code 4 -Message (
     "Есть .update-in-progress.json, но backup отсутствует. " +
@@ -1243,7 +1322,9 @@ function Invoke-LogicUpdate {
   param(
     [string]$InstallDir,
     [string]$StagingRoot,
-    $Manifest
+    $Manifest,
+    $Chain = $null,
+    [switch]$KeepMarker
   )
 
   $files = @()
@@ -1327,14 +1408,53 @@ function Invoke-LogicUpdate {
   }
 
   $targetVer = Normalize-VersionString ([string]$Manifest.version)
-  $backupRoot = Join-Path $InstallDir (".update-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+  $backupSuffix = [guid]::NewGuid().ToString("n").Substring(0, 8)
+  $backupRoot = Join-Path $InstallDir (
+    ".update-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + $backupSuffix
+  )
   $manifestList = New-Object System.Collections.Generic.List[object]
   $applied = 0
   $total = $files.Count + $deleted.Count
 
   try {
+    $chainForMarker = $null
+    if ($null -ne $Chain) {
+      $prevBackups = @()
+      $fromVer = ""
+      $stepsArr = @()
+      $curIdx = 0
+      $isDict = ($Chain -is [System.Collections.IDictionary])
+      if ($isDict) {
+        if ($Chain.Contains("step_backups")) { $prevBackups = @($Chain["step_backups"]) }
+        if ($Chain.Contains("from_version")) { $fromVer = [string]$Chain["from_version"] }
+        if ($Chain.Contains("steps")) { $stepsArr = @($Chain["steps"]) }
+        if ($Chain.Contains("current_index")) { $curIdx = [int]$Chain["current_index"] }
+      } else {
+        if ($Chain.PSObject.Properties.Name -contains "step_backups") { $prevBackups = @($Chain.step_backups) }
+        if ($Chain.PSObject.Properties.Name -contains "from_version") { $fromVer = [string]$Chain.from_version }
+        if ($Chain.PSObject.Properties.Name -contains "steps") { $stepsArr = @($Chain.steps) }
+        if ($Chain.PSObject.Properties.Name -contains "current_index") { $curIdx = [int]$Chain.current_index }
+      }
+      $withCurrent = New-Object System.Collections.Generic.List[string]
+      foreach ($pb in $prevBackups) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$pb)) { [void]$withCurrent.Add([string]$pb) }
+      }
+      $already = $false
+      foreach ($pb in @($withCurrent)) {
+        if ($pb -eq $backupRoot) { $already = $true; break }
+      }
+      if (-not $already) { [void]$withCurrent.Add($backupRoot) }
+      $chainForMarker = [ordered]@{
+        from_version  = $fromVer
+        steps         = @($stepsArr)
+        current_index = $curIdx
+        step_backups  = @($withCurrent)
+      }
+    }
+
     Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "backing_up" `
-      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied 0 | Out-Null
+      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied 0 `
+      -Chain $chainForMarker | Out-Null
     New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
     Write-Info "Резервная копия logic-файлов: $backupRoot"
 
@@ -1380,7 +1500,8 @@ function Invoke-LogicUpdate {
     ($manifestList | ConvertTo-Json -Depth 4) | Set-Content -Path $bakManifestPath -Encoding UTF8
 
     Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "applying" `
-      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied 0 | Out-Null
+      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied 0 `
+      -Chain $chainForMarker | Out-Null
 
     # Сначала удаления, потом записи.
     foreach ($d in $deleted) {
@@ -1406,7 +1527,8 @@ function Invoke-LogicUpdate {
       }
       $applied++
       Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "applying" `
-        -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied | Out-Null
+        -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied `
+        -Chain $chainForMarker | Out-Null
     }
 
     foreach ($item in $files) {
@@ -1447,25 +1569,35 @@ function Invoke-LogicUpdate {
       Copy-Item -LiteralPath $srcFull -Destination $destFull -Force
       $applied++
       Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "applying" `
-        -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied | Out-Null
+        -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied `
+        -Chain $chainForMarker | Out-Null
     }
 
     Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "finalizing" `
-      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied | Out-Null
+      -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied `
+      -Chain $chainForMarker | Out-Null
 
     # VERSION обязан быть в files[]; на всякий случай синхронизируем маркер.
     Set-Content -Path (Join-Path $InstallDir "VERSION") -Value $targetVer -Encoding ASCII -NoNewline
 
     # Q3: logic-manifest.json в install не копируем (только в zip).
     # Q4: backup оставляем пользователю (не удаляем).
-    Remove-UpdateInProgressMarker -InstallDir $InstallDir
+    if ($KeepMarker) {
+      Write-UpdateInProgressMarker -InstallDir $InstallDir -Phase "chain_step_done" `
+        -TargetVersion $targetVer -BackupRoot $backupRoot -FilesTotal $total -FilesApplied $applied `
+        -Chain $chainForMarker | Out-Null
+    } else {
+      Remove-UpdateInProgressMarker -InstallDir $InstallDir
+    }
     Write-Info ("Logic-обновление применено файлов/удалений: {0}" -f $applied)
     return $backupRoot
   } catch {
     Write-WarnRu "Ошибка logic-установки, откат… $($_.Exception.Message)"
     try {
       Invoke-Rollback -InstallDir $InstallDir -BackupRoot $backupRoot
-      Remove-UpdateInProgressMarker -InstallDir $InstallDir
+      if (-not $KeepMarker) {
+        Remove-UpdateInProgressMarker -InstallDir $InstallDir
+      }
     } catch {
       Write-WarnRu "Откат не удался полностью: $($_.Exception.Message). Маркер .update-in-progress.json сохранён."
     }
@@ -1480,6 +1612,7 @@ function Invoke-DownloadAndVerifyAsset {
   )
   $zipPath = Join-Path $WorkDir $AssetRelease.AssetName
   try {
+    $script:LogicZipDownloadCount = [int]$script:LogicZipDownloadCount + 1
     Invoke-DownloadFile -Uri $AssetRelease.DownloadUrl -OutFile $zipPath `
       -ExpectedSize ([long]$AssetRelease.Size) -ApiAssetUrl $AssetRelease.ApiAssetUrl | Out-Null
   } catch {
@@ -1508,11 +1641,442 @@ function Invoke-DownloadAndVerifyAsset {
   return $zipPath
 }
 
+function ConvertFrom-GenericList {
+  <#
+  .SYNOPSIS
+    Копирует элементы IEnumerable/List в object[] (обход бага @() + Generic.List в pwsh).
+  #>
+  param($List)
+  if ($null -eq $List) { return , @() }
+  $tmp = New-Object System.Collections.Generic.List[object]
+  foreach ($item in $List) { [void]$tmp.Add($item) }
+  $arr = New-Object object[] $tmp.Count
+  for ($i = 0; $i -lt $tmp.Count; $i++) { $arr[$i] = $tmp[$i] }
+  return , $arr
+}
+
+function Read-LogicManifestFromZip {
+  <#
+  .SYNOPSIS
+    Читает logic-manifest.json из zip без полной распаковки (локальный I/O).
+  #>
+  param([string]$ZipPath)
+  if (-not (Test-Path -LiteralPath $ZipPath -PathType Leaf)) {
+    throw "LogicZip не найден: $ZipPath"
+  }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $archive = $null
+  try {
+    $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ZipPath).Path)
+    $entry = $null
+    foreach ($e in $archive.Entries) {
+      $name = $e.FullName.Replace('\', '/').TrimStart('/')
+      if ($name -eq "logic-manifest.json") { $entry = $e; break }
+    }
+    if ($null -eq $entry) {
+      throw "В logic-zip нет logic-manifest.json: $ZipPath"
+    }
+    $sr = New-Object System.IO.StreamReader($entry.Open())
+    try {
+      $raw = $sr.ReadToEnd()
+    } finally {
+      $sr.Dispose()
+    }
+    $doc = $raw | ConvertFrom-Json
+    if ($null -eq $doc) { throw "logic-manifest.json пуст или некорректен: $ZipPath" }
+    return $doc
+  } finally {
+    if ($null -ne $archive) { $archive.Dispose() }
+  }
+}
+
+function Resolve-LocalLogicZipPaths {
+  param([string[]]$LogicZipArgs)
+  $result = New-Object System.Collections.Generic.List[string]
+  foreach ($raw in @($LogicZipArgs)) {
+    if ([string]::IsNullOrWhiteSpace($raw)) { continue }
+    $parts = @($raw.Split(@(';'), [System.StringSplitOptions]::RemoveEmptyEntries))
+    foreach ($part in $parts) {
+      $p = $part.Trim()
+      if ([string]::IsNullOrWhiteSpace($p)) { continue }
+      if (-not (Test-Path -LiteralPath $p)) {
+        throw "LogicZip не найден: $p"
+      }
+      $item = Get-Item -LiteralPath $p
+      if ($item.PSIsContainer) {
+        $found = @(Get-ChildItem -LiteralPath $item.FullName -Filter "*-win-x64-logic.zip" -File -ErrorAction SilentlyContinue)
+        foreach ($f in $found) { [void]$result.Add($f.FullName) }
+      } else {
+        [void]$result.Add($item.FullName)
+      }
+    }
+  }
+  return @($result)
+}
+
+function New-LogicChainCatalogEntry {
+  param(
+    [string]$Version,
+    [string]$BaseVersion = "",
+    [long]$Size = 0,
+    [string]$ZipPath = "",
+    $Asset = $null,
+    $ReleaseInfo = $null,
+    $Manifest = $null
+  )
+  return [pscustomobject]@{
+    Version     = $Version
+    BaseVersion = $BaseVersion
+    Size        = $Size
+    ZipPath     = $ZipPath
+    Asset       = $Asset
+    ReleaseInfo = $ReleaseInfo
+    Manifest    = $Manifest
+  }
+}
+
+function Build-LogicChainPlanFromCatalog {
+  <#
+  .SYNOPSIS
+    План цепочки по каталогу (манифесты и/или релизы) ДО загрузки zip.
+    Возвращает @{ Ok; Reason; Code; Steps; TotalSize; SuggestFull }
+    Steps — массив catalog entries от первого шага к цели.
+  #>
+  param(
+    [string]$InstalledVersion,
+    [string]$TargetVersion,
+    $Catalog,
+    [int]$MaxSteps = 3,
+    [string[]]$AllReleaseVersions = @()
+  )
+  $installed = Normalize-VersionString $InstalledVersion
+  $target = Normalize-VersionString $TargetVersion
+  if (-not $installed -or -not $target) {
+    return @{ Ok = $false; Reason = "версии installed/target некорректны"; Code = 5; Steps = @(); TotalSize = 0L; SuggestFull = $true }
+  }
+  if ((Compare-SemVer -Left $installed -Right $target) -ge 0) {
+    return @{ Ok = $false; Reason = "цель $target не новее установленной $installed"; Code = 5; Steps = @(); TotalSize = 0L; SuggestFull = $false }
+  }
+
+  # Не использовать @() на Generic.List[object] (Argument types do not match в pwsh).
+  $entries = New-Object System.Collections.Generic.List[object]
+  if ($null -ne $Catalog) {
+    foreach ($ce in $Catalog) { [void]$entries.Add($ce) }
+  }
+  $hasAnyBase = $false
+  foreach ($e in $entries) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$e.BaseVersion)) { $hasAnyBase = $true; break }
+  }
+
+  if ($hasAnyBase) {
+    # Граф base_version -> version (офлайн / известные манифесты).
+    $byVersion = @{}
+    foreach ($e in $entries) {
+      $v = Normalize-VersionString ([string]$e.Version)
+      if (-not $v) { continue }
+      $byVersion[$v] = $e
+    }
+    if (-not $byVersion.ContainsKey($target)) {
+      return @{
+        Ok = $false
+        Reason = ("Нет logic-пакета для цели $target в переданных zip/каталоге. " +
+          "Full быстрее и надежнее: -Mode full -Version $target")
+        Code = 5
+        Steps = @()
+        TotalSize = 0L
+        SuggestFull = $true
+      }
+    }
+    $pathRev = New-Object System.Collections.Generic.List[object]
+    $cursor = $target
+    $guard = 0
+    while ($guard -lt 32) {
+      $guard++
+      if (-not $byVersion.ContainsKey($cursor)) {
+        return @{
+          Ok = $false
+          Reason = ("Цепочка до $target разорвана: нет пакета $cursor. " +
+            "Full быстрее и надежнее: -Mode full -Version $target")
+          Code = 5
+          Steps = @()
+          TotalSize = 0L
+          SuggestFull = $true
+        }
+      }
+      $node = $byVersion[$cursor]
+      [void]$pathRev.Add($node)
+      $base = Normalize-VersionString ([string]$node.BaseVersion)
+      if (-not $base) {
+        return @{ Ok = $false; Reason = "у пакета $cursor пустой base_version"; Code = 4; Steps = @(); TotalSize = 0L; SuggestFull = $true }
+      }
+      if ((Compare-SemVer -Left $installed -Right $base) -ge 0) {
+        break
+      }
+      $cursor = $base
+    }
+    if ($guard -ge 32) {
+      return @{ Ok = $false; Reason = "цикл в цепочке base_version"; Code = 4; Steps = @(); TotalSize = 0L; SuggestFull = $true }
+    }
+    $steps = New-Object System.Collections.Generic.List[object]
+    $i = $pathRev.Count - 1
+    while ($i -ge 0) {
+      [void]$steps.Add($pathRev[$i])
+      $i--
+    }
+    if ($steps.Count -gt $MaxSteps) {
+      return @{
+        Ok = $false
+        Reason = ("Цепочка $installed -> $target требует $($steps.Count) шагов (лимит $MaxSteps, limit=$MaxSteps). " +
+          "Full быстрее и надежнее: -Mode full -Version $target")
+        Code = 5
+        Steps = @()
+        TotalSize = 0L
+        SuggestFull = $true
+      }
+    }
+    $total = [int64]0
+    $stepArr = New-Object object[] $steps.Count
+    for ($si = 0; $si -lt $steps.Count; $si++) {
+      $stepArr[$si] = $steps[$si]
+      $total = $total + [int64]$steps[$si].Size
+    }
+    return @{ Ok = $true; Reason = ""; Code = 0; Steps = $stepArr; TotalSize = $total; SuggestFull = $false }
+  }
+
+  # Онлайн без манифестов: logic-активы + дырки по списку релизов.
+  $logicSorted = New-Object System.Collections.Generic.List[object]
+  foreach ($e in $entries) {
+    $v = Normalize-VersionString ([string]$e.Version)
+    if (-not $v) { continue }
+    if ((Compare-SemVer -Left $installed -Right $v) -lt 0 -and (Compare-SemVer -Left $v -Right $target) -le 0) {
+      [void]$logicSorted.Add($e)
+    }
+  }
+  $arr = New-Object object[] $logicSorted.Count
+  for ($li = 0; $li -lt $logicSorted.Count; $li++) { $arr[$li] = $logicSorted[$li] }
+  # Сортировка через пузырёк Compare-SemVer (не строковый Sort-Object).
+  for ($a = 0; $a -lt $arr.Count; $a++) {
+    for ($b = $a + 1; $b -lt $arr.Count; $b++) {
+      $va = Normalize-VersionString ([string]$arr[$a].Version)
+      $vb = Normalize-VersionString ([string]$arr[$b].Version)
+      if ((Compare-SemVer -Left $va -Right $vb) -gt 0) {
+        $tmp = $arr[$a]
+        $arr[$a] = $arr[$b]
+        $arr[$b] = $tmp
+      }
+    }
+  }
+  if ($arr.Count -eq 0) {
+    return @{
+      Ok = $false
+      Reason = ("Нет logic-активов между $installed и $target. " +
+        "Full быстрее и надежнее: -Mode full -Version $target")
+      Code = 5
+      Steps = @()
+      TotalSize = 0L
+      SuggestFull = $true
+    }
+  }
+  $lastVer = Normalize-VersionString ([string]$arr[$arr.Count - 1].Version)
+  if ($lastVer -ne $target) {
+    return @{
+      Ok = $false
+      Reason = ("Нет logic-актива цели $target (последний кандидат $lastVer). " +
+        "Full быстрее и надежнее: -Mode full -Version $target")
+      Code = 5
+      Steps = @()
+      TotalSize = 0L
+      SuggestFull = $true
+    }
+  }
+  $logicSet = @{}
+  foreach ($e in $arr) {
+    $logicSet[(Normalize-VersionString ([string]$e.Version))] = $true
+  }
+  foreach ($rvRaw in @($AllReleaseVersions)) {
+    $rv = Normalize-VersionString $rvRaw
+    if (-not $rv) { continue }
+    if ((Compare-SemVer -Left $installed -Right $rv) -ge 0) { continue }
+    if ((Compare-SemVer -Left $rv -Right $target) -ge 0) { continue }
+    if (-not $logicSet.ContainsKey($rv)) {
+      return @{
+        Ok = $false
+        Reason = ("Промежуточный релиз $rv без logic-актива; цепочка $installed -> $target недостижима. " +
+          "Full быстрее и надежнее: -Mode full -Version $target")
+        Code = 5
+        Steps = @()
+        TotalSize = 0L
+        SuggestFull = $true
+      }
+    }
+  }
+  if ($arr.Count -gt $MaxSteps) {
+    return @{
+      Ok = $false
+      Reason = ("Цепочка $installed -> $target требует $($arr.Count) шагов (лимит $MaxSteps, limit=$MaxSteps). " +
+        "Full быстрее и надежнее: -Mode full -Version $target")
+      Code = 5
+      Steps = @()
+      TotalSize = 0L
+      SuggestFull = $true
+    }
+  }
+  $total2 = 0L
+  foreach ($s in $arr) { $total2 += [long]$s.Size }
+  return @{ Ok = $true; Reason = ""; Code = 0; Steps = @($arr); TotalSize = $total2; SuggestFull = $false }
+}
+
+function Get-LogicReleaseCatalog {
+  <#
+  .SYNOPSIS
+    Каталог logic-активов и список версий релизов из GitHub API (без скачивания zip).
+  #>
+  param([switch]$AllowPrerelease)
+  $base = "https://api.github.com/repos/$($script:RepoOwner)/$($script:RepoName)"
+  $catalog = New-Object System.Collections.Generic.List[object]
+  $allVers = New-Object System.Collections.Generic.List[string]
+  $page = 1
+  while ($page -le 5) {
+    $list = Invoke-GitHubJson -Uri "$base/releases?per_page=30&page=$page"
+    if (-not $list -or @($list).Count -eq 0) { break }
+    foreach ($rel in @($list)) {
+      if ($rel.draft) { continue }
+      if ($rel.prerelease -and -not $AllowPrerelease) { continue }
+      $norm = Normalize-VersionString $rel.tag_name
+      $logicAsset = Find-LogicZipAsset -Assets $rel.assets
+      if (-not $norm -and $null -ne $logicAsset -and ($logicAsset.name -match $script:LogicAssetRegex)) {
+        $norm = $Matches['ver']
+      }
+      if ($norm) { [void]$allVers.Add($norm) }
+      if ($null -eq $logicAsset) { continue }
+      if (-not $norm) { continue }
+      $relInfo = @{
+        Tag         = $rel.tag_name
+        Version     = $norm
+        Prerelease  = [bool]$rel.prerelease
+        Assets      = @($rel.assets)
+        ReleaseBody = [string]$rel.body
+      }
+      $assetInfo = New-AssetReleaseInfo -ReleaseInfo $relInfo -Asset $logicAsset
+      [void]$catalog.Add((New-LogicChainCatalogEntry -Version $norm -Size ([long]$logicAsset.size) `
+          -Asset $logicAsset -ReleaseInfo $assetInfo))
+    }
+    $page++
+  }
+  return @{
+    Catalog            = (ConvertFrom-GenericList -List $catalog)
+    AllReleaseVersions = (ConvertFrom-GenericList -List $allVers)
+  }
+}
+
+function Write-LogicChainPlan {
+  param(
+    [string]$InstalledVersion,
+    $Plan
+  )
+  $steps = @($Plan.Steps)
+  $mb = ([double]$Plan.TotalSize) / 1MB
+  Write-Host ("Цепочка logic: {0} шаг(ов), суммарно ~{1:N1} МБ" -f $steps.Count, $mb)
+  $idx = 1
+  $prev = $InstalledVersion
+  foreach ($s in $steps) {
+    $ver = Normalize-VersionString ([string]$s.Version)
+    Write-Host ("  {0}/{1}: {2} -> {3}" -f $idx, $steps.Count, $prev, $ver)
+    $prev = $ver
+    $idx++
+  }
+}
+
+function Invoke-LogicChainFromSteps {
+  <#
+  .SYNOPSIS
+    Применяет план цепочки: gate на каждом шаге; при сбое — откат к origin.
+  #>
+  param(
+    [string]$InstallDir,
+    [string]$InstalledVersion,
+    $Plan,
+    [string]$WorkDir,
+    [switch]$Force
+  )
+  $steps = @($Plan.Steps)
+  $stepVersions = @()
+  foreach ($s in $steps) { $stepVersions += ,(Normalize-VersionString ([string]$s.Version)) }
+  $finalTarget = $stepVersions[$stepVersions.Count - 1]
+  $stepBackups = New-Object System.Collections.Generic.List[string]
+  $currentInstalled = $InstalledVersion
+
+  Write-LogicChainPlan -InstalledVersion $InstalledVersion -Plan $Plan
+
+  try {
+    for ($i = 0; $i -lt $steps.Count; $i++) {
+      $step = $steps[$i]
+      $stepVer = Normalize-VersionString ([string]$step.Version)
+      Write-Step ("Цепочка logic: шаг {0}/{1} -> {2}" -f ($i + 1), $steps.Count, $stepVer)
+
+      $zipPath = [string]$step.ZipPath
+      if ([string]::IsNullOrWhiteSpace($zipPath)) {
+        if ($null -eq $step.ReleaseInfo) {
+          throw "у шага $stepVer нет ZipPath и ReleaseInfo"
+        }
+        $zipPath = Invoke-DownloadAndVerifyAsset -AssetRelease $step.ReleaseInfo -WorkDir $WorkDir
+      }
+
+      $extractDir = Join-Path $WorkDir ("extract-chain-" + $stepVer)
+      if (Test-Path -LiteralPath $extractDir) {
+        Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+      Expand-SafeArchive -ZipPath $zipPath -Destination $extractDir
+      $staging = Get-StagingRootContent -ExtractDir $extractDir
+      $manifest = Read-LogicManifest -StagingRoot $staging
+
+      Write-Step "Проверка совместимости logic (fingerprint / base_version)"
+      $gate = Test-LogicManifestCompatible -Manifest $manifest -InstallDir $InstallDir `
+        -InstalledVersion $currentInstalled -Force:$Force
+      if (-not $gate.Ok) {
+        throw ("gate шаг ${stepVer}: $($gate.Reason)")
+      }
+      Write-Info "Logic совместим (fingerprint OK, base_version OK)"
+
+      $chainState = @{
+        from_version  = $InstalledVersion
+        steps         = @($stepVersions)
+        current_index = $i
+        step_backups  = (ConvertFrom-GenericList -List $stepBackups)
+      }
+      $isLast = ($i -eq ($steps.Count - 1))
+      $backup = Invoke-LogicUpdate -InstallDir $InstallDir -StagingRoot $staging -Manifest $manifest `
+        -Chain $chainState -KeepMarker:(-not $isLast)
+      [void]$stepBackups.Add($backup)
+      $currentInstalled = $stepVer
+      Write-Info ("Шаг цепочки завершён: VERSION={0}" -f $currentInstalled)
+    }
+    Remove-UpdateInProgressMarker -InstallDir $InstallDir
+    return @{ TargetVersion = $finalTarget; StepBackups = (ConvertFrom-GenericList -List $stepBackups) }
+  } catch {
+    Write-WarnRu ("Ошибка цепочки logic: $($_.Exception.Message). Откат к {0}…" -f $InstalledVersion)
+    try {
+      Invoke-LogicChainRollback -InstallDir $InstallDir -StepBackups (ConvertFrom-GenericList -List $stepBackups)
+      Remove-UpdateInProgressMarker -InstallDir $InstallDir
+    } catch {
+      Write-WarnRu "Откат цепочки не удался полностью: $($_.Exception.Message). Маркер сохранён."
+    }
+    throw
+  }
+}
+
 # --- Main ------------------------------------------------------------------
 
 function Main {
   Write-Step "jazz-scribe: обновление portable-сборки (Windows)"
-  Write-Info "Режим канала: $Mode"
+
+  # -Mode logic-chain ≡ logic + AllowChain
+  if ($Mode -eq "logic-chain") {
+    $Mode = "logic"
+    $AllowChain = $true
+  }
+  Write-Info "Режим канала: $Mode$(if ($AllowChain) { ' (AllowChain)' } else { '' })"
 
   $install = Resolve-InstallDirectory -Requested $InstallDir
   $installed = Get-InstalledVersion -Dir $install
@@ -1543,15 +2107,81 @@ function Main {
   }
 
   # Локальный logic-zip (офлайн / QA): без GitHub.
-  if (-not [string]::IsNullOrWhiteSpace($LogicZip)) {
+  $logicZipArgs = @($LogicZip | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+  if ($logicZipArgs.Count -gt 0) {
     if ($Mode -ne "logic") {
-      Exit-WithCode -Code 1 -Message "-LogicZip допустим только вместе с -Mode logic."
+      Exit-WithCode -Code 1 -Message "-LogicZip допустим только вместе с -Mode logic (или logic-chain)."
     }
-    if (-not (Test-Path -LiteralPath $LogicZip -PathType Leaf)) {
-      Exit-WithCode -Code 1 -Message "LogicZip не найден: $LogicZip"
+    try {
+      $localPaths = @(Resolve-LocalLogicZipPaths -LogicZipArgs $logicZipArgs)
+    } catch {
+      Exit-WithCode -Code 1 -Message $_.Exception.Message
     }
-    $localLogicZip = (Resolve-Path -LiteralPath $LogicZip).Path
-    Write-Info "Локальный logic-zip: $localLogicZip (GitHub пропущен)"
+    if ($localPaths.Count -eq 0) {
+      Exit-WithCode -Code 1 -Message "LogicZip: не найдено ни одного *-win-x64-logic.zip"
+    }
+    Write-Info ("Локальный logic-zip: {0} файл(ов) (GitHub пропущен)" -f $localPaths.Count)
+    foreach ($lp in $localPaths) { Write-Info "  - $lp" }
+
+    $catalog = New-Object System.Collections.Generic.List[object]
+    foreach ($lp in $localPaths) {
+      try {
+        $man = Read-LogicManifestFromZip -ZipPath $lp
+      } catch {
+        Exit-WithCode -Code 4 -Message $_.Exception.Message
+      }
+      $ver = Normalize-VersionString ([string]$man.version)
+      $base = Normalize-VersionString ([string]$man.base_version)
+      $sz = [long](Get-Item -LiteralPath $lp).Length
+      [void]$catalog.Add((New-LogicChainCatalogEntry -Version $ver -BaseVersion $base -Size $sz `
+          -ZipPath $lp -Manifest $man))
+    }
+
+    $wantTarget = Normalize-VersionString $Version
+    if (-not $wantTarget) {
+      $wantTarget = Normalize-VersionString ([string]$catalog[0].Version)
+      foreach ($c in $catalog) {
+        $cv = Normalize-VersionString ([string]$c.Version)
+        if ((Compare-SemVer -Left $wantTarget -Right $cv) -lt 0) { $wantTarget = $cv }
+      }
+    }
+
+    $needChain = $AllowChain -or ($localPaths.Count -gt 1)
+    if ($needChain) {
+      $script:LogicZipDownloadCount = 0
+      $plan = Build-LogicChainPlanFromCatalog -InstalledVersion $installed -TargetVersion $wantTarget `
+        -Catalog $catalog -MaxSteps $script:MaxLogicChainSteps
+      if (-not $plan.Ok) {
+        Exit-WithCode -Code $plan.Code -Message $plan.Reason
+      }
+      if ($DryRun) {
+        Write-Host "[DryRun] Канал: logic-chain (локальные zip)"
+        Write-LogicChainPlan -InstalledVersion $installed -Plan $plan
+        Write-Host "[DryRun] Загрузка пропущена; был бы apply цепочки без сети"
+        Exit-WithCode -Code 0
+      }
+      $work = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-logic-chain-" + [guid]::NewGuid().ToString("n"))
+      New-Item -ItemType Directory -Force -Path $work | Out-Null
+      try {
+        try {
+          $result = Invoke-LogicChainFromSteps -InstallDir $install -InstalledVersion $installed `
+            -Plan $plan -WorkDir $work -Force:$Force
+        } catch {
+          Exit-WithCode -Code 4 -Message "Logic-цепочка не удалась: $($_.Exception.Message)"
+        }
+        Write-Host ""
+        Write-Host ("Готово (канал logic-chain, локальные zip). Установлена версия {0} -> {1}" -f $result.TargetVersion, $install)
+        Write-Host "Проверка: jazz-scribe.cmd --version   и   jazz-scribe.cmd --self-check"
+        Exit-WithCode -Code 0
+      } finally {
+        if ((-not $KeepZip) -and (Test-Path $work)) {
+          try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+        }
+      }
+    }
+
+    # Один локальный zip без цепочки — прежнее поведение.
+    $localLogicZip = $localPaths[0]
     if ($DryRun) {
       Write-Host "[DryRun] Канал: logic (локальный zip)"
       Write-Host "[DryRun] Загрузка пропущена; был бы apply из $localLogicZip"
@@ -1577,6 +2207,11 @@ function Main {
       $gate = Test-LogicManifestCompatible -Manifest $manifest -InstallDir $install `
         -InstalledVersion $installed -Force:$Force
       if (-not $gate.Ok) {
+        if ($AllowChain -and ($gate.Reason -match "base_version")) {
+          Exit-WithCode -Code $gate.Code -Message (
+            $gate.Reason + " Укажите промежуточные -LogicZip или каталог с ними для -AllowChain."
+          )
+        }
         Exit-WithCode -Code $gate.Code -Message $gate.Reason
       }
       Write-Info "Logic совместим (fingerprint OK, base_version OK)"
@@ -1593,7 +2228,7 @@ function Main {
         Write-Info "Zip сохранён: $kept"
       }
       Write-Host ""
-      Write-Host "Готово (канал logic, локальный zip). Установлена версия $($gate.TargetVersion) → $install"
+      Write-Host ("Готово (канал logic, локальный zip). Установлена версия {0} -> {1}" -f $gate.TargetVersion, $install)
       Write-Host "Проверка: jazz-scribe.cmd --version   и   jazz-scribe.cmd --self-check"
       Exit-WithCode -Code 0
     } finally {
@@ -1656,8 +2291,53 @@ function Main {
   }
 
   Write-Host ""
-  Write-Host ("План: {0} → {1}" -f ($(if ($installed) { $installed } else { "(нет)" }), $release.Version))
+  Write-Host ("План: {0} -> {1}" -f ($(if ($installed) { $installed } else { "(нет)" }), $release.Version))
   Write-Host "Сохраняются: models/, meetings/, logs/, runtime/browser, .env и локальные конфиги."
+
+  # Онлайн-цепочка: план по метаданным API до скачивания zip.
+  if ($Mode -eq "logic" -and $AllowChain -and $installed) {
+    Write-Step "Построение плана logic-цепочки (метаданные релизов, без загрузки zip)"
+    $script:LogicZipDownloadCount = 0
+    try {
+      $catPack = Get-LogicReleaseCatalog -AllowPrerelease:$Prerelease
+    } catch {
+      Exit-WithCode -Code 2 -Message "Не удалось получить список релизов для цепочки: $($_.Exception.Message)"
+    }
+    $planOnline = Build-LogicChainPlanFromCatalog -InstalledVersion $installed `
+      -TargetVersion $release.Version -Catalog $catPack.Catalog `
+      -MaxSteps $script:MaxLogicChainSteps -AllReleaseVersions $catPack.AllReleaseVersions
+    if (-not $planOnline.Ok) {
+      if ($script:LogicZipDownloadCount -ne 0) {
+        Write-WarnRu "Внутренняя ошибка: были загрузки при отказе плана ($($script:LogicZipDownloadCount))"
+      }
+      Exit-WithCode -Code $planOnline.Code -Message $planOnline.Reason
+    }
+    if ($DryRun) {
+      Write-Host "[DryRun] Канал: logic-chain (GitHub metadata)"
+      Write-LogicChainPlan -InstalledVersion $installed -Plan $planOnline
+      Write-Host "[DryRun] Zip не скачивались (LogicZipDownloadCount=$($script:LogicZipDownloadCount))"
+      Exit-WithCode -Code 0
+    }
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ("jazz-scribe-update-chain-" + [guid]::NewGuid().ToString("n"))
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    try {
+      try {
+        $result = Invoke-LogicChainFromSteps -InstallDir $install -InstalledVersion $installed `
+          -Plan $planOnline -WorkDir $work -Force:$Force
+      } catch {
+        Exit-WithCode -Code 4 -Message "Logic-цепочка не удалась: $($_.Exception.Message)"
+      }
+      Write-Host ""
+      Write-Host ("Готово (канал logic-chain). Установлена версия {0} -> {1}" -f $result.TargetVersion, $install)
+      Write-Host "Проверка: jazz-scribe.cmd --version   и   jazz-scribe.cmd --self-check"
+      Write-Host "Перед лайвом: jazz-scribe.cmd preflight  (памятка: docs\live-operator-runbook-ru.md)"
+      Exit-WithCode -Code 0
+    } finally {
+      if (Test-Path $work) {
+        try { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } catch { }
+      }
+    }
+  }
 
   if ($DryRun) {
     Write-Host ""
