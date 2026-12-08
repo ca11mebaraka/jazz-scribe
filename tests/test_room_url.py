@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+
 import pytest
 
 from jazz_scribe.cli import main
@@ -16,9 +17,8 @@ from jazz_scribe.room_url import (
     resolve_and_apply_room_url,
     should_ask_room_url,
 )
-from jazz_scribe.secret_scrub import scrub_argv, scan_artifacts_for_secrets
+from jazz_scribe.secret_scrub import scan_artifacts_for_secrets, scrub_argv
 from jazz_scribe.session_id import room_slug_from_env
-
 
 SECRET = "SECRET_TOKEN_ROOM_URL_TEST"
 DEFAULT_URL = f"https://salutejazz.ru/calls/abc123?psw={SECRET}"
@@ -212,8 +212,8 @@ def test_live_room_url_reaches_session_slug(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     """--room-url applied before allocate_session_id (via run_live path)."""
-    from jazz_scribe.asr import AsrConfig
     from jazz_scribe import live as live_mod
+    from jazz_scribe.asr import AsrConfig
 
     monkeypatch.setenv("JAZZ_ROOM_URL", DEFAULT_URL)
     monkeypatch.setenv("JAZZ_SDK_KEY", "test-key-not-real")
@@ -250,9 +250,9 @@ def test_live_room_url_reaches_session_slug(
 
 
 def test_live_mock_skips_ask(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from jazz_scribe.asr import AsrConfig
-    from jazz_scribe import live as live_mod
     import jazz_scribe.room_url as room_url_mod
+    from jazz_scribe import live as live_mod
+    from jazz_scribe.asr import AsrConfig
 
     monkeypatch.setenv("JAZZ_SKIP_PREFLIGHT", "1")
     called = {"n": 0}
@@ -287,8 +287,8 @@ def test_meeting_artifacts_do_not_store_room_url_secret(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     """After --room-url with psw=SECRET, meeting files must not contain SECRET."""
-    from jazz_scribe.asr import AsrConfig
     from jazz_scribe import live as live_mod
+    from jazz_scribe.asr import AsrConfig
     from jazz_scribe.meeting_store import MeetingStore
 
     monkeypatch.setenv("JAZZ_ROOM_URL", DEFAULT_URL)
