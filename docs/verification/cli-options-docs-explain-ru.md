@@ -90,8 +90,9 @@ Exit **0**.
 ### 7) CI / PowerShell 5.1
 
 - Локально: **ruff** `src tests` — clean; полный **pytest** — **1285 passed, 2 skipped**.
-- **Windows PowerShell 5.1** локально **недоступен**.
-- PR [#197](https://github.com/ca11mebaraka/jazz-scribe/pull/197) (джоба PS 5.1) на старте работы был **OPEN, не в main**. Приёмка «зелёный CI включая PS 5.1» зависит от мержа #197 / появления джобы на tip. pwsh Pester job на Ubuntu в текущем `main` есть; это **не** эквивалент Windows PS 5.1.
+- GitHub CI на head `e82a712`: [run 47985509459](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47985509459) — **success** (Europe/Moscow ~07:18–07:26).
+  - Lint pass; Test py3.11/3.12/3.13 pass; PowerShell script tests (**pwsh** на Ubuntu) pass; Package (portable zip smoke) **skipped** на PR (как в текущем `main`).
+- **Windows PowerShell 5.1** локально **недоступен**; джоба Windows PS 5.1 из [#197](https://github.com/ca11mebaraka/jazz-scribe/pull/197) на базе этого PR **ещё не в main** → в этом CI-прогоне её не было. pwsh Pester ≠ Windows PS 5.1.
 
 ### 8) `tests/test_cli_options_docs.py`
 
