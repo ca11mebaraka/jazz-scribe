@@ -8,11 +8,16 @@
 #   binary is byte-identical. Constraints keep the package transitive (as it was
 #   in the 0.1.29/0.1.30 builds) while still pinning the version.
 #
+# Only packages that were TRANSITIVE in the 0.1.29/0.1.30 builds belong here.
+# numpy is intentionally NOT listed: it is pinned by an explicit
+# `pip install "numpy>=1.26,<2"` step later in package-windows.ps1 (needed to
+# force the 1.x ABI for onnxruntime 1.17.3 after the extras pull numpy 2.x), and
+# that explicit step is what writes numpy's `requested` marker in the shipped
+# builds. Adding numpy here removes that marker and the fingerprint drifts the
+# other way (`only_in_base: numpy-1.26.4.dist-info/requested`).
+
 # hf_xet: huggingface_hub declares it without an upper bound, so a rebuild picks
 # up whatever PyPI published last. hf_xet 1.8.2 landed 2026-12-08 18:25 MSK and
 # changed hf_xet.pyd 9512960 -> 10208256 bytes, which failed the O4 gate on the
 # 0.1.31 build with no project code change.
 hf_xet==1.8.0
-
-# gigaam -> onnxruntime==1.17.3 requires the NumPy 1.x ABI.
-numpy>=1.26,<2
