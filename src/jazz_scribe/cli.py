@@ -304,9 +304,81 @@ def _extract_debug_flag(argv: list[str]) -> tuple[list[str], bool]:
     return out, debug
 
 
+def _apply_catalog_help(parser: argparse.ArgumentParser, lang: str, command: str = "") -> None:
+    """Replace argparse help/description strings from cli-options.yaml for one language."""
+    try:
+        from jazz_scribe.cli_catalog import load_catalog
+    except Exception:  # noqa: BLE001 — help still works with baked-in strings
+        return
+    try:
+        cat = load_catalog()
+    except Exception:  # noqa: BLE001
+        return
+
+    if command == "":
+        parser.description = cat.tool_help(lang)
+    else:
+        rec = cat.commands.get(command)
+        if rec is not None:
+            parser.description = rec.help_text(lang)
+
+    skip_dest = {"help", "cmd", "meetings_cmd", "evals_cmd", "glossary_cmd"}
+    for action in parser._actions:  # noqa: SLF001 — intentional help rewrite
+        if isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
+            continue
+        if isinstance(action, argparse._HelpAction):  # noqa: SLF001
+            action.help = (
+                "показать эту справку и выйти"
+                if lang == "ru"
+                else "show this help message and exit"
+            )
+            continue
+        if action.option_strings:
+            longs = [o for o in action.option_strings if o.startswith("--")]
+            flag = longs[0] if longs else action.option_strings[0]
+        else:
+            if action.dest in skip_dest:
+                continue
+            flag = action.dest
+        opt = cat.find_option(command, flag) if flag else None
+        if opt is None and flag:
+            opt = cat.find_option("", flag)
+        if opt is not None:
+            action.help = opt.help_text(lang)
+
+    for action in parser._actions:  # noqa: SLF001
+        if not isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
+            continue
+        for name, sub in action.choices.items():
+            child_cmd = f"{command} {name}".strip()
+            rec = cat.commands.get(child_cmd)
+            if rec is not None and hasattr(action, "_choices_actions"):
+                for ca in action._choices_actions:  # noqa: SLF001
+                    if ca.dest == name:
+                        ca.help = rec.help_text(lang)
+            _apply_catalog_help(sub, lang, child_cmd)
+
+
 def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdio()
     argv = _normalize_argv(argv)
+    from jazz_scribe.cli_catalog import (
+        extract_explain_flag,
+        extract_lang_flag,
+        resolve_lang,
+    )
+
+    argv, lang_token = extract_lang_flag(argv)
+    argv, explain = extract_explain_flag(argv)
+    lang = resolve_lang(lang_token)
+    if explain:
+        # Available via jazz_scribe.cli:main (tests) and cli_entry (light path).
+        from jazz_scribe.cli_catalog import render_explain
+
+        text, code = render_explain(argv, lang=lang)
+        if code == EXIT_OK and text:
+            sys.stdout.write(text if text.endswith("\n") else text + "\n")
+        return code
     argv, debug = _extract_debug_flag(argv)
     try:
         from jazz_scribe.logging_setup import configure_logging
@@ -315,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001 — logging must never block CLI
         sys.stderr.write(f"jazz-scribe: logging setup skipped ({type(exc).__name__}: {exc})\n")
     try:
-        return _main_impl(argv, debug=debug)
+        return _main_impl(argv, debug=debug, lang=lang)
     except SystemExit as exc:
         code = exc.code
         if code is None:
@@ -328,13 +400,34 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
 
 
-def _main_impl(argv: list[str], *, debug: bool = False) -> int:
+class _CatalogHelpFormatter(argparse.RawDescriptionHelpFormatter):
+    """Translate argparse section titles when --lang=ru (stdlib defaults are English)."""
+
+    def __init__(self, *args, lang: str = "ru", **kwargs):
+        self._js_lang = lang
+        super().__init__(*args, **kwargs)
+
+    def start_section(self, heading):  # noqa: ANN001 — argparse API
+        if self._js_lang == "ru" and heading:
+            heading = {
+                "positional arguments": "позиционные аргументы",
+                "options": "опции",
+                "optional arguments": "опции",
+            }.get(heading, heading)
+        super().start_section(heading)
+
+
+def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int:
     early = _maybe_unknown_command(argv)
     if early is not None:
         return early
 
+    def _fmt(prog: str) -> argparse.HelpFormatter:
+        return _CatalogHelpFormatter(prog, lang=lang)
+
     parser = argparse.ArgumentParser(
         prog="jazz-scribe",
+        formatter_class=_fmt,
         description=(
             "jazz-scribe: транскрипт и протокол встреч SaluteJazz (CPU). "
             "Лайв: «live» (не join). Памятка оператора: docs/live-operator-runbook-ru.md"
@@ -345,6 +438,17 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
         "--debug",
         action="store_true",
         help="Показать traceback при неожиданных ошибках (по умолчанию скрыт)",
+    )
+    parser.add_argument(
+        "--lang",
+        choices=["ru", "en", "auto"],
+        default="ru",
+        help="Язык справки/--explain: ru, en или auto (JAZZ_LANG / LANG)",
+    )
+    parser.add_argument(
+        "--explain",
+        action="store_true",
+        help="Пояснить инструмент, команду или перечисленные опции (без побочных эффектов)",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -1001,6 +1105,7 @@ def _main_impl(argv: list[str], *, debug: bool = False) -> int:
     # auto: RU → GigaAM if installed, else Whisper; non-RU → Whisper first.
     live.set_defaults(asr="auto")
 
+    _apply_catalog_help(parser, lang)
     args = parser.parse_args(argv)
     return _dispatch_command(args, debug=debug)
 
