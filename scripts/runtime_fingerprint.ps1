@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Алгоритм runtime fingerprint path-size-v1 (зеркало scripts/runtime_fingerprint.py).

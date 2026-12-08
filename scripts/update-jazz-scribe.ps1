@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Скачивает и устанавливает актуальный portable-релиз jazz-scribe (win-x64).
