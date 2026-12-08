@@ -1826,7 +1826,7 @@ function Build-LogicChainPlanFromCatalog {
     if ($steps.Count -gt $MaxSteps) {
       return @{
         Ok = $false
-        Reason = ("Цепочка $installed -> $target требует $($steps.Count) шагов (лимит $MaxSteps). " +
+        Reason = ("Цепочка $installed -> $target требует $($steps.Count) шагов (лимит $MaxSteps, limit=$MaxSteps). " +
           "Full быстрее и надежнее: -Mode full -Version $target")
         Code = 5
         Steps = @()
@@ -1913,7 +1913,7 @@ function Build-LogicChainPlanFromCatalog {
   if ($arr.Count -gt $MaxSteps) {
     return @{
       Ok = $false
-      Reason = ("Цепочка $installed -> $target требует $($arr.Count) шагов (лимит $MaxSteps). " +
+      Reason = ("Цепочка $installed -> $target требует $($arr.Count) шагов (лимит $MaxSteps, limit=$MaxSteps). " +
         "Full быстрее и надежнее: -Mode full -Version $target")
       Code = 5
       Steps = @()

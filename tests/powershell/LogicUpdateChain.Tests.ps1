@@ -216,7 +216,8 @@ Describe "logic update chain" {
       -Catalog $cat -MaxSteps 3
     $plan.Ok | Should -Be $false
     $plan.SuggestFull | Should -Be $true
-    $plan.Reason | Should -Match "лимит 3"
+    # ASCII-only: PS 5.1 may mis-decode Cyrillic in .ps1 without BOM (CI Windows).
+    $plan.Reason | Should -Match "limit=3"
     $plan.Reason | Should -Match "Full"
     $script:LogicZipDownloadCount | Should -Be 0
   }

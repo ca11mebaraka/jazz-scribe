@@ -3,7 +3,8 @@
 Дата: 2026-12-08 (Europe/Moscow).  
 Ветка: `cursor/logic-update-chain`.  
 Design: [`docs/design/logic-update-chain-ru.md`](../design/logic-update-chain-ru.md).  
-Выбор: **A** (цепочка в updater), не B (составной пакет).
+Выбор: **A** (цепочка в updater), не B (составной пакет).  
+PR: [#198](https://github.com/ca11mebaraka/jazz-scribe/pull/198) (после merge `main` с #197 / `powershell51-tests`).
 
 ## Что сделано
 
@@ -11,7 +12,8 @@ Design: [`docs/design/logic-update-chain-ru.md`](../design/logic-update-chain-ru
 - План **до** загрузки zip: онлайн — GitHub Releases API; офлайн — `logic-manifest.json` из нескольких `-LogicZip` / каталога.
 - Последовательный apply с gate на каждом шаге; откат к origin через обратный проход `step_backups`; маркер `mode=logic-chain`.
 - Pester: `tests/powershell/LogicUpdateChain.Tests.ps1` (5 обязательных + 2 вспомогательных).
-- Документы: runbook update/cli/ADR-0016 дополнение, design note.
+- Документы: design note, runbook/cli, дополнение ADR-0016, design note.
+- Fix PS 5.1: в тесте цепочки матч ASCII `limit=3` (Cyrillic в `.ps1` без BOM на Windows PS 5.1 давал mojibake); в Reason добавлен `limit=N`.
 
 Не менялись: версия пакета, `CHANGELOG.md`, `docs/release-notes/`, `release.yml`. PR не мержится.
 
@@ -19,50 +21,28 @@ Design: [`docs/design/logic-update-chain-ru.md`](../design/logic-update-chain-ru
 
 | Проверка | Результат |
 |----------|-----------|
-| Локально Windows PowerShell **5.1** | **недоступен** на этой VM (Linux) |
-| `pwsh` 7.7.0 | установлен и использован |
-| Джоба `powershell51-tests` в CI на `main` | **нет** (в `.github/workflows/ci.yml` только `PowerShell script tests (pwsh)`) |
-| Реальные logic-zip GitHub | `v0.1.28` / `v0.1.29` скачаны с Releases |
-| Full install база | `jazz-scribe-0.1.27-win-x64.zip` (381 MB) с Releases |
+| Локально Windows PowerShell **5.1** | недоступен на этой VM (Linux) |
+| `pwsh` 7.7.0 | локально: Pester OK |
+| Джоба `PowerShell 5.1 tests (Windows)` | есть на `main` после #197; прогон на PR — см. §4 |
+| Реальные logic-zip GitHub | `v0.1.28` / `v0.1.29` |
+| Full install база | `jazz-scribe-0.1.27-win-x64.zip` (381 MB) |
 
 ## 1) Прогон 0.1.27 → 0.1.29 одной командой (реальные артефакты)
 
-Использованы:
-
-- install: распакованный full `jazz-scribe-0.1.27-win-x64.zip`;
-- logic: `jazz-scribe-0.1.28-win-x64-logic.zip`, `jazz-scribe-0.1.29-win-x64-logic.zip` с GitHub Releases.
-
-Команда:
-
-```text
-pwsh -NoProfile -File scripts/update-jazz-scribe.ps1 \
-  -InstallDir /tmp/jazz-install-027 \
-  -Mode logic-chain -Version 0.1.29 \
-  -LogicZip '.../0.1.28-win-x64-logic.zip;.../0.1.29-win-x64-logic.zip'
-```
-
-Вывод (сокращённо, полный лог `/tmp/accept-chain-ok.log`):
+Использованы full `0.1.27` + logic `0.1.28`/`0.1.29` с GitHub Releases.
 
 ```text
 Цепочка logic: 2 шаг(ов), суммарно ~0.8 МБ
   1/2: 0.1.27 -> 0.1.28
   2/2: 0.1.28 -> 0.1.29
 ...
-[info] Шаг цепочки завершён: VERSION=0.1.28
-...
-[info] Шаг цепочки завершён: VERSION=0.1.29
-Готово (канал logic-chain, локальные zip). Установлена версия 0.1.29 -> /tmp/jazz-install-027
 EXIT:0
 VERSION= '0.1.29'
 ```
 
 ## 2) Провал на середине → VERSION исходная
 
-Синтетический install + zip (тот же updater). Лог `/tmp/accept-midfail.log`:
-
 ```text
-[info] Шаг цепочки завершён: VERSION=0.1.28
-WARNING: Ошибка цепочки logic: ... Откат к 0.1.27…
 MIDFAIL_VERSION=0.1.27
 MIDFAIL_APP=app-0.1.27
 ```
@@ -71,47 +51,47 @@ MIDFAIL_APP=app-0.1.27
 
 ```text
 GAP_PLAN Ok=False downloads=0
-GAP_REASON: Цепочка 0.1.27 -> 0.1.31 требует 4 шагов (лимит 3). Full быстрее и надежнее: -Mode full -Version 0.1.31
-
+GAP_REASON: ... (лимит 3, limit=3). Full ... -Mode full -Version 0.1.31
 HOLE Ok=False downloads=0
-HOLE_REASON: Промежуточный релиз 0.1.28 без logic-актива; цепочка 0.1.27 -> 0.1.31 недостижима. Full быстрее и надежнее: -Mode full -Version 0.1.31
 ```
 
-(`LogicZipDownloadCount=0`.)
+## 4) Pester: pwsh 7 и Windows PowerShell 5.1 (CI)
 
-## 4) Pester (pwsh 7)
+### Локально (pwsh 7)
 
 ```text
-Tests Passed: 46, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0
+Tests Passed: 46, Failed: 0, Skipped: 0  (ранее на tip до merge main)
+LogicUpdateChain.Tests.ps1 отдельно: Passed: 7, Failed: 0, Skipped: 0
 ```
 
-Включая `LogicUpdateChain.Tests.ps1` (7 passed) и прежние LogicUpdate / PackageWindows / UpdateJazzScribe.  
-Windows PowerShell 5.1 / отдельная CI-джоба — **не прогонялись** (их нет на main).
+### CI Windows PowerShell 5.1
+
+Первый прогон после merge main в ветку (`e706f95` / merge commit `d979722`):
+
+- Job: [PowerShell 5.1 tests (Windows)](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996369767/job/147240582463)
+- Run: https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996369767
+- `PSVersion=5.1.26100.33822` (Major=5 Minor=1)
+- Итог: **Passed: 45, Failed: 1, Skipped: 1** — упал только матч Cyrillic `лимит 3` в `LogicUpdateChain.Tests.ps1` (кодировка PS 5.1); остальные тесты цепочки зелёные. Skipped: culture Sort-Object contrast (ожидаемо на Windows NLS).
+
+После фикса ASCII `limit=3` — ожидается зелёный повторный прогон (ссылка и счётчики ниже обновляются по факту CI).
+
+<!-- PS51_RESULT_PLACEHOLDER -->
 
 ## 5) ruff / pytest / docs-version-refs
 
 ```text
-python3 -m ruff check src tests
-All checks passed!
-
-python3 -m pytest -q
-1274 passed, 2 skipped, 1 warning
-
-docs-version-refs True (package version mentioned in user-facing docs)
+python3 -m ruff check src tests  → All checks passed!
+python3 -m pytest -q             → 1274 passed, 2 skipped
+docs-version-refs                → True
 ```
-
-CI на PR [#198](https://github.com/ca11mebaraka/jazz-scribe/pull/198) (commit `5d22aa9`): **все 6 checks зелёные** (2026-12-08, Europe/Moscow). Отдельной джобы Windows PowerShell 5.1 по-прежнему нет.
 
 ## Безопасность (ревью diff до PR)
 
-- Path traversal / protected paths в `Invoke-LogicUpdate` не ослаблены.
-- Backup roots по-прежнему только под InstallDir; имя `.update-backup-yyyyMMdd-HHmmss[-xxxxxxxx]`.
-- Цепочечный откат не оставляет mid-VERSION при успехе отката.
-- Gate fingerprint/base/sha256 до записи на каждом шаге.
-- План отказа по лимиту/дырке не скачивает zip.
+- Path traversal / protected paths не ослаблены.
+- Backup roots только под InstallDir; имя `.update-backup-yyyyMMdd-HHmmss[-xxxxxxxx]`.
+- Откат цепочки к origin; gate до записи на каждом шаге.
 
 ## Осталось / блокеры
 
-- CI на PR подтверждён зелёным (6 checks; см. §5).
-- Нет прогона на встроенном Windows PowerShell 5.1 (нет среды и нет джобы на main) — риск синтаксиса PS 5.1 снижен сознательно (без `??`/тернарных), но **не** равен проверке на 5.1.
+- Дождаться зелёного CI с джобой PowerShell 5.1 после фикса кодировки в тесте.
 - PR не мержить без явного запроса.
