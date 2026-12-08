@@ -2,7 +2,7 @@
 
 Дата: 2026-12-08 (Europe/Moscow)  
 Ветка: `cursor/cli-options-docs-explain`  
-База: `origin/main` @ `0a39f25` (пакет **v0.1.29**)  
+База после merge: `origin/main` @ `4e4d61d` (пакет **v0.1.29**, включает #197 PS 5.1)  
 Задача: SAV-115 / описание всех опций RU+EN, ключ пояснения.
 
 ## Что сделано
@@ -90,10 +90,13 @@ Exit **0**.
 ### 7) CI / PowerShell 5.1
 
 - Локально: **ruff** `src tests` — clean; полный **pytest** — **1285 passed, 2 skipped**.
-- GitHub CI feature head `e82a712`: [run 47985509459](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47985509459) — **success** (Europe/Moscow ~07:18–07:26).
-  - Lint pass; Test py3.11/3.12/3.13 pass; PowerShell script tests (**pwsh** на Ubuntu) pass; Package (portable zip smoke) **skipped** на PR (как в текущем `main`).
-- Tip после verification-дока: один раз flake `test_three_hour_extractive_perf_budget` на py3.11 (130.6 ms > 100 ms, не наш diff) → empty commit `918377d` → CI снова **success**.
-- **Windows PowerShell 5.1** локально **недоступен**; джоба Windows PS 5.1 из [#197](https://github.com/ca11mebaraka/jazz-scribe/pull/197) на базе этого PR **ещё не в main** → в этих CI-прогонах её не было. pwsh Pester ≠ Windows PS 5.1.
+- После merge `origin/main` (#197) tip `7f631b3`: [run 47996957861](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996957861) — **success** (7 checks; Europe/Moscow ~08:47–08:57).
+  - Lint, Test py3.11/3.12/3.13, pwsh Pester, **Package (portable zip smoke)** — pass.
+  - **PowerShell 5.1 tests (Windows)** — [job 147242560385](https://github.com/ca11mebaraka/jazz-scribe/actions/runs/47996957861/job/147242560385):
+    - `PSVersion=5.1.26100.33822` (`Major=5 Minor=1`)
+    - Pester: **Passed: 39**, Failed: 0, **Skipped: 1** (ICU Word-sort contrast N/A на Windows NLS)
+- Ранее (до #197 в main): feature CI на `e82a712` / `918377d` тоже зелёный; один flake extractive perf на py3.11 — не связан с CLI docs.
+- Локально Windows PowerShell 5.1 по-прежнему недоступен в Linux-агенте; приёмка п.7 закрыта **CI-джобой** выше.
 
 ### 8) `tests/test_cli_options_docs.py`
 
@@ -123,7 +126,7 @@ NEG_EXIT 1
 
 ## Что осталось / блокеры
 
-- Зелёный GitHub CI на PR (включая PS 5.1 после мержа #197) — **после push**.
-- Реальный прогон `jazz-scribe.cmd` на Windows / cmd.exe — не выполнен здесь.
+- CI с джобой **PowerShell 5.1 tests (Windows)** — **пройден** (см. п.7).
+- Реальный прогон `jazz-scribe.cmd` на Windows / cmd.exe — не выполнен здесь (только разбор `.cmd` + Python-тест).
 - Часть explain-текстов для редких симуляторов — шаблонные, но с defaults/choices; критичные privacy-флаги и команды оператора — курированы вручную.
 - Не мержить (по заданию).
