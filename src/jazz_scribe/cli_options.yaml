@@ -1,0 +1,2696 @@
+meta:
+  schema_version: 1
+  lang_default: ru
+  note: SSOT for --help/--explain/docs; edit this file, run scripts/gen_cli_docs.py
+tool:
+  ru: |
+    jazz-scribe: транскрипт и протокол встреч SaluteJazz (CPU). Лайв: «live» (не join).
+  en: |
+    jazz-scribe: SaluteJazz meeting transcription and protocol (CPU). Live capture: use «live» (not join).
+  explain_ru: |
+    jazz-scribe — локальный бот-участник SaluteJazz: раздельный ASR по спикерам на CPU,
+    артефакты в meetings/, протокол (локальный extractive или явно разрешённый облачный LLM).
+    Типичный путь оператора: doctor/preflight → fetch-models → live → meetings list.
+    Секреты только из env/.env (никогда не коммитьте). Аудио для ASR по умолчанию локально;
+    в комнату SaluteJazz аудио/сигналинг идут при live/selftest live.
+    Справка: jazz-scribe --help; пояснения: jazz-scribe --explain; язык: --lang ru|en|auto.
+    Полные таблицы: docs/cli-options-ru.md и docs/cli-options-en.md.
+  explain_en: |
+    jazz-scribe is a local SaluteJazz participant bot: per-speaker CPU ASR,
+    artifacts under meetings/, and a meeting protocol (local extractive or an explicitly
+    allowed cloud LLM).
+    Typical operator path: doctor/preflight → fetch-models → live → meetings list.
+    Secrets come only from env/.env (never commit them). ASR audio stays local by default;
+    live/selftest live still use SaluteJazz signaling/media for the room.
+    Help: jazz-scribe --help; explanations: jazz-scribe --explain; language: --lang ru|en|auto.
+    Full tables: docs/cli-options-ru.md and docs/cli-options-en.md.
+asr_common:
+  applies_to:
+    - preflight
+    - simulate
+    - replay
+    - serve-ingest
+    - load-sim
+    - stress-sim
+    - long-meeting-sim
+    - contention-sim
+    - resilience-load
+    - selftest
+    - evals loop
+    - live
+  options:
+    - flag: --asr
+      positional: false
+      takes_value: true
+      ru: Движок ASR (CI default mock; live default auto; none = только запись)
+      en: ASR engine (CI default mock; live default auto; none = record-only)
+      explain_ru: |
+        Выбирает движок распознавания речи для этой команды.
+        Допустимые значения: mock, gigaam, faster_whisper, auto, language_router, mixed, none.
+        По умолчанию в большинстве CLI-команд: mock (удобно для CI). У `live` product-default: auto
+        (RU → GigaAM если установлен, иначе Whisper).
+        none — только запись WAV без ASR.
+        Сеть: веса могут докачиваться при первом реальном запуске не-mock движка; аудио встречи
+        на облачный ASR по умолчанию не уходит (локальные движки).
+        Секреты: для локального ASR не нужны; для live по-прежнему нужен ключ комнаты отдельно.
+      explain_en: |
+        Selects the speech recognition engine for this command.
+        Allowed: mock, gigaam, faster_whisper, auto, language_router, mixed, none.
+        Default on most CLI commands: mock (CI-friendly). For `live` the product default is auto
+        (RU → GigaAM if installed, else Whisper).
+        none records WAV only (no ASR).
+        Network: weights may download on first real non-mock run; meeting audio is not sent to a
+        cloud ASR service by default (local engines).
+        Secrets: not required for local ASR; live still needs room credentials separately.
+      choices:
+        - mock
+        - gigaam
+        - faster_whisper
+        - auto
+        - language_router
+        - mixed
+        - none
+      default: mock
+    - flag: --asr-profile
+      positional: false
+      takes_value: true
+      ru: Профиль скорость/качество (ADR-0002)
+      en: Speed/quality profile (ADR-0002)
+      explain_ru: |
+        Профиль скорость/качество (ADR-0002): fast | balanced | quality.
+        По умолчанию balanced. Влияет на выбор конкретной модели внутри движка (GigaAM/Whisper)
+        и ожидаемый расход RAM/CPU. Не включает облако само по себе.
+        Смысл без установленного/скачанного ASR ограничен: профиль применится при реальном decode.
+      explain_en: |
+        Speed/quality profile (ADR-0002): fast | balanced | quality.
+        Default balanced. Selects concrete models inside the engine (GigaAM/Whisper) and expected
+        RAM/CPU cost. Does not enable cloud by itself.
+        Has little effect until a real ASR decode runs with models present.
+      choices:
+        - fast
+        - balanced
+        - quality
+      default: balanced
+    - flag: --asr-model
+      positional: false
+      takes_value: true
+      ru: Явный id модели Whisper/GigaAM (без RAM auto-fallback)
+      en: Explicit Whisper/GigaAM model id (skips RAM auto-fallback)
+      explain_ru: |
+        Явный id модели Whisper/GigaAM; отключает RAM auto-fallback.
+        Бессмысленна, если модели нет на диске и нет успешной загрузки при запуске.
+        Аудио наружу не отправляет — только выбирает локальный чекпойнт.
+      explain_en: |
+        Explicit Whisper/GigaAM model id; skips RAM auto-fallback.
+        Useless unless the model is on disk or downloads successfully during a real run.
+        Does not upload audio — it only selects a local checkpoint.
+    - flag: --asr-low-memory
+      positional: false
+      takes_value: false
+      ru: Меньшие Whisper-модели при нехватке RAM
+      en: Prefer smaller Whisper models under RAM pressure
+      explain_ru: |
+        Что делает: Меньшие Whisper-модели при нехватке RAM.
+        По умолчанию: False.
+        Булев флаг: достаточно указать его в командной строке.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Prefer smaller Whisper models under RAM pressure.
+        Default: False.
+        This is a boolean flag (presence enables it).
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default: false
+      action: store_true
+    - flag: --vad
+      positional: false
+      takes_value: true
+      ru: Детектор голосовой активности
+      en: Voice activity detector
+      explain_ru: |
+        Что делает: Детектор голосовой активности.
+        Допустимые значения: energy, silero.
+        По умолчанию: energy.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Voice activity detector.
+        Allowed values: energy, silero.
+        Default: energy.
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      choices:
+        - energy
+        - silero
+      default: energy
+    - flag: --asr-language
+      positional: false
+      takes_value: true
+      ru: "Код языка ASR (default: ru)"
+      en: "ASR language code (default: ru)"
+      explain_ru: |
+        Что делает: Код языка ASR (default: ru).
+        По умолчанию: ru.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: ASR language code (default: ru).
+        Default: ru.
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default: ru
+    - flag: --asr-glossary
+      positional: false
+      takes_value: true
+      ru: Термин для initial_prompt ASR (можно повторять)
+      en: Term for ASR initial_prompt glossary (repeatable)
+      explain_ru: |
+        Что делает: Термин для initial_prompt ASR (можно повторять).
+        По умолчанию: [].
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Term for ASR initial_prompt glossary (repeatable).
+        Default: [].
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default:
+        []
+      action: append
+    - flag: --asr-initial-prompt
+      positional: false
+      takes_value: true
+      ru: Свой initial_prompt для decode ASR
+      en: Optional custom initial_prompt for ASR decode
+      explain_ru: |
+        Что делает: Свой initial_prompt для decode ASR.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Optional custom initial_prompt for ASR decode.
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    - flag: --no-asr-polish
+      positional: false
+      takes_value: false
+      ru: Выключить post-ASR numbers/glossary polish
+      en: Disable post-ASR number/glossary polish
+      explain_ru: |
+        Что делает: Выключить post-ASR numbers/glossary polish.
+        По умолчанию: False.
+        Булев флаг: достаточно указать его в командной строке.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Disable post-ASR number/glossary polish.
+        Default: False.
+        This is a boolean flag (presence enables it).
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default: false
+      action: store_true
+    - flag: --asr-glossary-file
+      positional: false
+      takes_value: true
+      ru: TOML/JSON карта/pack/manifest или каталог glossaries
+      en: TOML/JSON glossary map, pack, manifest, or glossaries dir
+      explain_ru: |
+        Что делает: TOML/JSON карта/pack/manifest или каталог glossaries.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: TOML/JSON glossary map, pack, manifest, or glossaries dir.
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    - flag: --glossary-file
+      positional: false
+      takes_value: true
+      ru: "Синоним --asr-glossary-file (также env JAZZ_*_GLOSSARY_FILE)"
+      en: "Alias for --asr-glossary-file (also env JAZZ_*_GLOSSARY_FILE)"
+      explain_ru: |
+        Что делает: Синоним --asr-glossary-file (также env JAZZ_*_GLOSSARY_FILE).
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Alias for --asr-glossary-file (also env JAZZ_*_GLOSSARY_FILE).
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    - flag: --participants
+      positional: false
+      takes_value: true
+      ru: Имя участника для динамического glossary (можно повторять)
+      en: Participant name for dynamic glossary (repeatable)
+      explain_ru: |
+        Что делает: Имя участника для динамического glossary (можно повторять).
+        По умолчанию: [].
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Participant name for dynamic glossary (repeatable).
+        Default: [].
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default:
+        []
+      action: append
+    - flag: --participants-file
+      positional: false
+      takes_value: true
+      ru: participants.json или список имён
+      en: participants.json or text list for dynamic name glossary
+      explain_ru: |
+        Что делает: participants.json или список имён.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: participants.json or text list for dynamic name glossary.
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    - flag: --asr-glossary-fuzzy
+      positional: false
+      takes_value: false
+      ru: Opt-in fuzzy-правки для pack с fuzzy=true
+      en: Opt-in fuzzy glossary fixes for pack entries with fuzzy=true
+      explain_ru: |
+        Что делает: Opt-in fuzzy-правки для pack с fuzzy=true.
+        По умолчанию: False.
+        Булев флаг: достаточно указать его в командной строке.
+        Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+      explain_en: |
+        What it does: Opt-in fuzzy glossary fixes for pack entries with fuzzy=true.
+        Default: False.
+        This is a boolean flag (presence enables it).
+        Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      default: false
+      action: store_true
+root_options:
+  - flag: --version
+    positional: false
+    takes_value: false
+    ru: Показать версию и выйти
+    en: Print version and exit
+    explain_ru: |
+      Что делает: Показать версию и выйти.
+      Булев флаг: достаточно указать его в командной строке.
+      Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+    explain_en: |
+      What it does: Print version and exit.
+      This is a boolean flag (presence enables it).
+      Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    action: version
+  - flag: --debug
+    positional: false
+    takes_value: false
+    ru: Показать traceback при неожиданных ошибках (по умолчанию скрыт)
+    en: Show traceback on unexpected errors (hidden by default)
+    explain_ru: |
+      Что делает: Показать traceback при неожиданных ошибках (по умолчанию скрыт).
+      Булев флаг: достаточно указать его в командной строке.
+      Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+    explain_en: |
+      What it does: Show traceback on unexpected errors (hidden by default).
+      This is a boolean flag (presence enables it).
+      Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    action: store_true
+  - flag: --lang
+    positional: false
+    takes_value: true
+    ru: "Язык справки/--explain: ru, en или auto (JAZZ_LANG / LANG)"
+    en: "Help/explain language: ru, en, or auto (env JAZZ_LANG / LANG)"
+    explain_ru: |
+      Что делает: Язык справки/--explain: ru, en или auto (JAZZ_LANG / LANG).
+      Допустимые значения: ru, en, auto.
+      По умолчанию: ru.
+      Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+    explain_en: |
+      What it does: Help/explain language: ru, en, or auto (env JAZZ_LANG / LANG).
+      Allowed values: ru, en, auto.
+      Default: ru.
+      Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    choices:
+      - ru
+      - en
+      - auto
+    default: ru
+  - flag: --explain
+    positional: false
+    takes_value: false
+    ru: Пояснить инструмент, команду или перечисленные опции (без побочных эффектов)
+    en: Explain the tool, command, or listed options (no side effects)
+    explain_ru: |
+      Что делает: Пояснить инструмент, команду или перечисленные опции (без побочных эффектов).
+      Булев флаг: достаточно указать его в командной строке.
+      Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+    explain_en: |
+      What it does: Explain the tool, command, or listed options (no side effects).
+      This is a boolean flag (presence enables it).
+      Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+    action: store_true
+commands:
+  - command: self-check
+    ru: Дымовая проверка portable install (M4)
+    en: Smoke-check a portable install (M4)
+    explain_ru: |
+      Шаги: проверить раскладку app-home (runtime/python, bridge, модели-манифест) без входа в комнату.
+      Сеть не обязательна; секреты не печатаются. Пишет отчёт в stdout. Код 0/1.
+      Файлы: читает структуру установки; ничего в SaluteJazz не отправляет.
+    explain_en: |
+      Steps: verify portable app-home layout (runtime/python, bridge, model manifest) without joining a room.
+      Network not required; secrets are never printed. Prints a report to stdout. Exit 0/1.
+      Files: reads install layout only; does not contact SaluteJazz.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: doctor
+    ru: Полная диагностика окружения (версия, extras, диск, ffmpeg, секреты)
+    en: Full environment diagnostics (version, extras, disk, ffmpeg, secrets)
+    explain_ru: |
+      Шаги: self-check + диск/ffmpeg/ASR extras + наличие секретов (set/missing, без значений).
+      Опционально JSON и проверка egress. Аудио/текст наружу не уходят.
+    explain_en: |
+      Steps: self-check plus disk/ffmpeg/ASR extras and secret presence (set/missing, never values).
+      Optional JSON and egress probe. No audio/transcript leaves the machine.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --json
+        positional: false
+        takes_value: false
+        ru: Машиночитаемый JSON на stdout (секреты только set/missing)
+        en: Machine-readable JSON on stdout (secrets only set/missing)
+        explain_ru: |
+          Что делает: Машиночитаемый JSON на stdout (секреты только set/missing).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Machine-readable JSON on stdout (secrets only set/missing).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --no-network
+        positional: false
+        takes_value: false
+        ru: Не проверять сеть/egress (offline CI)
+        en: Skip network/egress checks (offline CI)
+        explain_ru: |
+          Что делает: Не проверять сеть/egress (offline CI).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Skip network/egress checks (offline CI).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --min-free-mb
+        positional: false
+        takes_value: true
+        ru: Порог свободного места (МиБ) для FAIL (default 512)
+        en: Free-disk FAIL threshold in MiB (default 512)
+        explain_ru: |
+          Что делает: Порог свободного места (МиБ) для FAIL (default 512).
+          По умолчанию: 512.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Free-disk FAIL threshold in MiB (default 512).
+          Default: 512.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 512.0
+  - command: preflight
+    ru: "Перед live: диск/RAM/модели/TLS/ASR RTF (секреты только set/missing)"
+    en: "Before live: disk/RAM/models/TLS/ASR RTF (secrets only set/missing)"
+    explain_ru: |
+      Шаги перед входом в комнату: оценка диска под WAV, RAM, наличие моделей, TLS к URL,
+      короткий ASR probe (~3 с синтетики, локально). Код 1 = есть FAIL — чините до live.
+      Аудио синтетическое локальное; ключи не отправляются. Секреты только present/missing.
+    explain_en: |
+      Pre-join checks: disk for WAV hours, RAM, models present, TLS to URL,
+      short local ASR probe (~3s synthetic). Exit 1 if any FAIL — fix before live.
+      Audio is local synthetic; keys are never sent. Secrets only present/missing.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --url
+        positional: false
+        takes_value: true
+        ru: URL комнаты/сервера SaluteJazz (только DNS/TLS; ключи не отправляются)
+        en: SaluteJazz room/server URL for DNS/TLS only (keys never sent)
+        explain_ru: |
+          Что делает: URL комнаты/сервера SaluteJazz (только DNS/TLS; ключи не отправляются).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: SaluteJazz room/server URL for DNS/TLS only (keys never sent).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --json
+        positional: false
+        takes_value: false
+        ru: Машиночитаемый JSON на stdout (секреты только set/missing)
+        en: Machine-readable JSON on stdout (secrets only set/missing)
+        explain_ru: |
+          Что делает: Машиночитаемый JSON на stdout (секреты только set/missing).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Machine-readable JSON on stdout (secrets only set/missing).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --no-network
+        positional: false
+        takes_value: false
+        ru: Не проверять сеть/egress (offline CI)
+        en: Skip network/egress checks (offline CI)
+        explain_ru: |
+          Что делает: Не проверять сеть/egress (offline CI).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Skip network/egress checks (offline CI).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --no-asr-probe
+        positional: false
+        takes_value: false
+        ru: Не гонять ~3 с синтетики через ASR (быстрее, без RTF)
+        en: Skip ~3s synthetic ASR probe (faster, no RTF estimate)
+        explain_ru: |
+          Что делает: Не гонять ~3 с синтетики через ASR (быстрее, без RTF).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Skip ~3s synthetic ASR probe (faster, no RTF estimate).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --hours
+        positional: false
+        takes_value: true
+        ru: Целевые часы mono WAV 16 кГц для оценки диска
+        en: Target mono 16 kHz WAV hours for disk estimate
+        explain_ru: |
+          Что делает: Целевые часы mono WAV 16 кГц для оценки диска.
+          По умолчанию: 3.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Target mono 16 kHz WAV hours for disk estimate.
+          Default: 3.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 3.0
+  - command: completion
+    ru: Скрипт автодополнения shell (bash/zsh)
+    en: Print a shell completion script (bash/zsh)
+    explain_ru: Печатает скрипт completion в stdout. Сеть/модели/секреты не нужны.
+    explain_en: Prints a completion script to stdout. No network/models/secrets.
+    options:
+      - flag: shell
+        positional: true
+        takes_value: true
+        ru: Тип shell для completion
+        en: Shell type for completion script
+        explain_ru: |
+          Что делает: Тип shell для completion.
+          Допустимые значения: bash, zsh.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Shell type for completion script.
+          Allowed values: bash, zsh.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - bash
+          - zsh
+  - command: fetch-models
+    ru: Скачать профиль моделей в models/
+    en: Download a model profile into models/
+    explain_ru: |
+      Шаги: читает manifest, качает веса профиля (smoke/fast/balanced/quality) в models/.
+      Нужна сеть к хостам моделей (HF и т.п.). Аудио встреч не затрагивается.
+      Секреты: опционально HF_TOKEN/HF_API_KEY из env/.env для HF.
+    explain_en: |
+      Steps: read manifest, download profile weights (smoke/fast/balanced/quality) into models/.
+      Needs network to model hosts (e.g. Hugging Face). Meeting audio is untouched.
+      Secrets: optional HF_TOKEN/HF_API_KEY from env/.env for HF.
+    options:
+      - flag: --profile
+        positional: false
+        takes_value: true
+        ru: Профиль загрузки моделей
+        en: Model download profile
+        explain_ru: |
+          Что делает: Профиль загрузки моделей.
+          Допустимые значения: smoke, fast, balanced, quality.
+          По умолчанию: balanced.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Model download profile.
+          Allowed values: smoke, fast, balanced, quality.
+          Default: balanced.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - smoke
+          - fast
+          - balanced
+          - quality
+        default: balanced
+      - flag: --models-dir
+        positional: false
+        takes_value: true
+        ru: Каталог весов моделей
+        en: Directory for model weights
+        explain_ru: |
+          Что делает: Каталог весов моделей.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Directory for model weights.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --manifest
+        positional: false
+        takes_value: true
+        ru: Путь к JSON-манифесту моделей
+        en: Path to models manifest JSON
+        explain_ru: |
+          Что делает: Путь к JSON-манифесту моделей.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Path to models manifest JSON.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: simulate
+    ru: Встроенный симулятор комнаты → meetings/
+    en: Built-in room simulator into meetings/
+    explain_ru: |
+      Шаги: синтетические реплики → pipeline ASR/mock → артефакты в meetings/<id>/;
+      опционально protocol.md. Без SaluteJazz. Сеть только если выбран облачный protocol.
+    explain_en: |
+      Steps: synthetic utterances → ASR/mock pipeline → meetings/<id>/ artifacts;
+      optional protocol.md. No SaluteJazz. Network only if a cloud protocol provider is chosen.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: sim-demo.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: sim-demo.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: sim-demo
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+      - flag: --protocol
+        positional: false
+        takes_value: true
+        ru: "После simulate: none=локальный extractive; openai_compatible=LLM; skip=не писать"
+        en: "After simulate: none=local extractive; openai_compatible=LLM; skip=no protocol"
+        explain_ru: |
+          Что делает: После simulate: none=локальный extractive; openai_compatible=LLM; skip=не писать.
+          Допустимые значения: none, openai_compatible, skip.
+          По умолчанию: none.
+          Приватность/деньги: облачный LLM получает ТЕКСТ встречи (не сырой WAV по умолчанию) на указанный --base-url / API провайдера только при явном разрешении. Путь по умолчанию (none/extractive) остаётся локальным и текст наружу не отправляет.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: After simulate: none=local extractive; openai_compatible=LLM; skip=no protocol.
+          Allowed values: none, openai_compatible, skip.
+          Default: none.
+          Privacy/money: cloud LLM providers send meeting TEXT (not raw WAV by default) to the configured --base-url / provider API when explicitly allowed. Default provider/protocol paths stay local (extractive / none) and do not upload transcript text.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - none
+          - openai_compatible
+          - skip
+        default: none
+  - command: replay
+    ru: Проиграть IPC jsonl fixture
+    en: Replay an IPC jsonl fixture file
+    explain_ru: |
+      Читает локальный fixture jsonl и прогоняет pipeline в meetings/. Сеть не нужна (ASR mock/local).
+    explain_en: |
+      Reads a local jsonl fixture and runs the pipeline into meetings/. No network (mock/local ASR).
+    options:
+      - flag: fixture
+        positional: true
+        takes_value: true
+        ru: Путь к IPC jsonl fixture
+        en: Path to IPC jsonl fixture
+        explain_ru: |
+          Что делает: Путь к IPC jsonl fixture.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Path to IPC jsonl fixture.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: replay.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: replay.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: replay
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+  - command: protocol
+    ru: Собрать protocol.md из папки встречи
+    en: Build protocol.md from a meeting folder
+    explain_ru: |
+      Шаги: читает transcript/артефакты встречи → пишет protocol.md.
+      Default provider=none — локальный extractive, текст наружу не уходит.
+      Облако (openai_compatible/gigachat/…) только с --allow-cloud: тогда текст протокола/транскрипта
+      отправляется на --base-url провайдера (возможны деньги/политика данных).
+    explain_en: |
+      Steps: read meeting transcript/artifacts → write protocol.md.
+      Default provider=none is local extractive; text does not leave the machine.
+      Cloud providers require --allow-cloud: then transcript/protocol text is sent to --base-url
+      (may incur cost / data-policy implications).
+    options:
+      - flag: meeting
+        positional: true
+        takes_value: true
+        ru: "Путь к meetings/<id>/"
+        en: "Path to meetings/<id>/"
+        explain_ru: |
+          Что делает: Путь к meetings/<id>/.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Path to meetings/<id>/.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        nargs: ?
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --provider
+        positional: false
+        takes_value: true
+        ru: Провайдер LLM протокола (none=extractive; облако нужен --allow-cloud)
+        en: Protocol LLM provider (none = extractive; cloud needs --allow-cloud)
+        explain_ru: |
+          Провайдер сборки protocol.md: none|openai_compatible|ollama|hybrid|gigachat.
+          Default none = локальный extractive без LLM.
+          Приватность/деньги: облачный LLM получает ТЕКСТ встречи (не сырой WAV по умолчанию) на указанный --base-url / API провайдера только при явном разрешении. Путь по умолчанию (none/extractive) остаётся локальным и текст наружу не отправляет.
+        explain_en: |
+          protocol.md builder provider: none|openai_compatible|ollama|hybrid|gigachat.
+          Default none = local extractive without an LLM.
+          Privacy/money: cloud LLM providers send meeting TEXT (not raw WAV by default) to the configured --base-url / provider API when explicitly allowed. Default provider/protocol paths stay local (extractive / none) and do not upload transcript text.
+        choices:
+          - none
+          - openai_compatible
+          - ollama
+          - hybrid
+          - gigachat
+        default: none
+      - flag: --allow-cloud
+        positional: false
+        takes_value: false
+        ru: Явно разрешить облачный LLM (иначе отказ, код 2)
+        en: Explicitly allow cloud LLM (otherwise refuse, exit 2)
+        explain_ru: |
+          Приватность/деньги: облачный LLM получает ТЕКСТ встречи (не сырой WAV по умолчанию) на указанный --base-url / API провайдера только при явном разрешении. Путь по умолчанию (none/extractive) остаётся локальным и текст наружу не отправляет.
+          Без флага облачный provider завершится отказом с кодом 2.
+        explain_en: |
+          Privacy/money: cloud LLM providers send meeting TEXT (not raw WAV by default) to the configured --base-url / provider API when explicitly allowed. Default provider/protocol paths stay local (extractive / none) and do not upload transcript text.
+          Without this flag a cloud provider refuses with exit code 2.
+        default: false
+        action: store_true
+      - flag: --base-url
+        positional: false
+        takes_value: true
+        ru: Base URL OpenAI-compatible API
+        en: OpenAI-compatible API base URL
+        explain_ru: |
+          Базовый URL OpenAI-compatible API для облачного/локального LLM.
+          Default часто http://127.0.0.1:11434/v1 (Ollama).
+          Приватность/деньги: облачный LLM получает ТЕКСТ встречи (не сырой WAV по умолчанию) на указанный --base-url / API провайдера только при явном разрешении. Путь по умолчанию (none/extractive) остаётся локальным и текст наружу не отправляет.
+        explain_en: |
+          OpenAI-compatible API base URL for cloud/local LLM.
+          Default is often http://127.0.0.1:11434/v1 (Ollama).
+          Privacy/money: cloud LLM providers send meeting TEXT (not raw WAV by default) to the configured --base-url / provider API when explicitly allowed. Default provider/protocol paths stay local (extractive / none) and do not upload transcript text.
+        default: "http://127.0.0.1:11434/v1"
+      - flag: --model
+        positional: false
+        takes_value: true
+        ru: Id модели LLM
+        en: LLM model id
+        explain_ru: |
+          Что делает: Id модели LLM.
+          По умолчанию: local-model.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: LLM model id.
+          Default: local-model.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: local-model
+      - flag: --prompts-dir
+        positional: false
+        takes_value: true
+        ru: Каталог своих промптов
+        en: Custom prompts directory
+        explain_ru: |
+          Что делает: Каталог своих промптов.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Custom prompts directory.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: serve-ingest
+    ru: "TCP IPC ingest для JS bridge (default 127.0.0.1:8765)"
+    en: "TCP IPC ingest server for the JS bridge (default 127.0.0.1:8765)"
+    explain_ru: |
+      Слушает localhost TCP для bridge; пишет сегменты/ASR в meetings/.
+      По умолчанию только 127.0.0.1 — снаружи не торчит. SaluteJazz сам по себе не поднимает.
+    explain_en: |
+      Listens on localhost TCP for the bridge; writes segments/ASR under meetings/.
+      Default bind is 127.0.0.1 only. Does not join SaluteJazz by itself.
+    options:
+      - flag: --host
+        positional: false
+        takes_value: true
+        ru: Адрес bind для ingest
+        en: Ingest bind host
+        explain_ru: |
+          Что делает: Адрес bind для ingest.
+          По умолчанию: 127.0.0.1.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Ingest bind host.
+          Default: 127.0.0.1.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 127.0.0.1
+      - flag: --port
+        positional: false
+        takes_value: true
+        ru: Порт bind для ingest
+        en: Ingest bind port
+        explain_ru: |
+          Что делает: Порт bind для ingest.
+          По умолчанию: 8765.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Ingest bind port.
+          Default: 8765.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 8765
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: live.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: live.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: live
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 20.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 20.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 20.0
+  - command: load-sim
+    ru: N-speaker нагрузочная симуляция с RTF proxy (M5)
+    en: N-speaker load simulation with RTF proxy metrics (M5)
+    explain_ru: Локальная нагрузка ASR без SaluteJazz. Пишет метрики/артефакты в meetings/.
+    explain_en: Local ASR load without SaluteJazz. Writes metrics/artifacts under meetings/.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: load-sim.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: load-sim.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: load-sim
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 4.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 4.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 4
+      - flag: --rounds
+        positional: false
+        takes_value: true
+        ru: Число синтетических раундов
+        en: Number of synthetic rounds
+        explain_ru: |
+          Что делает: Число синтетических раундов.
+          По умолчанию: 5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic rounds.
+          Default: 5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 5
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+      - flag: --chunk-seconds
+        positional: false
+        takes_value: true
+        ru: Длительность синтетического чанка, сек
+        en: Synthetic chunk duration (seconds)
+        explain_ru: |
+          Что делает: Длительность синтетического чанка, сек.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic chunk duration (seconds).
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --measure-ram
+        positional: false
+        takes_value: false
+        ru: Писать пик RSS (МиБ) во время симуляции
+        en: Record peak RSS (MiB) during the simulation
+        explain_ru: |
+          Что делает: Писать пик RSS (МиБ) во время симуляции.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Record peak RSS (MiB) during the simulation.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --async-asr
+        positional: false
+        takes_value: false
+        ru: Асинхронная очередь ASR (ближе к live)
+        en: Use async ASR backlog queue (closer to live)
+        explain_ru: |
+          Что делает: Асинхронная очередь ASR (ближе к live).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Use async ASR backlog queue (closer to live).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+  - command: stress-sim
+    ru: "Долгий синтетический stress (без SaluteJazz): RAM, lag, overflow"
+    en: "Long synthetic stress (no SaluteJazz): RAM peak, lag, overflow"
+    explain_ru: Ускоренный stress pipeline локально. Сеть не нужна.
+    explain_en: Accelerated local stress pipeline. No network required.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: stress-sim.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: stress-sim.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: stress-sim
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 3.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 3.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 3
+      - flag: --duration-minutes
+        positional: false
+        takes_value: true
+        ru: Синтетическая длительность, минуты
+        en: Synthetic duration proxy in minutes
+        explain_ru: |
+          Что делает: Синтетическая длительность, минуты.
+          По умолчанию: 5.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic duration proxy in minutes.
+          Default: 5.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 5.0
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+      - flag: --chunk-seconds
+        positional: false
+        takes_value: true
+        ru: Длительность синтетического чанка, сек
+        en: Synthetic chunk duration (seconds)
+        explain_ru: |
+          Что делает: Длительность синтетического чанка, сек.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic chunk duration (seconds).
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Мягкий потолок backlog ASR; старые сегменты отбрасываются
+        en: Soft ASR backlog cap; oldest segments drop on overflow
+        explain_ru: |
+          Что делает: Мягкий потолок backlog ASR; старые сегменты отбрасываются.
+          По умолчанию: 60.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Soft ASR backlog cap; oldest segments drop on overflow.
+          Default: 60.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 60.0
+  - command: long-meeting-sim
+    ru: Ускоренный эмулятор встречи 2–3ч (RAM/lag/рост артефактов)
+    en: Accelerated 2–3h meeting emulator (RAM/lag/artifact growth)
+    explain_ru: |
+      Локальная эмуляция длинной встречи со сжатым PCM-бюджетом. SaluteJazz не используется.
+    explain_en: Local long-meeting emulation with a sparse PCM budget. SaluteJazz is not used.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: long-meeting-sim.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: long-meeting-sim.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: long-meeting-sim
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 3.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 3.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 3
+      - flag: --meeting-minutes
+        positional: false
+        takes_value: true
+        ru: Синтетический wall-span, минуты
+        en: Synthetic wall span (minutes)
+        explain_ru: |
+          Что делает: Синтетический wall-span, минуты.
+          По умолчанию: 150.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic wall span (minutes).
+          Default: 150.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 150.0
+      - flag: --audio-budget-minutes
+        positional: false
+        takes_value: true
+        ru: Реальные минуты PCM (ускоренная нагрузка)
+        en: Actual PCM minutes generated (accelerated load)
+        explain_ru: |
+          Что делает: Реальные минуты PCM (ускоренная нагрузка).
+          По умолчанию: 8.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Actual PCM minutes generated (accelerated load).
+          Default: 8.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 8.0
+      - flag: --long-utterance-seconds
+        positional: false
+        takes_value: true
+        ru: Длина непрерывной реплики для длинных stitch
+        en: Continuous utterance length to exercise long stitches
+        explain_ru: |
+          Что делает: Длина непрерывной реплики для длинных stitch.
+          По умолчанию: 30.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Continuous utterance length to exercise long stitches.
+          Default: 30.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 30.0
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 20.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 20.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 20.0
+      - flag: --chunk-seconds
+        positional: false
+        takes_value: true
+        ru: Длительность синтетического чанка, сек
+        en: Synthetic chunk duration (seconds)
+        explain_ru: |
+          Что делает: Длительность синтетического чанка, сек.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic chunk duration (seconds).
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Мягкий потолок backlog ASR; старые сегменты отбрасываются
+        en: Soft ASR backlog cap; oldest segments drop on overflow
+        explain_ru: |
+          Что делает: Мягкий потолок backlog ASR; старые сегменты отбрасываются.
+          По умолчанию: 300.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Soft ASR backlog cap; oldest segments drop on overflow.
+          Default: 300.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 300.0
+      - flag: --sync-asr
+        positional: false
+        takes_value: false
+        ru: Отключить async backlog
+        en: Disable async backlog (default often async like live)
+        explain_ru: |
+          Что делает: Отключить async backlog.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Disable async backlog (default often async like live).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --resume
+        positional: false
+        takes_value: false
+        ru: Дописывать в существующую папку встречи (не очищать)
+        en: Append into an existing meeting folder (do not wipe)
+        explain_ru: |
+          Что делает: Дописывать в существующую папку встречи (не очищать).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Append into an existing meeting folder (do not wipe).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --cpu-contention-threads
+        positional: false
+        takes_value: true
+        ru: Фоновые CPU-потоки во время прогона
+        en: Busy CPU threads during the run
+        explain_ru: |
+          Что делает: Фоновые CPU-потоки во время прогона.
+          По умолчанию: 0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Busy CPU threads during the run.
+          Default: 0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0
+  - command: contention-sim
+    ru: 4-дорожечный ASR под CPU contention (+ опционально RU+EN router)
+    en: 4-track ASR under CPU contention (+ optional RU+EN language router)
+    explain_ru: Локальный contention-тест ASR. Сеть не нужна.
+    explain_en: Local ASR contention test. No network required.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: contention-sim.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: contention-sim.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: contention-sim
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 4.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 4.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 4
+      - flag: --rounds
+        positional: false
+        takes_value: true
+        ru: Число синтетических раундов
+        en: Number of synthetic rounds
+        explain_ru: |
+          Что делает: Число синтетических раундов.
+          По умолчанию: 8.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic rounds.
+          Default: 8.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 8
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+      - flag: --chunk-seconds
+        positional: false
+        takes_value: true
+        ru: Длительность синтетического чанка, сек
+        en: Synthetic chunk duration (seconds)
+        explain_ru: |
+          Что делает: Длительность синтетического чанка, сек.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Synthetic chunk duration (seconds).
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Мягкий потолок backlog ASR; старые сегменты отбрасываются
+        en: Soft ASR backlog cap; oldest segments drop on overflow
+        explain_ru: |
+          Что делает: Мягкий потолок backlog ASR; старые сегменты отбрасываются.
+          По умолчанию: 120.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Soft ASR backlog cap; oldest segments drop on overflow.
+          Default: 120.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 120.0
+      - flag: --cpu-contention-threads
+        positional: false
+        takes_value: true
+        ru: Фоновые CPU-потоки во время прогона
+        en: Busy CPU threads during the run
+        explain_ru: |
+          Что делает: Фоновые CPU-потоки во время прогона.
+          По умолчанию: 8.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Busy CPU threads during the run.
+          Default: 8.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 8
+      - flag: --mixed-language
+        positional: false
+        takes_value: false
+        ru: Спикеры RU+EN; вместе с language_router/mixed
+        en: RU+EN speakers; pair with language_router/mixed ASR
+        explain_ru: |
+          Что делает: Спикеры RU+EN; вместе с language_router/mixed.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: RU+EN speakers; pair with language_router/mixed ASR.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --sync-asr
+        positional: false
+        takes_value: false
+        ru: Отключить async backlog
+        en: Disable async backlog (default often async like live)
+        explain_ru: |
+          Что делает: Отключить async backlog.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Disable async backlog (default often async like live).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+  - command: resilience-load
+    ru: 30+ спикеров, churn, тишина→речь, шум, reconnect flap (без SaluteJazz)
+    en: 30+ speakers, churn, silence→speech, noise, reconnect flap (no SaluteJazz)
+    explain_ru: Локальный resilience-прогон. Сеть не нужна.
+    explain_en: Local resilience run. No network required.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: resilience-load.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: resilience-load.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: resilience-load
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 32.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 32.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 32
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 1.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 1.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1.0
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Мягкий потолок backlog ASR; старые сегменты отбрасываются
+        en: Soft ASR backlog cap; oldest segments drop on overflow
+        explain_ru: |
+          Что делает: Мягкий потолок backlog ASR; старые сегменты отбрасываются.
+          По умолчанию: 120.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Soft ASR backlog cap; oldest segments drop on overflow.
+          Default: 120.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 120.0
+      - flag: --silence-minutes
+        positional: false
+        takes_value: true
+        ru: Маркер ускоренной тишины
+        en: Accelerated silence span marker
+        explain_ru: |
+          Что делает: Маркер ускоренной тишины.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Accelerated silence span marker.
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --sync-asr
+        positional: false
+        takes_value: false
+        ru: Отключить async backlog
+        en: Disable async backlog (default often async like live)
+        explain_ru: |
+          Что делает: Отключить async backlog.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Disable async backlog (default often async like live).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+  - command: chaos-soak
+    ru: Seeded chaos на ускоренной mock-встрече (инварианты)
+    en: Seeded chaos injection on one accelerated mock meeting (invariants)
+    explain_ru: Детерминированный chaos с --seed. Только mock; без SaluteJazz и без облака.
+    explain_en: Deterministic chaos with --seed. Mock only; no SaluteJazz and no cloud.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --seed
+        positional: false
+        takes_value: true
+        ru: Seed ГПСЧ для воспроизводимости
+        en: RNG seed for reproducibility
+        explain_ru: |
+          Что делает: Seed ГПСЧ для воспроизводимости.
+          По умолчанию: 1.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: RNG seed for reproducibility.
+          Default: 1.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1
+      - flag: --hours
+        positional: false
+        takes_value: true
+        ru: Целевые часы mono WAV 16 кГц для оценки диска
+        en: Target mono 16 kHz WAV hours for disk estimate
+        explain_ru: |
+          Что делает: Целевые часы mono WAV 16 кГц для оценки диска.
+          По умолчанию: 3.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Target mono 16 kHz WAV hours for disk estimate.
+          Default: 3.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 3.0
+      - flag: --speakers
+        positional: false
+        takes_value: true
+        ru: Число синтетических спикеров
+        en: Number of synthetic speakers
+        explain_ru: |
+          Что делает: Число синтетических спикеров.
+          По умолчанию: 4.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Number of synthetic speakers.
+          Default: 4.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 4
+      - flag: --audio-budget-minutes
+        positional: false
+        takes_value: true
+        ru: Реальные минуты PCM (ускоренная нагрузка)
+        en: Actual PCM minutes generated (accelerated load)
+        explain_ru: |
+          Что делает: Реальные минуты PCM (ускоренная нагрузка).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Actual PCM minutes generated (accelerated load).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 0.5.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 0.5.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.5
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Мягкий потолок backlog ASR; старые сегменты отбрасываются
+        en: Soft ASR backlog cap; oldest segments drop on overflow
+        explain_ru: |
+          Что делает: Мягкий потолок backlog ASR; старые сегменты отбрасываются.
+          По умолчанию: 2.0.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Soft ASR backlog cap; oldest segments drop on overflow.
+          Default: 2.0.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 2.0
+      - flag: --ci-short
+        positional: false
+        takes_value: false
+        ru: Крошечный бюджет для CI
+        en: Tiny budget for CI (still injects all chaos kinds)
+        explain_ru: |
+          Что делает: Крошечный бюджет для CI.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Tiny budget for CI (still injects all chaos kinds).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --matrix
+        positional: false
+        takes_value: false
+        ru: Прогнать матрицу seed и печать aggregate
+        en: Run a seed matrix and print aggregate
+        explain_ru: |
+          Что делает: Прогнать матрицу seed и печать aggregate.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Run a seed matrix and print aggregate.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --seeds
+        positional: false
+        takes_value: true
+        ru: Seed через запятую для --matrix
+        en: Comma-separated seeds for --matrix
+        explain_ru: |
+          Что делает: Seed через запятую для --matrix.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Comma-separated seeds for --matrix.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: meetings
+    ru: Список / очистка локальных папок встреч (retention)
+    en: List / purge local meeting folders (retention)
+    explain_ru: "Родительская команда: нужны подкоманды list или purge."
+    explain_en: "Parent command: use subcommands list or purge."
+    options:
+      []
+  - command: meetings list
+    ru: Список встреч под meetings-root
+    en: List meetings under meetings-root
+    explain_ru: Читает локальные каталоги meetings/. Ничего не удаляет и никуда не отправляет.
+    explain_en: Reads local meetings/ folders. Does not delete or upload anything.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+  - command: meetings purge
+    ru: Удалить встречи по id и/или возрасту
+    en: Delete meetings by id and/or age
+    explain_ru: |
+      Локально удаляет папки встреч. Нужен фильтр и --yes (кроме --dry-run).
+      Сеть не используется; необратимо без бэкапа.
+    explain_en: |
+      Deletes meeting folders locally. Needs a filter and --yes (unless --dry-run).
+      No network; irreversible without a backup.
+    options:
+      - flag: --meetings-root
+        positional: false
+        takes_value: true
+        ru: Корень каталогов встреч
+        en: Root directory for meeting folders
+        explain_ru: |
+          Что делает: Корень каталогов встреч.
+          По умолчанию: Path('meetings').
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Root directory for meeting folders.
+          Default: Path('meetings').
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: "Path('meetings')"
+      - flag: --older-than-days
+        positional: false
+        takes_value: true
+        ru: Удалить встречи старше N дней
+        en: Purge meetings older than N days
+        explain_ru: |
+          Что делает: Удалить встречи старше N дней.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Purge meetings older than N days.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          По умолчанию: [].
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Default: [].
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default:
+          []
+        action: append
+      - flag: --dry-run
+        positional: false
+        takes_value: false
+        ru: Показать удаление без удаления
+        en: Show what would be deleted without deleting
+        explain_ru: |
+          Что делает: Показать удаление без удаления.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Show what would be deleted without deleting.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --yes
+        positional: false
+        takes_value: false
+        ru: Обязателен для разрушающего purge (кроме --dry-run)
+        en: Required for destructive purge (unless --dry-run)
+        explain_ru: |
+          Что делает: Обязателен для разрушающего purge (кроме --dry-run).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Required for destructive purge (unless --dry-run).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+  - command: selftest
+    ru: "Самотест: offline scorer или live dual-join"
+    en: "Self-test: offline scorer or live dual-join"
+    explain_ru: |
+      offline: локальные фикстуры/скорер без комнаты (CI).
+      live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение ключа не печатается.
+      Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально.
+    explain_en: |
+      offline: local fixtures/scorer without a room (CI).
+      live: createRoom speaker+scribe; needs JAZZ_SDK_KEY (value never printed).
+      Live audio goes to the SaluteJazz test room; reports stay local.
+    options:
+      - flag: --mode
+        positional: false
+        takes_value: true
+        ru: offline = без комнаты (CI); live = createRoom speaker+scribe
+        en: offline = no room (CI); live = createRoom speaker+scribe
+        explain_ru: |
+          Что делает: offline = без комнаты (CI); live = createRoom speaker+scribe.
+          Допустимые значения: offline, live.
+          По умолчанию: offline.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: offline = no room (CI); live = createRoom speaker+scribe.
+          Allowed values: offline, live.
+          Default: offline.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - offline
+          - live
+        default: offline
+      - flag: --corpus
+        positional: false
+        takes_value: true
+        ru: Имя корпуса selftest
+        en: Selftest corpus name
+        explain_ru: |
+          Что делает: Имя корпуса selftest.
+          По умолчанию: smoke_ru.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Selftest corpus name.
+          Default: smoke_ru.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: smoke_ru
+      - flag: --fixtures-dir
+        positional: false
+        takes_value: true
+        ru: Переопределение каталога фикстур
+        en: Fixtures directory override
+        explain_ru: |
+          Что делает: Переопределение каталога фикстур.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Fixtures directory override.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --out-dir
+        positional: false
+        takes_value: true
+        ru: Каталог отчётов/артефактов
+        en: Output directory for reports/artifacts
+        explain_ru: |
+          Что делает: Каталог отчётов/артефактов.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output directory for reports/artifacts.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --hyp-jsonl
+        positional: false
+        takes_value: true
+        ru: Готовый transcript.jsonl для скоринга без ASR
+        en: Ready transcript.jsonl for scoring without ASR
+        explain_ru: |
+          Что делает: Готовый transcript.jsonl для скоринга без ASR.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Ready transcript.jsonl for scoring without ASR.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --perfect-hyp
+        positional: false
+        takes_value: false
+        ru: Сверить корпус сам с собой (CI smoke scorer)
+        en: Score corpus against itself (CI scorer smoke)
+        explain_ru: |
+          Что делает: Сверить корпус сам с собой (CI smoke scorer).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Score corpus against itself (CI scorer smoke).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --baseline
+        positional: false
+        takes_value: true
+        ru: Предыдущий report JSON для сравнения
+        en: Previous report JSON for comparison
+        explain_ru: |
+          Что делает: Предыдущий report JSON для сравнения.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Previous report JSON for comparison.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --tts
+        positional: false
+        takes_value: true
+        ru: TTS-бэкенд для selftest
+        en: TTS backend for live/offline selftest audio
+        explain_ru: |
+          Что делает: TTS-бэкенд для selftest.
+          Допустимые значения: silence, fixture, espeak-ng, espeak, piper.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: TTS backend for live/offline selftest audio.
+          Allowed values: silence, fixture, espeak-ng, espeak, piper.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - silence
+          - fixture
+          - espeak-ng
+          - espeak
+          - piper
+      - flag: --require-audio
+        positional: false
+        takes_value: false
+        ru: Падать, если нет обязательных audio fixtures
+        en: Fail if required audio fixtures are missing
+        explain_ru: |
+          Что делает: Падать, если нет обязательных audio fixtures.
+          По умолчанию: False.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Fail if required audio fixtures are missing.
+          Default: False.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: false
+        action: store_true
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --timeout
+        positional: false
+        takes_value: true
+        ru: Таймаут live dual-join, сек
+        en: Live dual-join wall timeout seconds
+        explain_ru: |
+          Что делает: Таймаут live dual-join, сек.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Live dual-join wall timeout seconds.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: evals
+    ru: Автономный ASR eval loop (offline corpora)
+    en: Autonomous ASR eval loop (offline corpora)
+    explain_ru: "Родительская команда evals: loop/status/fetch-corpus/hillclimb."
+    explain_en: "Parent evals command: loop/status/fetch-corpus/hillclimb."
+    options:
+      []
+  - command: evals loop
+    ru: Offline eval по корпусам до target_tier; history/report
+    en: Run offline eval across corpora up to target_tier; write history/report
+    explain_ru: |
+      Гоняет offline корпуса, пишет отчёты под evals/. По умолчанию perfect-hyp без сети.
+      --include-live может тронуть SaluteJazz при наличии ключа; --jev — TypeSafe API если задан ключ.
+    explain_en: |
+      Runs offline corpora and writes reports under evals/. Default perfect-hyp needs no network.
+      --include-live may touch SaluteJazz if a key is present; --jev calls TypeSafe if configured.
+    options:
+      - flag: --smoke
+        positional: false
+        takes_value: false
+        ru: "CI-fast: только golden tier-0 (perfect-hyp)"
+        en: "CI-fast: golden tier-0 only (perfect-hyp)"
+        explain_ru: |
+          Что делает: CI-fast: только golden tier-0 (perfect-hyp).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: CI-fast: golden tier-0 only (perfect-hyp).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --max-tier
+        positional: false
+        takes_value: true
+        ru: Переопределить target_tier из evals/state.json
+        en: Override evals/state.json target_tier
+        explain_ru: |
+          Что делает: Переопределить target_tier из evals/state.json.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Override evals/state.json target_tier.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --fixtures-dir
+        positional: false
+        takes_value: true
+        ru: Переопределение каталога фикстур
+        en: Fixtures directory override
+        explain_ru: |
+          Что делает: Переопределение каталога фикстур.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Fixtures directory override.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --evals-dir
+        positional: false
+        takes_value: true
+        ru: "Корень артефактов evals (default: repo evals/)"
+        en: "Eval artifacts root (default: repo evals/)"
+        explain_ru: |
+          Что делает: Корень артефактов evals (default: repo evals/).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Eval artifacts root (default: repo evals/).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --out-dir
+        positional: false
+        takes_value: true
+        ru: Каталог отчётов/артефактов
+        en: Output directory for reports/artifacts
+        explain_ru: |
+          Что делает: Каталог отчётов/артефактов.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output directory for reports/artifacts.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --no-perfect-hyp
+        positional: false
+        takes_value: false
+        ru: Реальный ASR по WAV вместо perfect-hyp
+        en: Use real ASR on fixture WAVs instead of perfect-hyp
+        explain_ru: |
+          Что делает: Реальный ASR по WAV вместо perfect-hyp.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Use real ASR on fixture WAVs instead of perfect-hyp.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --include-live
+        positional: false
+        takes_value: false
+        ru: Live smoke при наличии JAZZ_SDK_KEY (иначе skip)
+        en: Attempt live smoke when JAZZ_SDK_KEY is present (else skip)
+        explain_ru: |
+          Что делает: Live smoke при наличии JAZZ_SDK_KEY (иначе skip).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Attempt live smoke when JAZZ_SDK_KEY is present (else skip).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --jev
+        positional: false
+        takes_value: false
+        ru: Опциональный TypeSafe Jev judge (TYPESAFE_API_KEY)
+        en: Opt-in TypeSafe Jev judge (TYPESAFE_API_KEY; skipped if unset)
+        explain_ru: |
+          Что делает: Опциональный TypeSafe Jev judge (TYPESAFE_API_KEY).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Opt-in TypeSafe Jev judge (TYPESAFE_API_KEY; skipped if unset).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --no-update-state
+        positional: false
+        takes_value: false
+        ru: Не переписывать last_run_id в evals/state.json
+        en: Do not rewrite evals/state.json last_run_id
+        explain_ru: |
+          Что делает: Не переписывать last_run_id в evals/state.json.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Do not rewrite evals/state.json last_run_id.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --analyze
+        positional: false
+        takes_value: false
+        ru: "После прогона: diff baseline/history и promote/rollback"
+        en: "After run: baseline/history diff and promote/rollback hints"
+        explain_ru: |
+          Что делает: После прогона: diff baseline/history и promote/rollback.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: After run: baseline/history diff and promote/rollback hints.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --baseline
+        positional: false
+        takes_value: true
+        ru: Предыдущий report JSON для сравнения
+        en: Previous report JSON for comparison
+        explain_ru: |
+          Что делает: Предыдущий report JSON для сравнения.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Previous report JSON for comparison.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: evals status
+    ru: Показать evals/state.json
+    en: Show evals/state.json (target_tier, streak, last_run)
+    explain_ru: Читает локальный state.json. Сеть не нужна.
+    explain_en: Reads local state.json. No network.
+    options:
+      - flag: --evals-dir
+        positional: false
+        takes_value: true
+        ru: "Корень артефактов evals (default: repo evals/)"
+        en: "Eval artifacts root (default: repo evals/)"
+        explain_ru: |
+          Что делает: Корень артефактов evals (default: repo evals/).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Eval artifacts root (default: repo evals/).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: evals fetch-corpus
+    ru: Скачать внешний eval-корпус в кэш app-home
+    en: Download an external eval corpus into app-home cache
+    explain_ru: Качает аудио корпуса (sova/…) в кэш. Нужна сеть. В git аудио не коммитится.
+    explain_en: |
+      Downloads corpus audio (sova/…) into cache. Needs network. Audio is not committed.
+    options:
+      - flag: name
+        positional: true
+        takes_value: true
+        ru: "Alias корпуса: sova | sova_rudevices"
+        en: "Corpus alias: sova | sova_rudevices"
+        explain_ru: |
+          Что делает: Alias корпуса: sova | sova_rudevices.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Corpus alias: sova | sova_rudevices.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --force
+        positional: false
+        takes_value: false
+        ru: Качать заново даже при совпадении кэша
+        en: Re-download even when cache matches manifest
+        explain_ru: |
+          Что делает: Качать заново даже при совпадении кэша.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Re-download even when cache matches manifest.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --write-repo-artifacts
+        positional: false
+        takes_value: false
+        ru: Записать manifests корпусов в репо (dev)
+        en: Bootstrap/overwrite evals corpora manifests (dev)
+        explain_ru: |
+          Что делает: Записать manifests корпусов в репо (dev).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Bootstrap/overwrite evals corpora manifests (dev).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --seed
+        positional: false
+        takes_value: true
+        ru: Seed ГПСЧ для воспроизводимости
+        en: RNG seed for reproducibility
+        explain_ru: |
+          Что делает: Seed ГПСЧ для воспроизводимости.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: RNG seed for reproducibility.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --n
+        positional: false
+        takes_value: true
+        ru: Размер подвыборки при bootstrap манифеста
+        en: Subset size when bootstrapping a new manifest
+        explain_ru: |
+          Что делает: Размер подвыборки при bootstrap манифеста.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Subset size when bootstrapping a new manifest.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: evals hillclimb
+    ru: Один рычаг offline hillclimb; черновик PR body
+    en: One-lever offline hillclimb; writes PR body draft (no auto-merge)
+    explain_ru: |
+      Локальный подбор одного рычага; пишет hillclimb.md/json. Без авто-merge и без обязательной сети.
+    explain_en: |
+      Local one-lever sweep; writes hillclimb.md/json. No auto-merge; network not required.
+    options:
+      - flag: --lever
+        positional: false
+        takes_value: true
+        ru: Один рычаг hillclimb
+        en: Single hillclimb lever to sweep
+        explain_ru: |
+          Что делает: Один рычаг hillclimb.
+          Допустимые значения: glossary_hotwords, yo_to_ye.
+          По умолчанию: glossary_hotwords.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Single hillclimb lever to sweep.
+          Allowed values: glossary_hotwords, yo_to_ye.
+          Default: glossary_hotwords.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - glossary_hotwords
+          - yo_to_ye
+        default: glossary_hotwords
+      - flag: --max-tier
+        positional: false
+        takes_value: true
+        ru: Переопределить target_tier из evals/state.json
+        en: Override evals/state.json target_tier
+        explain_ru: |
+          Что делает: Переопределить target_tier из evals/state.json.
+          По умолчанию: 1.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Override evals/state.json target_tier.
+          Default: 1.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 1
+      - flag: --fixtures-dir
+        positional: false
+        takes_value: true
+        ru: Переопределение каталога фикстур
+        en: Fixtures directory override
+        explain_ru: |
+          Что делает: Переопределение каталога фикстур.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Fixtures directory override.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --out-dir
+        positional: false
+        takes_value: true
+        ru: Каталог отчётов/артефактов
+        en: Output directory for reports/artifacts
+        explain_ru: |
+          Что делает: Каталог отчётов/артефактов.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output directory for reports/artifacts.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --min-improvement
+        positional: false
+        takes_value: true
+        ru: Мин. улучшение noisy-WER для победителя
+        en: Min noisy-WER drop to accept a winner
+        explain_ru: |
+          Что делает: Мин. улучшение noisy-WER для победителя.
+          По умолчанию: 0.01.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Min noisy-WER drop to accept a winner.
+          Default: 0.01.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.01
+  - command: selftest-dual-join
+    ru: "Selftest #73: createRoom + speaker/scribe (нужен JAZZ_SDK_KEY)"
+    en: "Selftest #73: createRoom + speaker/scribe contexts (needs JAZZ_SDK_KEY)"
+    explain_ru: |
+      Живой dual-join к SaluteJazz. Ключ обязателен; значение не печатается. Аудио тестовое уходит в комнату.
+    explain_en: |
+      Live dual-join against SaluteJazz. Key required; value never printed. Test audio goes to the room.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --out-dir
+        positional: false
+        takes_value: true
+        ru: Каталог отчётов/артефактов
+        en: Output directory for reports/artifacts
+        explain_ru: |
+          Что делает: Каталог отчётов/артефактов.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output directory for reports/artifacts.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --timeout
+        positional: false
+        takes_value: true
+        ru: Таймаут live dual-join, сек
+        en: Live dual-join wall timeout seconds
+        explain_ru: |
+          Что делает: Таймаут live dual-join, сек.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Live dual-join wall timeout seconds.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: glossary
+    ru: Локальные инструменты глоссария (suggest/explain)
+    en: Local jargon/glossary tools (suggest/explain)
+    explain_ru: Родительская команда; сеть не используется.
+    explain_en: Parent command; no network.
+    options:
+      []
+  - command: glossary suggest
+    ru: Кандидаты в проектный глоссарий из локальных текстов
+    en: Suggest project glossary candidates from local transcripts/protocols
+    explain_ru: Сканирует локальные файлы; ничего наружу не отправляет.
+    explain_en: Scans local files; does not upload anything.
+    options:
+      - flag: paths
+        positional: true
+        takes_value: true
+        ru: Файлы или каталоги для локального сканирования
+        en: Files or directories to scan locally
+        explain_ru: |
+          Что делает: Файлы или каталоги для локального сканирования.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Files or directories to scan locally.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        nargs: +
+      - flag: --asr-glossary-file
+        positional: false
+        takes_value: true
+        ru: TOML/JSON карта/pack/manifest или каталог glossaries
+        en: TOML/JSON glossary map, pack, manifest, or glossaries dir
+        explain_ru: |
+          Что делает: TOML/JSON карта/pack/manifest или каталог glossaries.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: TOML/JSON glossary map, pack, manifest, or glossaries dir.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --min-count
+        positional: false
+        takes_value: true
+        ru: Мин. число вхождений кандидата глоссария
+        en: Minimum occurrences for a glossary candidate
+        explain_ru: |
+          Что делает: Мин. число вхождений кандидата глоссария.
+          По умолчанию: 2.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Minimum occurrences for a glossary candidate.
+          Default: 2.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 2
+      - flag: --max-candidates
+        positional: false
+        takes_value: true
+        ru: Макс. число кандидатов
+        en: Maximum glossary candidates to print
+        explain_ru: |
+          Что делает: Макс. число кандидатов.
+          По умолчанию: 50.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Maximum glossary candidates to print.
+          Default: 50.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 50
+      - flag: --format
+        positional: false
+        takes_value: true
+        ru: Формат вывода
+        en: Output format
+        explain_ru: |
+          Что делает: Формат вывода.
+          Допустимые значения: text, json.
+          По умолчанию: text.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output format.
+          Allowed values: text, json.
+          Default: text.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - text
+          - json
+        default: text
+      - flag: --out
+        positional: false
+        takes_value: true
+        ru: "Записать вывод в файл (default: stdout)"
+        en: "Write output to this file (default: stdout)"
+        explain_ru: |
+          Что делает: Записать вывод в файл (default: stdout).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Write output to this file (default: stdout).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: glossary explain
+    ru: Какие glossary/number rules срабатывают на тексте
+    en: Show which glossary/number rules fire on sample text
+    explain_ru: Локальный разбор sample-текста. Сеть не нужна.
+    explain_en: Local rule trace on sample text. No network.
+    options:
+      - flag: text
+        positional: true
+        takes_value: true
+        ru: Sample-текст транскрипта
+        en: Sample transcript text to explain
+        explain_ru: |
+          Что делает: Sample-текст транскрипта.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Sample transcript text to explain.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        nargs: +
+      - flag: --asr-glossary-file
+        positional: false
+        takes_value: true
+        ru: TOML/JSON карта/pack/manifest или каталог glossaries
+        en: TOML/JSON glossary map, pack, manifest, or glossaries dir
+        explain_ru: |
+          Что делает: TOML/JSON карта/pack/manifest или каталог glossaries.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: TOML/JSON glossary map, pack, manifest, or glossaries dir.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --glossary-file
+        positional: false
+        takes_value: true
+        ru: "Синоним --asr-glossary-file (также env JAZZ_*_GLOSSARY_FILE)"
+        en: "Alias for --asr-glossary-file (also env JAZZ_*_GLOSSARY_FILE)"
+        explain_ru: |
+          Что делает: Синоним --asr-glossary-file (также env JAZZ_*_GLOSSARY_FILE).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Alias for --asr-glossary-file (also env JAZZ_*_GLOSSARY_FILE).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --asr-glossary-fuzzy
+        positional: false
+        takes_value: false
+        ru: Opt-in fuzzy-правки для pack с fuzzy=true
+        en: Opt-in fuzzy glossary fixes for pack entries with fuzzy=true
+        explain_ru: |
+          Что делает: Opt-in fuzzy-правки для pack с fuzzy=true.
+          По умолчанию: False.
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Opt-in fuzzy glossary fixes for pack entries with fuzzy=true.
+          Default: False.
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: false
+        action: store_true
+      - flag: --format
+        positional: false
+        takes_value: true
+        ru: Формат вывода
+        en: Output format
+        explain_ru: |
+          Что делает: Формат вывода.
+          Допустимые значения: text, json.
+          По умолчанию: text.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output format.
+          Allowed values: text, json.
+          Default: text.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        choices:
+          - text
+          - json
+        default: text
+  - command: live
+    ru: "Вход в комнату: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md)"
+    en: "Join a room: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md)"
+    explain_ru: |
+      Шаги:
+      1) Читает .env / окружение (JAZZ_SDK_KEY, URL/комната) — значения не печатает.
+      2) Поднимает локальный ingest (host/port) и Node bridge к SaluteJazz.
+      3) Пишет WAV/transcript в meetings/<id>/; ASR локально (default --asr auto).
+      4) Ctrl+C → финализация и protocol.md (--protocol-provider, default none=extractive).
+      Сеть: обязательно к SaluteJazz (кроме --mock). Аудио комнаты обрабатывается локально для ASR;
+      текст протокола уходит в облако только при облачном provider + явных флагах разрешения.
+      Алиаса join нет — только live.
+    explain_en: |
+      Steps:
+      1) Reads .env / environment (JAZZ_SDK_KEY, room URL) — never prints secret values.
+      2) Starts local ingest (host/port) and the Node bridge to SaluteJazz.
+      3) Writes WAV/transcript under meetings/<id>/; ASR stays local (default --asr auto).
+      4) Ctrl+C → finalize and protocol.md (--protocol-provider, default none=extractive).
+      Network: required to SaluteJazz (unless --mock). Room audio is processed locally for ASR;
+      protocol text leaves the machine only with a cloud provider and explicit allow flags.
+      There is no `join` alias — use live.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --meeting-id
+        positional: false
+        takes_value: true
+        ru: Id папки встречи под meetings-root
+        en: Meeting folder id under meetings-root
+        explain_ru: |
+          Что делает: Id папки встречи под meetings-root.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Meeting folder id under meetings-root.
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --host
+        positional: false
+        takes_value: true
+        ru: Адрес bind для ingest
+        en: Ingest bind host
+        explain_ru: |
+          Что делает: Адрес bind для ingest.
+          По умолчанию: 127.0.0.1.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Ingest bind host.
+          Default: 127.0.0.1.
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 127.0.0.1
+      - flag: --port
+        positional: false
+        takes_value: true
+        ru: Порт bind для ingest
+        en: Ingest bind port
+        explain_ru: |
+          Что делает: Порт bind для ingest.
+          По умолчанию: 8765.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Ingest bind port.
+          Default: 8765.
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 8765
+      - flag: --window-seconds
+        positional: false
+        takes_value: true
+        ru: Макс. длина реплики для VAD, сек
+        en: Max utterance length for VAD segmentation (seconds)
+        explain_ru: |
+          Что делает: Макс. длина реплики для VAD, сек.
+          По умолчанию: 20.0.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max utterance length for VAD segmentation (seconds).
+          Default: 20.0.
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 20.0
+      - flag: --mock
+        positional: false
+        takes_value: false
+        ru: Bridge --mock без секретов комнаты (CI / офлайн)
+        en: Bridge --mock without room secrets (CI / offline smoke)
+        explain_ru: |
+          Что делает: Bridge --mock без секретов комнаты (CI / офлайн).
+          Булев флаг: достаточно указать его в командной строке.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Bridge --mock without room secrets (CI / offline smoke).
+          This is a boolean flag (presence enables it).
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --headed
+        positional: false
+        takes_value: false
+        ru: Показать окно Chromium (по умолчанию headless)
+        en: Show Chromium window (debug; default headless)
+        explain_ru: |
+          Что делает: Показать окно Chromium (по умолчанию headless).
+          Булев флаг: достаточно указать его в командной строке.
+          Приватность/сеть: `live` входит в комнату SaluteJazz (нужны JAZZ_SDK_KEY / URL комнаты). Аудио для ASR обрабатывается локально по умолчанию; текст протокола уходит наружу только если выбран облачный --protocol-provider с явным разрешением облака.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Show Chromium window (debug; default headless).
+          This is a boolean flag (presence enables it).
+          Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --trust-system-ca
+        positional: false
+        takes_value: false
+        ru: Доверять системному CA Windows для TLS (DLP/прокси)
+        en: Trust Windows system CA store for TLS (corporate DLP/proxy)
+        explain_ru: |
+          Приватность/сеть: аудио и текст в сторонний LLM не отправляет. Включает доверие к системному хранилищу сертификатов Windows для TLS (Chromium download и bridge) — нужно за корпоративным DLP/прокси. HTTPS по-прежнему идёт к SaluteJazz и хостам моделей; меняются только якоря доверия.
+          Булев флаг; default false.
+        explain_en: |
+          Privacy/network: does not send audio/text to a third-party LLM. It tells Chromium/bridge TLS to trust the Windows system certificate store (needed behind corporate TLS inspection/DLP). Your HTTPS traffic still goes to SaluteJazz (and model download hosts) as usual — only trust anchors change.
+          Boolean flag; default false.
+        default: false
+        action: store_true
+      - flag: --protocol-provider
+        positional: false
+        takes_value: true
+        ru: Сборщик протокола после Ctrl+C (default none)
+        en: Protocol builder after Ctrl+C (default none = extractive)
+        explain_ru: |
+          Сборщик протокола после Ctrl+C в live. Default none = extractive локально.
+          Приватность/деньги: облачный LLM получает ТЕКСТ встречи (не сырой WAV по умолчанию) на указанный --base-url / API провайдера только при явном разрешении. Путь по умолчанию (none/extractive) остаётся локальным и текст наружу не отправляет.
+        explain_en: |
+          Protocol builder after Ctrl+C in live. Default none = local extractive.
+          Privacy/money: cloud LLM providers send meeting TEXT (not raw WAV by default) to the configured --base-url / provider API when explicitly allowed. Default provider/protocol paths stay local (extractive / none) and do not upload transcript text.
+        choices:
+          - none
+          - openai_compatible
+          - ollama
+          - hybrid
+          - gigachat
+        default: none

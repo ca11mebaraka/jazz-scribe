@@ -46,7 +46,8 @@ jazz-scribe.cmd meetings list
 
 Готовый сценарий: [`examples/mock-first-meeting/`](examples/mock-first-meeting/).  
 Полное пошаговое руководство: [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md).  
-Перед живой конференцией (5 мин): [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md) — команда входа **`live`** (не `join`).
+Перед живой конференцией (5 мин): [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md) — команда входа **`live`** (не `join`).  
+Полные таблицы опций CLI: [`docs/cli-options-ru.md`](docs/cli-options-ru.md) / [`docs/cli-options-en.md`](docs/cli-options-en.md); пояснения без запуска: `jazz-scribe.cmd --explain` / `--lang en`.
 
 ## Что лежит в архиве
 

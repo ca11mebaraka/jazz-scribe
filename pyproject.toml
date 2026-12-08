@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.scripts]
-jazz-scribe = "jazz_scribe.cli:main"
+jazz-scribe = "jazz_scribe.cli_entry:main"
 
 [project.optional-dependencies]
 dev = [
@@ -69,6 +69,7 @@ jazz_scribe = [
   "prompts/ru/*.txt",
   "selftest/fixtures/*.json",
   "selftest/fixtures/audio/*/*.wav",
+  "cli_options.yaml",
 ]
 
 [tool.pytest.ini_options]

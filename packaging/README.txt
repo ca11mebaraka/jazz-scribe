@@ -34,6 +34,12 @@ jazz-scribe 0.1.29 — быстрый старт (Windows 10/11, без прав
    Опционально HF_TOKEN или HF_API_KEY в .env.
    Явно Whisper / low-memory:
      jazz-scribe.cmd live --asr faster_whisper --asr-profile balanced --asr-low-memory
+   Справка по опциям (без сети/моделей):
+     jazz-scribe.cmd --explain
+     jazz-scribe.cmd --lang en --explain
+     jazz-scribe.cmd live --explain --asr-profile
+   Язык справки: --lang ru|en|auto (default ru). Полные таблицы:
+   docs\cli-options-ru.md и docs\cli-options-en.md.
 
 6. Селфтест живой комнаты (тот же auto/GigaAM):
      jazz-scribe.cmd selftest --mode live

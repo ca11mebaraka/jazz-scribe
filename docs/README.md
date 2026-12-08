@@ -19,6 +19,7 @@
 | [runbook/user-guide-ru.md](runbook/user-guide-ru.md) | Руководство пользователя (doctor / preflight / live) |
 | [live-operator-runbook-ru.md](live-operator-runbook-ru.md) | Памятка оператора: лайв за 5 мин, сбои, диагностика |
 | [cli-reference-ru.md](cli-reference-ru.md) | CLI ↔ `--help` (doctor, preflight, chaos-soak, glossary) + updater |
+| [cli-options-ru.md](cli-options-ru.md) / [cli-options-en.md](cli-options-en.md) | Полные таблицы опций (генерируются из `cli-options.yaml`; `--explain` / `--lang`) |
 | [config/](config/README.md) | Секреты, ASR, LLM, chat ACL |
 | [privacy.md](privacy.md) | Приватность и retention |
 | [testing.md](testing.md) | Слои тестов и acceptance |

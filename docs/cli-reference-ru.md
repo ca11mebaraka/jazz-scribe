@@ -5,7 +5,14 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 Автотест дрейфа: `tests/test_docs_cli_drift.py`.  
 Обновление portable: `scripts/update-jazz-scribe.ps1` / `scripts/update-jazz-scribe.cmd` (см. раздел ниже).
 
-Глобально: `-h/--help`, `--version`, `--debug` (traceback при неожиданных ошибках; по умолчанию скрыт).
+Глобально: `-h/--help`, `--version`, `--debug` (traceback при неожиданных ошибках; по умолчанию скрыт),
+`--lang ru|en|auto` (язык справки и `--explain`; default `ru`; на логи/`errors_ru` не влияет),
+`--explain` (пояснение инструмента / команды / опций без побочных эффектов).
+
+Полные таблицы **всех** опций (RU/EN), единый источник `docs/cli-options.yaml`:
+
+- [`docs/cli-options-ru.md`](cli-options-ru.md)
+- [`docs/cli-options-en.md`](cli-options-en.md)
 
 ## Коды выхода
 
