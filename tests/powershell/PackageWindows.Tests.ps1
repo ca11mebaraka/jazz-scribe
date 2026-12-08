@@ -63,6 +63,53 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'update-jazz-scribe\.cmd'
   }
 
+  It "asserts UTF-8 BOM for non-ASCII packaged .ps1 before zip" {
+    $text = Get-Content -Raw -Path $script:PackageScript
+    $text | Should -Match 'function Assert-Ps1Utf8BomIfNonAscii'
+    $text | Should -Match 'function Assert-PackagedScriptsEncoding'
+    $text | Should -Match 'Assert-PackagedScriptsEncoding -LayoutRoot \$OutDir'
+    $text | Should -Match '0xEF'
+    $text | Should -Match '0xBB'
+    $text | Should -Match '0xBF'
+    $text | Should -Match 'UTF-8 BOM required for non-ASCII PowerShell script'
+  }
+
+  It "Assert-Ps1Utf8BomIfNonAscii rejects non-ASCII .ps1 without BOM" {
+    $lines = Get-Content -Path $script:PackageScript
+    $start = ($lines | Select-String -Pattern '^function Assert-Ps1Utf8BomIfNonAscii' |
+      Select-Object -First 1).LineNumber
+    $start | Should -BeGreaterThan 0
+    $depth = 0
+    $buf = New-Object System.Collections.Generic.List[string]
+    for ($i = $start - 1; $i -lt $lines.Count; $i++) {
+      $line = $lines[$i]
+      $buf.Add($line) | Out-Null
+      $depth += ([regex]::Matches($line, '\{')).Count
+      $depth -= ([regex]::Matches($line, '\}')).Count
+      if ($i -gt ($start - 1) -and $depth -le 0) { break }
+    }
+    Invoke-Expression ($buf -join "`n")
+
+    $tmp = Join-Path $TestDrive "bom-check"
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    $bad = Join-Path $tmp "bad.ps1"
+    # UTF-8 Cyrillic "Привет" without BOM — must throw.
+    [System.IO.File]::WriteAllBytes($bad, [byte[]](0xD0, 0x9F, 0xD1, 0x80, 0xD0, 0xB8, 0xD0, 0xB2, 0xD0, 0xB5, 0xD1, 0x82))
+    { Assert-Ps1Utf8BomIfNonAscii -Path $bad } | Should -Throw
+
+    $good = Join-Path $tmp "good.ps1"
+    $withBom = New-Object byte[] 15
+    $withBom[0] = 0xEF; $withBom[1] = 0xBB; $withBom[2] = 0xBF
+    $payload = [byte[]](0xD0, 0x9F, 0xD1, 0x80, 0xD0, 0xB8, 0xD0, 0xB2, 0xD0, 0xB5, 0xD1, 0x82)
+    [Array]::Copy($payload, 0, $withBom, 3, $payload.Length)
+    [System.IO.File]::WriteAllBytes($good, $withBom)
+    { Assert-Ps1Utf8BomIfNonAscii -Path $good } | Should -Not -Throw
+
+    $ascii = Join-Path $tmp "ascii.ps1"
+    Set-Content -LiteralPath $ascii -Value "# ascii only" -Encoding ASCII
+    { Assert-Ps1Utf8BomIfNonAscii -Path $ascii } | Should -Not -Throw
+  }
+
   It "bloat trim preserves testing/test and checks ASR imports pre/post trim" {
     $text = Get-Content -Raw -Path $script:PackageScript
     $text | Should -Match 'function Test-PortableAsrImports'

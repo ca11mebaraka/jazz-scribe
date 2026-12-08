@@ -12,6 +12,7 @@
 | [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist (без Authenticode) |
 | [`release-channels-ru.md`](release-channels-ru.md) | Каналы full + logic: выпуск, updater `-Mode`, откат |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |
+| [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md) | Обход: 0.1.22–0.1.29 updater без BOM → full-zip 0.1.31 поверх |
 | [`asr-and-bridge.md`](asr-and-bridge.md) | ASR engines + bridge |
 | [`llm-local.md`](llm-local.md) | Локальный LLM / hybrid / ADR 0012 |
 | [`chaos-soak-ru.md`](chaos-soak-ru.md) | `chaos-soak` + live resilience mock-сценарии |

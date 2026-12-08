@@ -162,6 +162,48 @@ print('$okMsg')
   }
 }
 
+function Assert-Ps1Utf8BomIfNonAscii {
+  # Windows PowerShell 5.1 reads UTF-8 without BOM as ANSI (CP1251 on RU).
+  # Non-ASCII .ps1 in the portable zip must start with EF BB BF.
+  param(
+    [Parameter(Mandatory = $true)][string]$Path
+  )
+  if (-not (Test-Path -LiteralPath $Path)) {
+    throw "Assert-Ps1Utf8BomIfNonAscii: file not found: $Path"
+  }
+  $full = (Resolve-Path -LiteralPath $Path).Path
+  $bytes = [System.IO.File]::ReadAllBytes($full)
+  $hasBom = $false
+  if ($bytes.Length -ge 3) {
+    if ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+      $hasBom = $true
+    }
+  }
+  if ($hasBom) {
+    return
+  }
+  $hasNonAscii = $false
+  foreach ($b in $bytes) {
+    if ($b -gt 127) {
+      $hasNonAscii = $true
+      break
+    }
+  }
+  if ($hasNonAscii) {
+    throw ("UTF-8 BOM required for non-ASCII PowerShell script (PS 5.1 ANSI parse): " + $full)
+  }
+}
+
+function Assert-PackagedScriptsEncoding {
+  param(
+    [Parameter(Mandatory = $true)][string]$LayoutRoot
+  )
+  $ps1Files = @(Get-ChildItem -LiteralPath $LayoutRoot -Recurse -Filter "*.ps1" -File -ErrorAction SilentlyContinue)
+  foreach ($f in $ps1Files) {
+    Assert-Ps1Utf8BomIfNonAscii -Path $f.FullName
+  }
+}
+
 function Copy-PortableVCRuntime([string]$PyDir) {
   # torchaudio/lib/libtorchaudio.pyd imports VCOMP140.DLL (OpenMP) and the MSVC
   # runtime; torch_cpu.dll does not, so `import torch` succeeds and only
@@ -415,6 +457,8 @@ Set-Content -Path (Join-Path $OutDir "VERSION") -Value $Version -Encoding ASCII 
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "scripts") | Out-Null
 Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.ps1") (Join-Path $OutDir "scripts/update-jazz-scribe.ps1") -Force
 Copy-Item (Join-Path $Root "scripts/update-jazz-scribe.cmd") (Join-Path $OutDir "scripts/update-jazz-scribe.cmd") -Force
+# Fail the package build if a non-ASCII .ps1 landed in the layout without UTF-8 BOM.
+Assert-PackagedScriptsEncoding -LayoutRoot $OutDir
 New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "docs/runbook") | Out-Null
 Copy-Item (Join-Path $Root "docs/runbook/*") (Join-Path $OutDir "docs/runbook") -Recurse -Force
 if (Test-Path (Join-Path $Root "prompts")) {

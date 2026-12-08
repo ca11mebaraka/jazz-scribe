@@ -99,3 +99,4 @@ scripts\update-jazz-scribe.cmd
 - Модели в `models/` не удаляются и не перезаписываются из zip (slim-релиз обычно без весов; с GigaAM в архиве пользовательские/скачанные модели всё равно сохраняются).
 - Начиная со сборок после v0.1.21 скрипт кладётся в portable zip (`scripts/`). Для уже установленных zip без него скопируйте `scripts/update-jazz-scribe.*` из репозитория один раз.
 - После обновления: `jazz-scribe.cmd doctor` (или хотя бы `--self-check`), затем smoke `examples\mock-first-meeting\run.cmd` / `simulate --asr mock`.
+- **0.1.22–0.1.29:** если updater падает с ошибкой про `}` и «кракозябрами» — это UTF-8 без BOM. Штатный скрипт на этих версиях не запустить; обход: распаковать полный zip **0.1.31** поверх установки — см. [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md).
