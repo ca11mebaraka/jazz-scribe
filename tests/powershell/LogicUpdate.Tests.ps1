@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Pester: logic fingerprint gate, path safety, atomic rollback, auto channel (pwsh/Linux или Windows).
 # Не эквивалент Windows PowerShell 5.1 — см. отчёт QA.
 $ErrorActionPreference = "Stop"
@@ -418,11 +418,41 @@ Describe "logic update helpers" {
     $info = Get-RuntimeFingerprint -Root $dir
     Write-RuntimeFingerprintFile -Root $dir -Fingerprint $info.RuntimeFingerprint | Out-Null
     (Get-InstallRuntimeFingerprint -Root $dir) | Should -Be $info.RuntimeFingerprint
-    # Culture Sort-Object would put node_modules first and mismatch this marker.
+    # Contrast: ICU Word-sort (typical Linux pwsh) ignores '_', so node_modules < node.exe
+    # and culture Sort-Object digests diverge from ordinal. Windows NLS / PS 5.1 runners
+    # often keep the same order as ordinal — then the contrast is N/A (do not fail).
     $cultureOrder = @(
       $pairs | Sort-Object -Property Path | ForEach-Object { $_.Path }
     )
-    $cultureOrder[0] | Should -Be "runtime/node/node_modules/corepack/package.json"
+    if ($cultureOrder[0] -eq "runtime/node/node_modules/corepack/package.json") {
+      $cultureDigest = Get-RuntimeFingerprintDigestFromPairs -Pairs @(
+        $pairs | Sort-Object -Property Path
+      )
+      ("sha256:$cultureDigest") | Should -Not -Be $info.RuntimeFingerprint
+    }
+  }
+
+  It "culture Sort-Object Word-sort contrast when host diverges from ordinal" {
+    # Explicit skip when this runner's Sort-Object matches ordinal (Windows NLS).
+    # Do not delete: documents the ICU vs NLS difference that twice broke releases.
+    $dir = Join-Path $TestDrive "fp-ordinal-culture"
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\node\node_modules\corepack") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir "runtime\python") | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\node\node.exe"), [byte[]](1, 2, 3, 4))
+    [System.IO.File]::WriteAllBytes(
+      (Join-Path $dir "runtime\node\node_modules\corepack\package.json"),
+      [byte[]](5, 6)
+    )
+    [System.IO.File]::WriteAllBytes((Join-Path $dir "runtime\python\python.exe"), [byte[]](7))
+    $pairs = @(Get-RuntimePathSizePairs -Root $dir)
+    $cultureOrder = @(
+      $pairs | Sort-Object -Property Path | ForEach-Object { $_.Path }
+    )
+    if ($cultureOrder[0] -ne "runtime/node/node_modules/corepack/package.json") {
+      Set-ItResult -Skipped -Because "Host culture Sort-Object matches ordinal for underscore (Windows NLS / PS 5.1); ICU Word-sort contrast N/A. Ordinal order is covered by the previous It."
+      return
+    }
+    $info = Get-RuntimeFingerprint -Root $dir
     $cultureDigest = Get-RuntimeFingerprintDigestFromPairs -Pairs @(
       $pairs | Sort-Object -Property Path
     )

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Скачивает свежую сборку jazz-scribe с GitHub Releases и распаковывает её.
 

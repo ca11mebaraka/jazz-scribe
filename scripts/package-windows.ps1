@@ -1,4 +1,4 @@
-# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
+﻿# Build portable jazz-scribe-<ver>-win-x64 layout (ADR-0004).
 # Run on windows-latest. Does not require admin.
 # PackageKind: full = только полный zip; logic = только logic-zip из готового OutDir
 # (без пересборки runtime); both = full layout + logic-zip.
@@ -455,8 +455,28 @@ $buildFullZip = (($PackageKind -eq "full") -or ($PackageKind -eq "both")) -and (
 $fpPy = Join-Path $Root "scripts/runtime_fingerprint.py"
 $buildPy = Join-Path $Root "scripts/build_logic_package.py"
 $hostPy = $null
-foreach ($candidate in @((Join-Path $OutDir "runtime\python\python.exe"), (Join-Path $OutDir "runtime/python/python.exe"), (Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source))) {
-  if ($candidate -and (Test-Path -LiteralPath $candidate)) { $hostPy = $candidate; break }
+# Prefer a working interpreter: synthetic CI layouts may ship a dummy python.exe
+# blob for fingerprint pairs; probing avoids treating it as hostPy (PS 5.1-safe).
+$hostPyCandidates = @(
+  (Join-Path $OutDir "runtime\python\python.exe"),
+  (Join-Path $OutDir "runtime/python/python.exe")
+)
+$cmdPy = Get-Command python -ErrorAction SilentlyContinue
+if ($null -ne $cmdPy -and -not [string]::IsNullOrWhiteSpace($cmdPy.Source)) {
+  $hostPyCandidates += $cmdPy.Source
+}
+foreach ($candidate in $hostPyCandidates) {
+  if (-not $candidate) { continue }
+  if (-not (Test-Path -LiteralPath $candidate)) { continue }
+  try {
+    $probe = & $candidate -c "print(1)" 2>$null
+    if ($LASTEXITCODE -eq 0 -and ("$probe").Trim() -eq "1") {
+      $hostPy = $candidate
+      break
+    }
+  } catch {
+    # not a runnable interpreter — try next candidate
+  }
 }
 if (($buildLogic -or $buildFullZip) -and (-not $hostPy)) {
   throw "Нет python для fingerprint/logic (ни в OutDir, ни в PATH)"
