@@ -501,11 +501,13 @@ if ($buildFullZip) {
   if ($LASTEXITCODE -ne 0) { throw "runtime_fingerprint.py --sync-from-zip failed" }
   $FullZipForFingerprint = $ZipPath
 } elseif ($buildLogic) {
-  # PackageKind=logic: взять уже собранный full-zip той же версии, если есть.
+  # PackageKind=logic: взять уже собранный full-zip ТОЙ ЖЕ версии, если есть.
+  # Нельзя брать «первый попавшийся»: в dist/ может лежать чужой/устаревший zip
+  # (например синтетический stub), и тогда отпечаток посчитается не по тому дереву.
   if (Test-Path -LiteralPath $ZipPath) {
     $FullZipForFingerprint = $ZipPath
   } else {
-    $existing = Get-ChildItem -Path $DistDir -Filter "jazz-scribe-*-win-x64.zip" -ErrorAction SilentlyContinue |
+    $existing = Get-ChildItem -Path $DistDir -Filter "jazz-scribe-$Version-win-x64.zip" -ErrorAction SilentlyContinue |
       Where-Object { $_.Name -notmatch '-logic\.zip$' } |
       Select-Object -First 1
     if ($null -ne $existing) {

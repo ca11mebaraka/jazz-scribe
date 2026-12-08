@@ -265,8 +265,19 @@ jobs:
       - name: Verify packaged zip self-check
         shell: pwsh
         run: |
-          $zip = Get-ChildItem dist/jazz-scribe-*-win-x64.zip | Select-Object -First 1
-          if ($null -eq $zip) { throw "portable zip not found" }
+          # Resolve the zip by exact package version, not by "first match" glob:
+          # a stale or synthetic zip in dist/ must never be mistaken for this build.
+          $ver = (Select-String -Path pyproject.toml -Pattern '^version\s*=\s*"([^"]+)"' |
+            Select-Object -First 1).Matches.Groups[1].Value
+          if ([string]::IsNullOrWhiteSpace($ver)) { throw "cannot read version from pyproject.toml" }
+          $expected = "dist/jazz-scribe-$ver-win-x64.zip"
+          if (-not (Test-Path $expected)) { throw "portable zip not found for version $ver (expected $expected)" }
+          $zip = Get-Item $expected
+          if ($zip.Name -match '-logic\.zip$') { throw "resolved a logic zip instead of the full build: $($zip.Name)" }
+          Write-Host "Verifying portable zip: $($zip.Name) ($([math]::Round($zip.Length/1MB,1)) MiB)"
+          if ($zip.Length -lt 50MB) {
+            throw "portable zip is suspiciously small ($($zip.Length) bytes) - not a real portable build"
+          }
           $extractDir = Join-Path $env:RUNNER_TEMP "jazz-scribe-portable"
           if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
           Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force

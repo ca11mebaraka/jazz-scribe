@@ -55,9 +55,11 @@ New-FakeLayout -Dir $baseDir -Version "0.1.28" -PyPayload ([byte[]](80, 89, 82, 
 New-FakeLayout -Dir $curDir -Version "0.1.29" -PyPayload ([byte[]](80, 89, 82, 84)) -Code "newer logic`n"
 
 # Full zip for fingerprint-from-zip path used by PackageKind=logic.
-$distDir = Join-Path $Root "dist"
-New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-$fullZip = Join-Path $distDir "jazz-scribe-0.1.29-win-x64.zip"
+# IMPORTANT: this synthetic zip is NOT a portable build (python.exe is a 4-byte stub).
+# It must never be left in dist/ where the zip-smoke step globs for a real build —
+# a stale stub there makes 'Verify packaged zip self-check' fail on "not a valid
+# application for this OS platform". Written to the isolated work dir instead.
+$fullZip = Join-Path $WorkDir "synthetic-full-0.1.29-win-x64.zip"
 if (Test-Path -LiteralPath $fullZip) { Remove-Item -LiteralPath $fullZip -Force }
 Compress-Archive -Path (Join-Path $curDir "*") -DestinationPath $fullZip -Force
 Write-AsciiHost ("Wrote synthetic full zip: {0}" -f $fullZip)
