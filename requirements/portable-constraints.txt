@@ -1,23 +1,60 @@
-# Build constraints for the portable Windows zip (pip -c).
+# Full portable Windows constraints (pip -c) for reproducible runtime.
 #
-# Why a constraints file and not an explicit install:
-#   `pip install pkg==X` marks pkg as directly requested, so pip writes an extra
-#   `<pkg>.dist-info/requested` marker and extends `<pkg>.dist-info/RECORD`.
-#   Both live under runtime/python and are counted by the path-size-v1 runtime
-#   fingerprint, so the O4 logic gate reports drift even when the installed
-#   binary is byte-identical. Constraints keep the package transitive (as it was
-#   in the 0.1.29/0.1.30 builds) while still pinning the version.
+# Source of truth for versions: requirements/portable-freeze-0.1.31.txt
+# (pip freeze from the successful v0.1.31 full portable build,
+# RUNTIME_FINGERPRINT sha256:dcf2082b…).
 #
-# Only packages that were TRANSITIVE in the 0.1.29/0.1.30 builds belong here.
-# numpy is intentionally NOT listed: it is pinned by an explicit
-# `pip install "numpy>=1.26,<2"` step later in package-windows.ps1 (needed to
-# force the 1.x ABI for onnxruntime 1.17.3 after the extras pull numpy 2.x), and
-# that explicit step is what writes numpy's `requested` marker in the shipped
-# builds. Adding numpy here removes that marker and the fingerprint drifts the
-# other way (`only_in_base: numpy-1.26.4.dist-info/requested`).
+# Why constraints, not `pip install pkg==X`:
+#   An explicit install writes `<pkg>.dist-info/requested` and extends RECORD.
+#   Both are under runtime/python and counted by path-size-v1, so the O4 gate
+#   reports drift even when the binary is identical.
+#
+# Do NOT list packages that package-windows.ps1 installs explicitly for the
+# product ASR stack (torch, torchaudio, numpy): an earlier constrained
+# transitive install makes the later explicit step a no-op and drops the
+# `requested` marker that shipped in 0.1.29–0.1.31.
+# jazz-scribe itself is installed from the repo path and is also excluded.
+#
+# Pass this file with -c to both [asr-whisper] and [asr-gigaam] installs.
 
-# hf_xet: huggingface_hub declares it without an upper bound, so a rebuild picks
-# up whatever PyPI published last. hf_xet 1.8.2 landed 2026-12-08 18:25 MSK and
-# changed hf_xet.pyd 9512960 -> 10208256 bytes, which failed the O4 gate on the
-# 0.1.31 build with no project code change.
+antlr4-python3-runtime==4.9.3
+anyio==4.16.0
+av==19.0.2
+click==8.5.1
+colorama==0.4.6
+coloredlogs==15.0.1
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+filelock==4.3.3
+flatbuffers==25.12.19
+fsspec==2026.9.0
+gigaam==0.1.0
+h11==0.16.0
 hf_xet==1.8.0
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface_hub==2.6.0
+humanfriendly==10.1
+hydra-core==1.3.2
+idna==3.21
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.7
+omegaconf==2.3.0
+onnx==1.17.0
+onnxruntime==1.17.3
+packaging==26.4
+protobuf==7.36.2
+pydub==0.25.1
+pyreadline3==3.5.6
+PyYAML==6.0.4
+sentencepiece==0.2.0
+setuptools==84.2.1
+sympy==1.13.1
+tokenizers==0.23.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
+tzdata==2026.6
+wheel==0.48.0

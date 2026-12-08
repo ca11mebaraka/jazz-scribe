@@ -339,7 +339,7 @@ Write-Host "Installing ASR extras: jazz-scribe[asr-whisper]"
 # Mirrored in requirements/portable-asr.txt.
 $ConstraintsFile = Join-Path $PSScriptRoot "..\requirements\portable-constraints.txt"
 if (-not (Test-Path $ConstraintsFile)) { throw "constraints file missing: $ConstraintsFile" }
-Write-Host "Using portable constraints: $ConstraintsFile (pins hf_xet==1.8.0)"
+Write-Host "Using portable constraints: $ConstraintsFile (full freeze except explicit torch/torchaudio/numpy)"
 $AsrReq = "{0}[asr-whisper]" -f $Root
 & "$EmbedPy" -m pip install --no-build-isolation --no-warn-script-location -c $ConstraintsFile $AsrReq
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-whisper] failed" }
@@ -349,6 +349,8 @@ if ($SkipGigaAM) {
 } else {
   # CPU-only torch/torchaudio first — default PyPI can pull multi-GB CUDA wheels.
   # Pins mirrored in requirements/portable-asr.txt (keep in sync).
+  # Do NOT pass -c here: the PyTorch CPU index must not resolve the full freeze
+  # set, and torch/torchaudio must keep their dist-info/requested markers.
   Write-Host "Installing CPU PyTorch 2.5.1 for GigaAM (pytorch.org cpu index)"
   & "$EmbedPy" -m pip install --no-warn-script-location `
     "torch==2.5.1" "torchaudio==2.5.1" `
@@ -356,7 +358,9 @@ if ($SkipGigaAM) {
   if ($LASTEXITCODE -ne 0) { throw "pip install CPU torch/torchaudio failed" }
   Write-Host "Installing ASR extras: jazz-scribe[asr-gigaam]"
   $GigaReq = "{0}[asr-gigaam]" -f $Root
-  & "$EmbedPy" -m pip install --no-build-isolation $GigaReq --no-warn-script-location
+  # Same constraints as Whisper: GigaAM transitives (onnxruntime, hydra, …) must
+  # not float between rebuilds either.
+  & "$EmbedPy" -m pip install --no-build-isolation --no-warn-script-location -c $ConstraintsFile $GigaReq
   if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe[asr-gigaam] failed" }
   # gigaam pins onnxruntime==1.17.3 (NumPy 1.x ABI). Whisper/ctranslate2 may
   # have pulled numpy 2.x first — force a compatible pin before import checks.
