@@ -265,6 +265,8 @@ def run_live_selftest(
     tts_provider_name: str = "fixture",
     asr_engine_name: str = "auto",
     timeout_s: float | None = None,
+    room_url: str | None = None,
+    no_ask_url: bool = False,
 ) -> tuple[Any, int]:
     """
     Live room selftest: TTS corpus → path C publish → remote capture → ASR → thresholds.
@@ -285,6 +287,15 @@ def run_live_selftest(
     from jazz_scribe.self_check import resolve_app_home
 
     load_dotenv(resolve_app_home(app_home) / ".env")
+
+    # Same process-wide room URL as `live` (CLI / ask / env). Never writes .env.
+    from jazz_scribe.room_url import resolve_and_apply_room_url
+
+    resolve_and_apply_room_url(
+        cli_url=room_url,
+        mock=False,
+        no_ask_url=no_ask_url,
+    )
 
     # Secrets before Chromium: a missing key or a missing key file must not
     # look like WinError/AV on a portable zip that has not installed a browser.

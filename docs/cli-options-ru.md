@@ -162,12 +162,14 @@ Seeded chaos на ускоренной mock-встрече (инварианты
 
 Шаги:
 1) Читает .env / окружение (JAZZ_SDK_KEY, URL/комната) — значения не печатает.
-2) Поднимает локальный ingest (host/port) и Node bridge к SaluteJazz.
-3) Пишет WAV/transcript в meetings/<id>/; ASR локально (default --asr auto).
-4) Ctrl+C → финализация и protocol.md (--protocol-provider, default none=extractive).
+2) На TTY (если нет --mock/--no-ask-url/--room-url) спрашивает URL конференции;
+   Enter оставляет адрес из конфига; --room-url перекрывает .env только на этот запуск.
+3) Поднимает локальный ingest (host/port) и Node bridge к SaluteJazz.
+4) Пишет WAV/transcript в meetings/<id>/; ASR локально (default --asr auto).
+5) Ctrl+C → финализация и protocol.md (--protocol-provider, default none=extractive).
 Сеть: обязательно к SaluteJazz (кроме --mock). Аудио комнаты обрабатывается локально для ASR;
 текст протокола уходит в облако только при облачном provider + явных флагах разрешения.
-Алиаса join нет — только live.
+Алиаса join нет — только live. Токен ?psw= в выводе маскируется как psw=***.
 
 | Флаг | Default | Описание |
 |------|---------|----------|
@@ -177,6 +179,8 @@ Seeded chaos на ускоренной mock-встрече (инварианты
 | `--port` | 8765 | Порт bind для ingest |
 | `--window-seconds` | 20.0 | Макс. длина реплики для VAD, сек |
 | `--mock` |  | Bridge --mock без секретов комнаты (CI / офлайн) |
+| `--room-url` |  | Invite URL на этот запуск (https://…/calls/<id>?psw=***); перекрывает .env; не сохраняется |
+| `--no-ask-url` |  | Не спрашивать URL конференции интерактивно |
 | `--headed` |  | Показать окно Chromium (по умолчанию headless) |
 | `--trust-system-ca` | False | Доверять системному CA Windows для TLS (DLP/прокси) |
 | `--protocol-provider` | none | Сборщик протокола после Ctrl+C (default none) |
@@ -325,9 +329,10 @@ Default provider=none — локальный extractive, текст наружу
 
 **Что происходит**
 
-offline: локальные фикстуры/скорер без комнаты (CI).
+offline: локальные фикстуры/скорер без комнаты (CI); URL не спрашивается.
 live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение ключа не печатается.
-Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально.
+В --mode live на TTY возможен запрос URL (как у live) или --room-url / --no-ask-url.
+Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально; psw= маскируется.
 
 | Флаг | Default | Описание |
 |------|---------|----------|
@@ -342,6 +347,8 @@ live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение кл�
 | `--require-audio` | False | Падать, если нет обязательных audio fixtures |
 | `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
 | `--timeout` |  | Таймаут live dual-join, сек |
+| `--room-url` |  | Invite URL на этот запуск (только --mode live; ?psw=***; перекрывает .env; не сохраняется) |
+| `--no-ask-url` |  | Не спрашивать URL (только --mode live) |
 
 ### `selftest-dual-join`
 

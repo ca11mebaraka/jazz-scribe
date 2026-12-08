@@ -73,12 +73,14 @@ Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).
 
 ```text
 jazz-scribe live [--app-home] [--meeting-id] [--host] [--port]
-  [--window-seconds] [--mock] [--headed]
+  [--window-seconds] [--mock] [--room-url URL] [--no-ask-url] [--headed]
   [--protocol-provider {none,openai_compatible,gigachat}]
   + ASR flags (product default --asr auto)
 ```
 
-Читает `.env`; Ctrl+C → finish + optional protocol.
+Читает `.env`; на TTY (без `--mock` / `--no-ask-url` / `--room-url`) спрашивает URL конференции
+(Enter = адрес из конфига; `?psw=` в выводе как `***`). `--room-url` перекрывает `.env` только
+на этот процесс и никуда не сохраняется. Ctrl+C → finish + optional protocol.
 
 ## `simulate` / `replay` / `load-sim`
 
@@ -99,11 +101,11 @@ jazz-scribe load-sim [--meetings-root] [--meeting-id]
 jazz-scribe selftest --mode {offline,live} [--corpus] [--fixtures-dir]
   [--out-dir] [--hyp-jsonl] [--perfect-hyp] [--baseline]
   [--tts {silence,fixture,espeak-ng,espeak,piper}] [--require-audio]
-  [--app-home] [--timeout] + ASR flags
+  [--app-home] [--timeout] [--room-url URL] [--no-ask-url] + ASR flags
 ```
 
-- Offline CI smoke: `--mode offline --perfect-hyp --corpus smoke_ru`
-- Live: нужен `JAZZ_SDK_KEY`; TTS default для live — `fixture`; ASR default для live — `auto` (mock на CLI remapped → auto)
+- Offline CI smoke: `--mode offline --perfect-hyp --corpus smoke_ru` (URL не спрашивается)
+- Live: нужен `JAZZ_SDK_KEY`; TTS default для live — `fixture`; ASR default для live — `auto` (mock на CLI remapped → auto); запрос/`--room-url` как у `live`
 
 ## `selftest-dual-join`
 

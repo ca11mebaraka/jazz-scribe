@@ -61,7 +61,7 @@ scripts\update-jazz-scribe.cmd -Mode full
 |------------|-------------|-------------|
 | `JAZZ_SDK_KEY` | всегда для live join | ключ проекта SaluteJazz Studio |
 | `JAZZ_ROOM_ID` / `JAZZ_ROOM_PASSWORD` | для подключения к комнате | не публиковать в чате/issue |
-| `JAZZ_ROOM_URL` | альтернатива `ROOM_ID` + `ROOM_PASSWORD` | можно использовать invite URL |
+| `JAZZ_ROOM_URL` | альтернатива `ROOM_ID` + `ROOM_PASSWORD` | invite URL; на `live` можно переопределить запросом/`--room-url` только на этот запуск |
 | `JAZZ_LLM_API_KEY` | только для облачного LLM | например, GigaChat/OpenAI-compatible |
 
 3. Если используете Cursor Cloud Agents, секреты добавляйте только через Cursor Secrets.
@@ -398,6 +398,8 @@ jazz-scribe.cmd self-check
 jazz-scribe.cmd fetch-models --profile balanced
 jazz-scribe.cmd live
 ```
+
+На интерактивной консоли `live` (и `selftest --mode live`) спросит **URL конференции**, показав текущий из конфига с маской `?psw=***`. Enter — используется адрес из `.env`/окружения; новый URL действует только на этот процесс (файл `.env` не меняется). Без запроса: `--room-url "https://salutejazz.ru/calls/<id>?psw=…"` или `--no-ask-url` (и всегда без запроса при `--mock` / не-TTY stdin).
 
 `live` по умолчанию использует `--asr auto` (RU → GigaAM при наличии deps). Явный Whisper:
 

@@ -1838,13 +1838,15 @@ commands:
     ru: "Самотест: offline scorer или live dual-join"
     en: "Self-test: offline scorer or live dual-join"
     explain_ru: |
-      offline: локальные фикстуры/скорер без комнаты (CI).
+      offline: локальные фикстуры/скорер без комнаты (CI); URL не спрашивается.
       live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение ключа не печатается.
-      Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально.
+      В --mode live на TTY возможен запрос URL (как у live) или --room-url / --no-ask-url.
+      Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально; psw= маскируется.
     explain_en: |
-      offline: local fixtures/scorer without a room (CI).
+      offline: local fixtures/scorer without a room (CI); no URL prompt.
       live: createRoom speaker+scribe; needs JAZZ_SDK_KEY (value never printed).
-      Live audio goes to the SaluteJazz test room; reports stay local.
+      In --mode live on a TTY you may be prompted for a URL (same as live) or use --room-url / --no-ask-url.
+      Live audio goes to the SaluteJazz test room; reports stay local; psw= is masked.
     options:
       - flag: --mode
         positional: false
@@ -1995,6 +1997,35 @@ commands:
         explain_en: |
           What it does: Live dual-join wall timeout seconds.
           Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --room-url
+        positional: false
+        takes_value: true
+        ru: "Invite URL на этот запуск (только --mode live; ?psw=***; перекрывает .env; не сохраняется)"
+        en: "Invite URL for this run (--mode live only; ?psw=***; overrides .env; not saved)"
+        explain_ru: |
+          Что делает: URL конференции только для selftest --mode live на этот процесс.
+          Значение содержит токен доступа (?psw=); перекрывает JAZZ_ROOM_URL из .env, нигде не сохраняется.
+          В offline-режиме флаг принимается парсером, но запрос URL не выполняется.
+          Маска в справке: https://salutejazz.ru/calls/abc123?psw=***
+        explain_en: |
+          What it does: conference invite URL for selftest --mode live for this process only.
+          The value contains an access token (?psw=); overrides JAZZ_ROOM_URL from .env; never saved.
+          In offline mode the flag is accepted by the parser but no URL prompt runs.
+          Help mask example: https://salutejazz.ru/calls/abc123?psw=***
+      - flag: --no-ask-url
+        positional: false
+        takes_value: false
+        ru: Не спрашивать URL (только --mode live)
+        en: Do not prompt for URL (--mode live only)
+        explain_ru: |
+          Что делает: отключает интерактивный запрос URL при selftest --mode live.
+          Offline selftest не спрашивает URL и без этого флага. Не пишет .env.
+          Булев флаг; default false.
+        explain_en: |
+          What it does: disables the interactive URL prompt for selftest --mode live.
+          Offline selftest never prompts for a URL even without this flag. Never writes .env.
+          Boolean flag; default false.
+        action: store_true
   - command: evals
     ru: Автономный ASR eval loop (offline corpora)
     en: Autonomous ASR eval loop (offline corpora)
@@ -2541,21 +2572,25 @@ commands:
     explain_ru: |
       Шаги:
       1) Читает .env / окружение (JAZZ_SDK_KEY, URL/комната) — значения не печатает.
-      2) Поднимает локальный ingest (host/port) и Node bridge к SaluteJazz.
-      3) Пишет WAV/transcript в meetings/<id>/; ASR локально (default --asr auto).
-      4) Ctrl+C → финализация и protocol.md (--protocol-provider, default none=extractive).
+      2) На TTY (если нет --mock/--no-ask-url/--room-url) спрашивает URL конференции;
+         Enter оставляет адрес из конфига; --room-url перекрывает .env только на этот запуск.
+      3) Поднимает локальный ingest (host/port) и Node bridge к SaluteJazz.
+      4) Пишет WAV/transcript в meetings/<id>/; ASR локально (default --asr auto).
+      5) Ctrl+C → финализация и protocol.md (--protocol-provider, default none=extractive).
       Сеть: обязательно к SaluteJazz (кроме --mock). Аудио комнаты обрабатывается локально для ASR;
       текст протокола уходит в облако только при облачном provider + явных флагах разрешения.
-      Алиаса join нет — только live.
+      Алиаса join нет — только live. Токен ?psw= в выводе маскируется как psw=***.
     explain_en: |
       Steps:
       1) Reads .env / environment (JAZZ_SDK_KEY, room URL) — never prints secret values.
-      2) Starts local ingest (host/port) and the Node bridge to SaluteJazz.
-      3) Writes WAV/transcript under meetings/<id>/; ASR stays local (default --asr auto).
-      4) Ctrl+C → finalize and protocol.md (--protocol-provider, default none=extractive).
+      2) On a TTY (unless --mock/--no-ask-url/--room-url) prompts for the conference URL;
+         Enter keeps the configured address; --room-url overrides .env for this run only.
+      3) Starts local ingest (host/port) and the Node bridge to SaluteJazz.
+      4) Writes WAV/transcript under meetings/<id>/; ASR stays local (default --asr auto).
+      5) Ctrl+C → finalize and protocol.md (--protocol-provider, default none=extractive).
       Network: required to SaluteJazz (unless --mock). Room audio is processed locally for ASR;
       protocol text leaves the machine only with a cloud provider and explicit allow flags.
-      There is no `join` alias — use live.
+      There is no `join` alias — use live. The ?psw= token is masked as psw=*** in output.
     options:
       - flag: --app-home
         positional: false
@@ -2646,6 +2681,41 @@ commands:
           This is a boolean flag (presence enables it).
           Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
           Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
+      - flag: --room-url
+        positional: false
+        takes_value: true
+        ru: "Invite URL на этот запуск (https://…/calls/<id>?psw=***); перекрывает .env; не сохраняется"
+        en: "Invite URL for this run (https://…/calls/<id>?psw=***); overrides .env; not saved"
+        explain_ru: |
+          Что делает: задаёт URL конференции SaluteJazz только на этот процесс.
+          Значение содержит токен доступа (?psw=); оно перекрывает JAZZ_ROOM_URL из .env / окружения,
+          нигде не сохраняется (не пишет .env, не попадает в артефакты встречи).
+          В логах/справке токен маскируется как psw=***.
+          Вместе с этим флагом интерактивный запрос URL не показывается.
+          Пример формы: https://salutejazz.ru/calls/abc123?psw=***
+        explain_en: |
+          What it does: sets the SaluteJazz conference invite URL for this process only.
+          The value contains an access token (?psw=); it overrides JAZZ_ROOM_URL from .env / the
+          process environment and is never saved (does not write .env; not stored in meeting artifacts).
+          Help/logs mask the token as psw=***.
+          When this flag is set, the interactive URL prompt is skipped.
+          Example shape: https://salutejazz.ru/calls/abc123?psw=***
+      - flag: --no-ask-url
+        positional: false
+        takes_value: false
+        ru: Не спрашивать URL конференции интерактивно
+        en: Do not interactively prompt for the conference URL
+        explain_ru: |
+          Что делает: отключает приглашение «URL конференции […]» при старте live.
+          Полезно для скриптов/CI даже на TTY. Без флага на интерактивном stdin live
+          спрашивает URL (Enter = адрес из конфига). Не пишет .env.
+          Булев флаг; default false.
+        explain_en: |
+          What it does: disables the interactive «conference URL […]» prompt at live start.
+          Useful for scripts/CI even on a TTY. Without the flag, an interactive stdin asks for
+          the URL (Enter keeps the configured address). Never writes .env.
+          Boolean flag; default false.
         action: store_true
       - flag: --headed
         positional: false

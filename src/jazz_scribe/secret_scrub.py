@@ -62,11 +62,21 @@ def scrub_argv(argv: Iterable[str] | None = None) -> list[str]:
             hide_next = False
             continue
         lower = arg.lower()
-        if lower in {"--password", "--token", "--sdk-key", "--room-password"}:
+        if lower in {
+            "--password",
+            "--token",
+            "--sdk-key",
+            "--room-password",
+            "--room-url",
+        }:
             cleaned.append(arg)
             hide_next = True
             continue
-        if lower.startswith("--password=") or lower.startswith("--token="):
+        if (
+            lower.startswith("--password=")
+            or lower.startswith("--token=")
+            or lower.startswith("--room-url=")
+        ):
             key = arg.split("=", 1)[0]
             cleaned.append(f"{key}=***")
             continue

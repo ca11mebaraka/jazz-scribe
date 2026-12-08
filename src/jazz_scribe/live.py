@@ -732,6 +732,8 @@ def run_live(
     write_protocol_fn=None,
     polish=None,
     trust_system_ca: bool = False,
+    room_url: str | None = None,
+    no_ask_url: bool = False,
 ) -> int:
     """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
     paths = resolve_live_paths(app_home)
@@ -742,6 +744,17 @@ def run_live(
     if bad is not None:
         return bad
     _load_live_env(paths)
+
+    # Single source for this process: CLI / interactive / .env → JAZZ_ROOM_URL
+    # before preflight, check_live_secrets, allocate_session_id, bridge spawn.
+    from jazz_scribe.room_url import resolve_and_apply_room_url
+
+    resolve_and_apply_room_url(
+        cli_url=room_url,
+        mock=mock,
+        no_ask_url=no_ask_url,
+    )
+
     asr_bad = _ensure_live_asr_deps(asr_config, paths.home)
     if asr_bad is not None:
         return asr_bad

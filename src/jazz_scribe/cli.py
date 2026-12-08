@@ -841,6 +841,19 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         default=None,
         help="Таймаут live dual-join, сек (или env JAZZ_SELFTEST_DUAL_JOIN_TIMEOUT_S)",
     )
+    st.add_argument(
+        "--room-url",
+        default=None,
+        help=(
+            "Invite URL комнаты на этот запуск (только --mode live; "
+            "токен ?psw=***; перекрывает .env; нигде не сохраняется)"
+        ),
+    )
+    st.add_argument(
+        "--no-ask-url",
+        action="store_true",
+        help="Не спрашивать URL конференции (только --mode live)",
+    )
     _add_asr_args(st)
 
     ev = sub.add_parser(
@@ -1080,6 +1093,19 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         "--mock",
         action="store_true",
         help="Bridge --mock без секретов комнаты (CI / офлайн-дым)",
+    )
+    live.add_argument(
+        "--room-url",
+        default=None,
+        help=(
+            "Invite URL комнаты на этот запуск (содержит токен ?psw=***; "
+            "перекрывает .env; нигде не сохраняется)"
+        ),
+    )
+    live.add_argument(
+        "--no-ask-url",
+        action="store_true",
+        help="Не спрашивать URL конференции интерактивно",
     )
     live.add_argument(
         "--headed",
@@ -1540,6 +1566,8 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
             tts_provider_name=live_tts,
             asr_engine_name=live_asr,
             timeout_s=getattr(args, "timeout", None),
+            room_url=getattr(args, "room_url", None),
+            no_ask_url=bool(getattr(args, "no_ask_url", False)),
         )
         print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
         stages = (report.metrics or {}).get("stage_timings_ms") or {}
@@ -1872,6 +1900,8 @@ def _cmd_live(args: argparse.Namespace, *, debug: bool = False) -> int:
         headed=bool(args.headed),
         protocol_provider=args.protocol_provider,
         trust_system_ca=bool(getattr(args, "trust_system_ca", False)),
+        room_url=getattr(args, "room_url", None),
+        no_ask_url=bool(getattr(args, "no_ask_url", False)),
         write_protocol_fn=_proto,
         polish=_polish_from_asr_config(
             asr_cfg,

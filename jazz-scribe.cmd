@@ -36,8 +36,8 @@ echo   jazz-scribe.cmd --self-check
 echo   jazz-scribe.cmd doctor [--no-network] [--json]
 echo   jazz-scribe.cmd preflight [--asr auto] [--asr-profile balanced]
 echo   jazz-scribe.cmd --fetch-models [--profile fast^|balanced^|quality^|smoke]
-echo   jazz-scribe.cmd live [--asr-profile balanced] [--asr-low-memory]
-echo   jazz-scribe.cmd selftest [--mode offline^|live] [--corpus smoke_ru] [--perfect-hyp]
+echo   jazz-scribe.cmd live [--asr-profile balanced] [--asr-low-memory] [--room-url URL] [--no-ask-url]
+echo   jazz-scribe.cmd selftest [--mode offline^|live] [--corpus smoke_ru] [--perfect-hyp] [--room-url URL]
 echo   jazz-scribe.cmd selftest-dual-join
 echo   jazz-scribe.cmd simulate [options]
 echo   jazz-scribe.cmd load-sim [--speakers N]
