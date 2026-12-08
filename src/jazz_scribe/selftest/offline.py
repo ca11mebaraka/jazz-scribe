@@ -132,14 +132,30 @@ def run_offline_eval(
     baseline_path: Path | None = None,
     require_audio: bool = False,
     polish: PolishOptions | None = None,
+    mp3_dir: Path | None = None,
+    app_home: Path | None = None,
 ) -> tuple[SelftestReport, int]:
     """
     Run offline selftest.
 
     Exit codes: 0 pass, 1 threshold fail, 2 infra error.
+
+    When ``mp3_dir`` is set (or resolved from env by the CLI), runs a
+    transcription pass over user audio instead of the corpus/TTS path.
     """
     started = _utc_now()
     out_dir.mkdir(parents=True, exist_ok=True)
+    if mp3_dir is not None:
+        return run_offline_mp3_dir(
+            mp3_dir=mp3_dir,
+            asr=asr,
+            asr_profile=asr_profile,
+            asr_engine_name=asr_engine_name,
+            out_dir=out_dir,
+            polish=polish,
+            app_home=app_home,
+            started_at=started,
+        )
     try:
         corpus = load_corpus(corpus_id, fixtures_dir=fixtures_dir)
     except FileNotFoundError as exc:
@@ -344,3 +360,201 @@ def _percentile_summary(samples: list[float]) -> dict[str, float | None]:
         return ordered[idx]
 
     return {"p50": round(pct(50), 2), "p95": round(pct(95), 2)}
+
+
+def run_offline_mp3_dir(
+    *,
+    mp3_dir: Path,
+    asr: AsrEngine | None,
+    asr_profile: str,
+    asr_engine_name: str,
+    out_dir: Path,
+    polish: PolishOptions | None = None,
+    app_home: Path | None = None,
+    started_at: str | None = None,
+) -> tuple[SelftestReport, int]:
+    """Transcribe user audio folder offline (no room, no TTS corpus).
+
+    WER/CER only when a sidecar ``.txt`` reference exists for that file.
+    Top-level wer/cer stay unset (null) unless every file has a reference
+    and we aggregate — still we only fill per-file fields when refs exist.
+    """
+    import time
+
+    from jazz_scribe.selftest.mp3_dir import (
+        Mp3DirError,
+        ensure_wav_for_asr,
+        load_mp3_playlist,
+        playlist_manifest,
+    )
+    from jazz_scribe.selftest.roles import SCRIBE_DISPLAY_NAME, SPEAKER_DISPLAY_NAME
+    from jazz_scribe.selftest.scorer import cer as cer_fn
+    from jazz_scribe.selftest.scorer import wer as wer_fn
+
+    del app_home  # resolved by caller; kept for API symmetry with live
+    started = started_at or _utc_now()
+    wall0 = time.perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    wav_cache = out_dir / "mp3_asr_wav"
+
+    try:
+        playlist = load_mp3_playlist(mp3_dir)
+    except Mp3DirError as exc:
+        print(f"selftest offline mp3-dir: {exc.format()}", flush=True)
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="offline",
+            corpus=f"mp3_dir:{mp3_dir}",
+            asr_profile=asr_profile,
+            asr_engine=asr_engine_name,
+            tts_provider="n/a",
+            pass_=False,
+            failed_checks=[f"infra: {exc.message}"],
+            notes=[exc.hint] if exc.hint else [],
+            app_version=__version__,
+            participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+        )
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        return report, 2
+
+    (out_dir / "mp3-playlist.json").write_text(
+        json.dumps(playlist_manifest(playlist), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    if asr is None:
+        # Mock/perfect path: empty hypotheses unless perfect is requested —
+        # for mp3-dir we require a real ASR engine for a meaningful pass.
+        note = (
+            "Для --mp3-dir нужен ASR (--asr whisper|gigaam|auto), "
+            "не mock/perfect-hyp."
+        )
+        print(f"selftest offline mp3-dir: {note}", flush=True)
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="offline",
+            corpus=playlist.id,
+            asr_profile=asr_profile,
+            asr_engine=asr_engine_name,
+            tts_provider="n/a",
+            metrics={
+                "wer": None,
+                "cer": None,
+                "audio_seconds": round(playlist.total_duration_s(), 3),
+                "files": playlist_manifest(playlist),
+            },
+            utterances=[],
+            pass_=False,
+            failed_checks=[f"infra: {note}"],
+            app_version=__version__,
+            participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+            notes=["offline mp3-dir transcription; no corpus TTS"],
+        )
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        return report, 2
+
+    from jazz_scribe.selftest.corpus import Utterance
+
+    utterance_rows: list[dict[str, Any]] = []
+    audio_seconds = 0.0
+    asr_seconds = 0.0
+    failed: list[str] = []
+    any_text = False
+    scored_wers: list[float] = []
+    scored_cers: list[float] = []
+
+    try:
+        for item in playlist.items:
+            wav = ensure_wav_for_asr(item.path, out_dir=wav_cache)
+            utt = Utterance(
+                id=item.id,
+                speaker=item.speaker,
+                text=item.ref_text or "",
+            )
+            t0 = time.perf_counter()
+            hyp = transcribe_utterance_wav(asr, utt, wav)
+            asr_dt = time.perf_counter() - t0
+            asr_seconds += asr_dt
+            text = polish_asr_text(
+                hyp.text,
+                options=polish if polish is not None else PolishOptions(enabled=True),
+            ).strip()
+            if text:
+                any_text = True
+            dur = float(item.duration_s)
+            try:
+                dur = float(wav_duration_seconds(wav) or dur)
+            except Exception:  # noqa: BLE001
+                pass
+            audio_seconds += dur
+            row: dict[str, Any] = {
+                "ref_id": item.id,
+                "file": item.path.name,
+                "duration_s": round(dur, 3),
+                "hyp_text": text,
+                "participant_name": SPEAKER_DISPLAY_NAME,
+            }
+            if item.ref_text:
+                row["ref_text"] = item.ref_text
+                w = wer_fn(item.ref_text, text)
+                c = cer_fn(item.ref_text, text)
+                row["wer"] = round(w, 6)
+                row["cer"] = round(c, 6)
+                scored_wers.append(w)
+                scored_cers.append(c)
+            # No invented wer/cer keys when no sidecar.
+            utterance_rows.append(row)
+    except Mp3DirError as exc:
+        print(f"selftest offline mp3-dir: {exc.format()}", flush=True)
+        failed.append(f"infra: {exc.message}")
+    except Exception as exc:  # noqa: BLE001
+        failed.append(f"asr: {exc}")
+
+    wall_ms = int(round((time.perf_counter() - wall0) * 1000))
+    metrics: dict[str, Any] = {
+        # Unset (null) — never fake 0 without a reference.
+        "wer": (round(sum(scored_wers) / len(scored_wers), 6) if scored_wers else None),
+        "cer": (round(sum(scored_cers) / len(scored_cers), 6) if scored_cers else None),
+        "attribution_accuracy": None,
+        "audio_seconds": round(audio_seconds, 3),
+        "asr_seconds": round(asr_seconds, 3),
+        "total_wall_ms": wall_ms,
+        "playlist_audio_ms": int(round(audio_seconds * 1000)),
+        "files": playlist_manifest(playlist),
+        "stage_timings_ms": {"asr_ms": int(round(asr_seconds * 1000)), "total_wall_ms": wall_ms},
+    }
+    if audio_seconds > 0:
+        # RTF = processing / audio (wall ASR time over audio duration).
+        metrics["rtf"] = round(asr_seconds / audio_seconds, 4)
+
+    if not any_text and not failed:
+        failed.append("asr: пустой распознанный текст по всем файлам")
+
+    report = new_report(
+        started_at=started,
+        ended_at=_utc_now(),
+        mode="offline",
+        room_created=False,
+        participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+        corpus=playlist.id,
+        asr_profile=asr_profile,
+        asr_engine=asr_engine_name,
+        tts_provider="n/a",
+        metrics=metrics,
+        utterances=utterance_rows,
+        pass_=not failed and any_text,
+        failed_checks=failed,
+        app_version=__version__,
+        notes=[
+            "offline mp3-dir transcription; no corpus TTS",
+            "WER/CER only when sidecar .txt exists next to the audio file",
+            f"dir={playlist.dir}",
+        ],
+    )
+    write_report_json(report, out_dir / "selftest-report.json")
+    write_report_md(report, out_dir / "selftest-report.md")
+    return report, (0 if report.pass_ else (2 if any(f.startswith("infra:") for f in failed) else 1))

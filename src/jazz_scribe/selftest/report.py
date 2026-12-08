@@ -114,6 +114,8 @@ def write_report_md(report: SelftestReport, path: Path) -> Path:
         f"{(m.get('latency_to_final_ms') or {}).get('p95')} |",
         f"| total_wall_ms | {m.get('total_wall_ms')} |",
         f"| playlist_audio_ms | {m.get('playlist_audio_ms')} |",
+        f"| audio_seconds | {m.get('audio_seconds')} |",
+        f"| rtf | {m.get('rtf')} |",
         "",
     ]
     stages = m.get("stage_timings_ms") or {}
@@ -137,6 +139,21 @@ def write_report_md(report: SelftestReport, path: Path) -> Path:
                 lines.append(f"| {key} | {stages[key]} |")
         lines.append("")
 
+    files = m.get("files") or []
+    if files:
+        lines += [
+            "## Files",
+            "",
+            "| File | duration_s | has_ref |",
+            "|------|------------|---------|",
+        ]
+        for frow in files:
+            lines.append(
+                f"| `{frow.get('file')}` | {frow.get('duration_s')} | "
+                f"{frow.get('has_ref')} |"
+            )
+        lines.append("")
+
     failed = d.get("failed_checks") or []
     if failed:
         lines += ["## Failed checks", ""]
@@ -156,10 +173,24 @@ def write_report_md(report: SelftestReport, path: Path) -> Path:
         "",
     ]
     for u in d.get("utterances") or []:
-        lines.append(
-            f"- `{u.get('ref_id')}` WER={u.get('wer')} CER={u.get('cer')} "
-            f"aligned={u.get('aligned')} attr={u.get('attribution_ok')}"
-        )
+        if u.get("file") or u.get("hyp_text") is not None:
+            wer_s = u.get("wer")
+            cer_s = u.get("cer")
+            score = ""
+            if wer_s is not None or cer_s is not None:
+                score = f" WER={wer_s} CER={cer_s}"
+            hyp = (u.get("hyp_text") or "").replace("\n", " ").strip()
+            if len(hyp) > 160:
+                hyp = hyp[:157] + "…"
+            lines.append(
+                f"- `{u.get('file') or u.get('ref_id')}` "
+                f"duration_s={u.get('duration_s')}{score}: {hyp}"
+            )
+        else:
+            lines.append(
+                f"- `{u.get('ref_id')}` WER={u.get('wer')} CER={u.get('cer')} "
+                f"aligned={u.get('aligned')} attr={u.get('attribution_ok')}"
+            )
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
     return path

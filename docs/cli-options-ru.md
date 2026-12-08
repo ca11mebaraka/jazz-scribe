@@ -331,6 +331,7 @@ Default provider=none — локальный extractive, текст наружу
 
 offline: локальные фикстуры/скорер без комнаты (CI); URL не спрашивается.
 live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение ключа не печатается.
+Свои записи: --mp3-dir / JAZZ_SELFTEST_MP3_DIR вместо корпуса (транскрипция; WER только с sidecar .txt).
 В --mode live на TTY возможен запрос URL (как у live) или --room-url / --no-ask-url.
 Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально; psw= маскируется.
 
@@ -339,6 +340,7 @@ live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение кл�
 | `--mode` | offline | offline = без комнаты (CI); live = createRoom speaker+scribe |
 | `--corpus` | smoke_ru | Имя корпуса selftest |
 | `--fixtures-dir` |  | Переопределение каталога фикстур |
+| `--mp3-dir` |  | Папка с аудио (.mp3/.wav/…) вместо корпуса; перекрывает JAZZ_SELFTEST_MP3_DIR |
 | `--out-dir` |  | Каталог отчётов/артефактов |
 | `--hyp-jsonl` |  | Готовый transcript.jsonl для скоринга без ASR |
 | `--perfect-hyp` |  | Сверить корпус сам с собой (CI smoke scorer) |

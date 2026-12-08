@@ -1840,11 +1840,13 @@ commands:
     explain_ru: |
       offline: локальные фикстуры/скорер без комнаты (CI); URL не спрашивается.
       live: createRoom speaker+scribe, нужен JAZZ_SDK_KEY; значение ключа не печатается.
+      Свои записи: --mp3-dir / JAZZ_SELFTEST_MP3_DIR вместо корпуса (транскрипция; WER только с sidecar .txt).
       В --mode live на TTY возможен запрос URL (как у live) или --room-url / --no-ask-url.
       Аудио в live идёт в SaluteJazz комнату теста; отчёты пишутся локально; psw= маскируется.
     explain_en: |
       offline: local fixtures/scorer without a room (CI); no URL prompt.
       live: createRoom speaker+scribe; needs JAZZ_SDK_KEY (value never printed).
+      Own recordings: --mp3-dir / JAZZ_SELFTEST_MP3_DIR instead of corpus (transcription; WER only with sidecar .txt).
       In --mode live on a TTY you may be prompted for a URL (same as live) or use --room-url / --no-ask-url.
       Live audio goes to the SaluteJazz test room; reports stay local; psw= is masked.
     options:
@@ -1892,6 +1894,25 @@ commands:
         explain_en: |
           What it does: Fixtures directory override.
           Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --mp3-dir
+        positional: false
+        takes_value: true
+        ru: "Папка с аудио (.mp3/.wav/…) вместо корпуса; перекрывает JAZZ_SELFTEST_MP3_DIR"
+        en: "Audio folder (.mp3/.wav/…) instead of corpus; overrides JAZZ_SELFTEST_MP3_DIR"
+        explain_ru: |
+          Что делает: включает самотест на своих файлах без корпуса и TTS.
+          Приоритет: --mp3-dir > env JAZZ_SELFTEST_MP3_DIR > корпус.
+          Относительный путь считается от JAZZ_SCRIBE_HOME; абсолютный — как есть.
+          «Спикер (самотест)» читает файлы по natural-sort имени; «Протоколист» пишет протокол.
+          WER/CER только если рядом лежит sidecar .txt; иначе поля null (не 0).
+          Offline: нужен --asr (не mock). Live: Chromium декодирует MP3; нужен JAZZ_SDK_KEY.
+        explain_en: |
+          What it does: self-test on your own audio files instead of corpus/TTS.
+          Priority: --mp3-dir > env JAZZ_SELFTEST_MP3_DIR > corpus.
+          Relative paths resolve against JAZZ_SCRIBE_HOME; absolute paths as-is.
+          Speaker role plays files in natural-sort order; scribe transcribes.
+          WER/CER only when a sidecar .txt exists; otherwise metrics stay null (not 0).
+          Offline needs a real --asr (not mock). Live decodes MP3 in Chromium; needs JAZZ_SDK_KEY.
       - flag: --out-dir
         positional: false
         takes_value: true

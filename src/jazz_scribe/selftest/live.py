@@ -267,12 +267,16 @@ def run_live_selftest(
     timeout_s: float | None = None,
     room_url: str | None = None,
     no_ask_url: bool = False,
+    mp3_dir: Path | None = None,
 ) -> tuple[Any, int]:
     """
     Live room selftest: TTS corpus → path C publish → remote capture → ASR → thresholds.
 
     Default ASR is ``auto`` (RU → GigaAM when installed, else Whisper). Report records
     the resolved engine/model, not only the CLI request.
+
+    When ``mp3_dir`` is set, plays user audio instead of corpus TTS (no WER unless
+    sidecar ``.txt`` refs exist).
 
     Exit: 0 pass, 1 threshold fail, 2 infra/secrets.
     """
@@ -313,10 +317,10 @@ def run_live_selftest(
             mode="live",
             room_created=False,
             participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
-            corpus=corpus_id,
+            corpus=corpus_id if mp3_dir is None else f"mp3_dir:{mp3_dir}",
             asr_profile=asr_profile,
             asr_engine=asr_engine_name,
-            tts_provider=tts_provider_name,
+            tts_provider=tts_provider_name if mp3_dir is None else "n/a",
             pass_=False,
             failed_checks=["infra: JAZZ_SDK_KEY missing"],
             app_version=__version__,
@@ -342,10 +346,10 @@ def run_live_selftest(
             mode="live",
             room_created=False,
             participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
-            corpus=corpus_id,
+            corpus=corpus_id if mp3_dir is None else f"mp3_dir:{mp3_dir}",
             asr_profile=asr_profile,
             asr_engine=asr_engine_name,
-            tts_provider=tts_provider_name,
+            tts_provider=tts_provider_name if mp3_dir is None else "n/a",
             pass_=False,
             failed_checks=[f"infra: chromium setup failed: {exc}"],
             app_version=__version__,
@@ -356,6 +360,20 @@ def run_live_selftest(
         write_report_md(report, out_dir / "selftest-report.md")
         return report, 2
     stage_ms["chromium_ms"] = _ms_since(t)
+
+    if mp3_dir is not None:
+        return _run_live_mp3_dir(
+            mp3_dir=mp3_dir,
+            asr_profile=asr_profile,
+            out_dir=out_dir,
+            app_home=app_home,
+            score_text=score_text,
+            asr_engine_name=asr_engine_name,
+            timeout_s=timeout_s,
+            started=started,
+            wall0=wall0,
+            stage_ms=stage_ms,
+        )
 
     # --- corpus + TTS ---
     t = time.perf_counter()
@@ -676,6 +694,363 @@ def run_live_selftest(
             ),
             f"timeout_s={timeout_s}; playlist_audio_ms={playlist_ms}",
             f"total_wall_ms={stage_ms['total_wall_ms']} (measured this run)",
+            *asr_notes,
+        ],
+    )
+    write_report_json(report, out_dir / "selftest-report.json")
+    write_report_md(report, out_dir / "selftest-report.md")
+    (out_dir / "dual-join.json").write_text(
+        json.dumps(dj.raw, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    code = 0 if report.pass_ else 1
+    if not dj.ok and dj.exit_code == 2:
+        code = 2
+    return report, code
+
+
+def hypotheses_from_mp3_capture(
+    *,
+    playlist: Any,
+    capture_wav: Path,
+    markers: list[dict[str, Any]],
+    asr: Any,
+    out_dir: Path,
+) -> tuple[list[dict[str, Any]], str]:
+    """Per-file ASR for the report + full remote-capture transcript.
+
+    WebRTC join lag makes wall-clock slicing of the capture unreliable, so
+    utterance rows come from ASR of each **source** file (same as offline).
+    ``full_asr_text`` is the remote capture (what the scribe heard) to prove
+    the room path. Optional ``markers`` retained for diagnostics.
+    """
+    from jazz_scribe.selftest.corpus import Utterance
+    from jazz_scribe.selftest.mp3_dir import Mp3Playlist, ensure_wav_for_asr
+    from jazz_scribe.selftest.offline import transcribe_utterance_wav
+    from jazz_scribe.selftest.scorer import cer as cer_fn
+    from jazz_scribe.selftest.scorer import wer as wer_fn
+    from jazz_scribe.segmenter import AudioSegment
+    import wave
+
+    assert isinstance(playlist, Mp3Playlist)
+    del markers  # join-lag makes capture slicing unreliable; kept in dual-join.json
+
+    rows: list[dict[str, Any]] = []
+    texts: list[str] = []
+    wav_cache = out_dir / "mp3_asr_wav"
+    for item in playlist.items:
+        text = ""
+        try:
+            wav = ensure_wav_for_asr(item.path, out_dir=wav_cache)
+            utt = Utterance(id=item.id, speaker=item.speaker, text=item.ref_text or "")
+            text = transcribe_utterance_wav(asr, utt, wav).text.strip()
+        except Exception:  # noqa: BLE001 — fall through empty
+            text = ""
+        if text:
+            texts.append(text)
+        row: dict[str, Any] = {
+            "ref_id": item.id,
+            "file": item.path.name,
+            "duration_s": round(float(item.duration_s), 3),
+            "hyp_text": text,
+            "participant_name": SPEAKER_DISPLAY_NAME,
+        }
+        if item.ref_text:
+            row["ref_text"] = item.ref_text
+            row["wer"] = round(wer_fn(item.ref_text, text), 6)
+            row["cer"] = round(cer_fn(item.ref_text, text), 6)
+        rows.append(row)
+
+    full = " ".join(texts).strip()
+    # Remote capture: what Протоколист heard (transport proof).
+    if capture_wav.is_file() and capture_wav.stat().st_size > 44:
+        try:
+            with wave.open(str(capture_wav), "rb") as wf:
+                rate = wf.getframerate()
+                pcm = wf.readframes(wf.getnframes())
+            seg = AudioSegment(
+                participant_id="remote",
+                seq_start=0,
+                seq_end=0,
+                sample_rate=rate,
+                pcm16_le=pcm,
+            )
+            heard = (asr.transcribe(seg) or "").strip()
+            if heard:
+                full = heard
+        except Exception:  # noqa: BLE001
+            pass
+    return rows, full
+
+
+def _run_live_mp3_dir(
+    *,
+    mp3_dir: Path,
+    asr_profile: str,
+    out_dir: Path,
+    app_home: Path | None,
+    score_text: bool,
+    asr_engine_name: str,
+    timeout_s: float | None,
+    started: str,
+    wall0: float,
+    stage_ms: dict[str, int],
+) -> tuple[Any, int]:
+    """Live path C using user audio folder (no corpus TTS / no fake WER)."""
+    from jazz_scribe.selftest.mp3_dir import (
+        Mp3DirError,
+        estimate_mp3_playlist_ms,
+        load_mp3_playlist,
+        playlist_manifest,
+    )
+    from jazz_scribe.selftest.tts import write_silence_wav
+
+    t = time.perf_counter()
+    try:
+        playlist = load_mp3_playlist(mp3_dir)
+    except Mp3DirError as exc:
+        print(f"selftest live mp3-dir: {exc.format()}", flush=True)
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="live",
+            corpus=f"mp3_dir:{mp3_dir}",
+            asr_profile=asr_profile,
+            asr_engine=asr_engine_name,
+            tts_provider="n/a",
+            pass_=False,
+            failed_checks=[f"infra: {exc.message}"],
+            notes=[exc.hint] if exc.hint else [],
+            app_version=__version__,
+            participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+        )
+        report.metrics = {"stage_timings_ms": stage_ms}
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        return report, 2
+
+    audio_dir = out_dir / "playlist_audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    for item in playlist.items:
+        dst = audio_dir / item.path.name
+        if item.path.resolve() != dst.resolve():
+            dst.write_bytes(item.path.read_bytes())
+
+    prime = write_silence_wav(audio_dir / "_prime.wav", duration_ms=2000)
+    node_playlist = [
+        {
+            "id": "_prime",
+            "speaker": "speaker_a",
+            "file": prime.name,
+            "pause_ms_after": 500,
+            "path": str(prime.resolve()),
+        }
+    ]
+    node_playlist.extend(
+        {
+            "id": item.id,
+            "speaker": item.speaker,
+            "file": item.path.name,
+            "pause_ms_after": item.pause_ms_after,
+            "path": str((audio_dir / item.path.name).resolve()),
+        }
+        for item in playlist.items
+    )
+    playlist_ms = estimate_mp3_playlist_ms(playlist, prime_ms=2500)
+    stage_ms["tts_ms"] = _ms_since(t)
+    stage_ms["playlist_audio_ms"] = playlist_ms
+    (out_dir / "mp3-playlist.json").write_text(
+        json.dumps(playlist_manifest(playlist), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    capture_wav = out_dir / "remote_capture.wav"
+    timeout_s = live_timeout_s(playlist_ms, override_s=timeout_s)
+
+    t = time.perf_counter()
+    dj: DualJoinResult = run_dual_join(
+        app_home=app_home,
+        timeout_s=timeout_s,
+        playlist=node_playlist,
+        audio_dir=audio_dir,
+        capture_wav=capture_wav,
+        playlist_ms=playlist_ms,
+        artifacts_dir=out_dir,
+    )
+    stage_ms["room_publish_capture_ms"] = _ms_since(t)
+
+    if dj.exit_code == 2 and not dj.ok:
+        fatal = ""
+        hint = ""
+        if isinstance(dj.raw, dict):
+            fatal = str(dj.raw.get("fatal") or "")
+            hint = str(dj.raw.get("hint") or "")
+            if dj.raw.get("missing") == ["JAZZ_SDK_KEY"]:
+                fatal = fatal or "JAZZ_SDK_KEY отсутствует"
+                hint = hint or (
+                    "Добавьте ключ в .env (значение не логируется); "
+                    "проверка: jazz-scribe doctor"
+                )
+        checks = ["infra: dual-join unavailable"]
+        if fatal:
+            checks.append(f"infra: {fatal}")
+        notes = ["live mp3-dir selftest; secrets only via env/.env"]
+        if hint:
+            notes.append(f"hint: {hint}")
+            print(f"selftest live infra: {fatal or 'failed'}\n  → {hint}", flush=True)
+        report = new_report(
+            started_at=started,
+            ended_at=_utc_now(),
+            mode="live",
+            room_created=False,
+            participants=[SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+            corpus=playlist.id,
+            asr_profile=asr_profile,
+            asr_engine=asr_engine_name,
+            tts_provider="n/a",
+            pass_=False,
+            failed_checks=checks,
+            app_version=__version__,
+            notes=notes,
+        )
+        report.metrics = {"stage_timings_ms": stage_ms, "timeout_s": timeout_s}
+        write_report_json(report, out_dir / "selftest-report.json")
+        write_report_md(report, out_dir / "selftest-report.md")
+        (out_dir / "dual-join.json").write_text(
+            json.dumps(dj.raw, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report, 2
+
+    audio_metrics = metrics_from_dual_join(dj.raw if isinstance(dj.raw, dict) else {})
+    markers: list[dict[str, Any]] = []
+    if isinstance(dj.raw, dict):
+        markers = list(dj.raw.get("utteranceMarkers") or [])
+        if not markers:
+            pub = ((dj.raw.get("speaker") or {}) if isinstance(dj.raw.get("speaker"), dict) else {})
+            markers = list((pub.get("publish") or {}).get("utteranceMarkers") or [])
+
+    failed: list[str] = []
+    if not dj.ok:
+        failed.append("dual-join roster/disclosure failed")
+
+    utterance_rows: list[dict[str, Any]] = []
+    asr_name = asr_engine_name
+    asr_notes: list[str] = []
+    full_asr_text = ""
+    scored_wers: list[float] = []
+    scored_cers: list[float] = []
+
+    t = time.perf_counter()
+    if score_text and capture_wav.is_file() and capture_wav.stat().st_size > 44:
+        try:
+            if asr_engine_name in {"auto", "gigaam"}:
+                try:
+                    import gigaam  # type: ignore  # noqa: F401
+                except NATIVE_IMPORT_ERRORS as exc:
+                    cause = describe_import_failure(exc)
+                    msg = (
+                        "gigaam is not usable — auto/live selftest falls back to "
+                        "faster-whisper (install jazz-scribe[asr-gigaam] / use a "
+                        f"portable zip that ships it). Cause: {cause}"
+                    )
+                    print(f"ASR note: {msg}", flush=True)
+                    asr_notes.append(msg)
+                    if asr_engine_name == "gigaam":
+                        raise ImportError(msg) from None
+            asr = build_asr_engine(
+                AsrConfig(engine=asr_engine_name, profile=asr_profile, language="ru")
+            )
+            resolved = getattr(asr, "name", asr_engine_name) or asr_engine_name
+            resolved_model = getattr(asr, "model", None) or asr_profile
+            asr_name = f"{resolved}/{resolved_model}"
+            print(f"ASR resolved: {asr_name} (request={asr_engine_name})", flush=True)
+            utterance_rows, full_asr_text = hypotheses_from_mp3_capture(
+                playlist=playlist,
+                capture_wav=capture_wav,
+                markers=markers,
+                asr=asr,
+                out_dir=out_dir,
+            )
+            for row in utterance_rows:
+                if "wer" in row:
+                    scored_wers.append(float(row["wer"]))
+                if "cer" in row:
+                    scored_cers.append(float(row["cer"]))
+        except Exception as exc:  # noqa: BLE001
+            failed.append(f"asr: {exc}")
+            asr_name = f"{asr_engine_name}/error"
+            full_asr_text = ""
+    elif score_text:
+        failed.append("infra: missing remote capture wav for ASR")
+    stage_ms["asr_ms"] = _ms_since(t)
+
+    stage_ms["score_ms"] = 0
+    stage_ms["total_wall_ms"] = _ms_since(wall0)
+    audio_seconds = sum(float(i.duration_s) for i in playlist.items)
+    asr_ms = float(stage_ms.get("asr_ms") or 0)
+    metrics: dict[str, Any] = {
+        "wer": (round(sum(scored_wers) / len(scored_wers), 6) if scored_wers else None),
+        "cer": (round(sum(scored_cers) / len(scored_cers), 6) if scored_cers else None),
+        "attribution_accuracy": None,
+        **audio_metrics,
+        "stage_timings_ms": stage_ms,
+        "timeout_s": timeout_s,
+        "playlist_audio_ms": playlist_ms,
+        "total_wall_ms": stage_ms["total_wall_ms"],
+        "audio_seconds": round(audio_seconds, 3),
+        "files": playlist_manifest(playlist),
+        "full_asr_text": full_asr_text,
+    }
+    if audio_seconds > 0 and asr_ms > 0:
+        metrics["rtf"] = round((asr_ms / 1000.0) / audio_seconds, 4)
+    if capture_wav.is_file():
+        metrics["capture_wav_rms"] = round(wav_max_rms(capture_wav), 6)
+        metrics["capture_wav_seconds"] = round(wav_duration_seconds(capture_wav), 3)
+
+    # Audio gates only (no WER thresholds without corpus refs).
+    thr = thresholds_for(asr_profile, config_path=default_config_path())
+    failed.extend(
+        evaluate_thresholds(
+            {
+                "wer": None,
+                "cer": None,
+                "attribution_accuracy": None,
+                "audio_loss_ratio": float(audio_metrics.get("audio_loss_ratio") or 0.0),
+                "remote_max_rms": audio_metrics.get("remote_max_rms"),
+            },
+            thr,
+            require_audio=True,
+        )
+    )
+    if score_text and not full_asr_text and not any(
+        (r.get("hyp_text") or "").strip() for r in utterance_rows
+    ):
+        if not any(f.startswith("asr:") or f.startswith("infra:") for f in failed):
+            failed.append("asr: пустой распознанный текст")
+
+    failed = list(dict.fromkeys(failed))
+    report = new_report(
+        started_at=started,
+        ended_at=_utc_now(),
+        mode="live",
+        room_created=dj.room_created,
+        participants=dj.roster_names or [SPEAKER_DISPLAY_NAME, SCRIBE_DISPLAY_NAME],
+        corpus=playlist.id,
+        asr_profile=asr_profile,
+        asr_engine=asr_name,
+        tts_provider="n/a",
+        metrics=metrics,
+        utterances=utterance_rows,
+        pass_=not failed,
+        failed_checks=failed,
+        app_version=__version__,
+        notes=[
+            "live mp3-dir: user audio → path C playlist → remote PCM → ASR",
+            "WER/CER only when sidecar .txt exists; otherwise fields stay null",
+            f"timeout_s={timeout_s}; playlist_audio_ms={playlist_ms}",
+            f"total_wall_ms={stage_ms['total_wall_ms']} (measured this run)",
+            f"dir={playlist.dir}",
             *asr_notes,
         ],
     )

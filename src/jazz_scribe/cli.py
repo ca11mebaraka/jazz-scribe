@@ -809,6 +809,15 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
     )
     st.add_argument("--corpus", default="smoke_ru")
     st.add_argument("--fixtures-dir", type=Path, default=None)
+    st.add_argument(
+        "--mp3-dir",
+        type=Path,
+        default=None,
+        help=(
+            "Папка с аудио (.mp3/.wav/…) вместо корпуса; "
+            "перекрывает JAZZ_SELFTEST_MP3_DIR; relative → JAZZ_SCRIBE_HOME"
+        ),
+    )
     st.add_argument("--out-dir", type=Path, default=None)
     st.add_argument(
         "--hyp-jsonl",
@@ -1540,7 +1549,18 @@ def _cmd_serve_ingest(args: argparse.Namespace, *, debug: bool = False) -> int:
 
 def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``selftest`` CLI command."""
+    from jazz_scribe.dotenv_util import load_dotenv
+    from jazz_scribe.self_check import resolve_app_home
+    from jazz_scribe.selftest.mp3_dir import resolve_mp3_dir_setting
     from jazz_scribe.selftest.offline import run_offline_eval
+
+    app_home = getattr(args, "app_home", None)
+    # Honor .env JAZZ_SELFTEST_MP3_DIR before resolve (live also reloads .env).
+    load_dotenv(resolve_app_home(app_home) / ".env")
+    mp3_dir = resolve_mp3_dir_setting(
+        getattr(args, "mp3_dir", None),
+        app_home=app_home,
+    )
 
     if args.mode == "live":
         from jazz_scribe.selftest.live import run_live_selftest
@@ -1553,7 +1573,8 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
         if live_asr == "mock":
             live_asr = "auto"
         print(
-            f"Selftest live ASR request={live_asr} profile={args.asr_profile}",
+            f"Selftest live ASR request={live_asr} profile={args.asr_profile}"
+            + (f" mp3_dir={mp3_dir}" if mp3_dir else ""),
             flush=True,
         )
         report, code = run_live_selftest(
@@ -1561,13 +1582,14 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
             fixtures_dir=args.fixtures_dir,
             asr_profile=args.asr_profile,
             out_dir=out_dir,
-            app_home=getattr(args, "app_home", None),
+            app_home=app_home,
             score_text=True,
             tts_provider_name=live_tts,
             asr_engine_name=live_asr,
             timeout_s=getattr(args, "timeout", None),
             room_url=getattr(args, "room_url", None),
             no_ask_url=bool(getattr(args, "no_ask_url", False)),
+            mp3_dir=mp3_dir,
         )
         print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
         stages = (report.metrics or {}).get("stage_timings_ms") or {}
@@ -1581,11 +1603,20 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
     out_dir = args.out_dir or Path("meetings") / f"selftest-offline-{int(time.time())}"
     # Default: pure text score of corpus vs itself (CI-safe, no models).
     # wav→ASR only when --asr is not the placeholder and not --perfect-hyp/--hyp-jsonl.
+    # mp3-dir always needs real ASR (not perfect-hyp corpus path).
     use_asr = (
-        not args.perfect_hyp
-        and args.hyp_jsonl is None
-        and getattr(args, "asr", "mock") != "mock"
+        mp3_dir is not None
+        or (
+            not args.perfect_hyp
+            and args.hyp_jsonl is None
+            and getattr(args, "asr", "mock") != "mock"
+        )
     )
+    if mp3_dir is not None and getattr(args, "asr", "mock") == "mock":
+        # Prefer tiny whisper path when operator forgot --asr; still fail clearly
+        # inside run_offline_mp3_dir if engine cannot build — keep mock → no engine
+        # so the RU infra message explains the need for --asr.
+        use_asr = False
     asr_cfg = _asr_config_from_args(args)
     asr_engine = build_asr_engine(asr_cfg) if use_asr else None
     report, code = run_offline_eval(
@@ -1600,7 +1631,7 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
         out_dir=out_dir,
         hyp_jsonl=args.hyp_jsonl,
         use_perfect_hyp=bool(args.perfect_hyp)
-        or (asr_engine is None and args.hyp_jsonl is None),
+        or (asr_engine is None and args.hyp_jsonl is None and mp3_dir is None),
         baseline_path=args.baseline,
         require_audio=bool(args.require_audio),
         polish=_polish_from_asr_config(
@@ -1608,6 +1639,8 @@ def _cmd_selftest(args: argparse.Namespace, *, debug: bool = False) -> int:
             fuzzy=bool(getattr(args, "asr_glossary_fuzzy", False)),
             args=args,
         ),
+        mp3_dir=mp3_dir,
+        app_home=app_home,
     )
     print(f"Selftest report: {out_dir / 'selftest-report.json'}", flush=True)
     print(
