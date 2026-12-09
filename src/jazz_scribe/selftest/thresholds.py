@@ -95,31 +95,48 @@ def evaluate_thresholds(
     *,
     require_audio: bool = False,
 ) -> list[str]:
-    """Return list of failed check names (empty = pass)."""
+    """Return list of failed check names (empty = pass).
+
+    Explicit ``None`` for wer/cer/attribution means «not measured» (mp3-dir
+    transcription without a reference) and is skipped — never treated as 0.
+    Missing keys still use fail-closed defaults for corpus mode.
+    """
     failed: list[str] = []
-    wer = float(metrics.get("wer", 1.0))
-    cer = float(metrics.get("cer", 1.0))
-    attr = float(metrics.get("attribution_accuracy", 0.0))
-    loss = float(metrics.get("audio_loss_ratio", 0.0))
-    if wer > thresholds.max_wer:
-        failed.append(f"wer>{thresholds.max_wer} (got {wer:.4f})")
-    if cer > thresholds.max_cer:
-        failed.append(f"cer>{thresholds.max_cer} (got {cer:.4f})")
-    if attr < thresholds.min_attribution_accuracy:
-        failed.append(
-            f"attribution_accuracy<{thresholds.min_attribution_accuracy} (got {attr:.4f})"
-        )
+    if "wer" in metrics and metrics.get("wer") is None:
+        pass
+    else:
+        wer = float(metrics.get("wer", 1.0))
+        if wer > thresholds.max_wer:
+            failed.append(f"wer>{thresholds.max_wer} (got {wer:.4f})")
+    if "cer" in metrics and metrics.get("cer") is None:
+        pass
+    else:
+        cer = float(metrics.get("cer", 1.0))
+        if cer > thresholds.max_cer:
+            failed.append(f"cer>{thresholds.max_cer} (got {cer:.4f})")
+    if "attribution_accuracy" in metrics and metrics.get("attribution_accuracy") is None:
+        pass
+    else:
+        attr = float(metrics.get("attribution_accuracy", 0.0))
+        if attr < thresholds.min_attribution_accuracy:
+            failed.append(
+                f"attribution_accuracy<{thresholds.min_attribution_accuracy} "
+                f"(got {attr:.4f})"
+            )
     word_floor = (
         thresholds.min_word_attribution_accuracy
         if thresholds.min_word_attribution_accuracy is not None
         else thresholds.min_attribution_accuracy
     )
     if "word_attribution_accuracy" in metrics:
-        wattr = float(metrics.get("word_attribution_accuracy", 0.0))
-        if wattr < word_floor:
-            failed.append(
-                f"word_attribution_accuracy<{word_floor} (got {wattr:.4f})"
-            )
+        wattr_raw = metrics.get("word_attribution_accuracy")
+        if wattr_raw is not None:
+            wattr = float(wattr_raw)
+            if wattr < word_floor:
+                failed.append(
+                    f"word_attribution_accuracy<{word_floor} (got {wattr:.4f})"
+                )
+    loss = float(metrics.get("audio_loss_ratio", 0.0) or 0.0)
     if loss > thresholds.max_audio_loss_ratio:
         failed.append(
             f"audio_loss_ratio>{thresholds.max_audio_loss_ratio} (got {loss:.4f})"

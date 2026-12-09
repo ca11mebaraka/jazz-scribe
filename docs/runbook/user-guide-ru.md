@@ -308,7 +308,8 @@ jazz-scribe.cmd meetings purge --older-than-days 30 --yes
 Модуль самотестирования сверяет эталонный русский текст с распознаванием. Доступны offline, live dual-join path C и `selftest-dual-join` (#71/#72/#73 Done):
 
 - корпусы в `tests\fixtures\selftest\` и packaged fixtures (без ПДн);
-- локальный TTS: `espeak-ng` / `piper` / предгенерированные WAV; облачный TTS только по явному opt-in.
+- локальный TTS: `espeak-ng` / `piper` / предгенерированные WAV; облачный TTS только по явному opt-in;
+- **свои MP3/WAV** без корпуса: `--mp3-dir` или `JAZZ_SELFTEST_MP3_DIR` (см. ниже).
 
 Генерация WAV (если установлен локальный TTS). Корпусы входят в пакет (`jazz_scribe.selftest.fixtures`); опционально `--fixtures-dir` или `%JAZZ_SELFTEST_FIXTURES%`:
 
@@ -339,6 +340,26 @@ jazz-scribe.cmd selftest --mode live --corpus smoke_ru --asr-profile balanced --
 REM другие корпуса: --corpus meeting_ru | multi_speaker_ru
 REM отчёт: WER/CER + stage_timings_ms (chromium/tts/room/asr/score/total_wall_ms)
 ```
+
+### Самотест на своих записях (MP3-папка)
+
+Без корпуса и TTS: «Спикер (самотест)» играет файлы по порядку, «Протоколист (запись)» пишет.  
+Приоритет: `--mp3-dir` > `%JAZZ_SELFTEST_MP3_DIR%` > корпус. Относительный путь — от корня установки (`JAZZ_SCRIBE_HOME`).  
+Расширения: `.mp3` `.wav` `.m4a` `.ogg` `.flac` `.opus` (natural sort: `2.mp3` перед `10.mp3`).  
+Рядом с `1.mp3` можно положить `1.txt` — тогда для этого файла посчитается WER; иначе WER/CER в отчёте **null** (не 0).
+
+```bat
+jazz-scribe.cmd doctor
+REM Live (нужен JAZZ_SDK_KEY; URL как у live: --room-url / запрос / --no-ask-url):
+jazz-scribe.cmd selftest --mode live --mp3-dir "C:\Users\callm\Music\selftest" --no-ask-url
+REM Offline без комнаты (нужен реальный --asr и модель; WAV напрямую;
+REM MP3/m4a/ogg/flac/opus — через PyAV из portable, иначе ffmpeg в PATH):
+jazz-scribe.cmd selftest --mode offline --mp3-dir "C:\Users\callm\Music\selftest" --asr auto
+```
+
+Offline на portable **не требует** `ffmpeg.exe`: декод идёт через PyAV (`av`). Если PyAV недоступен и ffmpeg нет — в отчёте по файлу будет явная ошибка («MP3 не декодирован…»), а не пустой текст без причины.
+
+Дизайн: [`docs/design/selftest-mp3-dir-ru.md`](../design/selftest-mp3-dir-ru.md).
 
 Отчёты: `meetings\selftest-*-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (`fast` / `balanced` / `quality`). Baseline: `--baseline path\to\selftest-report.json`. Атрибуция двух спикеров: корпус `multi_speaker_ru`.
 

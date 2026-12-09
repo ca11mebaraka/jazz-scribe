@@ -332,6 +332,7 @@ Self-test: offline scorer or live dual-join
 
 offline: local fixtures/scorer without a room (CI); no URL prompt.
 live: createRoom speaker+scribe; needs JAZZ_SDK_KEY (value never printed).
+Own recordings: --mp3-dir / JAZZ_SELFTEST_MP3_DIR instead of corpus (transcription; WER only with sidecar .txt).
 In --mode live on a TTY you may be prompted for a URL (same as live) or use --room-url / --no-ask-url.
 Live audio goes to the SaluteJazz test room; reports stay local; psw= is masked.
 
@@ -340,6 +341,7 @@ Live audio goes to the SaluteJazz test room; reports stay local; psw= is masked.
 | `--mode` | offline | offline = no room (CI); live = createRoom speaker+scribe |
 | `--corpus` | smoke_ru | Selftest corpus name |
 | `--fixtures-dir` |  | Fixtures directory override |
+| `--mp3-dir` |  | Audio folder (.mp3/.wav/…) instead of corpus; overrides JAZZ_SELFTEST_MP3_DIR |
 | `--out-dir` |  | Output directory for reports/artifacts |
 | `--hyp-jsonl` |  | Ready transcript.jsonl for scoring without ASR |
 | `--perfect-hyp` |  | Score corpus against itself (CI scorer smoke) |
