@@ -1,6 +1,6 @@
 # CLI-справочник jazz-scribe
 
-Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.32**).  
+Сверка с `python -m jazz_scribe --help` и подкомандами (пакет **0.1.33**).  
 Launcher Windows: `jazz-scribe.cmd <args>` (эквивалент модуля).  
 Автотест дрейфа: `tests/test_docs_cli_drift.py`.  
 Обновление portable: `scripts/update-jazz-scribe.ps1` / `scripts/update-jazz-scribe.cmd` (см. раздел ниже).
@@ -269,15 +269,15 @@ jazz-scribe.cmd meetings purge --meeting-id old-room --dry-run
 | `logic` | Только logic-zip. Нет актива / нет установки / несовместимость → **ошибка**, без silent fallback на full. С `-AllowChain` — см. ниже. |
 | `logic-chain` | То же, что `-Mode logic -AllowChain`. |
 
-Принудительно выбрать канал: `-Mode full` или `-Mode logic`. Пример: `scripts\update-jazz-scribe.cmd -Mode full -Version 0.1.32`.
+Принудительно выбрать канал: `-Mode full` или `-Mode logic`. Пример: `scripts\update-jazz-scribe.cmd -Mode full -Version 0.1.33`.
 
 ### `-AllowChain` (цепочка logic)
 
 Разрешает план из нескольких logic-пакетов, если `installed < base_version` цели. Лимит **`MaxLogicChainSteps = 3`**. План по метаданным **до** скачивания zip (GitHub Releases API или манифесты из `-LogicZip`). При сбое — откат к состоянию до цепочки. Длиннее лимита / нет промежуточных — EXIT **5** и предложение `-Mode full` без загрузки.
 
 ```bat
-scripts\update-jazz-scribe.cmd -Mode logic -AllowChain -Version 0.1.32
-scripts\update-jazz-scribe.cmd -Mode logic-chain -Version 0.1.32
+scripts\update-jazz-scribe.cmd -Mode logic -AllowChain -Version 0.1.33
+scripts\update-jazz-scribe.cmd -Mode logic-chain -Version 0.1.33
 ```
 
 ### `-LogicZip` (офлайн / QA)
@@ -285,7 +285,7 @@ scripts\update-jazz-scribe.cmd -Mode logic-chain -Version 0.1.32
 Локальный путь к `*-win-x64-logic.zip`. **Только** вместе с `-Mode logic` / `logic-chain`. Пропускает GitHub API и скачивание; проверка манифеста / fingerprint / атомарный apply — как обычно. Несколько путей (`;` / массив) или каталог с `*-win-x64-logic.zip` — для офлайн-цепочки с `-AllowChain`. Иначе exit **1**.
 
 ```bat
-scripts\update-jazz-scribe.cmd -Mode logic -LogicZip C:\path\jazz-scribe-0.1.32-win-x64-logic.zip
+scripts\update-jazz-scribe.cmd -Mode logic -LogicZip C:\path\jazz-scribe-0.1.33-win-x64-logic.zip
 scripts\update-jazz-scribe.cmd -Mode logic-chain -LogicZip C:\zips\a-logic.zip;C:\zips\b-logic.zip
 ```
 
