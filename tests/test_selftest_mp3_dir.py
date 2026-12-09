@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import wave
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -11,6 +12,9 @@ import pytest
 
 from jazz_scribe.selftest.mp3_dir import (
     Mp3DirError,
+    Mp3Item,
+    Mp3Playlist,
+    ensure_wav_for_asr,
     estimate_audio_duration_seconds,
     iter_extension_names,
     list_audio_files,
@@ -36,6 +40,34 @@ def _write_tone_wav(path: Path, *, seconds: float = 1.0, rate: int = 16000) -> P
         wf.setsampwidth(2)
         wf.setframerate(rate)
         wf.writeframes(frames)
+    return path
+
+
+def _write_tone_mp3_via_pyav(path: Path, *, seconds: float = 0.5, rate: int = 16000) -> Path:
+    """Real MP3 via PyAV (portable ships ``av``); no ffmpeg / numpy required."""
+    import array
+
+    av = pytest.importorskip("av")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    n = int(rate * seconds)
+    samples = [int(8000 * math.sin(2 * math.pi * 440 * i / rate)) for i in range(n)]
+    # Pad to multiple of codec frame size (avoid tiny trailing encodes).
+    while len(samples) % 1024:
+        samples.append(0)
+    container = av.open(str(path), "w")
+    stream = container.add_stream("mp3", rate=rate)
+    stream.layout = "mono"
+    for i in range(0, len(samples), 1024):
+        chunk = samples[i : i + 1024]
+        frame = av.AudioFrame(format="s16", layout="mono", samples=len(chunk))
+        frame.sample_rate = rate
+        frame.planes[0].update(array.array("h", chunk).tobytes())
+        for packet in stream.encode(frame):
+            container.mux(packet)
+    for packet in stream.encode(None):
+        container.mux(packet)
+    container.close()
+    assert path.is_file() and path.stat().st_size > 100
     return path
 
 
@@ -211,3 +243,131 @@ def test_resolve_absolute_path_as_is(tmp_path: Path) -> None:
     target.mkdir()
     got = resolve_mp3_dir_setting(target, env={}, app_home=tmp_path / "other_home")
     assert got == target.resolve()
+
+
+def test_ensure_wav_uses_pyav_without_ffmpeg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    mp3 = _write_tone_mp3_via_pyav(tmp_path / "speech.mp3", seconds=0.4)
+    out = ensure_wav_for_asr(mp3, out_dir=tmp_path / "wavs")
+    assert out.is_file()
+    assert out.suffix.lower() == ".wav"
+    assert out.stat().st_size > 44
+
+
+def test_offline_real_mp3_via_pyav_no_ffmpeg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    d = tmp_path / "audio"
+    d.mkdir()
+    _write_tone_mp3_via_pyav(d / "1.mp3", seconds=0.35)
+    _write_tone_mp3_via_pyav(d / "2.mp3", seconds=0.35)
+    asr = MagicMock()
+    asr.transcribe.return_value = "распознанный текст"
+    report, code = run_offline_mp3_dir(
+        mp3_dir=d,
+        asr=asr,
+        asr_profile="balanced",
+        asr_engine_name="mock",
+        out_dir=tmp_path / "out",
+    )
+    assert code == 0
+    assert report.pass_
+    assert all((u.get("hyp_text") or "").strip() for u in report.utterances)
+    assert all(not u.get("error") for u in report.utterances)
+    assert asr.transcribe.call_count == 2
+
+
+def test_ensure_wav_russian_error_without_pyav_and_ffmpeg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import jazz_scribe.selftest.mp3_dir as md
+
+    monkeypatch.setattr(md, "_decode_to_wav_pyav", lambda *_a, **_k: "модуль av не установлен")
+    monkeypatch.setattr(md, "_decode_to_wav_ffmpeg", lambda *_a, **_k: "не найден в PATH")
+    mp3 = tmp_path / "x.mp3"
+    mp3.write_bytes(b"\xff\xfb\x90\x00" + b"\x00" * 200)
+    with pytest.raises(Mp3DirError) as ei:
+        ensure_wav_for_asr(mp3, out_dir=tmp_path / "out")
+    assert "не декодирован" in ei.value.message or "PyAV" in ei.value.message
+    assert "ffmpeg" in ei.value.message.lower() or "ffmpeg" in ei.value.hint.lower()
+
+
+def test_offline_reports_decode_error_per_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import jazz_scribe.selftest.mp3_dir as md
+
+    d = tmp_path / "audio"
+    d.mkdir()
+    (d / "bad.mp3").write_bytes(b"\xff\xfb\x90\x00" + b"\x00" * 200)
+
+    def _boom(src: Path, *, out_dir: Path) -> Path:  # noqa: ARG001
+        raise Mp3DirError(
+            f"MP3 не декодирован ({src.name}): нет PyAV/ffmpeg",
+            hint="модуль av не установлен; ffmpeg: не найден в PATH",
+        )
+
+    monkeypatch.setattr(md, "ensure_wav_for_asr", _boom)
+    report, code = run_offline_mp3_dir(
+        mp3_dir=d,
+        asr=MagicMock(),
+        asr_profile="balanced",
+        asr_engine_name="mock",
+        out_dir=tmp_path / "out",
+    )
+    assert code == 2
+    assert report.pass_ is False
+    assert report.utterances
+    row = report.utterances[0]
+    assert row.get("hyp_text") == ""
+    assert row.get("error")
+    assert "не декодирован" in row["error"]
+    assert any("infra:" in x for x in report.failed_checks)
+
+
+def test_live_hypotheses_records_decode_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import jazz_scribe.selftest.mp3_dir as md
+    from jazz_scribe.selftest import live as live_mod
+
+    item = Mp3Item(
+        id="1",
+        path=tmp_path / "1.mp3",
+        speaker="speaker_a",
+        display_name=SPEAKER_DISPLAY_NAME,
+        duration_s=1.0,
+    )
+    (tmp_path / "1.mp3").write_bytes(b"x")
+    playlist = Mp3Playlist(dir=tmp_path, items=(item,))
+    capture = tmp_path / "cap.wav"
+    _write_tone_wav(capture, seconds=0.2)
+
+    def _boom(src: Path, *, out_dir: Path) -> Path:  # noqa: ARG001
+        raise Mp3DirError(
+            f"MP3 не декодирован ({src.name}): нет PyAV/ffmpeg",
+            hint="нет декодера",
+        )
+
+    # hypotheses_from_mp3_capture imports ensure_wav_for_asr from mp3_dir.
+    monkeypatch.setattr(md, "ensure_wav_for_asr", _boom)
+
+    rows, _full = live_mod.hypotheses_from_mp3_capture(
+        playlist=playlist,
+        capture_wav=capture,
+        markers=[],
+        asr=MagicMock(transcribe=MagicMock(return_value="")),
+        out_dir=tmp_path / "out",
+    )
+    assert len(rows) == 1
+    assert rows[0].get("hyp_text") == ""
+    assert rows[0].get("error")
+    assert "не декодирован" in rows[0]["error"]
+    assert rows[0].get("note")

@@ -106,7 +106,7 @@ jazz-scribe selftest --mode {offline,live} [--corpus] [--fixtures-dir]
 
 - Offline CI smoke: `--mode offline --perfect-hyp --corpus smoke_ru` (URL не спрашивается)
 - Live: нужен `JAZZ_SDK_KEY`; TTS default для live — `fixture`; ASR default для live — `auto` (mock на CLI remapped → auto); запрос/`--room-url` как у `live`
-- Свои записи: `--mp3-dir` или `JAZZ_SELFTEST_MP3_DIR` (приоритет: флаг > env > корпус). Offline: `--asr` не mock. Отчёт без выдуманных WER/CER; sidecar `.txt` опционален
+- Свои записи: `--mp3-dir` или `JAZZ_SELFTEST_MP3_DIR` (приоритет: флаг > env > корпус). Offline: `--asr` не mock; non-WAV декодируется через PyAV (portable) или ffmpeg. Отчёт без выдуманных WER/CER; sidecar `.txt` опционален; ошибка декода пишется в строку файла
 
 ## `selftest-dual-join`
 

@@ -173,18 +173,25 @@ def write_report_md(report: SelftestReport, path: Path) -> Path:
         "",
     ]
     for u in d.get("utterances") or []:
-        if u.get("file") or u.get("hyp_text") is not None:
+        if u.get("file") or u.get("hyp_text") is not None or u.get("error"):
             wer_s = u.get("wer")
             cer_s = u.get("cer")
             score = ""
             if wer_s is not None or cer_s is not None:
                 score = f" WER={wer_s} CER={cer_s}"
+            err = (u.get("error") or u.get("note") or "").replace("\n", " ").strip()
             hyp = (u.get("hyp_text") or "").replace("\n", " ").strip()
             if len(hyp) > 160:
                 hyp = hyp[:157] + "…"
+            if err and not hyp:
+                body = f"ERROR: {err}"
+            elif err:
+                body = f"{hyp} (note: {err})"
+            else:
+                body = hyp
             lines.append(
                 f"- `{u.get('file') or u.get('ref_id')}` "
-                f"duration_s={u.get('duration_s')}{score}: {hyp}"
+                f"duration_s={u.get('duration_s')}{score}: {body}"
             )
         else:
             lines.append(

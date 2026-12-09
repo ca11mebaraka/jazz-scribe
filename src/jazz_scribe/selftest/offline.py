@@ -463,12 +463,17 @@ def run_offline_mp3_dir(
     audio_seconds = 0.0
     asr_seconds = 0.0
     failed: list[str] = []
+    notes_extra: list[str] = []
     any_text = False
     scored_wers: list[float] = []
     scored_cers: list[float] = []
 
-    try:
-        for item in playlist.items:
+    for item in playlist.items:
+        text = ""
+        err_msg: str | None = None
+        wav = None
+        dur = float(item.duration_s)
+        try:
             wav = ensure_wav_for_asr(item.path, out_dir=wav_cache)
             utt = Utterance(
                 id=item.id,
@@ -485,34 +490,47 @@ def run_offline_mp3_dir(
             ).strip()
             if text:
                 any_text = True
-            dur = float(item.duration_s)
             try:
                 dur = float(wav_duration_seconds(wav) or dur)
             except Exception:  # noqa: BLE001
                 pass
+        except Mp3DirError as exc:
+            print(f"selftest offline mp3-dir: {exc.format()}", flush=True)
+            err_msg = exc.message
+            if exc.hint:
+                err_msg = f"{exc.message} ({exc.hint})"
+            failed.append(f"infra: {exc.message}")
+            notes_extra.append(err_msg)
+        except Exception as exc:  # noqa: BLE001
+            err_msg = f"{type(exc).__name__}: {exc}"
+            failed.append(f"asr: {exc}")
+            notes_extra.append(err_msg)
+        if wav is not None:
             audio_seconds += dur
-            row: dict[str, Any] = {
-                "ref_id": item.id,
-                "file": item.path.name,
-                "duration_s": round(dur, 3),
-                "hyp_text": text,
-                "participant_name": SPEAKER_DISPLAY_NAME,
-            }
-            if item.ref_text:
-                row["ref_text"] = item.ref_text
-                w = wer_fn(item.ref_text, text)
-                c = cer_fn(item.ref_text, text)
-                row["wer"] = round(w, 6)
-                row["cer"] = round(c, 6)
-                scored_wers.append(w)
-                scored_cers.append(c)
-            # No invented wer/cer keys when no sidecar.
-            utterance_rows.append(row)
-    except Mp3DirError as exc:
-        print(f"selftest offline mp3-dir: {exc.format()}", flush=True)
-        failed.append(f"infra: {exc.message}")
-    except Exception as exc:  # noqa: BLE001
-        failed.append(f"asr: {exc}")
+        else:
+            audio_seconds += float(item.duration_s)
+        row: dict[str, Any] = {
+            "ref_id": item.id,
+            "file": item.path.name,
+            "duration_s": round(dur if wav is not None else float(item.duration_s), 3),
+            "hyp_text": text,
+            "participant_name": SPEAKER_DISPLAY_NAME,
+        }
+        if err_msg:
+            row["error"] = err_msg
+            row["note"] = err_msg
+        if item.ref_text and not err_msg:
+            row["ref_text"] = item.ref_text
+            w = wer_fn(item.ref_text, text)
+            c = cer_fn(item.ref_text, text)
+            row["wer"] = round(w, 6)
+            row["cer"] = round(c, 6)
+            scored_wers.append(w)
+            scored_cers.append(c)
+        elif item.ref_text:
+            row["ref_text"] = item.ref_text
+        # No invented wer/cer keys when no sidecar / decode failed.
+        utterance_rows.append(row)
 
     wall_ms = int(round((time.perf_counter() - wall0) * 1000))
     metrics: dict[str, Any] = {
@@ -527,7 +545,7 @@ def run_offline_mp3_dir(
         "files": playlist_manifest(playlist),
         "stage_timings_ms": {"asr_ms": int(round(asr_seconds * 1000)), "total_wall_ms": wall_ms},
     }
-    if audio_seconds > 0:
+    if audio_seconds > 0 and asr_seconds > 0:
         # RTF = processing / audio (wall ASR time over audio duration).
         metrics["rtf"] = round(asr_seconds / audio_seconds, 4)
 
@@ -552,7 +570,9 @@ def run_offline_mp3_dir(
         notes=[
             "offline mp3-dir transcription; no corpus TTS",
             "WER/CER only when sidecar .txt exists next to the audio file",
+            "Decode: PyAV first, ffmpeg PATH fallback",
             f"dir={playlist.dir}",
+            *notes_extra,
         ],
     )
     write_report_json(report, out_dir / "selftest-report.json")

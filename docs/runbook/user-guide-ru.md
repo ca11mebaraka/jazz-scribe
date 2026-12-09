@@ -352,9 +352,12 @@ REM отчёт: WER/CER + stage_timings_ms (chromium/tts/room/asr/score/total_wa
 jazz-scribe.cmd doctor
 REM Live (нужен JAZZ_SDK_KEY; URL как у live: --room-url / запрос / --no-ask-url):
 jazz-scribe.cmd selftest --mode live --mp3-dir "C:\Users\callm\Music\selftest" --no-ask-url
-REM Offline без комнаты (нужен реальный --asr и модель; WAV читается напрямую, MP3 — через ffmpeg если есть):
+REM Offline без комнаты (нужен реальный --asr и модель; WAV напрямую;
+REM MP3/m4a/ogg/flac/opus — через PyAV из portable, иначе ffmpeg в PATH):
 jazz-scribe.cmd selftest --mode offline --mp3-dir "C:\Users\callm\Music\selftest" --asr auto
 ```
+
+Offline на portable **не требует** `ffmpeg.exe`: декод идёт через PyAV (`av`). Если PyAV недоступен и ffmpeg нет — в отчёте по файлу будет явная ошибка («MP3 не декодирован…»), а не пустой текст без причины.
 
 Дизайн: [`docs/design/selftest-mp3-dir-ru.md`](../design/selftest-mp3-dir-ru.md).
 

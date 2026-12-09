@@ -50,16 +50,18 @@
 | **C** | Pure Python: WAV header; MP3 Xing/Info/VBRI + CBR fallback; FLAC STREAMINFO; иначе upper-bound по размеру | Без deps; таймаут не «наугад» | VBR без Xing чуть грубее |
 | D | Длительность после decode в Node | Точно для live | Offline/таймаут до join всё равно нужны |
 
-**Выбор: C (+ опциональный ffmpeg только если уже в PATH, не как зависимость).**  
+**Выбор: C для длительности** (+ опц. ffprobe). Для **декода в WAV под ASR**: PyAV (уже в portable freeze) → ffmpeg PATH → RU-ошибка.  
 Таймаут live: `live_timeout_s(playlist_ms)` как сейчас; `playlist_ms` из оценённых длительностей + паузы + prime. Upper-bound при неизвестном кодеке: `size_bytes * 8 / 32000` (32 kbps floor) → не обрываем длинные файлы.
 
 ### 3.3. Нарезка ASR / эталон
 
 | | Суть | Рекомендация |
 |---|------|----------------|
-| Offline | ASR **каждого** файла (WAV напрямую; non-WAV → временный WAV через ffmpeg если есть, иначе RU-ошибка) | Да |
-| Live | Dual-join плейлист для транспорта; строки отчёта — ASR **каждого исходного** файла (join-lag ломает нарезку capture); `full_asr_text` — весь remote WAV | Да |
+| Offline | ASR **каждого** файла (WAV напрямую; non-WAV → mono/16k PCM16 через **PyAV** `av`, затем ffmpeg PATH как fallback; иначе RU-ошибка в строке отчёта) | Да |
+| Live | Dual-join плейлист для транспорта; строки отчёта — ASR **каждого исходного** файла; ошибка декода → `error`/`note` + `failed_checks`; `full_asr_text` — remote WAV | Да |
 | Sidecar | Рядом `1.mp3` → `1.txt`: опциональный эталон и WER/CER только для этого файла | **Включено** (дёшево) |
+
+Декод (portable 0.1.31+ уже имеет `av==19.0.2`): **PyAV → ffmpeg → понятная ошибка**. Новых пакетов/DLL нет; `import av` ленивый.
 
 ## 4. Поведение
 

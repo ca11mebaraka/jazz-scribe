@@ -728,7 +728,11 @@ def hypotheses_from_mp3_capture(
 
     from jazz_scribe.segmenter import AudioSegment
     from jazz_scribe.selftest.corpus import Utterance
-    from jazz_scribe.selftest.mp3_dir import Mp3Playlist, ensure_wav_for_asr
+    from jazz_scribe.selftest.mp3_dir import (
+        Mp3DirError,
+        Mp3Playlist,
+        ensure_wav_for_asr,
+    )
     from jazz_scribe.selftest.offline import transcribe_utterance_wav
     from jazz_scribe.selftest.scorer import cer as cer_fn
     from jazz_scribe.selftest.scorer import wer as wer_fn
@@ -741,12 +745,17 @@ def hypotheses_from_mp3_capture(
     wav_cache = out_dir / "mp3_asr_wav"
     for item in playlist.items:
         text = ""
+        err_msg: str | None = None
         try:
             wav = ensure_wav_for_asr(item.path, out_dir=wav_cache)
             utt = Utterance(id=item.id, speaker=item.speaker, text=item.ref_text or "")
             text = transcribe_utterance_wav(asr, utt, wav).text.strip()
-        except Exception:  # noqa: BLE001 — fall through empty
-            text = ""
+        except Mp3DirError as exc:
+            err_msg = exc.message
+            if exc.hint:
+                err_msg = f"{exc.message} ({exc.hint})"
+        except Exception as exc:  # noqa: BLE001 — keep reason for the report
+            err_msg = f"{type(exc).__name__}: {exc}"
         if text:
             texts.append(text)
         row: dict[str, Any] = {
@@ -756,6 +765,9 @@ def hypotheses_from_mp3_capture(
             "hyp_text": text,
             "participant_name": SPEAKER_DISPLAY_NAME,
         }
+        if err_msg:
+            row["error"] = err_msg
+            row["note"] = err_msg
         if item.ref_text:
             row["ref_text"] = item.ref_text
             row["wer"] = round(wer_fn(item.ref_text, text), 6)
@@ -978,6 +990,9 @@ def _run_live_mp3_dir(
                     scored_wers.append(float(row["wer"]))
                 if "cer" in row:
                     scored_cers.append(float(row["cer"]))
+                if row.get("error"):
+                    failed.append(f"decode:{row.get('file')}: {row['error']}")
+                    asr_notes.append(str(row["error"]))
         except Exception as exc:  # noqa: BLE001
             failed.append(f"asr: {exc}")
             asr_name = f"{asr_engine_name}/error"
@@ -1027,8 +1042,16 @@ def _run_live_mp3_dir(
     if score_text and not full_asr_text and not any(
         (r.get("hyp_text") or "").strip() for r in utterance_rows
     ):
-        if not any(f.startswith("asr:") or f.startswith("infra:") for f in failed):
+        if not any(
+            f.startswith("asr:") or f.startswith("infra:") or f.startswith("decode:")
+            for f in failed
+        ):
             failed.append("asr: пустой распознанный текст")
+        elif any(f.startswith("decode:") for f in failed) and not any(
+            f.startswith("asr:") for f in failed
+        ):
+            # Decode failures already explain empty hyp_text — keep them as the cause.
+            pass
 
     failed = list(dict.fromkeys(failed))
     report = new_report(

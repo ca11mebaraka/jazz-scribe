@@ -1905,14 +1905,16 @@ commands:
           Относительный путь считается от JAZZ_SCRIBE_HOME; абсолютный — как есть.
           «Спикер (самотест)» читает файлы по natural-sort имени; «Протоколист» пишет протокол.
           WER/CER только если рядом лежит sidecar .txt; иначе поля null (не 0).
-          Offline: нужен --asr (не mock). Live: Chromium декодирует MP3; нужен JAZZ_SDK_KEY.
+          Offline: нужен --asr (не mock). Декод non-WAV: PyAV (av в portable) → ffmpeg PATH → RU-ошибка в отчёте.
+          Live: Chromium декодирует MP3 в комнату; нужен JAZZ_SDK_KEY.
         explain_en: |
           What it does: self-test on your own audio files instead of corpus/TTS.
           Priority: --mp3-dir > env JAZZ_SELFTEST_MP3_DIR > corpus.
           Relative paths resolve against JAZZ_SCRIBE_HOME; absolute paths as-is.
           Speaker role plays files in natural-sort order; scribe transcribes.
           WER/CER only when a sidecar .txt exists; otherwise metrics stay null (not 0).
-          Offline needs a real --asr (not mock). Live decodes MP3 in Chromium; needs JAZZ_SDK_KEY.
+          Offline needs a real --asr (not mock). Non-WAV decode: PyAV (av in portable) → ffmpeg PATH → RU error in report.
+          Live: Chromium decodes MP3 into the room; needs JAZZ_SDK_KEY.
       - flag: --out-dir
         positional: false
         takes_value: true

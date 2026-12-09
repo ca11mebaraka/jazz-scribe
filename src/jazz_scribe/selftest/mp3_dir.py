@@ -488,22 +488,79 @@ def estimate_mp3_playlist_ms(playlist: Mp3Playlist, *, prime_ms: int = 2500) -> 
 def ensure_wav_for_asr(src: Path, *, out_dir: Path) -> Path:
     """Return a mono PCM16 WAV path for ASR.
 
-    ``.wav`` used as-is (caller may still resample via engine). Other formats:
-    ffmpeg when available; otherwise ``Mp3DirError``.
+    ``.wav`` used as-is (caller may still resample via engine). Other formats
+    decode order: **PyAV** (portable ships ``av``) → ``ffmpeg`` in PATH →
+    Russian ``Mp3DirError``. Lazy ``import av`` — no new dependencies.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     if src.suffix.lower() == ".wav":
         return src
+    dst = out_dir / f"{src.stem}.asr.wav"
+    pyav_err = _decode_to_wav_pyav(src, dst)
+    if pyav_err is None and dst.is_file() and dst.stat().st_size > 44:
+        return dst
+    ffmpeg_err = _decode_to_wav_ffmpeg(src, dst)
+    if ffmpeg_err is None and dst.is_file() and dst.stat().st_size > 44:
+        return dst
+    # Prefer the more specific failure message; both missing → no decoder.
+    details: list[str] = []
+    if pyav_err:
+        details.append(f"PyAV: {pyav_err}")
+    if ffmpeg_err:
+        details.append(f"ffmpeg: {ffmpeg_err}")
+    detail = "; ".join(details) if details else "нет PyAV и ffmpeg"
+    raise Mp3DirError(
+        f"MP3 не декодирован ({src.name}): нет PyAV/ffmpeg",
+        hint=(
+            f"{detail}. Portable zip 0.1.31+ включает PyAV (пакет av). "
+            "Иначе положите .wav или добавьте ffmpeg в PATH. "
+            "Live-публикация в комнату декодирует через Chromium отдельно."
+        ),
+    )
+
+
+def _decode_to_wav_pyav(src: Path, dst: Path) -> str | None:
+    """Decode any container audio → mono 16 kHz PCM16 WAV via PyAV.
+
+    Returns ``None`` on success, else a short Russian/technical reason.
+    """
+    try:
+        import av  # lazy: optional at import time; present in portable freeze
+    except ImportError:
+        return "модуль av не установлен"
+    except Exception as exc:  # noqa: BLE001 — native DLL load failures
+        return f"не удалось импортировать av ({type(exc).__name__}: {exc})"
+
+    try:
+        from jazz_scribe.audio_io import write_pcm16_wav
+
+        chunks: list[bytes] = []
+        with av.open(str(src)) as container:
+            if not container.streams.audio:
+                return "нет аудиопотока"
+            stream = container.streams.audio[0]
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=16_000)
+            for frame in container.decode(stream):
+                for out in resampler.resample(frame):
+                    chunks.append(bytes(out.planes[0]))
+            for out in resampler.resample(None):
+                chunks.append(bytes(out.planes[0]))
+        pcm = b"".join(chunks)
+        if len(pcm) < 2:
+            return "пустой PCM после декодирования"
+        write_pcm16_wav(dst, pcm, 16_000)
+        return None
+    except Exception as exc:  # noqa: BLE001 — corrupt file / codec gaps
+        return f"{type(exc).__name__}: {exc}"
+
+
+def _decode_to_wav_ffmpeg(src: Path, dst: Path) -> str | None:
+    """Fallback decode via ffmpeg CLI. Returns None on success."""
     import shutil
     import subprocess
 
     if not shutil.which("ffmpeg"):
-        raise Mp3DirError(
-            f"Для offline ASR нужен WAV или ffmpeg в PATH (файл: {src.name}).",
-            hint="Сконвертируйте в .wav либо установите ffmpeg. "
-            "Live-режим декодирует MP3 через Chromium без ffmpeg.",
-        )
-    dst = out_dir / f"{src.stem}.asr.wav"
+        return "не найден в PATH"
     try:
         proc = subprocess.run(
             [
@@ -525,18 +582,12 @@ def ensure_wav_for_asr(src: Path, *, out_dir: Path) -> Path:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise Mp3DirError(
-            f"Не удалось декодировать {src.name} через ffmpeg.",
-            hint=str(exc),
-        ) from None
+        return str(exc)
     if proc.returncode != 0 or not dst.is_file():
         err = (proc.stderr or proc.stdout or "").strip().splitlines()
         tail = err[-1] if err else "ffmpeg failed"
-        raise Mp3DirError(
-            f"ffmpeg не смог декодировать {src.name}.",
-            hint=tail[:200],
-        )
-    return dst
+        return tail[:200]
+    return None
 
 
 def playlist_manifest(playlist: Mp3Playlist) -> list[dict]:
