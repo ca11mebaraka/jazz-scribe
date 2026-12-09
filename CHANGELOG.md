@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.32] - 2026-12-09
+
+Logic-обновление снова распаковывает `.env.example`; fingerprint-скрипт в full-архиве; BOM для PS 5.1; полная заморозка portable-зависимостей.
+
+- **Распаковка `.env.example` и других dot-файлов при logic-обновлении:** `Expand-SafeArchive` вызывал `Get-Item` без `-Force`. На Unix pwsh имена с ведущей «.» считаются скрытыми → «Could not find item» и exit 4 до замены updater. Добавлен `-Force`.
+- **`runtime_fingerprint.ps1` в поставляемом full-архиве:** twin-скрипт кладётся в `scripts/` рядом с updater, предупреждение «logic fingerprint gate ограничен» уходит.
+- **UTF-8 BOM для `.ps1` с non-ASCII** (иначе Windows PowerShell 5.1 читает как CP1251 и падает с ParserError) и **ASCII-only для `.cmd`** (cmd.exe / OEM без BOM).
+- **Полная заморозка portable-зависимостей:** эталон `requirements/portable-freeze-0.1.31.txt` + расширенный `portable-constraints.txt` (транзитивные пакеты; явные torch/torchaudio/numpy — отдельно), покрытие freeze↔constraints в тестах на PR.
+
 ## [0.1.31] - 2026-12-08
 
 При запуске live запрашивается URL конференции; токен в адресе маскируется.
