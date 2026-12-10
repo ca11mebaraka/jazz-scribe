@@ -45,11 +45,22 @@ def main() -> int:
     actual.pop(_norm("jazz-scribe"), None)
     etalon.pop(_norm("jazz-scribe"), None)
 
-    missing = sorted(k for k in etalon if k not in actual)
-    drift = sorted(k for k in etalon if k in actual and actual[k] != etalon[k])
+    # ensurepip / bootstrap tooling: often present or absent depending on pip
+    # version and PBS layout; never treat as ASR pin drift.
+    soft_tooling = {_norm(x) for x in ("pip", "setuptools", "wheel")}
+
+    missing = sorted(k for k in etalon if k not in actual and k not in soft_tooling)
+    soft_missing = sorted(k for k in etalon if k not in actual and k in soft_tooling)
+    drift = sorted(
+        k
+        for k in etalon
+        if k in actual and actual[k] != etalon[k] and k not in soft_tooling
+    )
     extra = sorted(k for k in actual if k not in etalon)
 
     ok = True
+    if soft_missing:
+        print("note: soft-missing tooling (ignored):", ", ".join(soft_missing))
     if missing:
         ok = False
         print("MISSING in actual freeze:", ", ".join(missing), file=sys.stderr)
@@ -58,9 +69,7 @@ def main() -> int:
         for k in drift:
             print(f"VERSION drift {k}: etalon={etalon[k]} actual={actual[k]}", file=sys.stderr)
     if extra and not args.allow_extra:
-        # pip/setuptools/wheel often float slightly; soft-warn unless huge.
-        soft = {_norm(x) for x in ("pip",)}
-        hard_extra = [k for k in extra if k not in soft]
+        hard_extra = [k for k in extra if k not in soft_tooling]
         if hard_extra:
             ok = False
             print("EXTRA in actual freeze:", ", ".join(hard_extra), file=sys.stderr)
