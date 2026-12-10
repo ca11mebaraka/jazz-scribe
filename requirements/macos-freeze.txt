@@ -1,0 +1,61 @@
+# Full pip freeze etalon for macOS arm64 portable / macos-15 ASR CI (PBS 3.11.x).
+#
+# Source lineage: requirements/portable-freeze-0.1.31.txt adapted for macOS:
+#   - torch/torchaudio without +cpu (plain PyPI arm64)
+#   - av==18.1.1 (19.0.2 has no cp311 macos arm64 wheel; see macos-constraints)
+#   - networkx==3.6.1 (3.7 requires Python >=3.12; PBS is 3.11.x)
+#   - no pyreadline3 (Windows-only)
+#   - no setuptools/wheel (PBS pip freeze omits ensurepip tooling; packaging stays)
+#   - jazz-scribe itself is path-installed by the packager/CI and omitted here
+#
+# FACT: this file was authored on Linux from the Windows etalon + PyPI wheel
+# probes; it was NOT produced by `pip freeze` on a live Apple Silicon install.
+# The macos-15 CI job installs with -c macos-constraints.txt, runs pip check,
+# import-smoke, then compares `pip freeze` to this file and uploads the actual
+# freeze as an artifact. Update this file from that artifact if CI reports drift.
+#
+# Install (on Darwin + vendored PBS only):
+#   python -m pip install -c requirements/macos-constraints.txt -r requirements/macos-freeze.txt
+#   python -m pip install --no-build-isolation -c requirements/macos-constraints.txt .
+
+antlr4-python3-runtime==4.9.3
+anyio==4.16.0
+av==18.1.1
+click==8.5.1
+colorama==0.4.6
+coloredlogs==15.0.1
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+filelock==4.3.3
+flatbuffers==25.12.19
+fsspec==2026.9.0
+gigaam==0.1.0
+h11==0.16.0
+hf_xet==1.8.0
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface_hub==2.6.0
+humanfriendly==10.1
+hydra-core==1.3.2
+idna==3.21
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.6.1
+numpy==1.26.4
+omegaconf==2.3.0
+onnx==1.17.0
+onnxruntime==1.17.3
+packaging==26.4
+protobuf==7.36.2
+pydub==0.25.1
+PyYAML==6.0.4
+sentencepiece==0.2.0
+sympy==1.13.1
+tokenizers==0.23.3
+torch==2.5.1
+torchaudio==2.5.1
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
+tzdata==2026.6

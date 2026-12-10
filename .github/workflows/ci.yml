@@ -340,3 +340,74 @@ jobs:
           path: dist/jazz-scribe-*-win-x64.zip
           if-no-files-found: error
           retention-days: 14
+
+  # Task #24: vendored PBS 3.11 ASR runtime smoke on Apple Silicon.
+  # Named distinctly from PR #209 job "Test macOS (macos-15)" / test-macos.
+  # Appended at end to reduce merge conflicts with that PR.
+  macos-asr-runtime:
+    name: macOS ASR runtime (PBS 3.11)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Bootstrap pinned python-build-standalone
+        run: |
+          set -euo pipefail
+          PBS_ROOT="${RUNNER_TEMP}/jazz-scribe-pbs"
+          bash scripts/bootstrap-macos-pbs.sh "$PBS_ROOT"
+          echo "PBS_ROOT=$PBS_ROOT" >> "$GITHUB_ENV"
+          echo "$PBS_ROOT/bin" >> "$GITHUB_PATH"
+          "$PBS_ROOT/bin/python3" -c "import sys; print(sys.version); assert sys.version_info[:2]==(3,11)"
+
+      - name: Install freeze + jazz-scribe (constraints)
+        run: |
+          set -euo pipefail
+          PY="${PBS_ROOT}/bin/python3"
+          "$PY" -m ensurepip --upgrade || true
+          "$PY" -m pip install --upgrade pip setuptools wheel
+          "$PY" -m pip install -c requirements/macos-constraints.txt -r requirements/macos-freeze.txt
+          "$PY" -m pip install --no-build-isolation -c requirements/macos-constraints.txt .
+
+      - name: pip check + import-smoke
+        run: |
+          set -euo pipefail
+          PY="${PBS_ROOT}/bin/python3"
+          mkdir -p artifacts/macos-asr
+          "$PY" -m pip check | tee artifacts/macos-asr/pip-check.txt
+          "$PY" scripts/macos_import_smoke.py | tee artifacts/macos-asr/import-smoke.txt
+          "$PY" -m pip freeze | tee artifacts/macos-asr/macos-pip-freeze.txt
+          "$PY" scripts/verify_macos_freeze.py \
+            --etalon requirements/macos-freeze.txt \
+            --actual artifacts/macos-asr/macos-pip-freeze.txt \
+            --allow-extra
+
+      - name: Set up Node 22 (bridge / Playwright only)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: bridge/package-lock.json
+
+      - name: npm ci + Playwright/Chromium pin check
+        run: |
+          set -euo pipefail
+          PY="${PBS_ROOT}/bin/python3"
+          cd bridge
+          npm ci
+          cd ..
+          "$PY" scripts/verify_macos_playwright_chromium.py --repo "$PWD" --bridge-dir "$PWD/bridge"
+          export PLAYWRIGHT_BROWSERS_PATH="${RUNNER_TEMP}/jazz-scribe-browsers"
+          mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+          node bridge/node_modules/playwright-core/cli.js install chromium
+          "$PY" scripts/verify_macos_playwright_chromium.py --repo "$PWD" --bridge-dir "$PWD/bridge" \
+            --browsers-path "$PLAYWRIGHT_BROWSERS_PATH" | tee artifacts/macos-asr/playwright-chromium.txt
+
+      - name: Upload macos ASR evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: macos-asr-runtime-evidence
+          path: artifacts/macos-asr/
+          if-no-files-found: warn
+          retention-days: 14
