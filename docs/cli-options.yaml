@@ -2756,6 +2756,34 @@ commands:
           Privacy/network: `live` joins a SaluteJazz room (needs JAZZ_SDK_KEY / room URL). Audio is processed locally for ASR by default; protocol text leaves the machine only if you set a cloud --protocol-provider with --allow-cloud semantics where applicable.
           Network/models/secrets: none for this help text; the option only takes effect when the command runs.
         action: store_true
+      - flag: --max-queued-audio-seconds
+        positional: false
+        takes_value: true
+        ru: Лимит backlog PCM в очереди ASR, сек (env JAZZ_MAX_QUEUED_AUDIO_SECONDS)
+        en: ASR backlog PCM cap in seconds (env JAZZ_MAX_QUEUED_AUDIO_SECONDS)
+        explain_ru: |
+          Что делает: ограничивает накопление PCM в очереди ASR (default 300).
+          При переполнении — drop oldest → lost_audio_seconds (полнота vs RSS).
+          Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS. Default live не снижен в этой поставке.
+        explain_en: |
+          What it does: caps PCM backlog in the ASR queue (default 300).
+          On overflow drops oldest audio → lost_audio_seconds (completeness vs RSS).
+          Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS. Live default is unchanged in this drop.
+        default: null
+      - flag: --chromium-low-memory
+        positional: false
+        takes_value: false
+        ru: Opt-in снизить RSS Chromium (env JAZZ_CHROMIUM_LOW_MEMORY=1)
+        en: Opt-in lower Chromium RSS (env JAZZ_CHROMIUM_LOW_MEMORY=1)
+        explain_ru: |
+          Что делает: передаёт в bridge JAZZ_CHROMIUM_LOW_MEMORY=1 (renderer limit / без extensions).
+          Default off — влияние на WebRTC на ноуте владельца не замерено.
+          Булев флаг.
+        explain_en: |
+          What it does: sets JAZZ_CHROMIUM_LOW_MEMORY=1 for the bridge (renderer limit / no extensions).
+          Default off — WebRTC impact on the owner laptop is unverified.
+          Boolean flag.
+        action: store_true
       - flag: --trust-system-ca
         positional: false
         takes_value: false

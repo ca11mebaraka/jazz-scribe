@@ -17,12 +17,19 @@ from jazz_scribe.asr.base import AsrEngine
 from jazz_scribe.asr.polish import PolishOptions, polish_asr_text
 from jazz_scribe.asr.runtime_memory import (
     CHAT_ID_CAP,
+    METRICS_SCHEMA_VERSION,
     RTF_SAMPLE_CAP,
     capped_deque,
     env_release_every,
+    env_rss_poll_interval_ms,
+    env_rss_tree_enabled,
+    env_unload_idle_s,
+    percentile_nearest_rank,
     release_asr_caches,
     rss_mb,
+    sample_rss_tree,
     trim_set,
+    try_unload_asr_engine,
 )
 from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
@@ -67,6 +74,7 @@ def _console(msg: str) -> None:
     except (LookupError, ValueError):
         safe = msg.encode("ascii", errors="replace").decode("ascii")
     print(safe, flush=True)
+
 
 _CHAT_EVENT_TYPES = frozenset(
     {
@@ -155,10 +163,9 @@ class MeetingPipeline:
         from jazz_scribe.scribe_commands import DEFAULT_DISCLOSURE, disclosure_with_any_warning
 
         cfg = chat_commands or ChatCommandsConfig()
-        self.disclosure_message = (
-            getattr(cfg, "disclosure_message", None)
-            or disclosure_with_any_warning(allow=cfg.allow, base=DEFAULT_DISCLOSURE)
-        )
+        self.disclosure_message = getattr(
+            cfg, "disclosure_message", None
+        ) or disclosure_with_any_warning(allow=cfg.allow, base=DEFAULT_DISCLOSURE)
         # Base name without 🔴/⏸ — used for ACL / bot-self; roster may show prefixed form.
         self.bot_base_name = strip_mode_prefix(cfg.bot_display_name) or cfg.bot_display_name
         self.mode_in_name = mode_in_name_enabled()
@@ -186,8 +193,21 @@ class MeetingPipeline:
         self._seen_chat_message_ids: set[str] = store.known_chat_message_ids()
         trim_set(self._seen_chat_message_ids, maxlen=CHAT_ID_CAP)
         self._release_every = env_release_every()
+        self._window_seconds = float(window_seconds)
         self._peak_rss_mb: float | None = rss_mb()
         self._rss_before_mb: float | None = self._peak_rss_mb
+        self._child_root_pids: set[int] = set()
+        self._peak_rss_bridge_mb: float | None = None
+        self._peak_rss_tree_mb: float | None = None
+        self._rss_tree_mb: float | None = None
+        self._rss_sample_count = 0
+        self._rss_probe_skipped = 0
+        self._rss_probe = "unavailable"
+        self._rss_poll_interval_ms = env_rss_poll_interval_ms()
+        self._rss_tree_enabled = env_rss_tree_enabled()
+        self._unload_idle_s = env_unload_idle_s()
+        self._asr_unloaded = False
+        self._last_asr_activity_mono = time.monotonic()
         self._last_lag_alert_mono = 0.0
         self._last_alert_codes: set[str] = set()
         # Skip identical consecutive transcript lines (reconnect PCM double-fire).
@@ -198,14 +218,21 @@ class MeetingPipeline:
         self._asr_engine_lock = threading.Lock()
         self._asr_worker_abandoned = False
         self._async = async_asr
+        self._rss_stop = threading.Event()
+        self._rss_poller: threading.Thread | None = None
         # Queue items: (segment, enqueued_mono, audio_seconds) or None sentinel.
         self._q: queue.Queue[tuple[AudioSegment, float, float] | None] = queue.Queue()
         self._worker: threading.Thread | None = None
+        self._note_rss_sample()
         if self._async:
             self._worker = threading.Thread(
                 target=self._worker_loop, name="asr-worker", daemon=True
             )
             self._worker.start()
+            self._rss_poller = threading.Thread(
+                target=self._rss_poll_loop, name="rss-poller", daemon=True
+            )
+            self._rss_poller.start()
 
     def set_control_sender(self, sender: Callable[[bytes], int] | None) -> None:
         self._control_sender = sender
@@ -440,9 +467,7 @@ class MeetingPipeline:
     def _deliver_bot_text(self, text: str, *, in_reply_to: str | None = None) -> None:
         msg_id = f"scribe-reply-{int(time.time() * 1000)}"
         # Chat sender name may stay frozen at join (SDK); prefix body as reliable signal.
-        outbound = prefix_chat_text(
-            text, self.recording_state, enabled=self.mode_in_name
-        )
+        outbound = prefix_chat_text(text, self.recording_state, enabled=self.mode_in_name)
         visible_name = format_mode_display_name(
             self.bot_base_name,
             self.recording_state,
@@ -617,11 +642,10 @@ class MeetingPipeline:
         if self._catchup_on_finish and not self._asr_worker_abandoned:
             self._catch_up_deferred_asr()
         release_asr_caches()
-        now_rss = rss_mb()
-        if now_rss is not None:
-            with self._lock:
-                peak = self._peak_rss_mb
-                self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
+        self._rss_stop.set()
+        if self._rss_poller is not None:
+            self._rss_poller.join(timeout=2.0)
+        self._note_rss_sample()
         self._write_run_metrics()
         self._emit_finish_alerts()
 
@@ -702,9 +726,7 @@ class MeetingPipeline:
         pcm, rate = prepare_pcm_for_asr(segment.pcm16_le, segment.sample_rate)
         writer = self._record_wavs.get(segment.participant_id)
         if writer is None:
-            stream_path = (
-                self.store.path / "recordings" / f"{segment.participant_id}.wav"
-            )
+            stream_path = self.store.path / "recordings" / f"{segment.participant_id}.wav"
             writer = StreamingWavWriter(stream_path, rate)
             self._record_wavs[segment.participant_id] = writer
         writer.write_pcm(pcm)
@@ -781,9 +803,7 @@ class MeetingPipeline:
         self._deferred_catchup_done = True
         if not self._deferred_segments:
             return
-        _console(
-            f"[scribe] deferred ASR catch-up: {len(self._deferred_segments)} сегмент(ов)"
-        )
+        _console(f"[scribe] deferred ASR catch-up: {len(self._deferred_segments)} сегмент(ов)")
         # Temporarily treat as live so _transcribe_and_flush writes transcript.
         prev = self.asr_mode
         self.asr_mode = "live"
@@ -938,9 +958,7 @@ class MeetingPipeline:
             )
         )
 
-    def _emit_queue_overflow(
-        self, *, queued_s: float, limit_s: float, dropped_s: float
-    ) -> None:
+    def _emit_queue_overflow(self, *, queued_s: float, limit_s: float, dropped_s: float) -> None:
         from jazz_scribe.errors_ru import queue_overflow
         from jazz_scribe.live_alerts import evaluate_alerts, thresholds_from_env
 
@@ -993,9 +1011,7 @@ class MeetingPipeline:
             _seg, _enq, audio_s = item
             dropped += audio_s
             with self._lock:
-                self._queued_audio_seconds = max(
-                    0.0, self._queued_audio_seconds - audio_s
-                )
+                self._queued_audio_seconds = max(0.0, self._queued_audio_seconds - audio_s)
                 self._queue_depth = max(0, self._queue_depth - 1)
                 self._lost_audio_seconds += audio_s
                 self._overflow_drop_count += 1
@@ -1058,9 +1074,79 @@ class MeetingPipeline:
             with self._lock:
                 self._queued_audio_seconds = max(0.0, self._queued_audio_seconds - audio_seconds)
 
+    def register_child_root(self, pid: int | None) -> None:
+        """Register Node-bridge (or dual-join) PID for tree RSS accounting."""
+        if pid is None:
+            return
+        try:
+            ipid = int(pid)
+        except (TypeError, ValueError):
+            return
+        if ipid <= 0:
+            return
+        with self._lock:
+            self._child_root_pids.add(ipid)
+
+    def _note_rss_sample(self) -> None:
+        """Update self + tree peaks from one probe tick."""
+        with self._lock:
+            roots = set(self._child_root_pids)
+            tree_on = self._rss_tree_enabled
+        sample = sample_rss_tree(bridge_root_pids=roots, tree_enabled=tree_on)
+        with self._lock:
+            self._rss_probe = sample.probe
+            self._rss_probe_skipped += int(sample.skipped)
+            if sample.self_mb is not None:
+                peak = self._peak_rss_mb
+                self._peak_rss_mb = sample.self_mb if peak is None else max(peak, sample.self_mb)
+            if sample.bridge_mb is not None:
+                peak_b = self._peak_rss_bridge_mb
+                self._peak_rss_bridge_mb = (
+                    sample.bridge_mb if peak_b is None else max(peak_b, sample.bridge_mb)
+                )
+            if sample.tree_mb is not None:
+                self._rss_tree_mb = sample.tree_mb
+                peak_t = self._peak_rss_tree_mb
+                self._peak_rss_tree_mb = (
+                    sample.tree_mb if peak_t is None else max(peak_t, sample.tree_mb)
+                )
+            self._rss_sample_count += 1
+
+    def _rss_poll_loop(self) -> None:
+        interval = max(0.5, self._rss_poll_interval_ms / 1000.0)
+        while not self._rss_stop.wait(interval):
+            try:
+                self._note_rss_sample()
+            except Exception:  # noqa: BLE001 — never kill poller
+                _LOG.debug("rss poll failed", exc_info=True)
+
+    def _maybe_unload_idle_asr(self) -> None:
+        """Opt-in unload after idle; default off (``JAZZ_ASR_UNLOAD_IDLE_S=0``)."""
+        idle_s = self._unload_idle_s
+        if idle_s <= 0:
+            return
+        with self._lock:
+            if self._asr_unloaded:
+                return
+            last = self._last_asr_activity_mono
+        if time.monotonic() - last < idle_s:
+            return
+        with self._asr_engine_lock:
+            try_unload_asr_engine(self.asr)
+        with self._lock:
+            self._asr_unloaded = True
+
     def _worker_loop(self) -> None:
+        idle_s = self._unload_idle_s
         while True:
-            item = self._q.get()
+            try:
+                if idle_s > 0:
+                    item = self._q.get(timeout=1.0)
+                else:
+                    item = self._q.get()
+            except queue.Empty:
+                self._maybe_unload_idle_asr()
+                continue
             if item is None:
                 self._q.task_done()
                 break
@@ -1069,6 +1155,9 @@ class MeetingPipeline:
                 wait_s = max(0.0, time.monotonic() - enqueued_at)
                 self.note_queue_lag(wait_s)
                 self._apply_pending_profile()
+                with self._lock:
+                    self._last_asr_activity_mono = time.monotonic()
+                    self._asr_unloaded = False
                 self._transcribe_and_flush(segment)
             except OSError as exc:
                 # ENOSPC / EACCES on the worker used to kill the thread, so
@@ -1227,11 +1316,7 @@ class MeetingPipeline:
             self._note_disk_write_failure(exc, path=str(self.store.events_path))
         if self._release_every > 0 and self._segment_count % self._release_every == 0:
             release_asr_caches()
-            now_rss = rss_mb()
-            if now_rss is not None:
-                with self._lock:
-                    peak = self._peak_rss_mb
-                    self._peak_rss_mb = now_rss if peak is None else max(peak, now_rss)
+            self._note_rss_sample()
         if not text and not raw_text:
             return
         body = text or raw_text
@@ -1272,15 +1357,31 @@ class MeetingPipeline:
             asr_errors = self._asr_error_count
             queued_s = self._queued_audio_seconds
             peak_rss = self._peak_rss_mb
+            rss_before = self._rss_before_mb
+            peak_bridge = self._peak_rss_bridge_mb
+            peak_tree = self._peak_rss_tree_mb
+            rss_tree = self._rss_tree_mb
+            rss_samples = self._rss_sample_count
+            rss_skipped = self._rss_probe_skipped
+            rss_probe = self._rss_probe
             asr_timeouts = self._asr_timeout_count
             deferred_n = len(self._deferred_segments)
+            poll_ms = self._rss_poll_interval_ms
+            release_every = self._release_every
+            window_s = self._window_seconds
         median_rtf = statistics.median(samples) if samples else None
         p50_latency = statistics.median(latency_samples) if latency_samples else None
+        p95_latency = percentile_nearest_rank(latency_samples, 0.95)
         max_latency = max(latency_samples) if latency_samples else None
         now_rss = rss_mb()
+        growth = None
+        if peak_rss is not None and rss_before is not None:
+            growth = max(0.0, float(peak_rss) - float(rss_before))
         return {
+            "metrics_schema_version": METRICS_SCHEMA_VERSION,
             "median_rtf": round(median_rtf, 3) if median_rtf is not None else None,
             "p50_latency_ms": round(p50_latency, 1) if p50_latency is not None else None,
+            "p95_latency_ms": round(p95_latency, 1) if p95_latency is not None else None,
             "max_latency_ms": round(max_latency, 1) if max_latency is not None else None,
             "max_queue_lag_seconds": round(max_lag, 3),
             "lost_audio_seconds": round(lost, 3),
@@ -1296,9 +1397,20 @@ class MeetingPipeline:
             "queued_audio_seconds": round(queued_s, 3),
             "overflow_drop_count": overflow_drops,
             "max_queued_audio_seconds": self.max_queued_audio_seconds,
+            "window_seconds": window_s,
             "segment_mode": self.segment_mode,
             "rss_mb": round(now_rss, 2) if now_rss is not None else None,
             "peak_rss_mb": round(peak_rss, 2) if peak_rss is not None else None,
+            "rss_before_mb": round(rss_before, 2) if rss_before is not None else None,
+            "rss_growth_mb": round(growth, 2) if growth is not None else None,
+            "peak_rss_bridge_mb": (round(peak_bridge, 2) if peak_bridge is not None else None),
+            "peak_rss_tree_mb": round(peak_tree, 2) if peak_tree is not None else None,
+            "rss_tree_mb": round(rss_tree, 2) if rss_tree is not None else None,
+            "rss_sample_count": rss_samples,
+            "rss_probe_skipped": rss_skipped,
+            "rss_probe": rss_probe,
+            "rss_poll_interval_ms": poll_ms,
+            "asr_release_every": release_every,
             "rtf_sample_count": len(samples),
             "latency_sample_count": len(latency_samples),
             "asr_timeout_seconds": self.asr_timeout_seconds,

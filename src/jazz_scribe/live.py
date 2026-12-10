@@ -377,6 +377,7 @@ def _bridge_env(
     pipeline,  # noqa: ANN001
     *,
     trust_system_ca: bool = False,
+    chromium_low_memory: bool = False,
 ) -> dict[str, str]:
     env = os.environ.copy()
     if trust_system_ca:
@@ -392,6 +393,8 @@ def _bridge_env(
         "recording",
         enabled=pipeline.mode_in_name,
     )
+    if chromium_low_memory:
+        env["JAZZ_CHROMIUM_LOW_MEMORY"] = "1"
     return env
 
 
@@ -525,6 +528,7 @@ def _prepare_live_session(
     paths: LivePaths,
     mock: bool,
     polish,
+    max_queued_audio_seconds: float = 300.0,
 ):
     from jazz_scribe import __version__
     from jazz_scribe.meeting_store import MeetingStore
@@ -570,6 +574,7 @@ def _prepare_live_session(
         chat_source="mock" if mock else "sdk",
         chat_commands=chat_commands,
         polish=polish,
+        max_queued_audio_seconds=max_queued_audio_seconds,
     )
     store.write_meta(
         {
@@ -578,6 +583,14 @@ def _prepare_live_session(
             "asr": asr_config.engine,
             "asr_profile": asr_config.profile,
             "asr_model": getattr(asr, "model", None),
+            "asr_low_memory": bool(getattr(asr_config, "low_memory", False)),
+            "window_seconds": float(window_seconds),
+            "max_queued_audio_seconds": float(max_queued_audio_seconds),
+            "gigaam_chunk_s": getattr(asr_config, "gigaam_chunk_s", None),
+            "gigaam_chunk_overlap_s": getattr(asr_config, "gigaam_chunk_overlap_s", None),
+            "gigaam_chunk_pause_snap_s": getattr(
+                asr_config, "gigaam_chunk_pause_snap_s", None
+            ),
             "mock_bridge": mock,
             "meeting_id": session_id,
             "segment_mode": "vad",
@@ -628,6 +641,7 @@ def _run_bridge_session(
     protocol_provider: str,
     write_protocol_fn,
     trust_system_ca: bool = False,
+    chromium_low_memory: bool = False,
 ) -> int:
     from jazz_scribe.console_stop import emergency_flush, install_windows_console_close
     from jazz_scribe.disk_util import open_rotating_log
@@ -645,7 +659,12 @@ def _run_bridge_session(
     if headed:
         bridge_cmd.append("--headed")
 
-    env = _bridge_env(paths, pipeline, trust_system_ca=trust_system_ca)
+    env = _bridge_env(
+        paths,
+        pipeline,
+        trust_system_ca=trust_system_ca,
+        chromium_low_memory=chromium_low_memory,
+    )
     bridge_log = paths.logs_dir / f"bridge-{session_id}.log"
     print(f"Starting bridge -> log {bridge_log}", flush=True)
 
@@ -673,6 +692,10 @@ def _run_bridge_session(
         server.shutdown()
         print(chromium_blocked(exc).format(), flush=True)
         return 2
+
+    register = getattr(pipeline, "register_child_root", None)
+    if callable(register):
+        register(getattr(bridge, "pid", None))
 
     stop_flag = threading.Event()
     console_closed = threading.Event()
@@ -718,6 +741,19 @@ def _run_bridge_session(
     return int(exit_code or 0)
 
 
+def _resolve_max_queued_audio_seconds(cli_value: float | None) -> float:
+    """CLI wins; else ``JAZZ_MAX_QUEUED_AUDIO_SECONDS``; else pipeline default 300."""
+    if cli_value is not None:
+        return float(cli_value)
+    raw = os.environ.get("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "").strip()
+    if raw:
+        try:
+            return float(raw)
+        except ValueError:
+            pass
+    return 300.0
+
+
 def run_live(
     *,
     asr_config: AsrConfig,
@@ -734,6 +770,8 @@ def run_live(
     trust_system_ca: bool = False,
     room_url: str | None = None,
     no_ask_url: bool = False,
+    max_queued_audio_seconds: float | None = None,
+    chromium_low_memory: bool = False,
 ) -> int:
     """Start ingest + bridge; stop on Ctrl+C or bridge exit; write protocol."""
     paths = resolve_live_paths(app_home)
@@ -809,6 +847,11 @@ def run_live(
         ensure_browser_bundle(paths)
         ensure_chromium(paths, trust_system_ca=trust_system_ca)
 
+    from jazz_scribe.asr.runtime_memory import env_chromium_low_memory
+
+    low_mem = bool(chromium_low_memory) or env_chromium_low_memory()
+    queued = _resolve_max_queued_audio_seconds(max_queued_audio_seconds)
+
     prepared = _prepare_live_session(
         asr_config=asr_config,
         meeting_id=meeting_id,
@@ -818,6 +861,7 @@ def run_live(
         paths=paths,
         mock=mock,
         polish=polish,
+        max_queued_audio_seconds=queued,
     )
     if isinstance(prepared, int):
         return prepared
@@ -835,4 +879,5 @@ def run_live(
         protocol_provider=protocol_provider,
         write_protocol_fn=write_protocol_fn,
         trust_system_ca=trust_system_ca,
+        chromium_low_memory=low_mem,
     )

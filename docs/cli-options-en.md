@@ -183,6 +183,8 @@ There is no `join` alias — use live. The ?psw= token is masked as psw=*** in o
 | `--room-url` |  | Invite URL for this run (https://…/calls/<id>?psw=***); overrides .env; not saved |
 | `--no-ask-url` |  | Do not interactively prompt for the conference URL |
 | `--headed` |  | Show Chromium window (debug; default headless) |
+| `--max-queued-audio-seconds` |  | ASR backlog PCM cap in seconds (env JAZZ_MAX_QUEUED_AUDIO_SECONDS) |
+| `--chromium-low-memory` |  | Opt-in lower Chromium RSS (env JAZZ_CHROMIUM_LOW_MEMORY=1) |
 | `--trust-system-ca` | False | Trust Windows system CA store for TLS (corporate DLP/proxy) |
 | `--protocol-provider` | none | Protocol builder after Ctrl+C (default none = extractive) |
 
