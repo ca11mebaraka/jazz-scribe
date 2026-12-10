@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from helpers_portable_home import make_minimal_app_home
+
 from jazz_scribe.self_check import run_self_check
 
 _WIN_PATH_WARN = "лимиту Windows (~260)"
