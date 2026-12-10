@@ -16,7 +16,7 @@
 | GigaAM не выбирается при `auto` | Нет `[asr-gigaam]` (zip &lt;0.1.21) | Обновить portable 0.1.21+ или `pip install` extras; смотреть fallback-сообщение |
 | Первый RU-запуск «висит» на сети | Download GigaAM ~449 МиБ | Дождаться / `fetch-models`; offline pack в `models/` |
 | `display_name_failed` | API rename комнаты | Имя всё же в join `userName` + префиксы в чате; смотреть `bridge_status` |
-| Jev skipped / fail | Нет `TYPESAFE_API_KEY` или Selectel error | Ключ в Secrets; `--jev` только opt-in; не слать chat-completions на `/decisions` |
+| Jev skipped / fail | Нет `TYPESAFE_API_KEY` или Selectel error | Ключ в Secrets; CLI/nightly — opt-in/best-effort; **релизный** `jev-acceptance.yml` без ключа **красный**; не слать chat-completions на `/decisions` |
 | SOVA fetch fail в nightly | HF/сеть | Ожидаемо non-blocking; `evals fetch-corpus sova --force` локально |
 | Release workflow reject tag | Тег ≠ HEAD `main` | Переставить тег на актуальный green `main` |
 | PR create **403** | Нет прав App на PR | Прямой push в `main` по [ADR-0011](../adr/0011-direct-push-main.md) |

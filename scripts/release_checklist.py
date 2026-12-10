@@ -7,6 +7,7 @@ Checks:
   - no TODO/FIXME in public docs/
   - local markdown links resolve
   - optional: GitHub nightly workflow recent success
+  - Jev acceptance gate green on release PR head (network; soft if no runs yet)
   - optional: portable zip structural verify
 
 Exit 0 when all hard checks pass. Use --json for machine output.
@@ -271,6 +272,89 @@ def check_requirements_pins() -> CheckResult:
     )
 
 
+def check_jev_acceptance_gate(
+    *,
+    token: str | None = None,
+    head_sha: str | None = None,
+) -> CheckResult:
+    """Require green Jev acceptance workflow on release PR head when runs exist.
+
+    Soft-OK when the workflow has never run yet (first land) or API is unreachable.
+    Hard-fail when the latest completed run for the head SHA (or latest overall)
+    concluded with failure/cancelled. Owner decision 2026-12-10: release acceptance
+    without a green Jev gate is incomplete.
+    """
+    sha = (head_sha or os.environ.get("JEV_ACCEPTANCE_HEAD_SHA") or "").strip() or None
+    url = (
+        "https://api.github.com/repos/ca11mebaraka/jazz-scribe/actions/workflows/"
+        "jev-acceptance.yml/runs?per_page=20"
+    )
+    if sha:
+        url += f"&head_sha={sha}"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "jazz-scribe-release-checklist",
+    }
+    tok = token or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
+        return CheckResult(
+            "jev-acceptance-gate",
+            True,
+            f"skipped (API unavailable: {exc}); required green on release PR head",
+            soft=True,
+        )
+    runs = data.get("workflow_runs") or []
+    if not runs:
+        detail = "no jev-acceptance runs yet"
+        if sha:
+            detail += f" for head {sha[:12]}"
+        detail += " — required green on release PR head (soft until first run)"
+        return CheckResult("jev-acceptance-gate", True, detail, soft=True)
+
+    # Prefer latest completed run.
+    completed = [r for r in runs if r.get("status") == "completed"]
+    latest = completed[0] if completed else runs[0]
+    conclusion = latest.get("conclusion")
+    status = latest.get("status")
+    run_id = latest.get("id")
+    head = (latest.get("head_sha") or "")[:12]
+    if status != "completed":
+        return CheckResult(
+            "jev-acceptance-gate",
+            True,
+            f"latest jev-acceptance still {status} (run {run_id}, head {head}) — wait",
+            soft=True,
+        )
+    if conclusion == "success":
+        return CheckResult(
+            "jev-acceptance-gate",
+            True,
+            f"jev-acceptance success (run {run_id}, head {head})",
+        )
+    return CheckResult(
+        "jev-acceptance-gate",
+        False,
+        f"jev-acceptance conclusion={conclusion} (run {run_id}, head {head}) — "
+        "release acceptance blocked until green",
+    )
+
+
+def check_jev_acceptance_gate_offline() -> CheckResult:
+    """Placeholder listed under --skip-network so the checklist item is visible."""
+    return CheckResult(
+        "jev-acceptance-gate",
+        True,
+        "skipped (--skip-network); Jev acceptance gate must be green on release PR head",
+        soft=True,
+    )
+
+
 def check_candidate_notes(ver: str, candidate: str | None) -> CheckResult:
     if not candidate:
         return CheckResult(
@@ -319,8 +403,11 @@ def run_checklist(
         check_requirements_pins(),
         check_candidate_notes(ver, candidate),
     ]
-    if not skip_network:
+    if skip_network:
+        checks.append(check_jev_acceptance_gate_offline())
+    else:
         checks.append(check_nightly_green())
+        checks.append(check_jev_acceptance_gate())
     if zip_path is not None:
         from verify_release_zip import verify  # type: ignore
 
@@ -341,14 +428,22 @@ def run_checklist(
                     only,
                     False,
                     f"unknown check id {only!r}; known: "
-                    + ", ".join(sorted({c.id for c in [
-                        check_changelog(ver),
-                        check_docs_version_refs(ver),
-                        check_todo_in_docs(),
-                        check_local_doc_links(),
-                        check_requirements_pins(),
-                        check_candidate_notes(ver, candidate),
-                    ]})),
+                    + ", ".join(
+                        sorted(
+                            {
+                                c.id
+                                for c in [
+                                    check_changelog(ver),
+                                    check_docs_version_refs(ver),
+                                    check_todo_in_docs(),
+                                    check_local_doc_links(),
+                                    check_requirements_pins(),
+                                    check_candidate_notes(ver, candidate),
+                                    check_jev_acceptance_gate_offline(),
+                                ]
+                            }
+                        )
+                    ),
                 )
             ]
     # Hard rule: any non-soft ok=False fails.
