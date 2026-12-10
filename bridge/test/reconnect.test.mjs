@@ -3,29 +3,30 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { connectTcpWithRetry, runSessionWithReconnect } from "../src/tcp_client.mjs";
 
-async function listenEphemeral(handler) {
-  const server = net.createServer(handler);
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address();
-  return { server, port };
+async function reservePort() {
+  const probe = net.createServer();
+  const port = await new Promise((resolve, reject) => {
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => resolve(probe.address().port));
+  });
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
 }
 
 test("connectTcpWithRetry succeeds after initial refusals", async () => {
-  // Bind immediately on an ephemeral port, then close so early attempts refuse;
-  // reopen after a short delay so retries succeed (avoids fixed-port races on CI).
-  const { server, port } = await listenEphemeral((sock) => sock.end());
-  await new Promise((resolve) => server.close(resolve));
-
-  const reopen = setTimeout(() => {
+  const port = await reservePort();
+  const server = net.createServer((sock) => sock.end());
+  // Delay listen so the first client attempts get ECONNREFUSED, then succeed.
+  const listenLater = setTimeout(() => {
     server.listen(port, "127.0.0.1");
-  }, 250);
+  }, 300);
 
   let hits = 0;
   try {
     const socket = await connectTcpWithRetry("127.0.0.1", port, {
-      attempts: 10,
-      initialDelayMs: 100,
-      maxDelayMs: 400,
+      attempts: 12,
+      initialDelayMs: 80,
+      maxDelayMs: 300,
       onAttempt: () => {
         hits += 1;
       },
@@ -34,13 +35,13 @@ test("connectTcpWithRetry succeeds after initial refusals", async () => {
     assert.ok(hits >= 1);
     socket.end();
   } finally {
-    clearTimeout(reopen);
+    clearTimeout(listenLater);
     await new Promise((resolve) => server.close(resolve));
   }
 });
 
 test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () => {
-  const port = 18766;
+  const port = await reservePort();
   await assert.rejects(
     () =>
       connectTcpWithRetry("127.0.0.1", port, {
@@ -60,10 +61,12 @@ test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () 
 
 test("runSessionWithReconnect retries after mid-session socket close", async () => {
   let connects = 0;
-  const { server, port } = await listenEphemeral(() => {
+  const port = await reservePort();
+  const server = net.createServer((sock) => {
     connects += 1;
-    // Accept only — fail/retry is driven by the session callback (no destroy race).
+    sock.resume();
   });
+  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
 
   let sessions = 0;
   try {
@@ -75,7 +78,6 @@ test("runSessionWithReconnect retries after mid-session socket close", async () 
         if (meta.attempt === 1) {
           throw new Error("ingest socket closed mid-session");
         }
-        // Second attempt: clean exit.
       },
       {
         attempts: 3,
