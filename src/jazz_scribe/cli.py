@@ -1121,6 +1121,27 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         action="store_true",
         help="Показать окно Chromium (отладка; по умолчанию headless)",
     )
+    from jazz_scribe.live import parse_cli_max_queued_audio_seconds
+
+    live.add_argument(
+        "--max-queued-audio-seconds",
+        type=parse_cli_max_queued_audio_seconds,
+        default=None,
+        help=(
+            "Лимит backlog PCM в очереди ASR, сек (default 300, must be > 0; "
+            "переполнение — drop oldest → lost_audio_seconds). "
+            "Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS"
+        ),
+    )
+    live.add_argument(
+        "--chromium-low-memory",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt-in: снизить RSS Chromium (renderer limit / disable extensions). "
+            "Default off. Env: JAZZ_CHROMIUM_LOW_MEMORY=1"
+        ),
+    )
     live.add_argument(
         "--trust-system-ca",
         action="store_true",
@@ -1935,6 +1956,8 @@ def _cmd_live(args: argparse.Namespace, *, debug: bool = False) -> int:
         trust_system_ca=bool(getattr(args, "trust_system_ca", False)),
         room_url=getattr(args, "room_url", None),
         no_ask_url=bool(getattr(args, "no_ask_url", False)),
+        max_queued_audio_seconds=getattr(args, "max_queued_audio_seconds", None),
+        chromium_low_memory=bool(getattr(args, "chromium_low_memory", False)),
         write_protocol_fn=_proto,
         polish=_polish_from_asr_config(
             asr_cfg,

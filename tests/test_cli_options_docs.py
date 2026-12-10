@@ -143,7 +143,7 @@ def test_option_counts_match_argparse() -> None:
         f"argparse add_argument={argparse_n} yaml options={yaml_n} "
         f"(asr={len(asr_opts)} other={len(options)}; applies={applies})"
     )
-    assert argparse_n == 178
+    assert argparse_n == 180
     assert set(applies) == set(cat.asr_applies_to)
 
 

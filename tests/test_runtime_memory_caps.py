@@ -123,6 +123,61 @@ def test_rss_mb_windows_uses_working_set(monkeypatch: pytest.MonkeyPatch) -> Non
     assert env_release_every() == 0
 
 
+def test_rss_mb_windows_pid_sets_closehandle_argtypes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Win64 Toolhelp path must type CloseHandle / OpenProcess (review #213)."""
+    import ctypes
+
+    monkeypatch.setattr(mem.sys, "platform", "win32")
+
+    class _CFunc:
+        def __init__(self, fn):  # noqa: ANN001
+            self._fn = fn
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, *args, **kwargs):  # noqa: ANN002, ANN003
+            return self._fn(*args, **kwargs)
+
+    closed: list[object] = []
+    opened_access: list[int] = []
+
+    def _open(access, _inherit, _pid):  # noqa: ANN001
+        opened_access.append(int(access))
+        return 99
+
+    def _close(handle):  # noqa: ANN001
+        closed.append(handle)
+        return 1
+
+    def _k32_get(_handle, ptr, _cb):  # noqa: ANN001
+        ptr._obj.WorkingSetSize = 3 * 1024 * 1024
+        return 1
+
+    open_fn = _CFunc(_open)
+    close_fn = _CFunc(_close)
+    fake_kernel = SimpleNamespace(
+        OpenProcess=open_fn,
+        CloseHandle=close_fn,
+        K32GetProcessMemoryInfo=_CFunc(_k32_get),
+    )
+
+    def fake_windll(name: str, use_last_error: bool = False):  # noqa: ARG001
+        if name == "kernel32":
+            return fake_kernel
+        raise OSError(f"no {name}")
+
+    with patch.object(ctypes, "WinDLL", fake_windll, create=True):
+        assert mem._rss_mb_windows_pid(1234) == pytest.approx(3.0)
+    assert open_fn.argtypes is not None
+    assert close_fn.argtypes is not None
+    assert closed == [99]
+    assert opened_access
+    # Must not request PROCESS_VM_READ (0x0010).
+    assert all((access & 0x0010) == 0 for access in opened_access)
+
+
 def test_release_asr_caches_torch_and_trim(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mem.sys, "platform", "linux")
     torch = SimpleNamespace(

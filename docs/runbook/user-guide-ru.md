@@ -204,15 +204,36 @@ meetings\<meeting-id>\
 - `protocol.md`
 - `run_meta.json` — сводка прогона (см. ниже)
 
-Ключевые поля `run_meta.json` после live/finish (issue #52):
+Ключевые поля `run_meta.json` после live/finish (issue #52 / schema 2):
 
 | Поле | Смысл |
 |------|--------|
+| `metrics_schema_version` | `2` после этой поставки; отсутствие = legacy |
 | `median_rtf` | медиана real-time factor по ASR-чанкам |
-| `p50_latency_ms` / `max_latency_ms` | задержка распознавания utterance |
-| `peak_rss_mb` / `rss_mb` | пик и текущий RSS процесса |
+| `p50_latency_ms` / `p95_latency_ms` / `max_latency_ms` | задержка распознавания utterance (ASR compute) |
+| `peak_rss_mb` / `rss_mb` | пик и текущий RSS **процесса Python** (семантика schema 1 сохранена) |
+| `rss_before_mb` / `rss_growth_mb` | self RSS на старте и рост пика |
+| `peak_rss_bridge_mb` / `peak_rss_tree_mb` / `rss_tree_mb` | пик дерева Node+Chromium и self+tree (Windows Toolhelp; `null` без bridge) |
+| `rss_probe` | `win_working_set_tree_v1` / `linux_vmrss_tree_v1` / `…_disabled` |
 | `max_queue_lag_seconds` / `lost_audio_seconds` | отставание очереди / потерянное аудио |
 | `asr_chunks` / `cpu_threads` | число чанков и потоки ASR |
+
+### Память на DLP-ноуте (ручки)
+
+| Ручка | Default | Качество ASR |
+|-------|---------|--------------|
+| `--asr-profile fast\|balanced\|quality` | `balanced` | **да**, меняет модель |
+| `--window-seconds` | `20` (live) | косвенно (сегментация) |
+| `--asr-low-memory` | off | **да** (меньший Whisper) |
+| `--max-queued-audio-seconds` | `300` (live; env `JAZZ_MAX_QUEUED_AUDIO_SECONDS`) | при overflow — drop audio |
+| `JAZZ_ASR_RELEASE_EVERY` | `2` | нет (GC/trim, модель на месте) |
+| `JAZZ_RSS_TREE=0` | tree on | нет (только метрики) |
+| `JAZZ_RSS_POLL_INTERVAL_MS` | `2000` | нет |
+| `--chromium-low-memory` / `JAZZ_CHROMIUM_LOW_MEMORY=1` | **off** | нет на текст; риск WebRTC — opt-in |
+
+`JAZZ_ASR_UNLOAD_IDLE_S` **не** в этом релизе: unload без ленивого reload ломал ASR; перенесено в backlog.
+
+Default `max_queued` для live **не** снижен (300). Значения ≤0 / нечисло в env → fallback 300 с предупреждением; CLI ≤0 — ошибка.
 
 Пер-чанковая `latency_ms` также пишется в `events.jsonl` (`asr_chunk`).
 

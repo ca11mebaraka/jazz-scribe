@@ -182,6 +182,8 @@ Seeded chaos на ускоренной mock-встрече (инварианты
 | `--room-url` |  | Invite URL на этот запуск (https://…/calls/<id>?psw=***); перекрывает .env; не сохраняется |
 | `--no-ask-url` |  | Не спрашивать URL конференции интерактивно |
 | `--headed` |  | Показать окно Chromium (по умолчанию headless) |
+| `--max-queued-audio-seconds` |  | Лимит backlog PCM в очереди ASR, сек (env JAZZ_MAX_QUEUED_AUDIO_SECONDS) |
+| `--chromium-low-memory` |  | Opt-in снизить RSS Chromium (env JAZZ_CHROMIUM_LOW_MEMORY=1) |
 | `--trust-system-ca` | False | Доверять системному CA Windows для TLS (DLP/прокси) |
 | `--protocol-provider` | none | Сборщик протокола после Ctrl+C (default none) |
 

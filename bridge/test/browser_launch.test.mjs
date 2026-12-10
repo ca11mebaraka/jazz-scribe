@@ -14,6 +14,20 @@ test("chromiumLaunchOptions ignores Playwright --mute-audio default", () => {
   assert.ok(opts.args.includes("--autoplay-policy=no-user-gesture-required"));
   assert.ok(!opts.args.includes("--use-fake-device-for-media-stream"));
   assert.ok(!opts.args.includes(PLAYWRIGHT_MUTE_AUDIO_ARG));
+  assert.ok(!opts.args.includes("--renderer-process-limit=2"));
+});
+
+test("chromiumLaunchOptions adds low-memory args only when env set", () => {
+  const prev = process.env.JAZZ_CHROMIUM_LOW_MEMORY;
+  process.env.JAZZ_CHROMIUM_LOW_MEMORY = "1";
+  try {
+    const opts = chromiumLaunchOptions({ headless: true });
+    assert.ok(opts.args.includes("--renderer-process-limit=2"));
+    assert.ok(opts.args.includes("--disable-extensions"));
+  } finally {
+    if (prev === undefined) delete process.env.JAZZ_CHROMIUM_LOW_MEMORY;
+    else process.env.JAZZ_CHROMIUM_LOW_MEMORY = prev;
+  }
 });
 
 test("argvAllowsAudioCapture rejects muted Chromium argv", () => {
