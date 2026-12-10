@@ -83,8 +83,18 @@ def test_self_check_portable_fails_on_numpy2(
     assert any("numpy 2.0.0" in f for f in result.failures)
 
 
-def test_self_check_long_path_probe_reports(tmp_path: Path) -> None:
+def test_self_check_long_path_probe_reports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Probe is win32-only (MAX_PATH); pin platform so Linux/darwin CI still cover it.
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "win32")
     home = make_minimal_app_home(tmp_path / "app")
+    # Stub portable node so resolve_node_exe does not call shutil.which under win32.
+    node = home / "runtime" / "node" / "node.exe"
+    node.parent.mkdir(parents=True, exist_ok=True)
+    node.write_bytes(b"stub")
     result = run_self_check(app_home=home)
     assert result.ok, result.failures
     joined = "\n".join(result.checks + result.warnings)
