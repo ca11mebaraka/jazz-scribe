@@ -24,8 +24,10 @@ jazz-scribe — быстрый старт (macOS Apple Silicon, zip + shell)
      ./jazz-scribe.sh selftest --mode offline --perfect-hyp --corpus smoke_ru --asr mock
      ./jazz-scribe.sh live --asr auto --asr-profile balanced
 
-7. Обновление = новый zip поверх. Каталог данных (JAZZ_SCRIBE_HOME,
+7. Обновление = только новый zip поверх. Каталог данных (JAZZ_SCRIBE_HOME,
    models/, meetings/, logs/, .env) не удаляйте. Автообновления нет.
+   Не делайте pip install в установленную копию. Не используйте brew Python:
+   продукт запускает только runtime/python/bin/python3 (PBS 3.11.x).
 
 Подробности: README-macos.md
 Приёмка на M3: docs/runbook/macos-acceptance-ru.md

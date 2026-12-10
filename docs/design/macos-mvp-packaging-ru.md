@@ -1,9 +1,9 @@
-# Design note: macOS MVP — zip + shell (задача #23 B/C/D)
+# Design note: macOS MVP — zip + shell (задачи #23 B/C/D + #24)
 
 Дата: 2026-12-10 (Europe/Moscow).  
-Статус: **accepted for implementation** (решения владельца зафиксированы; этот документ — обоснование формата сборки до кода).  
+Статус: **accepted for implementation** (решения владельца зафиксированы; этот документ — обоснование до/вместе с кодом).  
 База: `docs/design/macos-feasibility-ru.md` (go с ограничениями).  
-Связь: SAV-126 / #23 части B, C, D.
+Связь: SAV-126 / #23 B–D; дополнение #24 (PBS 3.11 pin, freeze, CI).
 
 ## Зафиксированные решения владельца (не обсуждаются)
 
@@ -15,102 +15,87 @@
 | Первый запуск | ПКМ → Открыть **или** `xattr -dr com.apple.quarantine` |
 | Паритет | функции и модели с Windows (GigaAM `v2_rnnt` + faster-whisper-профили, selftest/`--mp3-dir`, глоссарий, live) |
 | Движок | **не меняем** |
-| Обновление | новый zip поверх; данные в `JAZZ_SCRIBE_HOME` не трогаем |
+| Обновление | **только новый zip** поверх; данные в `JAZZ_SCRIBE_HOME` не трогаем; **`pip install` в живую установку запрещён** |
+| Python | **только** вендоренный python-build-standalone **3.11.x** с точным пином + sha256 |
 | Каналы | **без** logic-канала и fingerprint-гейта |
-| Параллельная работа | `live.py`, `paths.py`, bridge, `ci.yml` — **не трогать** в этом PR |
 
 ## Выбор формата packager: shell vs Python
 
-### Варианты
-
 | Вариант | Плюсы | Минусы |
 |---------|-------|--------|
-| **A. `scripts/package-macos.sh` (bash)** | Нативный для macOS runner; зеркало «платформенный скрипт» как `package-windows.ps1`; легко `bash -n` / shellcheck на Linux CI; без лишнего host-Python | Длинный bash; осторожность с кавычками |
-| B. `scripts/package-macos.py` | Удобнее сложная логика/тесты | Курица-яйцо (packager на host Python, продукт — vendored PBS); меньше паритета с Windows-подходом |
-| C. Гибрид (py + thin sh) | Гибкость | Два входа, выше риск рассинхрона |
+| **A. `scripts/package-macos.sh` (bash)** | Нативный для macOS; зеркало Windows PS1; `bash -n` / shellcheck на Linux | Длинный bash |
+| B. Python packager | Удобнее сложная логика | Курица-яйцо vs vendored PBS |
+| C. Гибрид | Гибкость | Два входа |
 
-### Рекомендация (принята)
+**Принято: A.** PBS bootstrap вынесен в `scripts/bootstrap-macos-pbs.sh` (sha256), packager и CI его переиспользуют.
 
-**A — `scripts/package-macos.sh`.**
+## Python runtime (#24)
 
-Обоснование:
+Пин в репозитории: `packaging/macos-python-build-standalone.pin`
 
-1. Сборка ставит **darwin-arm64** Python/Node и pip-колёса **на macOS**; язык runner’а — bash/zsh.
-2. Критерий «без sudo и без brew» закрывается скачиванием **python-build-standalone** (`install_only`, `aarch64-apple-darwin`) и официального Node tarball — shell достаточен.
-3. Статические проверки на Linux CI (`bash -n`, shellcheck если есть, pytest по составу текста/контракту лаунчера) не требуют Apple Silicon.
-4. Полный zip **не** собирается на Linux: bundled Darwin-Python нельзя выполнить на Linux для `pip install`. Сборка zip = **macOS runner** (открытый вопрос владельцу; в этот PR `ci.yml` не добавляем).
+| Поле | Значение (текущий пин) |
+|------|-------------------------|
+| tag | `20261208` |
+| version | `3.11.18` |
+| archive | `cpython-3.11.18+20261208-aarch64-apple-darwin-install_only.tar.gz` |
+| sha256 | `0c43a8db2032961456bce4daf81173ac4fd00d315839a3b71c588528ab7fe702` (проверен скачиванием на Linux-агенте) |
+
+Правила:
+
+1. `jazz-scribe.sh` запускает **только** `runtime/python/bin/python3`. Нет fallback на `PATH` / brew.
+2. `package-macos.sh` не принимает override версии Python с CLI; только pin-файл; при отсутствии вендоренного — RU-ошибка и exit ≠ 0.
+3. Системный и Homebrew Python **запрещены** для продукта.
+
+### Почему не brew / не system Python
+
+| Причина | Пояснение |
+|---------|-----------|
+| Нет torch в brew как продукта | ASR-стек ставится из PyPI с точными пинами; brew не является каналом поставки GigaAM/torch |
+| PEP 668 | system/brew Python часто «externally managed» — `pip install` в него ломается или требует `--break-system-packages` |
+| `brew upgrade` | плавающие версии ломают воспроизводимость freeze / RTF |
+| Portable контракт | zip должен быть relocatable: `runtime/python` внутри архива |
+
+## Зависимости
+
+| Файл | Роль |
+|------|------|
+| `requirements/macos-constraints.txt` | Жёсткие пины: `torch==2.5.1`, `torchaudio==2.5.1`, `onnxruntime==1.17.3`, `numpy==1.26.4`, … |
+| `requirements/macos-freeze.txt` | Полный etalon `pip freeze` (без path-install jazz-scribe) |
+
+Сборка: `pip install -c constraints -r freeze`, затем path-install jazz-scribe с `-c`, затем `pip check` + сравнение freeze.
+
+**av:** Windows etalon `19.0.2` (cp312-abi3). На CPython **3.11** arm64 этого колеса нет; macOS pin = `av==18.1.1` (есть `cp311-abi3-macosx_14_0_arm64`). Зафиксированное macOS-only расхождение из‑за PBS 3.11.
+
+**Происхождение freeze:** файл составлен на Linux из Windows etalon + PyPI probe; **не** снят `pip freeze` на живом Mac. CI job `macos-asr-runtime` ставит стек на `macos-15`, сверяет freeze и выкладывает артефакт `macos-pip-freeze.txt` — при drift обновить etalon из артефакта.
+
+## Playwright / Chromium
+
+Пин: `packaging/macos-playwright.pin` (`playwright-core==1.65.2` из lockfile, chromium revision `1255`).  
+CI и packager падают при расхождении lock ↔ pin ↔ `browsers.json` ↔ установленный каталог Chromium.
+
+## CI
+
+Job **`macOS ASR runtime (PBS 3.11)`** (`macos-asr-runtime`) в **конце** `.github/workflows/ci.yml`, `runs-on: macos-15`.  
+Имя/ключ отличны от PR #209 `Test macOS (macos-15)` / `test-macos`, чтобы снизить конфликт merge.  
+Live не запускается. Windows jobs не меняются по смыслу.
+
+## Политика обновления
+
+Только новый `jazz-scribe-*-macos-arm64.zip` поверх.  
+Запрещено: `pip install` / `pip install -U` в уже распакованную копию (launcher не вызывает pip; docs/runbook явно запрещают; статический тест ищет `pip install` вне packager/bootstrap/CI helper scripts).
 
 ## Раскладка артефакта
 
 ```text
 jazz-scribe-<ver>-macos-arm64.zip
-  jazz-scribe.sh          # set -euo pipefail; JAZZ_SCRIBE_HOME; runtime/{python,node,browser}
-  VERSION
-  README.txt              # краткий старт (из packaging/README-macos.txt)
-  LICENSE, .env.example
-  runtime/python/         # python-build-standalone → bin/python3
-  runtime/node/           # Node darwin-arm64 (bin/node)
-  runtime/browser/        # Playwright Chromium (PLAYWRIGHT_BROWSERS_PATH)
-  bridge/                 # npm ci + build:browser + prune
-  models/manifest.json
-  meetings/  logs/
-  docs/runbook/           # в т.ч. macos-acceptance-ru.md
+  jazz-scribe.sh
+  VERSION, README.txt, LICENSE, .env.example
+  runtime/python/          # PBS 3.11.x + site-packages; PYTHON_BUILD_STANDALONE.pin
+  runtime/node/
+  runtime/browser/         # Chromium + PLAYWRIGHT.pin
+  bridge/, models/, meetings/, logs/, docs/runbook/
 ```
 
-Контракт с кодом (правки путей — у параллельного исполнителя): лаунчер выставляет `JAZZ_SCRIBE_HOME`, `PATH` к `runtime/python/bin`, `runtime/node`, `runtime/node/bin`, и ожидает Chromium под `runtime/browser`.
+## Что сознательно не делаем
 
-## Python runtime
-
-- Источник: **python-build-standalone** `cpython-3.12.x+YYYYMMDD-aarch64-apple-darwin-install_only.tar.gz` (GitHub Releases astral-sh).
-- Почему не системный Python / brew: критерий без sudo/brew; воспроизводимая версия в zip.
-- Почему не embeddable CPython как на Windows: у CPython нет официального macOS embeddable zip того же класса; PBS `install_only` — принятый portable-префикс.
-
-## Node / Chromium
-
-- Node: `https://nodejs.org/dist/v<ver>/node-v<ver>-darwin-arm64.tar.gz` (тот же major, что Windows portable, по умолчанию 22.23.5).
-- Chromium: `playwright-core` CLI `install chromium` с `PLAYWRIGHT_BROWSERS_PATH=<layout>/runtime/browser`.
-- Флаг `--skip-browser` для ускоренных сборок (как Windows `-SkipBrowser`).
-
-## ASR pins (часть C)
-
-Отдельный файл `requirements/macos-constraints.txt` (Windows-файлы не меняем):
-
-- `torch==2.5.1`, `torchaudio==2.5.1` — **обычные** колёса PyPI `macosx_11_0_arm64` (**не** `+cpu` index).
-- `onnxruntime==1.17.3` — `macosx_11_0_universal2`.
-- `av==19.0.2` — `macosx_14_0_arm64` (PyAV для `--mp3-dir`).
-- Транзитивы Whisper/GigaAM — те же версии, что в Windows freeze, где применимо; без Windows-only пакетов (`pyreadline3` и т.п.).
-
-Packager: `pip install` jazz-scribe + extras с `-c requirements/macos-constraints.txt`; torch/torchaudio ставятся с PyPI (не pytorch.org/cpu).
-
-## Лаунчер CLI (паритет Windows)
-
-Те же команды через `./jazz-scribe.sh …` / aliases:
-
-- `selftest` (в т.ч. `--mp3-dir`), `live`, `fetch-models` / `--fetch-models`, `self-check` / `--self-check`, `doctor`, `preflight`, `glossary`, …
-
-## Документация
-
-| Файл | Назначение |
-|------|------------|
-| `README-macos.md` | Распаковка, quarantine, `JAZZ_SCRIBE_HOME`, обновление zip |
-| `docs/runbook/macos-acceptance-ru.md` | Пошаговая приёмка на M3 для не-разработчика |
-| `packaging/README-macos.txt` | Краткий README внутри zip |
-
-## Тесты (Linux CI)
-
-`tests/test_macos_packaging_static.py`:
-
-- наличие скриптов/лаунчера/constraints/README;
-- `set -euo pipefail`, кавычки/`JAZZ_SCRIBE_HOME`/`runtime/{python,node,browser}` в лаунчере;
-- CLI aliases как в `jazz-scribe.cmd`;
-- pins в `macos-constraints.txt`;
-- `bash -n` на скриптах; shellcheck **если** бинарь есть (иначе skip, не fail).
-
-Не требуют macOS runner и не правят `ci.yml`.
-
-## Что этот PR сознательно не делает
-
-- Не трогает версию, CHANGELOG, release-notes, `[project.scripts]`, `runtime_fingerprint.*`, Windows packager/updater/requirements Windows, `ci.yml`.
-- Не создаёт релиз/тег/GitHub Release.
-- Не мержит PR; issue закрывает исполнитель при мерже.
-- Не проверяет RTF/live на реальном Mac (ждёт владельца).
+Версия / CHANGELOG / release-notes / `runtime_fingerprint.*` / Windows packager/updater / merge без запроса владельца.

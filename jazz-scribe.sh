@@ -1,31 +1,23 @@
 #!/usr/bin/env bash
 # Primary portable launcher for macOS arm64 (zip + shell MVP).
 # Analog of jazz-scribe.cmd (ADR-0004 Windows). No sudo / no brew.
+# Python: ONLY vendored runtime/python/bin/python3 (python-build-standalone).
+# Updates: replace the zip — never `pip install` into a live install.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export JAZZ_SCRIBE_HOME="${JAZZ_SCRIBE_HOME:-$ROOT}"
-export PATH="${JAZZ_SCRIBE_HOME}/runtime/python/bin:${JAZZ_SCRIBE_HOME}/runtime/python:${JAZZ_SCRIBE_HOME}/runtime/node/bin:${JAZZ_SCRIBE_HOME}/runtime/node:${PATH}"
+export PATH="${JAZZ_SCRIBE_HOME}/runtime/python/bin:${JAZZ_SCRIBE_HOME}/runtime/node/bin:${JAZZ_SCRIBE_HOME}/runtime/node:${PATH}"
 export PYTHONUTF8=1
 export PYTHONIOENCODING=utf-8
 # Bundled Playwright Chromium lives under the portable layout.
 export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-${JAZZ_SCRIBE_HOME}/runtime/browser}"
 
-PY=""
-if [[ -x "${JAZZ_SCRIBE_HOME}/runtime/python/bin/python3" ]]; then
-  PY="${JAZZ_SCRIBE_HOME}/runtime/python/bin/python3"
-elif [[ -x "${JAZZ_SCRIBE_HOME}/runtime/python/bin/python" ]]; then
-  PY="${JAZZ_SCRIBE_HOME}/runtime/python/bin/python"
-elif [[ -x "${JAZZ_SCRIBE_HOME}/runtime/python/python3" ]]; then
-  PY="${JAZZ_SCRIBE_HOME}/runtime/python/python3"
-elif [[ -x "${JAZZ_SCRIBE_HOME}/runtime/python/python" ]]; then
-  PY="${JAZZ_SCRIBE_HOME}/runtime/python/python"
-elif command -v python3 >/dev/null 2>&1; then
-  PY="$(command -v python3)"
-elif command -v python >/dev/null 2>&1; then
-  PY="$(command -v python)"
-else
-  echo "jazz-scribe.sh: не найден Python (ожидался runtime/python/bin/python3)." >&2
+PY="${JAZZ_SCRIBE_HOME}/runtime/python/bin/python3"
+if [[ ! -x "$PY" ]]; then
+  echo "jazz-scribe.sh: не найден вендоренный Python:" >&2
+  echo "  ожидался: ${JAZZ_SCRIBE_HOME}/runtime/python/bin/python3" >&2
+  echo "Системный и Homebrew Python запрещены. Переустановите zip jazz-scribe-*-macos-arm64.zip." >&2
   exit 127
 fi
 
@@ -54,9 +46,11 @@ Help / explain (passed through to Python):
   ./jazz-scribe.sh --lang en live -h
 Full option tables: docs/cli-options-ru.md / docs/cli-options-en.md
 
+Обновление: только новым zip поверх. Не выполняйте pip install в установленную копию.
 Secrets via environment / .env only — never commit. See docs/runbook/README.md
 EOF
 }
+# NOTE: this launcher never runs pip; "pip install" appears only in the help text above.
 
 if [[ "${1:-}" == "--self-check" ]]; then
   shift
