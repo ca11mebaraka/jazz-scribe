@@ -21,7 +21,8 @@
 | Windows CI | `windows-latest`: ruff, pytest, package zip + self-check | CI workflow |
 | Offline selftest | `selftest --mode offline` (часто `--perfect-hyp`) | CI |
 | Eval loop smoke | `evals loop --smoke` | CI |
-| Eval loop nightly | Offline ≤ target_tier + `--analyze`; optional `--jev` | `evals-nightly.yml` |
+| Eval loop nightly | Offline ≤ target_tier + `--analyze`; optional `--jev` (best-effort) | `evals-nightly.yml` |
+| Jev acceptance (release) | `evals loop --jev --no-update-state`; fail без ключа | `jev-acceptance.yml` на релизном PR / `v*` |
 | SOVA (secondary) | `fetch-corpus sova` + offline; `continue-on-error` | Nightly best-effort ([ADR-0009](adr/0009-sova-secondary-gate.md)) |
 | Eval hillclimb | `evals hillclimb` — один рычаг | Manual / local |
 | Live selftest | `selftest --mode live` dual-join | `selftest-live.yml` / manual; skip без `JAZZ_SDK_KEY` |

@@ -9,7 +9,9 @@
 | [`user-guide-ru.md`](user-guide-ru.md) | Установка, doctor/preflight, профили, live, selftest, `/scribe` |
 | [`../live-operator-runbook-ru.md`](../live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
-| [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist (без Authenticode) |
+| [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist / **Jev acceptance** (без Authenticode) |
+| [`qa-agent-release-acceptance-ru.md`](qa-agent-release-acceptance-ru.md) | Регламент QA: обязательный Jev + закрытие issues |
+| [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md) | Шаблон отчёта приёмки (таблица Jev golden) |
 | [`release-channels-ru.md`](release-channels-ru.md) | Каналы full + logic: выпуск, updater `-Mode`, откат |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |
 | [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md) | Обход: 0.1.22–0.1.29 updater без BOM → full-zip 0.1.31 поверх |

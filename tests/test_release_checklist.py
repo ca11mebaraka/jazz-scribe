@@ -83,6 +83,63 @@ def test_docs_version_refs_covers_user_facing_docs() -> None:
     assert data["checks"][0]["ok"] is True
 
 
+def test_jev_acceptance_gate_listed_on_skip_network() -> None:
+    """Checklist must surface the mandatory Jev acceptance item even offline."""
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "scripts" / "release_checklist.py"),
+            "--skip-network",
+            "--json",
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    data = json.loads(proc.stdout)
+    assert data["ok"] is True
+    ids = [c["id"] for c in data["checks"]]
+    assert "jev-acceptance-gate" in ids
+    gate = next(c for c in data["checks"] if c["id"] == "jev-acceptance-gate")
+    assert gate["ok"] is True
+    assert gate.get("soft") is True
+    assert "release PR" in gate["detail"]
+
+
+def test_jev_acceptance_gate_hard_fail_on_red_run(monkeypatch) -> None:
+    sys.path.insert(0, str(REPO / "scripts"))
+    import release_checklist as rc
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            payload = {
+                "workflow_runs": [
+                    {
+                        "id": 99,
+                        "status": "completed",
+                        "conclusion": "failure",
+                        "head_sha": "abc123def456",
+                    }
+                ]
+            }
+            return json.dumps(payload).encode("utf-8")
+
+    monkeypatch.setattr(rc.urllib.request, "urlopen", lambda *a, **k: _Resp())
+    result = rc.check_jev_acceptance_gate(head_sha="abc123def456")
+    assert result.id == "jev-acceptance-gate"
+    assert result.ok is False
+    assert result.soft is False
+    assert "failure" in result.detail
+
+
 def test_doctor_alias_runs_self_check() -> None:
     # Full ``doctor`` extends self-check; pin offline + low disk floor for CI stability.
     env = os.environ.copy()

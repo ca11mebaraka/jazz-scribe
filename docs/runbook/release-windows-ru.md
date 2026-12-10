@@ -35,12 +35,28 @@ Dry-run на GitHub (полная сборка на `windows-latest`, **без**
 | Размер | soft ≤ 1.5 GiB, hard ≤ 2 GiB (лимит GitHub asset) |
 | CPU torch | pin `2.5.1` в portable-asr; bump >2.5.1 — отдельный регресс |
 
+## Jev acceptance (обязательно с 2026-12-10)
+
+Приёмка релиза **без зелёного** workflow **Jev acceptance** не считается выполненной.
+
+| Триггер | Поведение |
+|---------|-----------|
+| Релизный PR (`release:` / `release/*` / label `release`) | `evals loop --jev --no-update-state`; нет `TYPESAFE_API_KEY` → **fail** (не skip) |
+| Push тега `v*` | тот же гейт |
+| Nightly | по-прежнему best-effort skip без ключа |
+
+Дизайн: [`../design/jev-acceptance-gate-ru.md`](../design/jev-acceptance-gate-ru.md).  
+Регламент QA + таблица кейсов: [`qa-agent-release-acceptance-ru.md`](qa-agent-release-acceptance-ru.md), шаблон [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md).
+
+**Branch protection:** required status check с именем джобы **Jev acceptance** владелец включает вручную в Settings → Branches (из репозитория назначить нельзя). До включения — гейт всё равно публикует check; по регламенту красный Jev блокирует приёмку.
+
 ## Публикация тега (только после зелёной репетиции)
 
 1. Поднять `version` в `pyproject.toml`, перенести `[Unreleased]` → `## [x.y.z] - date`  
-2. `git tag vX.Y.Z` **только** на `origin/main` HEAD  
-3. Push tag → workflow Release (не dry-run) создаёт GitHub Release и прикрепляет zip + checksums  
-4. Не публиковать, если tag ≠ main HEAD (guard в workflow)
+2. Убедиться, что **Jev acceptance** зелёный на HEAD релизного PR  
+3. `git tag vX.Y.Z` **только** на `origin/main` HEAD  
+4. Push tag → workflow Release (не dry-run) создаёт GitHub Release и прикрепляет zip + checksums; снова гоняется Jev acceptance на теге  
+5. Не публиковать, если tag ≠ main HEAD (guard в workflow)
 
 ## Smoke после распаковки (Windows)
 
@@ -72,7 +88,7 @@ Job Lint вызывает:
 python scripts/release_checklist.py --skip-network
 ```
 
-Перед настоящим тегом прогоните тот же скрипт без `--skip-network` (nightly status — soft) и с `--zip` на dry-run артефакт.
+Перед настоящим тегом прогоните тот же скрипт без `--skip-network` (nightly status — soft; **`jev-acceptance-gate`** — hard fail при красном прогоне на HEAD) и с `--zip` на dry-run артефакт.
 
 ## Связанные документы
 

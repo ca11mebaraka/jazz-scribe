@@ -1,9 +1,9 @@
 # Дизайн: Jev (TypeSafe) в тестировании jazz-scribe
 
-Дата: 2026-12-05 (Europe/Moscow).  
-Статус: **design + wave 1 implemented** — protocol judge на синтетических golden; opt-in `--jev`.  
-Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114).  
-Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`selftest-ru.md`](selftest-ru.md), ADR [`0003-llm-provider-layer.md`](../adr/0003-llm-provider-layer.md), эпик eval [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
+Дата: 2026-12-05 (Europe/Moscow); приёмка релиза обновлена **2026-12-10**.  
+Статус: **design + wave 1 implemented** — protocol judge на синтетических golden; CLI `--jev` остаётся opt-in для локального/nightly; **приёмка релиза — обязательный Jev-гейт** (не opt-in).  
+Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114); задача #26 / SAV-127.  
+Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`selftest-ru.md`](selftest-ru.md), [`jev-acceptance-gate-ru.md`](jev-acceptance-gate-ru.md), ADR [`0003-llm-provider-layer.md`](../adr/0003-llm-provider-layer.md), эпик eval [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 
 ## 1. Определение (подтверждено)
 
@@ -62,11 +62,17 @@ Egress: **allow-all** (без блокировок доменов). Секрет
 
 Фрагмент ответа judge-smoke: `covers_demo.noul=0.99`, `hallucinated_extra.noul=0.04`, `usage.total_tokens≈397`, latency ≈1.1 s. **Формат подходит** для судьи протоколов (§5).
 
-## 4. Первая волна
+## 4. Первая волна и приёмка релиза
 
-**Protocol judge на синтетических golden (offline, opt-in `--jev` / nightly).**
+**Protocol judge на синтетических golden** (`evals loop --jev`).
 
-Локальные ASR/offline решения eval loop остаются первичными; Jev — дополнительный semantic gate, не рычаг hillclimb.
+| Контур | Jev |
+|--------|-----|
+| Локальный CLI / PR CI smoke | opt-in `--jev`; без ключа — skip |
+| Nightly `evals-nightly.yml` | best-effort `--jev`; skip без ключа |
+| **Приёмка релиза** (`jev-acceptance.yml`) | **обязательный** гейт на релизном PR и тегах `v*`; нет ключа → job **красный** (не skip) |
+
+Локальные ASR/offline решения eval loop остаются первичными; Jev — semantic gate. Без зелёного Jev acceptance приёмка релиза **не выполнена** (решение владельца 2026-12-10). Детали: [`jev-acceptance-gate-ru.md`](jev-acceptance-gate-ru.md).
 
 ## 5. Встраивание (реализовано)
 
@@ -79,9 +85,10 @@ Egress: **allow-all** (без блокировок доменов). Секрет
 | Кейсы | `evals/jev/*.json` (только синтетика) |
 | CLI | `evals loop --jev` (skip без ключа) |
 | Тесты | `tests/test_jev_judge.py` (mock HTTP) |
-| Nightly | `.github/workflows/evals-nightly.yml` передаёт `TYPESAFE_API_KEY` + `--jev` |
+| Nightly | `.github/workflows/evals-nightly.yml` передаёт `TYPESAFE_API_KEY` + `--jev` (best-effort) |
+| Release acceptance | `.github/workflows/jev-acceptance.yml` — обязательный гейт; fail без ключа |
 
-PR smoke **без** `--jev` (облако не нужно для CI).
+PR smoke **без** `--jev` (облако не нужно для обычного CI). Релизный PR / тег `v*` — отдельно через `jev-acceptance.yml`.
 
 ## 6. План дальше
 
