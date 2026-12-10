@@ -1,7 +1,7 @@
 # Design: профиль RSS Windows + расширение run_meta (бизнес-задача #29, issue #52)
 
 Дата: 2026-12-10 (Europe/Moscow).  
-Статус: **design** (реализация в PR этапа 1+2, задача #29 / issue #52).  
+Статус: **design** (реализация в PR #213; `JAZZ_ASR_UNLOAD_IDLE_S` отложен в backlog — unload без reload).  
 Трекер: SAV-130.  
 Репозиторий: `ca11mebaraka/jazz-scribe` (`main` @ `468df67` на момент чтения).  
 Связанные: GitHub [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52); частично уже сделано в wave 11 (`peak_rss_mb` / `p50_latency_ms` / `max_latency_ms` для **процесса Python**).  

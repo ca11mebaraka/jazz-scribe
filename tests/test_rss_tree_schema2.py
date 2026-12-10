@@ -171,11 +171,69 @@ def test_legacy_run_meta_without_schema2_still_readable(tmp_path: Path) -> None:
     assert raw.get("app_version")
 
 
-def test_resolve_max_queued_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    from jazz_scribe.live import _resolve_max_queued_audio_seconds
+def test_resolve_max_queued_default_and_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    from jazz_scribe.live import (
+        DEFAULT_MAX_QUEUED_AUDIO_SECONDS,
+        _resolve_max_queued_audio_seconds,
+    )
 
+    monkeypatch.delenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", raising=False)
+    assert _resolve_max_queued_audio_seconds(None) == DEFAULT_MAX_QUEUED_AUDIO_SECONDS
     assert _resolve_max_queued_audio_seconds(90.0) == 90.0
+
     monkeypatch.setenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "150")
     assert _resolve_max_queued_audio_seconds(None) == 150.0
-    monkeypatch.delenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", raising=False)
-    assert _resolve_max_queued_audio_seconds(None) == 300.0
+
+
+def test_resolve_max_queued_rejects_zero_and_negative_cli() -> None:
+    import argparse
+
+    from jazz_scribe.live import (
+        _resolve_max_queued_audio_seconds,
+        parse_cli_max_queued_audio_seconds,
+    )
+
+    with pytest.raises(argparse.ArgumentTypeError):
+        parse_cli_max_queued_audio_seconds("0")
+    with pytest.raises(argparse.ArgumentTypeError):
+        parse_cli_max_queued_audio_seconds("-1")
+    with pytest.raises(argparse.ArgumentTypeError):
+        parse_cli_max_queued_audio_seconds("not-a-number")
+    with pytest.raises(ValueError):
+        _resolve_max_queued_audio_seconds(0.0)
+    with pytest.raises(ValueError):
+        _resolve_max_queued_audio_seconds(-5.0)
+
+
+def test_resolve_max_queued_env_fallback_and_clamp(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from jazz_scribe.live import (
+        DEFAULT_MAX_QUEUED_AUDIO_SECONDS,
+        MAX_QUEUED_AUDIO_SECONDS_CAP,
+        _resolve_max_queued_audio_seconds,
+        parse_cli_max_queued_audio_seconds,
+    )
+
+    monkeypatch.setenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "0")
+    assert _resolve_max_queued_audio_seconds(None) == DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    monkeypatch.setenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "-3")
+    assert _resolve_max_queued_audio_seconds(None) == DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    monkeypatch.setenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "not-a-number")
+    assert _resolve_max_queued_audio_seconds(None) == DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    monkeypatch.setenv("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "1e12")
+    assert _resolve_max_queued_audio_seconds(None) == MAX_QUEUED_AUDIO_SECONDS_CAP
+    assert parse_cli_max_queued_audio_seconds("1e12") == MAX_QUEUED_AUDIO_SECONDS_CAP
+    err = capsys.readouterr().err
+    assert "clamped" in err or "default" in err
+
+
+def test_chromium_low_memory_default_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    from jazz_scribe.asr.runtime_memory import env_chromium_low_memory
+
+    monkeypatch.delenv("JAZZ_CHROMIUM_LOW_MEMORY", raising=False)
+    assert env_chromium_low_memory() is False
+    monkeypatch.setenv("JAZZ_CHROMIUM_LOW_MEMORY", "0")
+    assert env_chromium_low_memory() is False
+    monkeypatch.setenv("JAZZ_CHROMIUM_LOW_MEMORY", "1")
+    assert env_chromium_low_memory() is True

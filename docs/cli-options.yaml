@@ -2762,13 +2762,13 @@ commands:
         ru: Лимит backlog PCM в очереди ASR, сек (env JAZZ_MAX_QUEUED_AUDIO_SECONDS)
         en: ASR backlog PCM cap in seconds (env JAZZ_MAX_QUEUED_AUDIO_SECONDS)
         explain_ru: |
-          Что делает: ограничивает накопление PCM в очереди ASR (default 300).
-          При переполнении — drop oldest → lost_audio_seconds (полнота vs RSS).
-          Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS. Default live не снижен в этой поставке.
+          Что делает: ограничивает накопление PCM в очереди ASR (default 300, must be > 0).
+          CLI ≤0 / non-finite — ошибка argparse. Env ≤0 / нечисло — fallback 300 + warning.
+          Огромные значения clamp до 86400. При переполнении — drop oldest → lost_audio_seconds.
         explain_en: |
-          What it does: caps PCM backlog in the ASR queue (default 300).
-          On overflow drops oldest audio → lost_audio_seconds (completeness vs RSS).
-          Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS. Live default is unchanged in this drop.
+          What it does: caps PCM backlog in the ASR queue (default 300, must be > 0).
+          CLI ≤0 / non-finite → argparse error. Env ≤0 / non-numeric → fallback 300 + warning.
+          Huge values clamped to 86400. On overflow drops oldest → lost_audio_seconds.
         default: null
       - flag: --chromium-low-memory
         positional: false

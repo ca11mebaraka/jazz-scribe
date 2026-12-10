@@ -23,13 +23,11 @@ from jazz_scribe.asr.runtime_memory import (
     env_release_every,
     env_rss_poll_interval_ms,
     env_rss_tree_enabled,
-    env_unload_idle_s,
     percentile_nearest_rank,
     release_asr_caches,
     rss_mb,
     sample_rss_tree,
     trim_set,
-    try_unload_asr_engine,
 )
 from jazz_scribe.chat_store import chat_record_from_event_detail
 from jazz_scribe.cpuinfo import physical_cpu_count
@@ -205,9 +203,6 @@ class MeetingPipeline:
         self._rss_probe = "unavailable"
         self._rss_poll_interval_ms = env_rss_poll_interval_ms()
         self._rss_tree_enabled = env_rss_tree_enabled()
-        self._unload_idle_s = env_unload_idle_s()
-        self._asr_unloaded = False
-        self._last_asr_activity_mono = time.monotonic()
         self._last_lag_alert_mono = 0.0
         self._last_alert_codes: set[str] = set()
         # Skip identical consecutive transcript lines (reconnect PCM double-fire).
@@ -1120,33 +1115,9 @@ class MeetingPipeline:
             except Exception:  # noqa: BLE001 — never kill poller
                 _LOG.debug("rss poll failed", exc_info=True)
 
-    def _maybe_unload_idle_asr(self) -> None:
-        """Opt-in unload after idle; default off (``JAZZ_ASR_UNLOAD_IDLE_S=0``)."""
-        idle_s = self._unload_idle_s
-        if idle_s <= 0:
-            return
-        with self._lock:
-            if self._asr_unloaded:
-                return
-            last = self._last_asr_activity_mono
-        if time.monotonic() - last < idle_s:
-            return
-        with self._asr_engine_lock:
-            try_unload_asr_engine(self.asr)
-        with self._lock:
-            self._asr_unloaded = True
-
     def _worker_loop(self) -> None:
-        idle_s = self._unload_idle_s
         while True:
-            try:
-                if idle_s > 0:
-                    item = self._q.get(timeout=1.0)
-                else:
-                    item = self._q.get()
-            except queue.Empty:
-                self._maybe_unload_idle_asr()
-                continue
+            item = self._q.get()
             if item is None:
                 self._q.task_done()
                 break
@@ -1155,9 +1126,6 @@ class MeetingPipeline:
                 wait_s = max(0.0, time.monotonic() - enqueued_at)
                 self.note_queue_lag(wait_s)
                 self._apply_pending_profile()
-                with self._lock:
-                    self._last_asr_activity_mono = time.monotonic()
-                    self._asr_unloaded = False
                 self._transcribe_and_flush(segment)
             except OSError as exc:
                 # ENOSPC / EACCES on the worker used to kill the thread, so

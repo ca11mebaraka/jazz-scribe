@@ -182,15 +182,6 @@ def env_rss_poll_interval_ms() -> int:
     return max(_RSS_POLL_MIN_MS, min(_RSS_POLL_MAX_MS, value))
 
 
-def env_unload_idle_s() -> float:
-    """Seconds of ASR worker idle before opt-in unload; ``0`` = off (default)."""
-    raw = os.environ.get("JAZZ_ASR_UNLOAD_IDLE_S", "0")
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return 0.0
-
-
 def env_chromium_low_memory() -> bool:
     """Opt-in Chromium RSS knobs for the bridge; default off."""
     raw = os.environ.get("JAZZ_CHROMIUM_LOW_MEMORY", "").strip().lower()
@@ -245,7 +236,6 @@ def _rss_mb_windows_pid(pid: int) -> float | None:
 
     PROCESS_QUERY_INFORMATION = 0x0400
     PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-    PROCESS_VM_READ = 0x0010
 
     try:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -256,11 +246,13 @@ def _rss_mb_windows_pid(pid: int) -> float | None:
     OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     OpenProcess.restype = wintypes.HANDLE
     CloseHandle = kernel32.CloseHandle
+    CloseHandle.argtypes = [wintypes.HANDLE]
+    CloseHandle.restype = wintypes.BOOL
 
-    access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ
-    handle = OpenProcess(access, False, int(pid))
+    # Design: QUERY_LIMITED only (no PROCESS_VM_READ — reduces AccessDenied noise).
+    handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
     if not handle:
-        handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, int(pid))
+        handle = OpenProcess(PROCESS_QUERY_INFORMATION, False, int(pid))
     if not handle:
         return None
 
@@ -343,8 +335,14 @@ def _parent_map_windows() -> dict[int, int]:
     CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
     CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     Process32FirstW = kernel32.Process32FirstW
+    Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    Process32FirstW.restype = wintypes.BOOL
     Process32NextW = kernel32.Process32NextW
+    Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    Process32NextW.restype = wintypes.BOOL
     CloseHandle = kernel32.CloseHandle
+    CloseHandle.argtypes = [wintypes.HANDLE]
+    CloseHandle.restype = wintypes.BOOL
 
     snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
     if not snap or snap == wintypes.HANDLE(-1).value:
@@ -488,22 +486,3 @@ def sample_rss_tree(
     )
 
 
-def try_unload_asr_engine(engine: object) -> bool:
-    """Best-effort opt-in unload; returns True if something was released."""
-    unloaded = False
-    unload = getattr(engine, "unload", None)
-    if callable(unload):
-        try:
-            unload()
-            unloaded = True
-        except Exception:  # noqa: BLE001
-            pass
-    for attr in ("_model", "model_obj", "_whisper"):
-        if hasattr(engine, attr) and getattr(engine, attr) is not None:
-            try:
-                setattr(engine, attr, None)
-                unloaded = True
-            except Exception:  # noqa: BLE001
-                pass
-    release_asr_caches()
-    return unloaded

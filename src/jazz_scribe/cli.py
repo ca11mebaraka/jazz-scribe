@@ -1121,12 +1121,14 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         action="store_true",
         help="Показать окно Chromium (отладка; по умолчанию headless)",
     )
+    from jazz_scribe.live import parse_cli_max_queued_audio_seconds
+
     live.add_argument(
         "--max-queued-audio-seconds",
-        type=float,
+        type=parse_cli_max_queued_audio_seconds,
         default=None,
         help=(
-            "Лимит backlog PCM в очереди ASR, сек (default 300; "
+            "Лимит backlog PCM в очереди ASR, сек (default 300, must be > 0; "
             "переполнение — drop oldest → lost_audio_seconds). "
             "Env: JAZZ_MAX_QUEUED_AUDIO_SECONDS"
         ),

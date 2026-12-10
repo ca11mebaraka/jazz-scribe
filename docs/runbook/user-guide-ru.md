@@ -230,9 +230,10 @@ meetings\<meeting-id>\
 | `JAZZ_RSS_TREE=0` | tree on | нет (только метрики) |
 | `JAZZ_RSS_POLL_INTERVAL_MS` | `2000` | нет |
 | `--chromium-low-memory` / `JAZZ_CHROMIUM_LOW_MEMORY=1` | **off** | нет на текст; риск WebRTC — opt-in |
-| `JAZZ_ASR_UNLOAD_IDLE_S` | `0` (off) | текст тот же после reload; latency spike |
 
-Default `max_queued` для live **не** снижен в этой поставке (вопрос владельцу).
+`JAZZ_ASR_UNLOAD_IDLE_S` **не** в этом релизе: unload без ленивого reload ломал ASR; перенесено в backlog.
+
+Default `max_queued` для live **не** снижен (300). Значения ≤0 / нечисло в env → fallback 300 с предупреждением; CLI ≤0 — ошибка.
 
 Пер-чанковая `latency_ms` также пишется в `events.jsonl` (`asr_chunk`).
 

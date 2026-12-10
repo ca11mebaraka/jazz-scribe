@@ -180,17 +180,17 @@ def _rss_mb_windows_pid(pid: int) -> float | None:
 
     PROCESS_QUERY_INFORMATION = 0x0400
     PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-    PROCESS_VM_READ = 0x0010
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     OpenProcess = kernel32.OpenProcess
     OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     OpenProcess.restype = wintypes.HANDLE
     CloseHandle = kernel32.CloseHandle
+    CloseHandle.argtypes = [wintypes.HANDLE]
+    CloseHandle.restype = wintypes.BOOL
 
-    access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ
-    handle = OpenProcess(access, False, int(pid))
+    handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
     if not handle:
-        handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, int(pid))
+        handle = OpenProcess(PROCESS_QUERY_INFORMATION, False, int(pid))
     if not handle:
         return None
 
@@ -247,8 +247,14 @@ def _list_processes_windows() -> list[ProcessRss]:
     CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
     CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     Process32FirstW = kernel32.Process32FirstW
+    Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    Process32FirstW.restype = wintypes.BOOL
     Process32NextW = kernel32.Process32NextW
+    Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    Process32NextW.restype = wintypes.BOOL
     CloseHandle = kernel32.CloseHandle
+    CloseHandle.argtypes = [wintypes.HANDLE]
+    CloseHandle.restype = wintypes.BOOL
 
     snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
     if not snap or snap == wintypes.HANDLE(-1).value:

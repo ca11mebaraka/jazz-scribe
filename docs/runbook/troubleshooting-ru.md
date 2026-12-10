@@ -35,7 +35,7 @@
 | GigaAM OOM / RSS ~2 ГБ | Норма для v2_* на CPU | `--asr-profile fast` (ctc) или Whisper fallback; не держать параллельно turbo |
 | Длинная реплика >25 с | GigaAM longform threshold | Portable stitch 20 с / 0.5 с overlap / pause-snap ±1 с (без pyannote); см. `long-meeting-sim` |
 | RSS «растёт» на длинной встрече | Часто `ru_maxrss` (пик), не текущий VmRSS | Смотрите `rss_mb` / `peak_rss_mb` (self) и `peak_rss_tree_mb` (Python+Node+Chromium); `rss_plateau_delta_mb` после `long-meeting-sim`. Caps: RTF deque, chat-id set, `release_asr_caches`. Откат дерева: `JAZZ_RSS_TREE=0` |
-| DLP съедает ОЗУ / мало WorkingSet | Внешний агент + Chromium | `--max-queued-audio-seconds` (не терять качество модели), `JAZZ_ASR_RELEASE_EVERY`, opt-in `--chromium-low-memory`; unload idle только `JAZZ_ASR_UNLOAD_IDLE_S>0`. Замер: `scripts/measure_rss_components.py` |
+| DLP съедает ОЗУ / мало WorkingSet | Внешний агент + Chromium | `--max-queued-audio-seconds` (>0; default 300), `JAZZ_ASR_RELEASE_EVERY`, opt-in `--chromium-low-memory`. Unload idle ASR — backlog (нет reload). Замер: `scripts/measure_rss_components.py` |
 | Bridge упал mid-meeting (код ≠0) | Chromium / сеть / leave | Частичный `transcript.md` сохранён; `live --meeting-id <тот же>` допишет папку; затем `protocol` |
 | WER резко хуже на live, чем на файле 16 кГц | Capture 48 кГц без ресемпла | Обновить bridge (≥wave7): resample→16 кГц; Python gate тоже ресемплит |
 | WAV после kill не открывается | Обрезанный RIFF header | `python -c "from jazz_scribe.audio_io import recover_wav_header; recover_wav_header(path)"` |

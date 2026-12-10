@@ -7,6 +7,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -741,17 +742,86 @@ def _run_bridge_session(
     return int(exit_code or 0)
 
 
+DEFAULT_MAX_QUEUED_AUDIO_SECONDS = 300.0
+# Hard ceiling so a typo (1e12) cannot allocate unbounded backlog accounting.
+MAX_QUEUED_AUDIO_SECONDS_CAP = 86_400.0  # 24 h
+
+
+def _warn_max_queued(message: str) -> None:
+    print(f"jazz-scribe: {message}", file=sys.stderr, flush=True)
+
+
+def parse_cli_max_queued_audio_seconds(raw: str) -> float:
+    """argparse type for ``--max-queued-audio-seconds`` (reject ≤0 / non-finite)."""
+    import argparse
+    import math
+
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            f"--max-queued-audio-seconds must be a number > 0, got {raw!r}"
+        ) from exc
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError(
+            f"--max-queued-audio-seconds must be > 0 (got {value}); "
+            "0/negative would disable the queue limit"
+        )
+    if value > MAX_QUEUED_AUDIO_SECONDS_CAP:
+        _warn_max_queued(
+            f"--max-queued-audio-seconds={value:g} clamped to "
+            f"{MAX_QUEUED_AUDIO_SECONDS_CAP:g}"
+        )
+        return MAX_QUEUED_AUDIO_SECONDS_CAP
+    return float(value)
+
+
 def _resolve_max_queued_audio_seconds(cli_value: float | None) -> float:
-    """CLI wins; else ``JAZZ_MAX_QUEUED_AUDIO_SECONDS``; else pipeline default 300."""
+    """CLI wins (already validated); else env; else default 300.
+
+    Env ``0`` / negative / non-numeric → fallback **300** with stderr warning
+    (never silently disable the overflow limit on the live path).
+    """
+    import math
+
     if cli_value is not None:
-        return float(cli_value)
+        value = float(cli_value)
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(
+                f"max_queued_audio_seconds must be > 0 for live (got {value})"
+            )
+        if value > MAX_QUEUED_AUDIO_SECONDS_CAP:
+            _warn_max_queued(
+                f"max_queued_audio_seconds={value:g} clamped to "
+                f"{MAX_QUEUED_AUDIO_SECONDS_CAP:g}"
+            )
+            return MAX_QUEUED_AUDIO_SECONDS_CAP
+        return value
+
     raw = os.environ.get("JAZZ_MAX_QUEUED_AUDIO_SECONDS", "").strip()
-    if raw:
-        try:
-            return float(raw)
-        except ValueError:
-            pass
-    return 300.0
+    if not raw:
+        return DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    try:
+        value = float(raw)
+    except ValueError:
+        _warn_max_queued(
+            f"JAZZ_MAX_QUEUED_AUDIO_SECONDS={raw!r} is not a number; "
+            f"using default {DEFAULT_MAX_QUEUED_AUDIO_SECONDS:g}"
+        )
+        return DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    if not math.isfinite(value) or value <= 0:
+        _warn_max_queued(
+            f"JAZZ_MAX_QUEUED_AUDIO_SECONDS={raw!r} must be > 0; "
+            f"using default {DEFAULT_MAX_QUEUED_AUDIO_SECONDS:g}"
+        )
+        return DEFAULT_MAX_QUEUED_AUDIO_SECONDS
+    if value > MAX_QUEUED_AUDIO_SECONDS_CAP:
+        _warn_max_queued(
+            f"JAZZ_MAX_QUEUED_AUDIO_SECONDS={value:g} clamped to "
+            f"{MAX_QUEUED_AUDIO_SECONDS_CAP:g}"
+        )
+        return MAX_QUEUED_AUDIO_SECONDS_CAP
+    return float(value)
 
 
 def run_live(
