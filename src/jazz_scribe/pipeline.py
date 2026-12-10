@@ -351,7 +351,9 @@ class MeetingPipeline:
         if self.commands.bot_id or not event.participant_id:
             return
         detail = event.detail or {}
-        if detail.get("scribeLocal") or detail.get("local"):
+        # Bridge may mark locality as scribeLocal / local / isLocal (SDK has no
+        # participant.isLocal; media sources do — we mirror the name in events).
+        if detail.get("scribeLocal") or detail.get("local") or detail.get("isLocal"):
             self.commands.bot_id = event.participant_id
             return
         from jazz_scribe.scribe_commands import normalize_display_name

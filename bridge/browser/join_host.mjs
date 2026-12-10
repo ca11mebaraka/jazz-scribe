@@ -13,6 +13,7 @@ import {
 import { chatPlugin, getChatService } from "@salutejs/jazz-sdk-web-plugins";
 import { applyDisplayName } from "../src/display_name_rename.mjs";
 import { floatToPcm16, resampleFloat32, rmsFloat32 } from "../src/pcm_math.mjs";
+import { participantSnapshot } from "./participant_flags.mjs";
 
 const TARGET_ASR_RATE = 16000;
 
@@ -119,23 +120,6 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     audioEl,
     getFrames: () => frames,
     getMaxRms: () => maxRms,
-  };
-}
-
-function participantSnapshot(p, extra = {}) {
-  if (!p) return null;
-  // Web SDK createSdkToken has no JazzRoomParticipantBot flag; sdkBot stays null.
-  // For the local scribe we mark bot=true ourselves (disclosure still via display name).
-  const sdkBot = p.bot ?? null;
-  const markedBot = extra.local === true ? true : sdkBot;
-  return {
-    id: p.id,
-    name: p.name,
-    role: p.role,
-    isGuest: p.isGuest,
-    bot: markedBot,
-    sdkBot,
-    scribeLocal: extra.local === true,
   };
 }
 

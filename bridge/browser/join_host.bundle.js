@@ -43607,6 +43607,46 @@ function resampleFloat32(input, srcRate, dstRate) {
   return out;
 }
 
+// browser/participant_flags.mjs
+function resolveSdkBot(p2) {
+  if (!p2 || typeof p2 !== "object") return null;
+  const raw = p2.bot;
+  if (raw != null && raw !== false) {
+    if (typeof raw === "object") {
+      const type = typeof raw.type === "string" && raw.type.length > 0 ? raw.type : "bot";
+      return { type };
+    }
+    if (typeof raw === "string" && raw.length > 0) return { type: raw };
+    if (raw === true) return { type: "bot" };
+  }
+  if (p2.type === "bot") {
+    const type = typeof p2.botType === "string" && p2.botType.length > 0 ? p2.botType : "bot";
+    return { type };
+  }
+  if (typeof p2.botType === "string" && p2.botType.length > 0) {
+    return { type: p2.botType };
+  }
+  return null;
+}
+function participantSnapshot(p2, extra = {}) {
+  if (!p2) return null;
+  const sdkBot = resolveSdkBot(p2);
+  const local = extra.local === true;
+  const bot = sdkBot != null || local ? true : null;
+  return {
+    id: p2.id,
+    name: p2.name,
+    role: p2.role,
+    isGuest: p2.isGuest,
+    bot,
+    sdkBot,
+    scribeLocal: local,
+    // Alias for consumers expecting media-source naming; not an SDK participant field.
+    isLocal: local,
+    local
+  };
+}
+
 // browser/join_host.mjs
 var TARGET_ASR_RATE = 16e3;
 function b64FromInt16(int16) {
@@ -43703,20 +43743,6 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     audioEl,
     getFrames: () => frames,
     getMaxRms: () => maxRms
-  };
-}
-function participantSnapshot(p2, extra = {}) {
-  if (!p2) return null;
-  const sdkBot = p2.bot ?? null;
-  const markedBot = extra.local === true ? true : sdkBot;
-  return {
-    id: p2.id,
-    name: p2.name,
-    role: p2.role,
-    isGuest: p2.isGuest,
-    bot: markedBot,
-    sdkBot,
-    scribeLocal: extra.local === true
   };
 }
 function isAudioMediaType(mediaType) {
