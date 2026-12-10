@@ -3,31 +3,40 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { connectTcpWithRetry, runSessionWithReconnect } from "../src/tcp_client.mjs";
 
-test("connectTcpWithRetry succeeds after initial refusals", async () => {
-  const port = 18765;
-  let hits = 0;
-  const server = net.createServer((sock) => sock.end());
-  // Start listening only after a couple of failed client attempts would fire —
-  // instead: delay listen, client retries.
-  const listenLater = setTimeout(() => {
-    server.listen(port, "127.0.0.1");
-  }, 400);
+async function listenEphemeral(handler) {
+  const server = net.createServer(handler);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  return { server, port };
+}
 
-  const attempts = [];
-  const socket = await connectTcpWithRetry("127.0.0.1", port, {
-    attempts: 10,
-    initialDelayMs: 100,
-    maxDelayMs: 400,
-    onAttempt: (i) => {
-      hits += 1;
-      attempts.push(i);
-    },
-  });
-  assert.ok(socket);
-  assert.ok(hits >= 1);
-  socket.end();
-  clearTimeout(listenLater);
+test("connectTcpWithRetry succeeds after initial refusals", async () => {
+  // Bind immediately on an ephemeral port, then close so early attempts refuse;
+  // reopen after a short delay so retries succeed (avoids fixed-port races on CI).
+  const { server, port } = await listenEphemeral((sock) => sock.end());
   await new Promise((resolve) => server.close(resolve));
+
+  const reopen = setTimeout(() => {
+    server.listen(port, "127.0.0.1");
+  }, 250);
+
+  let hits = 0;
+  try {
+    const socket = await connectTcpWithRetry("127.0.0.1", port, {
+      attempts: 10,
+      initialDelayMs: 100,
+      maxDelayMs: 400,
+      onAttempt: () => {
+        hits += 1;
+      },
+    });
+    assert.ok(socket);
+    assert.ok(hits >= 1);
+    socket.end();
+  } finally {
+    clearTimeout(reopen);
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () => {
@@ -50,41 +59,42 @@ test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () 
 });
 
 test("runSessionWithReconnect retries after mid-session socket close", async () => {
-  const port = 18767;
   let connects = 0;
-  const server = net.createServer((sock) => {
+  const { server, port } = await listenEphemeral((sock) => {
     connects += 1;
     if (connects === 1) {
-      // Drop first session mid-flight.
-      setTimeout(() => sock.destroy(), 30);
+      // Drop first session mid-flight (slightly longer for macOS CI scheduling).
+      setTimeout(() => sock.destroy(), 80);
       return;
     }
     sock.end();
   });
-  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
 
   let sessions = 0;
-  await runSessionWithReconnect(
-    "127.0.0.1",
-    port,
-    async (socket, meta) => {
-      sessions += 1;
-      if (meta.attempt === 1) {
-        await new Promise((_, reject) => {
-          socket.once("close", () => reject(new Error("ingest socket closed mid-session")));
-          socket.once("error", (err) => reject(err));
-        });
-      }
-      // Second attempt: clean exit.
-    },
-    {
-      attempts: 4,
-      initialDelayMs: 20,
-      maxDelayMs: 40,
-      maxSessionRetries: 3,
-    },
-  );
-  assert.ok(sessions >= 2);
-  assert.ok(connects >= 2);
-  await new Promise((resolve) => server.close(resolve));
+  try {
+    await runSessionWithReconnect(
+      "127.0.0.1",
+      port,
+      async (socket, meta) => {
+        sessions += 1;
+        if (meta.attempt === 1) {
+          await new Promise((_, reject) => {
+            socket.once("close", () => reject(new Error("ingest socket closed mid-session")));
+            socket.once("error", (err) => reject(err));
+          });
+        }
+        // Second attempt: clean exit.
+      },
+      {
+        attempts: 4,
+        initialDelayMs: 40,
+        maxDelayMs: 80,
+        maxSessionRetries: 3,
+      },
+    );
+    assert.ok(sessions >= 2, `expected >=2 sessions, got ${sessions}`);
+    assert.ok(connects >= 2, `expected >=2 connects, got ${connects}`);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

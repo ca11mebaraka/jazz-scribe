@@ -226,7 +226,9 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
           set -euo pipefail
-          perl -e 'alarm shift; exec @ARGV' 300 npm run test:coverage
+          # package.json uses --test-force-exit so a flake cannot leave c8 hanging
+          # (seen on macos-15: reconnect flake → open handles → hours of in_progress).
+          perl -e 'alarm shift; exec @ARGV' 180 npm run test:coverage
 
   powershell-tests:
     name: PowerShell script tests (pwsh)
