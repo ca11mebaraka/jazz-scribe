@@ -226,9 +226,10 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
           set -euo pipefail
-          # package.json uses --test-force-exit so a flake cannot leave c8 hanging
-          # (seen on macos-15: reconnect flake → open handles → hours of in_progress).
-          perl -e 'alarm shift; exec @ARGV' 180 npm run test:coverage
+          # Prefer plain `npm test` on macOS: c8 + open TCP handles previously
+          # left the job in_progress for hours; --test-force-exit is in package.json.
+          # Coverage gate remains on windows Test (py3.12) bridge step.
+          perl -e 'alarm shift; exec @ARGV' 120 npm test
 
   powershell-tests:
     name: PowerShell script tests (pwsh)
