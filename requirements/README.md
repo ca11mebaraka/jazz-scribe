@@ -6,6 +6,8 @@
 | `portable-asr.txt` | Human-oriented mirror of **explicit** portable pins (`torch` / `torchaudio` / numpy ABI note) and pointers to constraints + freeze |
 | `portable-constraints.txt` | Full `pip -c` freeze for portable Windows (every transitive package from the etalon, `==`) |
 | `portable-freeze-0.1.31.txt` | Etalon `pip freeze` from the successful v0.1.31 full portable build (`RUNTIME_FINGERPRINT` `sha256:dcf2082b…`) |
+| `macos-constraints.txt` | Apple Silicon hard pins for PBS 3.11 portable/CI (`torch`/`torchaudio` 2.5.1 arm64, `onnxruntime` 1.17.3 universal2, `numpy==1.26.4`, `av==18.1.1`); **not** Windows fingerprint lineage |
+| `macos-freeze.txt` | Full macOS `pip freeze` etalon (no path-install `jazz-scribe`); verified on `macos-15` CI job `macos-asr-runtime` |
 | `../bridge/package-lock.json` | Exact Node bridge tree (`npm ci`) |
 
 Product ASR stacks (`asr-whisper`, `asr-gigaam`) remain optional extras in `pyproject.toml` so portable packaging can install CPU torch from the PyTorch index.

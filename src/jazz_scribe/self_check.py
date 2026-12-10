@@ -159,8 +159,13 @@ def _check_node_and_live_runtime(home: Path, bridge: Path, result: SelfCheckResu
     if node_path is not None:
         result.checks.append(f"node={node_path}")
     elif looks_like_portable_home(home):
+        expected = (
+            r"runtime\node\node.exe"
+            if sys.platform == "win32"
+            else "runtime/node/node"
+        )
         result.failures.append(
-            "Node missing for live/bridge (expected runtime\\node\\node.exe in portable zip)"
+            f"Node missing for live/bridge (expected {expected} in portable layout)"
         )
     else:
         result.warnings.append("node not found (bridge launch needs portable or system Node)")
@@ -250,46 +255,48 @@ def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> No
             f"(PYTHONUTF8={'1' if os.environ.get('PYTHONUTF8') else '0'})"
         )
 
-    # 2b) Long path probe (warn only): deep nesting under meetings/ can exceed
-    # MAX_PATH≈260 when LongPathsEnabled is off. Prefer short extract dirs.
-    try:
-        from jazz_scribe.win_path import ensure_artifact_path, ensure_dir
-
-        pad = "д" * 40
-        logical_root = home / "meetings" / ("длинный-путь-" + pad) / ("вложенность-" + pad)
-        logical = logical_root / ("файл-" + pad + ".txt")
-        path_len = len(str(logical))
-        long_root = ensure_artifact_path(logical_root)
-        ensure_dir(long_root)
-        long_probe = ensure_artifact_path(logical)
-        long_probe.write_text("длинный путь ok", encoding="utf-8")
-        _ = long_probe.read_text(encoding="utf-8")
-        long_probe.unlink(missing_ok=True)
+    # 2b) Long path probe — Windows only (MAX_PATH≈260 / LongPathsEnabled).
+    # On darwin/linux this WARN was a false positive (macOS self-check noise).
+    if sys.platform == "win32":
         try:
-            long_root.rmdir()
-            long_root.parent.rmdir()
-        except OSError:
-            pass
-        result.checks.append(f"long path probe ok (~{path_len} chars)")
-        if path_len >= 240:
+            from jazz_scribe.win_path import ensure_artifact_path, ensure_dir
+
+            pad = "д" * 40
+            logical_root = home / "meetings" / ("длинный-путь-" + pad) / ("вложенность-" + pad)
+            logical = logical_root / ("файл-" + pad + ".txt")
+            path_len = len(str(logical))
+            long_root = ensure_artifact_path(logical_root)
+            ensure_dir(long_root)
+            long_probe = ensure_artifact_path(logical)
+            long_probe.write_text("длинный путь ok", encoding="utf-8")
+            _ = long_probe.read_text(encoding="utf-8")
+            long_probe.unlink(missing_ok=True)
+            try:
+                long_root.rmdir()
+                long_root.parent.rmdir()
+            except OSError:
+                pass
+            result.checks.append(f"long path probe ok (~{path_len} chars)")
+            if path_len >= 240:
+                result.warnings.append(
+                    "путь установки близок к лимиту Windows (~260). "
+                    "Распакуйте zip ближе к корню диска (например C:\\jazz-scribe)."
+                )
+        except OSError as exc:
             result.warnings.append(
-                "путь установки близок к лимиту Windows (~260). "
-                "Распакуйте zip ближе к корню диска (например C:\\jazz-scribe)."
+                "длинный путь: запись не удалась "
+                f"({exc}). Включите LongPathsEnabled или используйте короткий каталог "
+                r"(C:\jazz-scribe), без глубокой вложенности."
             )
-    except OSError as exc:
-        result.warnings.append(
-            "длинный путь: запись не удалась "
-            f"({exc}). Включите LongPathsEnabled или используйте короткий каталог "
-            r"(C:\jazz-scribe), без глубокой вложенности."
-        )
 
     # 3) Chromium presence / antivirus quarantine heuristic under runtime/browser.
     browser_dir = home / "runtime" / "browser"
     chrome_markers: list[Path] = []
     if browser_dir.is_dir():
         try:
-            chrome_markers = list(browser_dir.rglob("chrome.exe"))
-            chrome_markers += list(browser_dir.rglob("chrome"))
+            from jazz_scribe.live import find_chromium_markers
+
+            chrome_markers = find_chromium_markers(browser_dir)
         except OSError as exc:
             result.warnings.append(
                 chromium_missing(str(browser_dir)).format() + f" ({exc})"
