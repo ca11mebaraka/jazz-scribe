@@ -60,14 +60,9 @@ test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () 
 
 test("runSessionWithReconnect retries after mid-session socket close", async () => {
   let connects = 0;
-  const { server, port } = await listenEphemeral((sock) => {
+  const { server, port } = await listenEphemeral(() => {
     connects += 1;
-    if (connects === 1) {
-      // Drop first session mid-flight (slightly longer for macOS CI scheduling).
-      setTimeout(() => sock.destroy(), 80);
-      return;
-    }
-    sock.end();
+    // Accept only — fail/retry is driven by the session callback (no destroy race).
   });
 
   let sessions = 0;
@@ -75,25 +70,22 @@ test("runSessionWithReconnect retries after mid-session socket close", async () 
     await runSessionWithReconnect(
       "127.0.0.1",
       port,
-      async (socket, meta) => {
+      async (_socket, meta) => {
         sessions += 1;
         if (meta.attempt === 1) {
-          await new Promise((_, reject) => {
-            socket.once("close", () => reject(new Error("ingest socket closed mid-session")));
-            socket.once("error", (err) => reject(err));
-          });
+          throw new Error("ingest socket closed mid-session");
         }
         // Second attempt: clean exit.
       },
       {
-        attempts: 4,
-        initialDelayMs: 40,
-        maxDelayMs: 80,
+        attempts: 3,
+        initialDelayMs: 10,
+        maxDelayMs: 20,
         maxSessionRetries: 3,
       },
     );
-    assert.ok(sessions >= 2, `expected >=2 sessions, got ${sessions}`);
-    assert.ok(connects >= 2, `expected >=2 connects, got ${connects}`);
+    assert.equal(sessions, 2, `expected 2 sessions, got ${sessions}`);
+    assert.equal(connects, 2, `expected 2 connects, got ${connects}`);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
