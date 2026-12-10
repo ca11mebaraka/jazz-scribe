@@ -151,8 +151,9 @@ def test_macos_constraints_and_freeze_consistent() -> None:
     }.items():
         assert cons.get(key) == ver, (key, cons.get(key))
         assert freeze.get(key) == ver, (key, freeze.get(key))
-    # av macOS divergence documented
+    # macOS divergences forced by PBS 3.11 (documented in freeze header / design)
     assert cons.get("av") == freeze.get("av") == "18.1.1"
+    assert freeze.get("networkx") == "3.6.1"
     text = _read(CONSTRAINTS)
     assert "download.pytorch.org" not in text
     assert "torch==2.5.1+cpu" not in text

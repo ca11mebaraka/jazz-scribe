@@ -64,7 +64,9 @@
 
 Сборка: `pip install -c constraints -r freeze`, затем path-install jazz-scribe с `-c`, затем `pip check` + сравнение freeze.
 
-**av:** Windows etalon `19.0.2` (cp312-abi3). На CPython **3.11** arm64 этого колеса нет; macOS pin = `av==18.1.1` (есть `cp311-abi3-macosx_14_0_arm64`). Зафиксированное macOS-only расхождение из‑за PBS 3.11.
+**av:** Windows etalon `19.0.2` (cp312-abi3). На CPython **3.11** arm64 этого колеса нет; macOS pin = `av==18.1.1` (есть `cp311-abi3-macosx_14_0_arm64`).  
+**networkx:** Windows etalon `3.7` требует Python ≥3.12; macOS pin = `3.6.1`.  
+Оба — зафиксированные macOS-only расхождения из‑за PBS 3.11.
 
 **Происхождение freeze:** файл составлен на Linux из Windows etalon + PyPI probe; **не** снят `pip freeze` на живом Mac. CI job `macos-asr-runtime` ставит стек на `macos-15`, сверяет freeze и выкладывает артефакт `macos-pip-freeze.txt` — при drift обновить etalon из артефакта.
 
