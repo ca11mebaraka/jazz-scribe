@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,8 @@ def test_resolve_app_home_explicit_and_env(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_resolve_app_home_localappdata(tmp_path: Path, monkeypatch) -> None:
+    # Pin win32 so this assertion holds on macOS CI (darwin home wins otherwise).
+    monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.delenv("JAZZ_SCRIBE_HOME", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
@@ -28,6 +31,8 @@ def test_resolve_app_home_localappdata(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_resolve_app_home_xdg(tmp_path: Path, monkeypatch) -> None:
+    # Pin linux so XDG path is exercised on macOS runners too.
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.delenv("JAZZ_SCRIBE_HOME", raising=False)
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))

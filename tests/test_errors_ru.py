@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 from jazz_scribe.errors_ru import (
     asr_worker_crash,
     bridge_reconnect_failed,
@@ -37,7 +39,14 @@ def test_queue_and_disk_hints_ru() -> None:
 
 def test_bridge_windows_hints() -> None:
     c = chromium_blocked(OSError("Access denied"))
-    assert "антивирус" in c.hint.lower()
+    if sys.platform == "win32":
+        assert "антивирус" in c.hint.lower()
+        assert "node.exe" in c.hint
+    else:
+        assert "runtime/browser" in c.hint
+        assert ".cmd" not in c.hint
+        assert "PowerShell" not in c.hint
+        assert "node.exe" not in c.hint
     r = bridge_reconnect_failed(ConnectionRefusedError("refused"))
     assert "8765" in r.hint or "ingest" in r.hint.lower() or "live" in r.hint.lower()
     w = wav_corrupt("a.wav", "bad header")
