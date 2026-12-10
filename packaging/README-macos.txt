@@ -2,9 +2,9 @@ jazz-scribe — быстрый старт (macOS Apple Silicon, zip + shell)
 ================================================================
 
 1. Распакуйте zip в каталог пользователя, например:
-     ~/Apps/jazz-scribe/
+     ~/Apps/jazz-scribe-macos/
    Сделайте лаунчер исполняемым:
-     chmod +x jazz-scribe.sh
+     chmod +x ./jazz-scribe.sh
 
 2. Первый запуск (Gatekeeper):
      Finder: ПКМ → Открыть  на jazz-scribe.sh

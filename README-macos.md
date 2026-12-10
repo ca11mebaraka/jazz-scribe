@@ -8,12 +8,12 @@
 ## Распаковка
 
 1. Скачайте `jazz-scribe-<версия>-macos-arm64.zip`.
-2. Распакуйте в каталог пользователя, например `~/Apps/jazz-scribe/`.
+2. Распакуйте в каталог пользователя, например `~/Apps/jazz-scribe-macos/`.
 3. В Терминале:
 
 ```bash
-cd ~/Apps/jazz-scribe
-chmod +x jazz-scribe.sh
+cd ~/Apps/jazz-scribe-macos/
+chmod +x ./jazz-scribe.sh
 ```
 
 Не кладите сборку туда, куда нет прав записи без пароля администратора.
@@ -28,12 +28,13 @@ chmod +x jazz-scribe.sh
 **B. Снять quarantine со всей папки:**
 
 ```bash
-xattr -dr com.apple.quarantine ~/Apps/jazz-scribe
+xattr -dr com.apple.quarantine ~/Apps/jazz-scribe-macos/
 ```
 
 После этого:
 
 ```bash
+cd ~/Apps/jazz-scribe-macos/
 ./jazz-scribe.sh --self-check
 ```
 
