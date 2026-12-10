@@ -3,6 +3,7 @@
 # Source lineage: requirements/portable-freeze-0.1.31.txt adapted for macOS:
 #   - torch/torchaudio without +cpu (plain PyPI arm64)
 #   - av==18.1.1 (19.0.2 has no cp311 macos arm64 wheel; see macos-constraints)
+#   - networkx==3.6.1 (3.7 requires Python >=3.12; PBS is 3.11.x)
 #   - no pyreadline3 (Windows-only)
 #   - jazz-scribe itself is path-installed by the packager/CI and omitted here
 #
@@ -39,7 +40,7 @@ idna==3.21
 Jinja2==3.1.6
 MarkupSafe==3.0.3
 mpmath==1.3.0
-networkx==3.7
+networkx==3.6.1
 numpy==1.26.4
 omegaconf==2.3.0
 onnx==1.17.0
