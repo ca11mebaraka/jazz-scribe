@@ -13,9 +13,27 @@ async function reservePort() {
   return port;
 }
 
+async function closeServer(server, sockets = []) {
+  for (const sock of sockets) {
+    try {
+      sock.destroy();
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof server.closeAllConnections === "function") {
+    server.closeAllConnections();
+  }
+  await new Promise((resolve) => server.close(resolve));
+}
+
 test("connectTcpWithRetry succeeds after initial refusals", async () => {
   const port = await reservePort();
-  const server = net.createServer((sock) => sock.end());
+  const sockets = [];
+  const server = net.createServer((sock) => {
+    sockets.push(sock);
+    sock.end();
+  });
   // Delay listen so the first client attempts get ECONNREFUSED, then succeed.
   const listenLater = setTimeout(() => {
     server.listen(port, "127.0.0.1");
@@ -36,7 +54,7 @@ test("connectTcpWithRetry succeeds after initial refusals", async () => {
     socket.end();
   } finally {
     clearTimeout(listenLater);
-    await new Promise((resolve) => server.close(resolve));
+    await closeServer(server, sockets);
   }
 });
 
@@ -62,8 +80,10 @@ test("connectTcpWithRetry surfaces RU hint after exhausting attempts", async () 
 test("runSessionWithReconnect retries after mid-session socket close", async () => {
   let connects = 0;
   const port = await reservePort();
+  const sockets = [];
   const server = net.createServer((sock) => {
     connects += 1;
+    sockets.push(sock);
     sock.resume();
   });
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
@@ -89,6 +109,7 @@ test("runSessionWithReconnect retries after mid-session socket close", async () 
     assert.equal(sessions, 2, `expected 2 sessions, got ${sessions}`);
     assert.equal(connects, 2, `expected 2 connects, got ${connects}`);
   } finally {
-    await new Promise((resolve) => server.close(resolve));
+    // server.close() waits for open connections — destroy them or the test hangs on darwin.
+    await closeServer(server, sockets);
   }
 });
