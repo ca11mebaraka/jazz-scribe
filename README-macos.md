@@ -5,6 +5,25 @@
 
 Целевая машина приёмки: **MacBook Air M3**. Архитектура артефакта: **arm64**.
 
+## Python только из zip (PBS)
+
+Внутри zip лежит **вендоренный** [python-build-standalone](https://github.com/astral-sh/python-build-standalone) **3.11.x** в `runtime/python/` (точный пин и sha256: `packaging/macos-python-build-standalone.pin`).
+
+Лаунчер `./jazz-scribe.sh` запускает **только** `runtime/python/bin/python3`.
+
+**Запрещено** для продукта:
+
+- системный `/usr/bin/python3`;
+- Python из Homebrew (`brew install python`);
+- `pip install` / `pip install -U` внутрь уже распакованной установки.
+
+### Почему не brew
+
+1. В brew нет нашего ASR-стека (torch / GigaAM) как воспроизводимого продукта.  
+2. PEP 668: brew/system Python часто «externally managed» — произвольный `pip install` ломается или требует опасных флагов.  
+3. `brew upgrade` сдвигает версии и ломает пины freeze / RTF.  
+4. Portable-контракт = relocatable `runtime/python` внутри zip.
+
 ## Распаковка
 
 1. Скачайте `jazz-scribe-<версия>-macos-arm64.zip`.
@@ -38,7 +57,7 @@ cd ~/Apps/jazz-scribe-macos/
 ./jazz-scribe.sh --self-check
 ```
 
-Ожидайте строки про `asr-whisper` и (если сборка с GigaAM) `asr-gigaam`.
+Ожидайте строки про `asr-whisper` и `asr-gigaam`.
 
 ## `JAZZ_SCRIBE_HOME`
 
@@ -53,7 +72,7 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 # .env и модели можно держать в этом каталоге; лаунчер всё равно запускайте из папки zip
 ```
 
-Если `JAZZ_SCRIBE_HOME` указывает **внутрь** папки zip, при обновлении «поверх» не затирайте `models/`, `meetings/`, `logs/`, `.env` — копируйте только новые runtime-файлы или держите данные снаружи.
+Если `JAZZ_SCRIBE_HOME` указывает **внутрь** папки zip, при обновлении «поверх» не затирайте `models/`, `meetings/`, `logs/`, `.env`.
 
 ## Секреты
 
@@ -76,24 +95,25 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 
 Полные таблицы флагов: `docs/cli-options-ru.md`, машинночитаемо — `docs/cli-options.yaml`.
 
-## Как обновляться
+## Как обновляться (только новый zip)
 
-Автообновления **нет**.
+Автообновления **нет**. **Не** делайте `pip install` в папку установки.
 
 1. Скачайте новый `jazz-scribe-*-macos-arm64.zip`.
-2. Распакуйте **поверх** или в соседнюю папку.
+2. Распакуйте **поверх** или в соседнюю папку (runtime обновится целиком).
 3. **Не удаляйте** каталог данных (`JAZZ_SCRIBE_HOME` / `models` / `meetings` / `logs` / `.env`).
-4. Снова `chmod +x jazz-scribe.sh` и при необходимости снимите quarantine.
+4. Снова `chmod +x ./jazz-scribe.sh` и при необходимости снимите quarantine.
 5. `./jazz-scribe.sh --self-check`.
 
 ## Сборка из исходников (для разработчика)
 
-На Mac arm64, без sudo/brew для portable-префикса:
+На Mac arm64, без sudo/brew:
 
 ```bash
 ./scripts/package-macos.sh
 # → dist/jazz-scribe-<ver>-macos-arm64.zip
 ```
 
-Обоснование формата: `docs/design/macos-mvp-packaging-ru.md`.  
-Пошаговая приёмка: `docs/runbook/macos-acceptance-ru.md`.
+Пины: `packaging/macos-python-build-standalone.pin`, `requirements/macos-constraints.txt`, `requirements/macos-freeze.txt`.  
+Обоснование: `docs/design/macos-mvp-packaging-ru.md`.  
+Приёмка: `docs/runbook/macos-acceptance-ru.md`.
