@@ -5,6 +5,10 @@
 Версия пакета смотрите в файле `VERSION` внутри распакованной папки.  
 Секреты (`JAZZ_SDK_KEY` и пароли комнат) — **только** в `.env` / переменных окружения. **Не** вставляйте ключ в чат, почту, скриншоты терминала с `echo`/`printenv`.
 
+Python в продукте — **только** вендоренный `runtime/python/bin/python3` (python-build-standalone 3.11.x).  
+**Не** ставьте зависимости через Homebrew и **не** выполняйте `pip install` в распакованную папку: обновление = новый zip.  
+Почему не brew: нет нашего torch/GigaAM-канала, PEP 668 ломает произвольный pip, `brew upgrade` сбивает пины.
+
 Сверка команд: `./jazz-scribe.sh --help`, `./jazz-scribe.sh selftest -h`, `./jazz-scribe.sh preflight -h`, `./jazz-scribe.sh live -h`, `docs/cli-options.yaml`.
 
 ---
@@ -212,6 +216,8 @@ live: OK/FAIL (без ключей)
 
 ## 7. Обновление zip (напоминание)
 
-Скачать новый zip → распаковать поверх → **не** трогать `JAZZ_SCRIBE_HOME` / `models` / `meetings` / `logs` / `.env` → снова `chmod +x` и quarantine при необходимости → `--self-check`.
+Скачать новый zip → распаковать поверх → **не** трогать `JAZZ_SCRIBE_HOME` / `models` / `meetings` / `logs` / `.env` → снова `chmod +x ./jazz-scribe.sh` и quarantine при необходимости → `--self-check`.
+
+**Запрещено:** `pip install …` / `python3 -m pip install …` в каталог установки (в том числе с brew Python). Так ломаются пины и relocatable runtime.
 
 Подробнее для оператора: [`../../README-macos.md`](../../README-macos.md).

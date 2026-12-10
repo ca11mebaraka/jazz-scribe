@@ -1,0 +1,6 @@
+# Playwright / Chromium pin for macOS portable + CI (bridge/package-lock.json).
+# CI must fail if npm-resolved playwright-core version or Chromium revision drifts.
+
+playwright_core_version=1.65.2
+chromium_revision=1255
+chromium_browser_version=159.0.8154.6
