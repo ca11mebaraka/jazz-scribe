@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 
@@ -13,6 +14,9 @@ def resolve_app_home(explicit: Path | None = None) -> Path:
     env = os.environ.get("JAZZ_SCRIBE_HOME")
     if env:
         return Path(env).expanduser().resolve()
+    # macOS: Application Support (before LOCALAPPDATA/XDG so darwin is explicit).
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "jazz-scribe"
     # Windows portable default when LOCALAPPDATA is set; else XDG-style / cwd.
     local = os.environ.get("LOCALAPPDATA")
     if local:
