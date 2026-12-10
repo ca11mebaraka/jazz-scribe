@@ -173,6 +173,8 @@ jobs:
   test-macos:
     name: Test macOS (macos-15)
     runs-on: macos-15
+    # Hard ceiling: a prior run hung ~3h on Bridge (npm/c8) with no further logs.
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -202,12 +204,29 @@ jobs:
       - name: Run unit tests
         run: python -m pytest -q
 
-      - name: Bridge unit tests
+      # Split + per-step wall clock so a hang fails the job instead of parking the runner.
+      - name: Bridge npm ci
+        working-directory: bridge
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
-          cd bridge
-          npm ci
-          npm run lint
-          npm run test:coverage
+          set -euo pipefail
+          # macOS has no GNU timeout by default; use perl alarm.
+          perl -e 'alarm shift; exec @ARGV' 600 npm ci
+
+      - name: Bridge lint
+        working-directory: bridge
+        run: |
+          set -euo pipefail
+          perl -e 'alarm shift; exec @ARGV' 120 npm run lint
+
+      - name: Bridge unit tests
+        working-directory: bridge
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          set -euo pipefail
+          perl -e 'alarm shift; exec @ARGV' 300 npm run test:coverage
 
   powershell-tests:
     name: PowerShell script tests (pwsh)
