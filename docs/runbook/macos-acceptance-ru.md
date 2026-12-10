@@ -20,13 +20,13 @@
 
 ## 1. Распаковка, quarantine, первый запуск
 
-1. Распакуйте zip, например в `~/Apps/jazz-scribe`.
+1. Распакуйте zip, например в `~/Apps/jazz-scribe-macos/`.
 2. Откройте **Терминал** (Программы → Утилиты → Терминал).
 3. Выполните по очереди (путь поправьте, если папка другая):
 
 ```bash
-cd ~/Apps/jazz-scribe
-chmod +x jazz-scribe.sh
+cd ~/Apps/jazz-scribe-macos/
+chmod +x ./jazz-scribe.sh
 xattr -dr com.apple.quarantine .
 ./jazz-scribe.sh --self-check
 ```
@@ -54,7 +54,7 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 ### 2.1. Быстрый scorer без моделей (smoke)
 
 ```bash
-cd ~/Apps/jazz-scribe
+cd ~/Apps/jazz-scribe-macos/
 ./jazz-scribe.sh selftest --mode offline --perfect-hyp --corpus smoke_ru --asr mock
 ```
 
