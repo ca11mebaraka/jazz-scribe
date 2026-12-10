@@ -9,6 +9,8 @@
 | [`user-guide-ru.md`](user-guide-ru.md) | Установка, doctor/preflight, профили, live, selftest, `/scribe` |
 | [`../live-operator-runbook-ru.md`](../live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
+| [`macos-acceptance-ru.md`](macos-acceptance-ru.md) | Приёмка macOS zip+shell на MacBook Air M3 |
+| [`../../README-macos.md`](../../README-macos.md) | Распаковка macOS, quarantine, `JAZZ_SCRIBE_HOME`, обновление zip |
 | [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist (без Authenticode) |
 | [`release-channels-ru.md`](release-channels-ru.md) | Каналы full + logic: выпуск, updater `-Mode`, откат |
 | [`update-windows-ru.md`](update-windows-ru.md) | `scripts/update-jazz-scribe.cmd` |

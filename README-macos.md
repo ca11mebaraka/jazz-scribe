@@ -1,0 +1,98 @@
+# jazz-scribe на macOS (Apple Silicon) — zip + shell
+
+Портативный MVP **без** `.app`, подписи, notarization и автообновления.  
+Аналог Windows portable (`jazz-scribe.cmd`): одна папка + `./jazz-scribe.sh`.
+
+Целевая машина приёмки: **MacBook Air M3**. Архитектура артефакта: **arm64**.
+
+## Распаковка
+
+1. Скачайте `jazz-scribe-<версия>-macos-arm64.zip`.
+2. Распакуйте в каталог пользователя, например `~/Apps/jazz-scribe/`.
+3. В Терминале:
+
+```bash
+cd ~/Apps/jazz-scribe
+chmod +x jazz-scribe.sh
+```
+
+Не кладите сборку туда, куда нет прав записи без пароля администратора.
+
+## Первый запуск и Gatekeeper (quarantine)
+
+Архив с интернета часто помечается карантином. Выберите **один** способ:
+
+**A. Через Finder (без Терминала):**  
+ПКМ (или Control+клик) по `jazz-scribe.sh` → **Открыть** → подтвердите запуск. Повторите при необходимости для вложенных бинарников при первом live.
+
+**B. Снять quarantine со всей папки:**
+
+```bash
+xattr -dr com.apple.quarantine ~/Apps/jazz-scribe
+```
+
+После этого:
+
+```bash
+./jazz-scribe.sh --self-check
+```
+
+Ожидайте строки про `asr-whisper` и (если сборка с GigaAM) `asr-gigaam`.
+
+## `JAZZ_SCRIBE_HOME`
+
+Лаунчер по умолчанию ставит `JAZZ_SCRIBE_HOME` на каталог распаковки (рядом с `jazz-scribe.sh`).  
+Туда же смотрят `models/`, `meetings/`, `logs/`, `.env`, если не задали переменную иначе.
+
+Отдельный каталог данных (рекомендуется, чтобы обновление zip не затронуло записи):
+
+```bash
+export JAZZ_SCRIBE_HOME="$HOME/Library/Application Support/jazz-scribe"
+mkdir -p "$JAZZ_SCRIBE_HOME"
+# .env и модели можно держать в этом каталоге; лаунчер всё равно запускайте из папки zip
+```
+
+Если `JAZZ_SCRIBE_HOME` указывает **внутрь** папки zip, при обновлении «поверх» не затирайте `models/`, `meetings/`, `logs/`, `.env` — копируйте только новые runtime-файлы или держите данные снаружи.
+
+## Секреты
+
+Скопируйте `.env.example` → `.env` рядом с лаунчером **или** в `JAZZ_SCRIBE_HOME`.  
+Задайте `JAZZ_SDK_KEY` (и URL комнаты при необходимости). **Не** вставляйте ключ в чат, issues или скриншоты.
+
+## Типовые команды (как на Windows)
+
+```bash
+./jazz-scribe.sh --self-check
+./jazz-scribe.sh doctor --no-network
+./jazz-scribe.sh preflight --no-network --asr auto --asr-profile balanced
+./jazz-scribe.sh --fetch-models --profile balanced
+./jazz-scribe.sh selftest --mode offline --perfect-hyp --corpus smoke_ru --asr mock
+./jazz-scribe.sh selftest --mode offline --asr auto --asr-profile balanced --corpus smoke_ru
+./jazz-scribe.sh selftest --mode offline --asr auto --mp3-dir /path/to/mp3s
+./jazz-scribe.sh live --asr auto --asr-profile balanced
+./jazz-scribe.sh glossary --help
+```
+
+Полные таблицы флагов: `docs/cli-options-ru.md`, машинночитаемо — `docs/cli-options.yaml`.
+
+## Как обновляться
+
+Автообновления **нет**.
+
+1. Скачайте новый `jazz-scribe-*-macos-arm64.zip`.
+2. Распакуйте **поверх** или в соседнюю папку.
+3. **Не удаляйте** каталог данных (`JAZZ_SCRIBE_HOME` / `models` / `meetings` / `logs` / `.env`).
+4. Снова `chmod +x jazz-scribe.sh` и при необходимости снимите quarantine.
+5. `./jazz-scribe.sh --self-check`.
+
+## Сборка из исходников (для разработчика)
+
+На Mac arm64, без sudo/brew для portable-префикса:
+
+```bash
+./scripts/package-macos.sh
+# → dist/jazz-scribe-<ver>-macos-arm64.zip
+```
+
+Обоснование формата: `docs/design/macos-mvp-packaging-ru.md`.  
+Пошаговая приёмка: `docs/runbook/macos-acceptance-ru.md`.

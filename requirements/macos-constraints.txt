@@ -1,0 +1,30 @@
+# macOS Apple Silicon (arm64) ASR / portable pins for package-macos.sh.
+#
+# NOT the Windows portable fingerprint lineage. Do not merge into
+# portable-constraints.txt / portable-asr.txt / portable-freeze-*.txt.
+#
+# torch / torchaudio: plain PyPI macosx_11_0_arm64 wheels (NOT pytorch.org +cpu).
+# onnxruntime 1.17.3: macosx_11_0_universal2 (installs on Apple Silicon).
+# av 19.0.2: macosx_14_0_arm64 (PyAV for selftest --mp3-dir).
+#
+# Pass with: pip install ... -c requirements/macos-constraints.txt
+# Explicit product installs may still pin torch/torchaudio on the command line;
+# listing them here keeps a single source of truth for macOS MVP versions.
+
+torch==2.5.1
+torchaudio==2.5.1
+onnxruntime==1.17.3
+onnx==1.17.0
+av==19.0.2
+numpy>=1.26,<2
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+gigaam==0.1.0
+huggingface_hub==2.6.0
+hf_xet==1.8.0
+sentencepiece==0.2.0
+tokenizers==0.23.3
+hydra-core==1.3.2
+omegaconf==2.3.0
+antlr4-python3-runtime==4.9.3
+sympy==1.13.1
