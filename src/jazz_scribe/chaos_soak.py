@@ -304,11 +304,15 @@ def check_invariants(
 
 def _write_protocol(store: MeetingStore) -> None:
     from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
+    from jazz_scribe.manual_notes import attach_manual_notes_to_protocol_meta
 
     builder = ProtocolBuilder(default_config(provider="none"))
     protocol = builder.build(
         transcript_lines=store.read_transcript_lines(),
         participants=store.read_participants_raw(),
+    )
+    protocol.meta = attach_manual_notes_to_protocol_meta(
+        protocol.meta, store.read_manual_notes()
     )
     store.write_protocol(protocol.to_dict(), render_protocol_md(protocol))
 

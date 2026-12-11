@@ -536,10 +536,43 @@ class MeetingPipeline:
             self.pause_recording()
         elif decision.effect == "resume" and decision.accepted:
             self.resume_recording()
+        elif decision.effect == "note" and decision.accepted:
+            self._persist_manual_note(
+                text=decision.parsed.args[0] if decision.parsed.args else "",
+                participant_id=event.participant_id,
+                participant_name=event.participant_name,
+            )
         elif decision.effect == "leave" and decision.accepted:
             self.begin_leave()
         if decision.reply_text:
             self._reply_to_chat(decision.reply_text, in_reply_to=decision.parsed.command)
+
+    def _persist_manual_note(
+        self,
+        *,
+        text: str,
+        participant_id: str | None,
+        participant_name: str | None,
+    ) -> None:
+        from jazz_scribe.manual_notes import note_record
+
+        record = note_record(
+            ts=_utc_now(),
+            author=participant_name,
+            author_id=participant_id,
+            text=text,
+        )
+        self.store.append_manual_note(record)
+        self._emit_event(
+            EventType.SCRIBE_NOTE.value,
+            detail={
+                "text": record["text"],
+                "author": record["author"],
+                "author_id": record["author_id"],
+            },
+            participant_id=participant_id,
+            participant_name=participant_name,
+        )
 
     def pause_recording(self) -> None:
         if self.recording_state in {"leaving", "left"}:

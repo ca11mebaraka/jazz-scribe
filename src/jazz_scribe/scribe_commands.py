@@ -8,7 +8,18 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-CommandName = Literal["pause", "resume", "status", "leave", "leave_confirm", "unknown"]
+CommandName = Literal[
+    "pause",
+    "resume",
+    "start",
+    "stop",
+    "stop_confirm",
+    "note",
+    "status",
+    "leave",
+    "leave_confirm",
+    "unknown",
+]
 AllowMode = Literal["owner", "whitelist", "any"]
 
 DEFAULT_PREFIX = "/scribe"
@@ -19,18 +30,30 @@ DEFAULT_ALLOW: AllowMode = "whitelist"
 ENV_OPERATORS = "JAZZ_SCRIBE_OPERATORS"
 ENV_OPERATOR_IDS = "JAZZ_SCRIBE_OPERATOR_IDS"
 ENV_COMMAND_ALLOW = "JAZZ_SCRIBE_COMMAND_ALLOW"
+ENV_CHAT_ENABLED = "JAZZ_CHAT_ENABLED"
 
 REPLY_PAUSE = "⏸ Запись на паузе. /scribe resume — продолжить."
 REPLY_RESUME = "▶ Запись возобновлена."
+REPLY_START_ALREADY = "Уже пишу."
+REPLY_START_UNAVAILABLE = "Сессия завершена — запись недоступна."
 REPLY_LEAVE_PROMPT = "Для выхода отправьте: /scribe leave confirm"
+REPLY_STOP_PROMPT = (
+    "Для выхода отправьте: /scribe stop confirm "
+    "(или /scribe leave confirm)"
+)
 REPLY_LEAVE_CONFIRM = "Выхожу из встречи. Протокол будет сохранён локально."
+REPLY_NOTE_EMPTY = "Укажите текст: /scribe note <текст>"
+REPLY_NOTE_OK = "Заметка сохранена."
 REPLY_DENIED = "Команда отклонена: нет прав."
 REPLY_DENIED_HINT = (
     "Команда отклонена: нет прав. "
     "Разрешите оператора в .env рядом с jazz-scribe.cmd: "
     "JAZZ_SCRIBE_OPERATORS=Николай"
 )
-REPLY_UNKNOWN = "Неизвестная команда. Доступно: pause, resume, status, leave."
+REPLY_UNKNOWN = (
+    "Неизвестная команда. Доступно: start, pause, resume, note, stop, "
+    "status, leave."
+)
 REPLY_RATE_LIMITED = (
     "Слишком много команд /scribe. Подождите немного и повторите "
     "(защита от спама)."
@@ -54,6 +77,18 @@ def _split_csv(raw: str | None) -> list[str]:
     if not raw:
         return []
     return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def _env_flag_enabled(raw: str | None, *, default: bool = True) -> bool:
+    """Parse on/off env; empty → default. ``0``/``false``/``no``/``off`` → False."""
+    token = (raw or "").strip().casefold()
+    if not token:
+        return default
+    if token in {"0", "false", "no", "off"}:
+        return False
+    if token in {"1", "true", "yes", "on"}:
+        return True
+    return default
 
 
 def is_operators_any_token(raw: str | None) -> bool:
@@ -203,6 +238,7 @@ class ChatCommandsConfig:
         or ``*`` / ``any`` for all participants (default off — empty whitelist).
         ``JAZZ_SCRIBE_OPERATOR_IDS`` — optional participant ids.
         ``JAZZ_SCRIBE_COMMAND_ALLOW`` — ``whitelist`` (default) | ``owner`` | ``any``.
+        ``JAZZ_CHAT_ENABLED`` — ``0``/``false``/``off`` disables ``/scribe`` parsing.
         """
         env = environ if environ is not None else os.environ
         allow_raw = str(env.get(ENV_COMMAND_ALLOW, DEFAULT_ALLOW)).strip().lower()
@@ -222,7 +258,9 @@ class ChatCommandsConfig:
             canonical_bot_base_name((env.get("JAZZ_BOT_NAME") or "").strip())
             or DEFAULT_BASE_NAME
         )
+        enabled = _env_flag_enabled(env.get(ENV_CHAT_ENABLED), default=True)
         return cls(
+            enabled=enabled,
             allow=allow,
             whitelist_names=names,
             whitelist_ids=ids,
@@ -252,9 +290,12 @@ class ChatCommandsConfig:
         bot_name = base.bot_display_name
         if env.get("JAZZ_BOT_NAME", "").strip():
             bot_name = env_cfg.bot_display_name
+        enabled = base.enabled
+        if ENV_CHAT_ENABLED in env and str(env.get(ENV_CHAT_ENABLED, "")).strip():
+            enabled = env_cfg.enabled
         if allow == "any":
             return cls(
-                enabled=base.enabled,
+                enabled=enabled,
                 store_private=base.store_private,
                 prefix=base.prefix,
                 leave_confirm_ttl_seconds=base.leave_confirm_ttl_seconds,
@@ -278,9 +319,9 @@ class ChatCommandsConfig:
         for pid in env_cfg.whitelist_ids:
             if pid not in merged.owner_ids:
                 merged.owner_ids.append(pid)
-        if bot_name != merged.bot_display_name:
+        if bot_name != merged.bot_display_name or enabled != merged.enabled:
             merged = ChatCommandsConfig(
-                enabled=merged.enabled,
+                enabled=enabled,
                 store_private=merged.store_private,
                 prefix=merged.prefix,
                 leave_confirm_ttl_seconds=merged.leave_confirm_ttl_seconds,
@@ -309,7 +350,7 @@ class CommandDecision:
     accepted: bool
     reason: str | None
     reply_text: str | None
-    effect: str | None  # pause|resume|status|leave_prompt|leave|none
+    effect: str | None  # pause|resume|start|note|status|leave_prompt|leave|none
 
 
 def parse_scribe_command(text: str, *, prefix: str = DEFAULT_PREFIX) -> ParsedCommand | None:
@@ -329,13 +370,29 @@ def parse_scribe_command(text: str, *, prefix: str = DEFAULT_PREFIX) -> ParsedCo
         return ParsedCommand(raw=raw, command="unknown", args=[], is_command=True)
     parts = rest.split()
     head = parts[0].casefold()
+    # Preserve original casing for note body; other commands use casefolded args.
+    if head == "note":
+        body = rest[len(parts[0]) :].strip()
+        return ParsedCommand(
+            raw=raw, command="note", args=[body] if body else [], is_command=True
+        )
     args = [a.casefold() for a in parts[1:]]
     if head == "pause" and not args:
         return ParsedCommand(raw=raw, command="pause", args=[], is_command=True)
     if head == "resume" and not args:
         return ParsedCommand(raw=raw, command="resume", args=[], is_command=True)
+    if head == "start" and not args:
+        return ParsedCommand(raw=raw, command="start", args=[], is_command=True)
     if head == "status" and not args:
         return ParsedCommand(raw=raw, command="status", args=[], is_command=True)
+    if head == "stop":
+        if not args:
+            return ParsedCommand(raw=raw, command="stop", args=[], is_command=True)
+        if args == ["confirm"]:
+            return ParsedCommand(
+                raw=raw, command="stop_confirm", args=["confirm"], is_command=True
+            )
+        return ParsedCommand(raw=raw, command="unknown", args=parts[1:], is_command=True)
     if head == "leave":
         if not args:
             return ParsedCommand(raw=raw, command="leave", args=[], is_command=True)
@@ -522,6 +579,47 @@ class ScribeCommandHandler:
             return CommandDecision(
                 parsed=parsed, accepted=True, reason=None, reply_text=REPLY_RESUME, effect="resume"
             )
+        if parsed.command == "start":
+            if recording_state in {"leaving", "left"}:
+                return CommandDecision(
+                    parsed=parsed,
+                    accepted=False,
+                    reason="session_ended",
+                    reply_text=REPLY_START_UNAVAILABLE,
+                    effect="none",
+                )
+            if recording_state == "paused":
+                return CommandDecision(
+                    parsed=parsed,
+                    accepted=True,
+                    reason=None,
+                    reply_text=REPLY_RESUME,
+                    effect="resume",
+                )
+            return CommandDecision(
+                parsed=parsed,
+                accepted=True,
+                reason=None,
+                reply_text=REPLY_START_ALREADY,
+                effect="start_noop",
+            )
+        if parsed.command == "note":
+            body = parsed.args[0] if parsed.args else ""
+            if not body.strip():
+                return CommandDecision(
+                    parsed=parsed,
+                    accepted=False,
+                    reason="empty_note",
+                    reply_text=REPLY_NOTE_EMPTY,
+                    effect="none",
+                )
+            return CommandDecision(
+                parsed=parsed,
+                accepted=True,
+                reason=None,
+                reply_text=REPLY_NOTE_OK,
+                effect="note",
+            )
         if parsed.command == "status":
             return CommandDecision(
                 parsed=parsed,
@@ -535,26 +633,34 @@ class ScribeCommandHandler:
                 ),
                 effect="status",
             )
-        if parsed.command == "leave":
+        if parsed.command in {"leave", "stop"}:
             self._leave.arm(
                 key, self.config.leave_confirm_ttl_seconds, now=now
+            )
+            prompt = (
+                REPLY_STOP_PROMPT if parsed.command == "stop" else REPLY_LEAVE_PROMPT
             )
             return CommandDecision(
                 parsed=parsed,
                 accepted=True,
                 reason=None,
-                reply_text=REPLY_LEAVE_PROMPT,
+                reply_text=prompt,
                 effect="leave_prompt",
             )
-        if parsed.command == "leave_confirm":
+        if parsed.command in {"leave_confirm", "stop_confirm"}:
             if not self._leave.is_valid_for(key, now=now):
-                # Expired / wrong actor → treat as fresh leave prompt request.
+                # Expired / wrong actor → treat as fresh leave/stop prompt request.
                 self._leave.arm(key, self.config.leave_confirm_ttl_seconds, now=now)
+                prompt = (
+                    REPLY_STOP_PROMPT
+                    if parsed.command == "stop_confirm"
+                    else REPLY_LEAVE_PROMPT
+                )
                 return CommandDecision(
                     parsed=parsed,
                     accepted=False,
                     reason="leave_confirm_expired",
-                    reply_text=REPLY_LEAVE_PROMPT,
+                    reply_text=prompt,
                     effect="leave_prompt",
                 )
             self._leave.clear()

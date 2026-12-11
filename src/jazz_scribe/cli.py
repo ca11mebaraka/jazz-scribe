@@ -2101,6 +2101,11 @@ def _write_protocol(
         transcript_lines=store.read_transcript_lines(),
         participants=store.read_participants_raw(),
     )
+    # Manual notes are local-only: attach after LLM/extractive (never as LLM input).
+    from jazz_scribe.manual_notes import attach_manual_notes_to_protocol_meta
+
+    notes = store.read_manual_notes()
+    protocol.meta = attach_manual_notes_to_protocol_meta(protocol.meta, notes)
     store.write_protocol(protocol.to_dict(), render_protocol_md(protocol))
 
 

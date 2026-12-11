@@ -13,6 +13,8 @@
 | `JAZZ_SDK_KEY` missing / live exit 2 | Нет секрета | `.env` рядом с cmd / env / Cursor Secrets; не просить ключ в чат |
 | Пустой транскрипт, roster есть | PCM не идёт / pause / старый headless mute | `events.jsonl` на `set_pcm_capture`; bridge log; обновление после #20 |
 | `/scribe` «нет прав» | Пустой whitelist | `JAZZ_SCRIBE_OPERATORS=Имя` в `.env` |
+| `/scribe` не реагирует | `JAZZ_CHAT_ENABLED=0` / chat unavailable | Проверить env; без чата live PCM/ASR всё равно идёт (`chat_unavailable`) |
+| Заметка не в протоколе | Не было `/scribe note` / protocol до note | Смотреть `manual_notes.jsonl`; секция «Заметки оператора» после сборки `protocol.md` |
 | GigaAM не выбирается при `auto` | Нет `[asr-gigaam]` (zip &lt;0.1.21) | Обновить portable 0.1.21+ или `pip install` extras; смотреть fallback-сообщение |
 | Первый RU-запуск «висит» на сети | Download GigaAM ~449 МиБ | Дождаться / `fetch-models`; offline pack в `models/` |
 | `display_name_failed` | API rename комнаты | Имя всё же в join `userName` + префиксы в чате; смотреть `bridge_status` |
