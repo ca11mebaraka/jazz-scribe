@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:09.521Z
+updated: 2026-12-11T04:14:09.682Z
+update_count: 3
+last_field: note
+kind: nested-class
+title: updater
+children: []
+parentPath:
+  - windows-portable

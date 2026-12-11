@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:11.425Z
+updated: 2026-12-11T04:14:11.426Z
+update_count: 1
+last_field: description
+kind: nested-class
+title: asr-stack
+children: []
+parentPath:
+  - python-cli-pipeline

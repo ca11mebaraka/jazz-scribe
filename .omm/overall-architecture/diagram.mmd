@@ -1,0 +1,21 @@
+graph LR
+    windows-portable["Windows Portable\nscripts/package-windows.ps1"]
+    jazz-bridge["Jazz Bridge\nbridge/"]
+    python-cli-pipeline["Python CLI + Pipeline\nsrc/jazz_scribe/"]
+    meeting-store["Meeting Store\nmeetings/<id>/"]
+    macos-surface["macOS surface (main)\ndocs/design/macos-feasibility-ru.md"]
+
+    windows-portable -->|"layout: runtime/bridge/models"| jazz-bridge
+    windows-portable -->|"layout: site-packages overlay"| python-cli-pipeline
+    jazz-bridge -->|"TCP newline JSON IPC"| python-cli-pipeline
+    python-cli-pipeline -->|"transcript/protocol/run_meta"| meeting-store
+    macos-surface -.->|"в main: darwin stubs + design; нет portable"| python-cli-pipeline
+
+    class windows-portable entry
+    class meeting-store store
+    class macos-surface concern
+    
+classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

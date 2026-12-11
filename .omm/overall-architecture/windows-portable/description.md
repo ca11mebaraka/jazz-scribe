@@ -1,0 +1,1 @@
+Сборка и раскладка portable win-x64: `scripts/package-windows.ps1` (-PackageKind full|logic|both), runtime Python+Node, bridge deps, models, обновлятор `update-jazz-scribe.ps1`. Full-zip несёт RUNTIME_FINGERPRINT; logic-zip — logic-manifest.json + delta/полный logic-tree.

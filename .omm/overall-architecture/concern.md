@@ -1,0 +1,1 @@
+Хрупкость логик-канала: fingerprint считает размеры runtime; entry-point и overlay исключения критичны. Chromium/WebRTC и DLP на Windows field не измерены здесь (нет PS 5.1 / ноута владельца). macOS в main — design + darwin stubs, не продукт.

@@ -1,0 +1,21 @@
+graph LR
+    cli-entry["CLI entry\nsrc/jazz_scribe/cli.py"]
+    live-orch["live orchestration\nsrc/jazz_scribe/live.py"]
+    ingest["ingest_server\nsrc/jazz_scribe/ingest_server.py"]
+    pipeline["MeetingPipeline\nsrc/jazz_scribe/pipeline.py"]
+    asr-stack["ASR stack\nsrc/jazz_scribe/asr/"]
+    llm-stack["LLM protocol\nsrc/jazz_scribe/llm/"]
+
+    cli-entry -->|"live / serve-ingest / …"| live-orch
+    cli-entry -->|"serve-ingest"| ingest
+    ingest -->|"events + pcm"| pipeline
+    pipeline -->|"transcribe + polish"| asr-stack
+    pipeline -->|"optional protocol"| llm-stack
+    live-orch -->|"spawn bridge + ingest"| ingest
+
+    class cli-entry entry
+    
+classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

@@ -1,0 +1,13 @@
+created: 2026-12-11T04:14:09.829Z
+updated: 2026-12-11T04:14:10.136Z
+update_count: 5
+last_field: concern
+kind: nested-class
+title: jazz-bridge
+children:
+  - bridge-index
+  - browser-launch
+  - join-host
+  - sdk-session
+  - tcp-ipc
+parentPath: []

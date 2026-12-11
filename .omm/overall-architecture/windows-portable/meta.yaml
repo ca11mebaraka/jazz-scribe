@@ -1,0 +1,13 @@
+created: 2026-12-11T04:14:08.559Z
+updated: 2026-12-11T04:14:08.891Z
+update_count: 5
+last_field: concern
+kind: nested-class
+title: windows-portable
+children:
+  - fingerprint
+  - logic-build
+  - package-windows
+  - runtime-layout
+  - updater
+parentPath: []

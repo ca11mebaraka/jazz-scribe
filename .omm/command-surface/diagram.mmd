@@ -1,0 +1,16 @@
+graph TD
+    root["jazz-scribe\npyproject / cli.py:main"]
+    live-ops["live-ops\nlive, serve-ingest, protocol"]
+    selftest-cmd["selftest\noffline|live + dual-join"]
+    evals-cmd["evals\nloop|status|fetch|hillclimb"]
+    sim-cmd["simulators\nstress|long|contention"]
+    maint-cmd["maintenance\nself-check|doctor|meetings|fetch-models"]
+
+    root -->|"операторский live"| live-ops
+    root -->|"качество ASR"| selftest-cmd
+    root -->|"корпуса / jev"| evals-cmd
+    root -->|"без SaluteJazz"| sim-cmd
+    root -->|"portable health"| maint-cmd
+
+    class root entry
+    classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e

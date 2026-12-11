@@ -1,0 +1,1 @@
+Что реально в main про macOS: design `docs/design/macos-feasibility-ru.md`; darwin ветки в runtime_memory RSS, dual_join esbuild platforms, self_check не шумит long-path WARN вне win32. Нет: package-macos, updater, notarized .app, CI macos job в main.

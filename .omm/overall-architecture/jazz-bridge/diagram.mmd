@@ -1,0 +1,20 @@
+graph LR
+    bridge-index["index.mjs\nbridge/src/index.mjs"]
+    sdk-session["sdk_session\nbridge/src/sdk_session.mjs"]
+    join-host["join_host\nbridge/browser/join_host.mjs"]
+    browser-launch["browser_launch\nbridge/src/browser_launch.mjs"]
+    tcp-ipc["tcp_client / ipc\nbridge/src/tcp_client.mjs"]
+
+    bridge-index -->|"spawn session"| sdk-session
+    sdk-session -->|"Playwright page"| join-host
+    sdk-session -->|"launch opts"| browser-launch
+    join-host -->|"SDK WebRTC + PCM"| sdk-session
+    sdk-session -->|"newline JSON"| tcp-ipc
+
+    class browser-launch concern
+    class bridge-index entry
+    
+classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

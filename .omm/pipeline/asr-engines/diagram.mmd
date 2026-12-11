@@ -1,0 +1,17 @@
+graph LR
+    factory["factory.build_asr_engine\nasr/factory.py"]
+    gigaam["GigaAMEngine\nasr/gigaam_engine.py"]
+    whisper["FasterWhisperEngine\nasr/faster_whisper_engine.py"]
+    router["language_router\nasr/language_router.py"]
+    memory["runtime_memory / pool\nasr/runtime_memory.py"]
+
+    factory -->|"RU primary"| gigaam
+    factory -->|"EN / fallback"| whisper
+    factory -->|"mixed RU+EN"| router
+    router -->|"RU path"| gigaam
+    router -->|"EN path"| whisper
+    gigaam -->|"RSS caps / release"| memory
+    whisper -->|"RSS caps / release"| memory
+
+    class memory concern
+    classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e

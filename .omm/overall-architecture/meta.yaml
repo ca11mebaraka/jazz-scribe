@@ -1,0 +1,12 @@
+created: 2026-12-11T04:14:08.002Z
+updated: 2026-12-11T04:14:08.483Z
+update_count: 7
+last_field: note
+git_commit: 9a60687
+git_branch: cursor/omm-pilot-b47e
+children:
+  - jazz-bridge
+  - macos-surface
+  - meeting-store
+  - python-cli-pipeline
+  - windows-portable

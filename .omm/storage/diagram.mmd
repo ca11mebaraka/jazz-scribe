@@ -1,0 +1,24 @@
+graph LR
+    meeting-artifacts["meeting artifacts\nmeeting_store.py"]
+    app-home["app home paths\npaths.py / live.resolve_live_paths"]
+    runtime-tree["runtime tree\nruntime/python|node"]
+    fingerprint-algo["fingerprint path-size-v1\nruntime_fingerprint.py"]
+    full-zip["full release zip\npackage-windows.ps1"]
+    logic-zip["logic release zip\nbuild_logic_package.py"]
+    updater-ps1["Windows updater\nupdate-jazz-scribe.ps1"]
+
+    app-home -->|"meetings/ logs/ .env"| meeting-artifacts
+    app-home -->|"runtime/ bridge/"| runtime-tree
+    runtime-tree -->|"pairs path+size"| fingerprint-algo
+    full-zip -->|"embeds RUNTIME_FINGERPRINT"| fingerprint-algo
+    logic-zip -->|"manifest.runtime_fingerprint"| fingerprint-algo
+    updater-ps1 -->|"compare + apply"| logic-zip
+    updater-ps1 -->|"fallback"| full-zip
+
+    class meeting-artifacts store
+    class fingerprint-algo concern
+    
+classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

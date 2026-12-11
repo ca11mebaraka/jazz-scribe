@@ -1,0 +1,15 @@
+created: 2026-12-11T04:14:12.110Z
+updated: 2026-12-11T04:14:12.434Z
+update_count: 5
+last_field: concern
+git_commit: 9a60687
+git_branch: cursor/omm-pilot-b47e
+children:
+  - asr-engines
+  - audio-source
+  - pcm-capture
+  - polish-stage
+  - protocol-out
+  - tcp-ingest
+  - transcript-out
+  - vad-segmenter

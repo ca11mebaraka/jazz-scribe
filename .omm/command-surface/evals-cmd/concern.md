@@ -1,0 +1,1 @@
+--jev требует TYPESAFE_API_KEY; без ключа skip (релизный jev-acceptance — отдельный gate).

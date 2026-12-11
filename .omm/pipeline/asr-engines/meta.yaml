@@ -1,0 +1,35 @@
+created: 2026-12-11T04:14:12.888Z
+updated: 2026-12-11T04:14:38.990Z
+update_count: 5
+last_field: diagram
+kind: nested-class
+title: asr-engines
+children:
+  - factory
+  - gigaam
+  - memory
+  - router
+  - whisper
+parentPath: []
+prev_diagram: |
+  graph LR
+      factory["factory.build_asr_engine\nasr/factory.py"]
+      gigaam["GigaAMEngine\nasr/gigaam_engine.py"]
+      whisper["FasterWhisperEngine\nasr/faster_whisper_engine.py"]
+      router["language_router\nasr/language_router.py"]
+      memory["runtime_memory / pool\nasr/runtime_memory.py"]
+
+      factory -->|"RU primary"| gigaam
+      factory -->|"EN / fallback"| whisper
+      factory -->|"mixed RU+EN"| router
+      router --> gigaam
+      router --> whisper
+      gigaam -->|"RSS caps / release"| memory
+      whisper -->|"RSS caps / release"| memory
+
+      class memory concern
+      
+  classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+  classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+  classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+  classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

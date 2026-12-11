@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:10.280Z
+updated: 2026-12-11T04:14:10.280Z
+update_count: 1
+last_field: description
+kind: nested-class
+title: sdk-session
+children: []
+parentPath:
+  - jazz-bridge

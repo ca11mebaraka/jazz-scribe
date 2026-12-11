@@ -1,0 +1,6 @@
+graph TD
+    live["live\ncli._cmd_live"]
+    ingest["serve-ingest\ncli._cmd_serve_ingest"]
+    protocol["protocol\ncli._cmd_protocol"]
+    live -->|"поднимает ingest+bridge"| ingest
+    live -->|"после встречи"| protocol

@@ -1,0 +1,20 @@
+graph LR
+    package-windows["package-windows.ps1\nscripts/package-windows.ps1"]
+    runtime-layout["runtime layout\nruntime/python + runtime/node"]
+    fingerprint["path-size-v1\nscripts/runtime_fingerprint.py"]
+    updater["updater\nscripts/update-jazz-scribe.ps1"]
+    logic-build["logic package\nscripts/build_logic_package.py"]
+
+    package-windows -->|"full zip"| runtime-layout
+    package-windows -->|"full/logic"| fingerprint
+    package-windows -->|"logic zip"| logic-build
+    updater -->|"Mode auto/full/logic"| fingerprint
+    logic-build -->|"runtime_fingerprint in manifest"| fingerprint
+
+    class fingerprint concern
+    class runtime-layout store
+    
+classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

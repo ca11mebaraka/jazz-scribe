@@ -1,0 +1,1 @@
+Не выдумывать модули: только то, что есть в main. Не описывать macOS-ветки как shipped. Секреты (JAZZ_SDK_KEY, пароли, TYPESAFE_API_KEY) не попадают в диаграммы. Точка входа `jazz_scribe.cli:main` закреплена — смена размера `jazz-scribe.exe` ломает path-size-v1 fingerprint (см. tests/test_entry_point_pinned.py).

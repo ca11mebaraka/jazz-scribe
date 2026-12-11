@@ -1,0 +1,40 @@
+created: 2026-12-11T04:14:16.668Z
+updated: 2026-12-11T04:14:38.582Z
+update_count: 6
+last_field: diagram
+git_commit: 9a60687
+git_branch: cursor/omm-pilot-b47e
+children:
+  - bridge-runtime
+  - gigachat-cloud
+  - jev-selectel
+  - llm-protocol
+  - ollama-local
+  - playwright-chromium
+  - salutejazz
+prev_diagram: |
+  graph LR
+      bridge-runtime["Jazz Bridge runtime\nbridge/"]
+      llm-protocol["LLM protocol layer\nllm/ + evals"]
+      salutejazz["SaluteJazz\n@salutejs/jazz-sdk-web"]
+      jev-selectel["Selectel Jev\njev/client.py"]
+      ollama-local["Ollama\nllm/providers/ollama.py"]
+      gigachat-cloud["GigaChat\nllm/providers/gigachat.py"]
+      playwright-chromium["Playwright Chromium\nlive.ensure_chromium"]
+
+      bridge-runtime -->|"WebRTC join"| salutejazz
+      bridge-runtime -->|"launch browser"| playwright-chromium
+      llm-protocol -->|"HTTP /v1/decisions"| jev-selectel
+      llm-protocol -->|"localhost chat API"| ollama-local
+      llm-protocol -->|"cloud API"| gigachat-cloud
+
+      class salutejazz external
+      class jev-selectel external
+      class ollama-local external
+      class gigachat-cloud external
+      class playwright-chromium external
+      
+  classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+  classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+  classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+  classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

@@ -1,0 +1,1 @@
+Поток аудио: источник (SaluteJazz remote tracks / mock) → bridge PCM capture → TCP ingest → VAD/segmenter → ASR (GigaAM / faster-whisper) + polish → transcript → опционально LLM protocol → meeting store.

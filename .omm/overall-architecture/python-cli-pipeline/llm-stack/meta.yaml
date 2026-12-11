@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:11.502Z
+updated: 2026-12-11T04:14:11.502Z
+update_count: 1
+last_field: description
+kind: nested-class
+title: llm-stack
+children: []
+parentPath:
+  - python-cli-pipeline

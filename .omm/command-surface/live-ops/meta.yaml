@@ -1,0 +1,17 @@
+created: 2026-12-11T04:14:14.423Z
+updated: 2026-12-11T04:14:38.907Z
+update_count: 3
+last_field: diagram
+kind: nested-class
+title: live-ops
+children:
+  - ingest
+  - live
+  - protocol
+parentPath: []
+prev_diagram: |
+  graph TD
+      live["live\ncli._cmd_live"]
+      ingest["serve-ingest\ncli._cmd_serve_ingest"]
+      protocol["protocol\ncli._cmd_protocol"]
+      live --> ingest

@@ -1,0 +1,1 @@
+Продукт — бот-участник SaluteJazz: захват per-speaker PCM, ASR на CPU (GigaAM RU / faster-whisper EN), опциональный LLM-протокол. Релизный контур заточен под win-x64 zip (full/logic). Источники: `docs/architecture/components.md`, `pyproject.toml`, `bridge/`.

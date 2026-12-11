@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:13.349Z
+updated: 2026-12-11T04:14:13.349Z
+update_count: 1
+last_field: description
+kind: nested-class
+title: whisper
+children: []
+parentPath:
+  - asr-engines

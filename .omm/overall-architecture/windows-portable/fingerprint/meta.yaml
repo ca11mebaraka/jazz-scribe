@@ -1,0 +1,9 @@
+created: 2026-12-11T04:14:09.280Z
+updated: 2026-12-11T04:14:09.448Z
+update_count: 3
+last_field: concern
+kind: nested-class
+title: fingerprint
+children: []
+parentPath:
+  - windows-portable
