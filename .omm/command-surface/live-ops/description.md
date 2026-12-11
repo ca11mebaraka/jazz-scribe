@@ -1,1 +1,1 @@
-live (bridge+ingest), serve-ingest, protocol post-hoc.
+Операторские команды: `live` (оркестрация: embedded `serve_ingest()` + bridge), отдельный CLI `serve-ingest`, `protocol` post-hoc. Не смешивать CLI `serve-ingest` с вызовом `serve_ingest()` внутри `live.py`.

@@ -1,0 +1,9 @@
+created: 2026-12-11T04:17:58.628Z
+updated: 2026-12-11T04:18:09.328Z
+update_count: 2
+last_field: note
+kind: nested-class
+title: serve-ingest-cli
+children: []
+parentPath:
+  - live-ops

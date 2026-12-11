@@ -1,1 +1,1 @@
-Per-participant AudioContext → PCM s16le 16 kHz frames в IPC.
+Per-participant AudioContext → PCM s16le 16 kHz; в page→Node binding уходит `{ type: "pcm", participant_id, sample_rate, pcm_b64 }` (`join_host.mjs`). В `sdk_session.mjs` кадр перекодируется в TCP `pcm_frame` для Python ingest.

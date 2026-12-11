@@ -1,6 +1,8 @@
 graph TD
     live["live\ncli._cmd_live"]
-    ingest["serve-ingest\ncli._cmd_serve_ingest"]
+    embedded-ingest["embedded serve_ingest\nlive.py → serve_ingest()"]
+    serve-ingest-cli["serve-ingest CLI\ncli._cmd_serve_ingest"]
     protocol["protocol\ncli._cmd_protocol"]
-    live -->|"поднимает ingest+bridge"| ingest
-    live -->|"после встречи"| protocol
+
+    live -->|"встраивает serve_ingest() + spawn bridge"| embedded-ingest
+    live -->|"после встречи / post-hoc"| protocol

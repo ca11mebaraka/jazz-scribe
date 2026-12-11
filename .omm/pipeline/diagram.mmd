@@ -9,7 +9,7 @@ graph LR
     protocol-out["Protocol builder\nllm/"]
 
     audio-source -->|"WebRTC tracks"| pcm-capture
-    pcm-capture -->|"pcm_frame base64"| tcp-ingest
+    pcm-capture -->|"type:pcm / pcm_b64"| tcp-ingest
     tcp-ingest -->|"segments enqueue"| vad-segmenter
     vad-segmenter -->|"utterance / window"| asr-engines
     asr-engines -->|"raw text"| polish-stage
@@ -18,8 +18,7 @@ graph LR
 
     class audio-source external
     class asr-engines concern
-    
-classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
-classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
-classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
-classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e
+    classDef external fill:#585b70,stroke:#585b70,color:#cdd6f4
+    classDef concern fill:#f38ba8,stroke:#f38ba8,color:#1e1e2e
+    classDef entry fill:#89b4fa,stroke:#89b4fa,color:#1e1e2e
+    classDef store fill:#a6e3a1,stroke:#a6e3a1,color:#1e1e2e

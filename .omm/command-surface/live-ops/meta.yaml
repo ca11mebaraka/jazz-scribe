@@ -1,17 +1,22 @@
 created: 2026-12-11T04:14:14.423Z
-updated: 2026-12-11T04:14:38.907Z
-update_count: 3
+updated: 2026-12-11T04:18:09.248Z
+update_count: 6
 last_field: diagram
 kind: nested-class
 title: live-ops
 children:
-  - ingest
+  - embedded-ingest
   - live
   - protocol
+  - serve-ingest-cli
 parentPath: []
-prev_diagram: |
+prev_diagram: >
   graph TD
       live["live\ncli._cmd_live"]
-      ingest["serve-ingest\ncli._cmd_serve_ingest"]
+      embedded-ingest["embedded serve_ingest\nlive.py → serve_ingest()"]
+      serve-ingest-cli["serve-ingest CLI\ncli._cmd_serve_ingest"]
       protocol["protocol\ncli._cmd_protocol"]
-      live --> ingest
+
+      live -->|"встраивает serve_ingest() + spawn bridge"| embedded-ingest
+      serve-ingest-cli -->|"отдельный TCP ingest без live-оркестрации"| embedded-ingest
+      live -->|"после встречи / post-hoc"| protocol
