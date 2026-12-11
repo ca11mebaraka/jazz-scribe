@@ -59,6 +59,10 @@ meetings/
 evals/runs/
 evals/reports/*.md
 evals/history/runs.jsonl
+# Generated dashboard (keep README); example lives under docs/verification
+evals/dashboard/index.html
+evals/dashboard/summary.md
+evals/dashboard/data.json
 
 **/models/
 models/

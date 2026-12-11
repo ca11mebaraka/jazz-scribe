@@ -127,7 +127,7 @@ Seeded chaos на ускоренной mock-встрече (инварианты
 
 **Что происходит**
 
-Родительская команда evals: loop/status/fetch-corpus/hillclimb.
+Родительская команда evals: loop/status/dashboard/fetch-corpus/hillclimb.
 
 ### `fetch-models`
 
@@ -428,6 +428,24 @@ TCP IPC ingest для JS bridge (default 127.0.0.1:8765)
 | `--window-seconds` | 1.0 | Макс. длина реплики для VAD, сек |
 | `--chunk-seconds` | 0.5 | Длительность синтетического чанка, сек |
 | `--max-queued-audio-seconds` | 60.0 | Мягкий потолок backlog ASR; старые сегменты отбрасываются |
+
+### `evals dashboard`
+
+Статический HTML/Markdown дашборд по history/reports
+
+**Что происходит**
+
+Читает evals/history/runs.jsonl и state; пишет evals/dashboard/index.html + summary.md.
+Без CDN/сети. Synthetic/perfect_hyp не выдаёт за measured. Секреты не нужны.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--evals-dir` |  | Корень артефактов evals (default: repo evals/) |
+| `--out-dir` |  | Каталог вывода (default: <evals-dir>/dashboard) |
+| `--limit` | 50 | Макс. число прогонов из history (default: 50) |
+| `--baseline` |  | Опциональный baseline (зарезервировано; регрессии по history) |
+| `--wer-tol` | 0.05 | Допуск регрессии mean WER vs предыдущий same mode (default: 0.05) |
+| `--measured-only` |  | Только metric_quality=measured (иначе synthetic с бейджем) |
 
 ### `evals fetch-corpus`
 

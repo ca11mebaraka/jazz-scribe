@@ -933,6 +933,45 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         help="Show evals/state.json (target_tier, streak, last_run)",
     )
     ev_status.add_argument("--evals-dir", type=Path, default=None)
+    ev_dash = ev_sub.add_parser(
+        "dashboard",
+        help="Build static HTML/Markdown eval dashboard from history/reports",
+    )
+    ev_dash.add_argument(
+        "--evals-dir",
+        type=Path,
+        default=None,
+        help="Eval artifacts root (default: repo evals/)",
+    )
+    ev_dash.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Output directory (default: <evals-dir>/dashboard)",
+    )
+    ev_dash.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Max history runs to include (default: 50)",
+    )
+    ev_dash.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Optional baseline path (reserved; regressions use history window)",
+    )
+    ev_dash.add_argument(
+        "--wer-tol",
+        type=float,
+        default=0.05,
+        help="Mean WER regression tolerance vs previous same mode (default: 0.05)",
+    )
+    ev_dash.add_argument(
+        "--measured-only",
+        action="store_true",
+        help="Include only metric_quality=measured runs (default: show synthetic with badges)",
+    )
     ev_fetch = ev_sub.add_parser(
         "fetch-corpus",
         help=(
@@ -1742,6 +1781,39 @@ def _evals_status(args: argparse.Namespace, *, debug: bool = False) -> int:
     )
     return 0
 
+
+def _evals_dashboard(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``evals dashboard`` — static HTML/MD viewer for history."""
+    from jazz_scribe.selftest.evals_dashboard import generate_dashboard
+
+    try:
+        model, html_path, md_path = generate_dashboard(
+            evals_dir=args.evals_dir,
+            out_dir=args.out_dir,
+            limit=int(args.limit),
+            wer_tol=float(args.wer_tol),
+            measured_only=bool(args.measured_only),
+            include_synthetic=not bool(args.measured_only),
+        )
+    except ValueError as exc:
+        print(f"evals dashboard error: {exc}", file=sys.stderr)
+        return EXIT_USAGE if "escapes" in str(exc) else 2
+    except OSError as exc:
+        print(f"evals dashboard IO error: {exc}", file=sys.stderr)
+        return 2
+    n = len(model.get("runs") or [])
+    honesty = model.get("honesty") or {}
+    print(
+        f"evals dashboard runs={n} "
+        f"measured={honesty.get('measured_run_count')} "
+        f"synthetic={honesty.get('synthetic_run_count')} "
+        f"skipped_lines={model.get('skipped_lines')} "
+        f"html={html_path} md={md_path}",
+        flush=True,
+    )
+    return 0
+
+
 def _evals_fetch_corpus(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``evals fetch-corpus``."""
     from jazz_scribe.selftest.external_corpora import (
@@ -1896,6 +1968,7 @@ _EVALS_HANDLERS: dict[str, Callable[..., int]] = {
     "fetch-corpus": _evals_fetch_corpus,
     "hillclimb": _evals_hillclimb,
     "loop": _evals_loop,
+    "dashboard": _evals_dashboard,
 }
 
 def _cmd_glossary(args: argparse.Namespace, *, debug: bool = False) -> int:
