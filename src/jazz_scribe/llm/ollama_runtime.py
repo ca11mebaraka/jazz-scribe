@@ -7,7 +7,6 @@ shipped in the full portable zip.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -18,10 +17,11 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any
 from urllib.parse import urlparse
 
 from jazz_scribe.models_fetch import (
@@ -46,6 +46,47 @@ INSTALL_STATE_FAILED = "failed"
 
 DEFAULT_HOST = "127.0.0.1:11434"
 DEFAULT_MODEL = "qwen2.5:1.5b-instruct-q4_K_M"
+LOOPBACK_HOSTNAMES = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def parse_ollama_host_hostname(raw: str) -> str:
+    """Extract hostname from ``OLLAMA_HOST`` / URL-like bind string."""
+    s = str(raw or "").strip()
+    if not s:
+        return "127.0.0.1"
+    if "://" in s:
+        host = (urlparse(s).hostname or "").lower()
+        return host
+    if s.startswith("["):
+        # [IPv6]:port or [IPv6]
+        end = s.find("]")
+        if end > 0:
+            return s[1:end].lower()
+        return s.lower()
+    # host:port (single colon) — not bare IPv6
+    if s.count(":") == 1:
+        return s.split(":", 1)[0].lower()
+    # bare hostname, IPv4, or unbracketed IPv6 (::1)
+    return s.lower()
+
+
+def require_loopback_host(raw: str) -> str:
+    """Reject non-loopback bind hosts (no ``0.0.0.0`` / LAN / public).
+
+    Allowed hostnames: ``127.0.0.1``, ``localhost``, ``::1`` (with optional port
+    / ``http://`` prefix). Raises ``ValueError`` with a clear RU hint otherwise.
+    """
+    cleaned = str(raw or "").strip() or DEFAULT_HOST
+    hostname = parse_ollama_host_hostname(cleaned)
+    if hostname in LOOPBACK_HOSTNAMES:
+        return cleaned
+    raise ValueError(
+        "Ollama должен слушать только loopback "
+        "(127.0.0.1 / localhost / ::1), "
+        f"получено {cleaned!r} (host={hostname!r}). "
+        "Нельзя задавать 0.0.0.0, внешний IP или hostname в "
+        "JAZZ_OLLAMA_HOST / OLLAMA_HOST."
+    )
 
 
 def is_placeholder_sha(value: str) -> bool:
@@ -120,14 +161,15 @@ class OllamaPaths:
 
     @property
     def host(self) -> str:
-        return (
+        raw = (
             os.environ.get("JAZZ_OLLAMA_HOST")
             or os.environ.get("OLLAMA_HOST")
             or DEFAULT_HOST
         ).strip() or DEFAULT_HOST
+        return require_loopback_host(raw)
 
     def base_url(self) -> str:
-        host = self.host
+        host = self.host  # validates loopback
         if "://" in host:
             return host.rstrip("/")
         return f"http://{host}".rstrip("/")
@@ -399,7 +441,11 @@ def _read_pid(paths: OllamaPaths) -> int | None:
 def _api_get_json(base_url: str, path: str, *, timeout_s: float = 3.0) -> dict[str, Any] | None:
     url = f"{base_url.rstrip('/')}{path}"
     try:
-        req = urllib.request.Request(url, method="GET", headers={"User-Agent": "jazz-scribe-ollama"})
+        req = urllib.request.Request(
+            url,
+            method="GET",
+            headers={"User-Agent": "jazz-scribe-ollama"},
+        )
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
             return json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError):
@@ -513,6 +559,8 @@ def serve_ollama(
 ) -> OllamaStatus:
     """Start local ollama serve (loopback). Reuse external listener if present."""
     paths = resolve_ollama_paths(app_home)
+    # Enforce loopback before status/Popen (rejects 0.0.0.0 / LAN / public).
+    bind_host = require_loopback_host(paths.host)
     existing = status_ollama(app_home)
     if existing.running and existing.external:
         return existing
@@ -531,12 +579,13 @@ def serve_ollama(
     paths.runtime_dir.mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
-    env["OLLAMA_HOST"] = paths.host if "://" not in paths.host else paths.host
-    # Normalize: OLLAMA_HOST wants host:port without scheme when possible
-    if env["OLLAMA_HOST"].startswith("http://"):
-        env["OLLAMA_HOST"] = env["OLLAMA_HOST"][len("http://") :]
-    elif env["OLLAMA_HOST"].startswith("https://"):
-        env["OLLAMA_HOST"] = env["OLLAMA_HOST"][len("https://") :]
+    # OLLAMA_HOST wants host:port without scheme when possible
+    ollama_host = bind_host
+    if ollama_host.startswith("http://"):
+        ollama_host = ollama_host[len("http://") :]
+    elif ollama_host.startswith("https://"):
+        ollama_host = ollama_host[len("https://") :]
+    env["OLLAMA_HOST"] = ollama_host
     env["OLLAMA_MODELS"] = str(paths.models_dir)
     env["OLLAMA_NOHISTORY"] = "1"
 
@@ -735,7 +784,7 @@ def pull_model(
 
     receipt = {
         "model": model,
-        "pulled_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "pulled_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "digest": last_digest,
         "base_url": base,
         "last_status": last_status,

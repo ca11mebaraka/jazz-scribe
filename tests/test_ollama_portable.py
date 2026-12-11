@@ -28,6 +28,8 @@ from jazz_scribe.llm.ollama_runtime import (
     load_ollama_manifest,
     parse_pull_progress,
     pull_model,
+    require_loopback_host,
+    resolve_ollama_paths,
     safe_extract_zip,
     serve_ollama,
     status_ollama,
@@ -158,7 +160,9 @@ def test_install_ok_with_fixture_zip(tmp_path: Path, monkeypatch: pytest.MonkeyP
         server.shutdown()
 
 
-def test_placeholder_manifest_refuses_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_placeholder_manifest_refuses_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("JAZZ_SCRIBE_HOME", str(tmp_path))
     with pytest.raises(ValueError, match="PLACEHOLDER|пина"):
         install_ollama(app_home=tmp_path, manifest_path=_repo_manifest())
@@ -256,6 +260,66 @@ def test_t8_ollama_status_when_nothing_listening(
     out = capsys.readouterr().out
     assert code != 0
     assert "не слушает" in out or "Ollama" in out
+
+
+@pytest.mark.parametrize(
+    "ok_host",
+    [
+        "127.0.0.1",
+        "127.0.0.1:11434",
+        "localhost",
+        "localhost:11434",
+        "http://127.0.0.1:11434",
+        "http://localhost:11434",
+        "::1",
+        "[::1]:11434",
+        "http://[::1]:11434",
+    ],
+)
+def test_loopback_host_accepted(ok_host: str) -> None:
+    assert require_loopback_host(ok_host) == ok_host
+
+
+@pytest.mark.parametrize(
+    "bad_host",
+    [
+        "0.0.0.0",
+        "0.0.0.0:11434",
+        "http://0.0.0.0:11434",
+        "192.168.1.10:11434",
+        "10.0.0.5",
+        "8.8.8.8:11434",
+        "example.com",
+        "example.com:11434",
+        "http://evil.example/v1",
+        "ollama.local",
+    ],
+)
+def test_non_loopback_host_rejected(bad_host: str) -> None:
+    with pytest.raises(ValueError, match="loopback|0\\.0\\.0\\.0|JAZZ_OLLAMA_HOST"):
+        require_loopback_host(bad_host)
+
+
+def test_serve_rejects_non_loopback_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JAZZ_SCRIBE_HOME", str(tmp_path))
+    monkeypatch.setenv("JAZZ_OLLAMA_HOST", "0.0.0.0:11434")
+    runtime = tmp_path / "runtime" / "ollama"
+    runtime.mkdir(parents=True)
+    (runtime / "ollama").write_text("x", encoding="utf-8")
+    with pytest.raises(ValueError, match="loopback|0\\.0\\.0\\.0"):
+        serve_ollama(app_home=tmp_path, wait_s=1.0)
+
+
+def test_paths_host_rejects_external_ip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("JAZZ_SCRIBE_HOME", str(tmp_path))
+    monkeypatch.setenv("OLLAMA_HOST", "203.0.113.9:11434")
+    paths = resolve_ollama_paths(tmp_path)
+    with pytest.raises(ValueError, match="loopback"):
+        _ = paths.host
 
 
 # --- T9 ---
@@ -415,3 +479,16 @@ def test_t12_t13_field_only_documented() -> None:
     text = template.read_text(encoding="utf-8")
     assert "T12" in text and "T13" in text
     assert "полевые" in text.lower() or "field" in text.lower() or "не gate" in text.lower()
+
+
+def test_release_required_paths_exclude_ollama_binary() -> None:
+    """Nit #3 from review: full-zip must not require runtime/ollama binary."""
+    root = Path(__file__).resolve().parents[1]
+    verify_src = (root / "scripts" / "verify_release_zip.py").read_text(encoding="utf-8")
+    assert "packaging/ollama.manifest.json" in verify_src
+    assert "runtime/ollama/ollama.exe" not in verify_src
+    pkg = (root / "scripts" / "package-windows.ps1").read_text(encoding="utf-8")
+    assert "ollama.manifest.json" in pkg
+    assert "runtime/ollama/ollama.exe" not in pkg
+    # Copy is manifest-only; binary fetch is CLI install.
+    assert "llm ollama-install" in pkg or "ollama.manifest.json" in pkg
