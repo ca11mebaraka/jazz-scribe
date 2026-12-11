@@ -59,6 +59,18 @@ NON_CLI_FLAGS = frozenset(
         "--status-only",
         # scripts/measure_gigaam_cpu_rtf.py (weak-machine runbook), not jazz-scribe CLI
         "--threads",
+        # scripts/measure_asr_latency_windows.py (+ PS/cmd wrappers), not jazz-scribe CLI
+        "--field",
+        "--max-segments",
+        "--run-kind",
+        "--out-dir",
+        "--profiles",
+        "--gigaam-chunks",
+        "--wav-dir",
+        "--windows",
+        "--corpus",
+        "--mock",
+        "--default-matrix",
     }
 )
 
