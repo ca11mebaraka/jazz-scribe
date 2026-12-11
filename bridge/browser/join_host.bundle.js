@@ -43552,6 +43552,46 @@ async function applyDisplayName(room, name, opts = {}) {
   };
 }
 
+// browser/participant_flags.mjs
+function resolveSdkBot(p2) {
+  if (!p2 || typeof p2 !== "object") return null;
+  const raw = p2.bot;
+  if (raw != null && raw !== false) {
+    if (typeof raw === "object") {
+      const type = typeof raw.type === "string" && raw.type.length > 0 ? raw.type : "bot";
+      return { type };
+    }
+    if (typeof raw === "string" && raw.length > 0) return { type: raw };
+    if (raw === true) return { type: "bot" };
+  }
+  if (p2.type === "bot") {
+    const type = typeof p2.botType === "string" && p2.botType.length > 0 ? p2.botType : "bot";
+    return { type };
+  }
+  if (typeof p2.botType === "string" && p2.botType.length > 0) {
+    return { type: p2.botType };
+  }
+  return null;
+}
+function participantSnapshot(p2, extra = {}) {
+  if (!p2) return null;
+  const sdkBot = resolveSdkBot(p2);
+  const local = extra.local === true;
+  const bot = sdkBot != null || local ? true : null;
+  return {
+    id: p2.id,
+    name: p2.name,
+    role: p2.role,
+    isGuest: p2.isGuest,
+    bot,
+    sdkBot,
+    scribeLocal: local,
+    // Alias for consumers expecting media-source naming; not an SDK participant field.
+    isLocal: local,
+    local
+  };
+}
+
 // src/pcm_math.mjs
 function rmsFloat32(input) {
   let sum = 0;
@@ -43607,48 +43647,106 @@ function resampleFloat32(input, srcRate, dstRate) {
   return out;
 }
 
-// browser/participant_flags.mjs
-function resolveSdkBot(p2) {
-  if (!p2 || typeof p2 !== "object") return null;
-  const raw = p2.bot;
-  if (raw != null && raw !== false) {
-    if (typeof raw === "object") {
-      const type = typeof raw.type === "string" && raw.type.length > 0 ? raw.type : "bot";
-      return { type };
-    }
-    if (typeof raw === "string" && raw.length > 0) return { type: raw };
-    if (raw === true) return { type: "bot" };
-  }
-  if (p2.type === "bot") {
-    const type = typeof p2.botType === "string" && p2.botType.length > 0 ? p2.botType : "bot";
-    return { type };
-  }
-  if (typeof p2.botType === "string" && p2.botType.length > 0) {
-    return { type: p2.botType };
-  }
-  return null;
+// src/pcm_worklet_core.mjs
+var PCM_FRAME_SAMPLES = 4096;
+var PCM_CAPTURE_PROCESSOR_NAME = "pcm-capture";
+function normalizePcmCapturerMode(raw) {
+  const v2 = String(raw == null ? "auto" : raw).trim().toLowerCase();
+  if (v2 === "worklet" || v2 === "scriptprocessor" || v2 === "auto") return v2;
+  return "auto";
 }
-function participantSnapshot(p2, extra = {}) {
-  if (!p2) return null;
-  const sdkBot = resolveSdkBot(p2);
-  const local = extra.local === true;
-  const bot = sdkBot != null || local ? true : null;
+function resolvePcmCapturerBackend(mode, features = {}) {
+  const normalized = normalizePcmCapturerMode(mode);
+  const hasNode = Boolean(features.hasAudioWorkletNode);
+  const hasWorklet = Boolean(features.hasAudioWorklet);
+  const workletOk = hasNode && hasWorklet;
+  if (normalized === "scriptprocessor") {
+    return {
+      backend: "scriptprocessor",
+      hardFail: false,
+      reason: "forced_scriptprocessor"
+    };
+  }
+  if (normalized === "worklet") {
+    if (workletOk) {
+      return {
+        backend: "worklet",
+        hardFail: false,
+        reason: "forced_worklet"
+      };
+    }
+    return {
+      backend: "worklet",
+      hardFail: true,
+      reason: "worklet_unavailable",
+      error: "AudioWorklet unavailable but JAZZ_PCM_CAPTURER=worklet requires it"
+    };
+  }
+  if (workletOk) {
+    return {
+      backend: "worklet",
+      hardFail: false,
+      reason: "auto_worklet"
+    };
+  }
   return {
-    id: p2.id,
-    name: p2.name,
-    role: p2.role,
-    isGuest: p2.isGuest,
-    bot,
-    sdkBot,
-    scribeLocal: local,
-    // Alias for consumers expecting media-source naming; not an SDK participant field.
-    isLocal: local,
-    local
+    backend: "scriptprocessor",
+    hardFail: false,
+    reason: "auto_fallback_scriptprocessor",
+    warning: "AudioWorklet unavailable; falling back to ScriptProcessor (JAZZ_PCM_CAPTURER=auto)"
   };
 }
+function buildPcmCaptureWorkletSource(opts = {}) {
+  const frameSamples = Number(opts.frameSamples) || PCM_FRAME_SAMPLES;
+  const processorName = opts.processorName || PCM_CAPTURE_PROCESSOR_NAME;
+  return `
+const FRAME_SAMPLES = ${frameSamples};
+class PcmCaptureProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const po = options && options.processorOptions ? options.processorOptions : {};
+    this._frameSamples = Math.max(1, Number(po.frameSamples) || FRAME_SAMPLES);
+    this._buf = new Float32Array(this._frameSamples);
+    this._filled = 0;
+    this.port.onmessage = (ev) => {
+      if (!ev || !ev.data || ev.data.type !== "flush") return;
+      if (this._filled <= 0) return;
+      const rem = this._buf.slice(0, this._filled);
+      this._filled = 0;
+      this._buf = new Float32Array(this._frameSamples);
+      this.port.postMessage({ type: "pcm_frame", samples: rem }, [rem.buffer]);
+    };
+  }
+  process(inputs) {
+    const ch = inputs && inputs[0] && inputs[0][0];
+    if (!ch || ch.length === 0) return true;
+    let offset = 0;
+    while (offset < ch.length) {
+      const space = this._frameSamples - this._filled;
+      const n = Math.min(space, ch.length - offset);
+      this._buf.set(ch.subarray(offset, offset + n), this._filled);
+      this._filled += n;
+      offset += n;
+      if (this._filled === this._frameSamples) {
+        const frame = this._buf;
+        this.port.postMessage({ type: "pcm_frame", samples: frame }, [frame.buffer]);
+        this._buf = new Float32Array(this._frameSamples);
+        this._filled = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor(${JSON.stringify(processorName)}, PcmCaptureProcessor);
+`.trim();
+}
+var PCM_CAPTURE_WORKLET_SOURCE = buildPcmCaptureWorkletSource();
 
-// browser/join_host.mjs
+// browser/pcm_capturer.mjs
 var TARGET_ASR_RATE = 16e3;
+var sharedBlobUrl = null;
+var modulesLoaded = typeof WeakSet !== "undefined" ? /* @__PURE__ */ new WeakSet() : null;
+var capturerRefCount = 0;
 function b64FromInt16(int16) {
   const u8 = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
   let s2 = "";
@@ -43658,7 +43756,127 @@ function b64FromInt16(int16) {
   }
   return btoa(s2);
 }
-async function capturePcm(stream, participantId, onPcm, onStats) {
+function detectWorkletFeatures(ctx) {
+  return {
+    hasAudioWorkletNode: typeof AudioWorkletNode === "function",
+    hasAudioWorklet: Boolean(ctx && ctx.audioWorklet)
+  };
+}
+async function ensureWorkletModule(ctx) {
+  if (modulesLoaded && modulesLoaded.has(ctx)) return;
+  if (!sharedBlobUrl) {
+    const blob = new Blob([PCM_CAPTURE_WORKLET_SOURCE], {
+      type: "application/javascript"
+    });
+    sharedBlobUrl = URL.createObjectURL(blob);
+  }
+  await ctx.audioWorklet.addModule(sharedBlobUrl);
+  if (modulesLoaded) modulesLoaded.add(ctx);
+}
+function retainWorkletBlob() {
+  capturerRefCount += 1;
+}
+function releaseWorkletBlob() {
+  capturerRefCount = Math.max(0, capturerRefCount - 1);
+  if (capturerRefCount === 0 && sharedBlobUrl) {
+    try {
+      URL.revokeObjectURL(sharedBlobUrl);
+    } catch (_) {
+    }
+    sharedBlobUrl = null;
+  }
+}
+function emitPcmFromFloat(floatSamples, srcRate, participantId, onPcm, onStats, state) {
+  if (!floatSamples || floatSamples.length === 0) return;
+  if (!state.rateMismatchLogged && srcRate !== TARGET_ASR_RATE) {
+    state.rateMismatchLogged = true;
+    onStats?.({
+      frames: 0,
+      maxRms: 0,
+      sampleRate: TARGET_ASR_RATE,
+      ctxSampleRate: srcRate,
+      rateMismatch: true,
+      phase: "sample_rate_mismatch",
+      ctxState: state.ctxState,
+      trackInfo: state.trackInfo,
+      capturerBackend: state.backend
+    });
+  }
+  const forAsr = srcRate === TARGET_ASR_RATE ? floatSamples : resampleFloat32(floatSamples, srcRate, TARGET_ASR_RATE);
+  const rms = rmsFloat32(forAsr);
+  if (rms > state.maxRms) state.maxRms = rms;
+  state.frames += 1;
+  state.receivedSamples += forAsr.length;
+  if (state.frames === 1 || state.frames % 50 === 0) {
+    onStats?.({
+      frames: state.frames,
+      maxRms: Number(state.maxRms.toFixed(5)),
+      sampleRate: TARGET_ASR_RATE,
+      ctxSampleRate: srcRate,
+      ctxState: state.ctxState,
+      trackInfo: state.trackInfo,
+      capturerBackend: state.backend
+    });
+  }
+  onPcm(participantId, TARGET_ASR_RATE, b64FromInt16(floatToPcm16(forAsr)));
+}
+async function captureWithScriptProcessor(ctx, src, participantId, onPcm, onStats, state) {
+  const processor = ctx.createScriptProcessor(PCM_FRAME_SAMPLES, 1, 1);
+  processor.onaudioprocess = (e2) => {
+    const input = e2.inputBuffer.getChannelData(0);
+    const srcRate = ctx.sampleRate || TARGET_ASR_RATE;
+    state.ctxState = ctx.state;
+    emitPcmFromFloat(input, srcRate, participantId, onPcm, onStats, state);
+  };
+  src.connect(processor);
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  processor.connect(gain);
+  gain.connect(ctx.destination);
+  return { processor, mute: gain, backend: "scriptprocessor" };
+}
+async function captureWithWorklet(ctx, src, participantId, onPcm, onStats, state) {
+  await ensureWorkletModule(ctx);
+  retainWorkletBlob();
+  const node = new AudioWorkletNode(ctx, PCM_CAPTURE_PROCESSOR_NAME, {
+    numberOfInputs: 1,
+    numberOfOutputs: 1,
+    outputChannelCount: [1],
+    processorOptions: { frameSamples: PCM_FRAME_SAMPLES }
+  });
+  node.port.onmessage = (ev) => {
+    const data = ev?.data;
+    if (!data || data.type !== "pcm_frame" || !data.samples) return;
+    const srcRate = ctx.sampleRate || TARGET_ASR_RATE;
+    state.ctxState = ctx.state;
+    emitPcmFromFloat(
+      data.samples,
+      srcRate,
+      participantId,
+      onPcm,
+      onStats,
+      state
+    );
+  };
+  src.connect(node);
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  node.connect(gain);
+  gain.connect(ctx.destination);
+  return {
+    processor: node,
+    mute: gain,
+    backend: "worklet",
+    _workletBlob: true,
+    flush: () => {
+      try {
+        node.port.postMessage({ type: "flush" });
+      } catch (_) {
+      }
+    }
+  };
+}
+async function capturePcm(stream, participantId, onPcm, onStats, options = {}) {
   const tracks = stream.getAudioTracks();
   const trackInfo = tracks.map((t2) => ({
     id: t2.id,
@@ -43680,7 +43898,6 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
     } catch (_) {
     }
   }
-  let rateMismatchLogged = false;
   const audioEl = new Audio();
   audioEl.srcObject = stream;
   audioEl.autoplay = true;
@@ -43696,55 +43913,119 @@ async function capturePcm(stream, participantId, onPcm, onStats) {
   } catch (e2) {
     throw new Error(`createMediaStreamSource failed: ${String(e2?.message || e2)}`);
   }
-  const processor = ctx.createScriptProcessor(4096, 1, 1);
-  let frames = 0;
-  let maxRms = 0;
-  processor.onaudioprocess = (e2) => {
-    const input = e2.inputBuffer.getChannelData(0);
-    const srcRate = ctx.sampleRate || TARGET_ASR_RATE;
-    if (!rateMismatchLogged && srcRate !== TARGET_ASR_RATE) {
-      rateMismatchLogged = true;
-      onStats?.({
-        frames: 0,
-        maxRms: 0,
-        sampleRate: TARGET_ASR_RATE,
-        ctxSampleRate: srcRate,
-        rateMismatch: true,
-        phase: "sample_rate_mismatch",
-        ctxState: ctx.state,
-        trackInfo
-      });
+  const mode = normalizePcmCapturerMode(options.mode);
+  const features = detectWorkletFeatures(ctx);
+  let decision = resolvePcmCapturerBackend(mode, features);
+  const onCapturerEvent = options.onCapturerEvent;
+  if (decision.hardFail) {
+    try {
+      await ctx.close();
+    } catch (_) {
     }
-    const forAsr = srcRate === TARGET_ASR_RATE ? input : resampleFloat32(input, srcRate, TARGET_ASR_RATE);
-    const rms = rmsFloat32(forAsr);
-    if (rms > maxRms) maxRms = rms;
-    frames += 1;
-    if (frames === 1 || frames % 50 === 0) {
-      onStats?.({
-        frames,
-        maxRms: Number(maxRms.toFixed(5)),
-        sampleRate: TARGET_ASR_RATE,
-        ctxSampleRate: srcRate,
-        ctxState: ctx.state,
-        trackInfo
-      });
-    }
-    onPcm(participantId, TARGET_ASR_RATE, b64FromInt16(floatToPcm16(forAsr)));
+    throw new Error(decision.error || "AudioWorklet required");
+  }
+  if (decision.warning) {
+    onCapturerEvent?.({
+      phase: "pcm_capturer_fallback",
+      mode,
+      backend: decision.backend,
+      reason: decision.reason,
+      warning: decision.warning
+    });
+  }
+  const state = {
+    frames: 0,
+    maxRms: 0,
+    receivedSamples: 0,
+    rateMismatchLogged: false,
+    trackInfo,
+    ctxState: ctx.state,
+    backend: decision.backend,
+    t0: Date.now()
   };
-  src.connect(processor);
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  processor.connect(gain);
-  gain.connect(ctx.destination);
+  let graph;
+  try {
+    if (decision.backend === "worklet") {
+      try {
+        graph = await captureWithWorklet(
+          ctx,
+          src,
+          participantId,
+          onPcm,
+          onStats,
+          state
+        );
+      } catch (err) {
+        if (mode === "worklet") {
+          throw err;
+        }
+        onCapturerEvent?.({
+          phase: "pcm_capturer_fallback",
+          mode,
+          backend: "scriptprocessor",
+          reason: "worklet_runtime_error",
+          warning: String(err?.message || err).slice(0, 200)
+        });
+        decision = {
+          backend: "scriptprocessor",
+          hardFail: false,
+          reason: "worklet_runtime_error"
+        };
+        state.backend = "scriptprocessor";
+        graph = await captureWithScriptProcessor(
+          ctx,
+          src,
+          participantId,
+          onPcm,
+          onStats,
+          state
+        );
+      }
+    } else {
+      graph = await captureWithScriptProcessor(
+        ctx,
+        src,
+        participantId,
+        onPcm,
+        onStats,
+        state
+      );
+    }
+  } catch (err) {
+    try {
+      await ctx.close();
+    } catch (_) {
+    }
+    throw err;
+  }
+  onCapturerEvent?.({
+    phase: "pcm_capturer_ready",
+    mode,
+    backend: graph.backend,
+    reason: decision.reason,
+    ctxSampleRate: ctx.sampleRate
+  });
   return {
     ctx,
-    processor,
-    mute: gain,
+    processor: graph.processor,
+    mute: graph.mute,
     audioEl,
-    getFrames: () => frames,
-    getMaxRms: () => maxRms
+    backend: graph.backend,
+    getFrames: () => state.frames,
+    getMaxRms: () => state.maxRms,
+    getReceivedSamples: () => state.receivedSamples,
+    getCaptureStartedAt: () => state.t0,
+    releaseExtras: () => {
+      try {
+        graph.flush?.();
+      } catch (_) {
+      }
+      if (graph._workletBlob) releaseWorkletBlob();
+    }
   };
 }
+
+// browser/join_host.mjs
 function isAudioMediaType(mediaType) {
   return mediaType === USER_MEDIA_TYPE.AUDIO || mediaType === "audio" || mediaType === "userAudio" || mediaType === "AUDIO";
 }
@@ -43804,8 +44085,13 @@ function existingAudioStream(room, participantId) {
 window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   const send = window.jazzScribeSend;
   const report = (event_type, extra = {}) => send({ type: "event", event_type, ...extra });
+  const pcmCapturerMode = cfg.pcmCapturer || "auto";
   report("bridge_status", {
-    detail: { phase: "sdk_init", serverUrlPresent: Boolean(cfg.serverUrl) }
+    detail: {
+      phase: "sdk_init",
+      serverUrlPresent: Boolean(cfg.serverUrl),
+      pcmCapturer: pcmCapturerMode
+    }
   });
   const sdk = await createJazzWebSdk({ plugins: [fp()] });
   const client = await createJazzClient(sdk, { serverUrl: cfg.serverUrl });
@@ -43894,6 +44180,10 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       } catch (_) {
       }
       try {
+        cap.releaseExtras?.();
+      } catch (_) {
+      }
+      try {
         cap.ctx?.close?.();
       } catch (_) {
       }
@@ -43974,6 +44264,15 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
             participant_id: pid,
             detail: { phase: "pcm_stats", ...stats }
           });
+        },
+        {
+          mode: pcmCapturerMode,
+          onCapturerEvent: (ev) => {
+            report("bridge_status", {
+              participant_id: pid,
+              detail: { ...ev }
+            });
+          }
         }
       );
       capturers.set(pid, cap);

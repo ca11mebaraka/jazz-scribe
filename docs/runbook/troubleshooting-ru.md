@@ -12,6 +12,7 @@
 | Updater: «Отсутствует закрывающий `}`» / `РЎРєР°Р№Р±` / `вЂ”` | `.ps1` UTF-8 **без BOM** (0.1.22–0.1.29); PS 5.1 читает как CP1251 | Распаковать full-zip **0.1.31** поверх установки: [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md) |
 | `JAZZ_SDK_KEY` missing / live exit 2 | Нет секрета | `.env` рядом с cmd / env / Cursor Secrets; не просить ключ в чат |
 | Пустой транскрипт, roster есть | PCM не идёт / pause / старый headless mute | `events.jsonl` на `set_pcm_capture`; bridge log; обновление после #20 |
+| PCM глитчи / тишина после обновления capturer | AudioWorklet / fallback | Env `JAZZ_PCM_CAPTURER=auto\|worklet\|scriptprocessor` (default `auto`). Kill-switch: `scriptprocessor`. Режим `worklet` — hard-fail без SP. Смотреть `pcm_capturer_ready` / `pcm_capturer_fallback` в `events.jsonl` (#56) |
 | `/scribe` «нет прав» | Пустой whitelist | `JAZZ_SCRIBE_OPERATORS=Имя` в `.env` |
 | GigaAM не выбирается при `auto` | Нет `[asr-gigaam]` (zip &lt;0.1.21) | Обновить portable 0.1.21+ или `pip install` extras; смотреть fallback-сообщение |
 | Первый RU-запуск «висит» на сети | Download GigaAM ~449 МиБ | Дождаться / `fetch-models`; offline pack в `models/` |

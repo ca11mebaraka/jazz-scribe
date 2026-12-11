@@ -73,6 +73,11 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - Long-sim regression gates: overflow/lost/lag/plateau/`asr_mode=live` (см. `tests/test_wave6_resilience.py`).
 - Selftest live (Windows): default `--asr auto` → GigaAM если установлен; отчёт пишет `asr_engine` (`engine/model`), `app_version`, 5 utterance rows для `smoke_ru`.
 - Audio path (waves 7–8): bridge ресемплит capture → 16 кГц; Python `prepare_pcm_for_asr` / `GatedAsrEngine` — mono + 16 кГц + soft-normalize. Live-лог: `sample_rate_mismatch`, если кадр ≠16000 (типично 48 кГц WebRTC). Кривая WER vs packet loss: `jazz_scribe.audio_path.packet_loss_wer_curve`. Регрессии: `tests/test_wave8_sample_rate.py`.
+- PCM capturer (#56): join host предпочитает **AudioWorklet** (`pcm-capture`, ring 4096 @ ctx rate → resample на main → `pcm_s16le@16000`). Env `JAZZ_PCM_CAPTURER`:
+  - `auto` (default) — worklet, при недоступности/ошибке → ScriptProcessor + warning;
+  - `worklet` — только worklet, иначе hard-fail сессии;
+  - `scriptprocessor` — принудительный откат на deprecated SP.
+  Протокол IPC (`type:pcm` / `pcm_frame`) не меняется. Selftest spike/dual_join использует тот же `pcm_worklet_core`.
 - Record-only: `--asr none` пишет `meetings/<id>/deferred_pcm/` и `recordings/<participant>.wav` без live ASR; после SIGKILL — `recover_wav_header(path)`.
 - Concurrent meetings: разные `--meeting-id` / порты; общий пул весов `jazz_scribe.asr.pool` (GigaAM/Whisper); mock/`none` не шарятся.
 - Secrets: пароли/токены не в логах/argv/crash (`scrubSecretText` / `scan_artifacts_for_secrets`); meetings dir `0700` (POSIX).
