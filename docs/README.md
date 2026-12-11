@@ -30,7 +30,7 @@
 | [release-notes/v0.1.23-ru.md](release-notes/v0.1.23-ru.md) | Заметки кандидата 0.1.23 |
 | [morning-checklist-ru.md](morning-checklist-ru.md) | Утренний чеклист после ночной смены |
 | [plans/](plans/) | Планы реализации |
-| [research/](research/) | Исследования (могут содержать устаревшие model id) |
+| [research/](research/) | Исследования (могут содержать устаревшие model id); closeout M1: [`research/m1-epic-closeout-2026-12-11-ru.md`](research/m1-epic-closeout-2026-12-11-ru.md) |
 | [backlog.md](backlog.md) | Трекер задач (Issues + Markdown) |
 | [tracker-process-ru.md](tracker-process-ru.md) | Процесс закрытия issues |
 | [licenses-ru.md](licenses-ru.md) | Лицензии / SBOM |

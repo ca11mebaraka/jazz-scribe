@@ -9,12 +9,43 @@
 ### Closed (GitHub `state=closed`)
 | ID | Notes |
 |----|-------|
+<<<<<<< HEAD
 | M0–M5 / #4 / #10 / #11 / #14 / #16–#18 / #22 / #23 / #27 | Исторические epic/ship (см. merged PR #5–#28 и др.); детальная археология не перепроверялась в #58 |
 | [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42) [#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43) [#115](https://github.com/ca11mebaraka/jazz-scribe/issues/115) [#116](https://github.com/ca11mebaraka/jazz-scribe/issues/116) | Мусорные/probe-issues — **closed** |
 | [#44](https://github.com/ca11mebaraka/jazz-scribe/issues/44)–[#51](https://github.com/ca11mebaraka/jazz-scribe/issues/51) | Windows field/portable DONE-волна — **closed** (заголовки `[DONE]` … → v0.1.2–v0.1.8) |
 | [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta latency + peak/tree RSS — **closed**; merged [#213](https://github.com/ca11mebaraka/jazz-scribe/pull/213) |
 | [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) | SDK local bot / isLocal mapping — **closed**; merged [#214](https://github.com/ca11mebaraka/jazz-scribe/pull/214) |
 | [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) | Epic самотест — **closed** |
+=======
+| M0–M5 | Merged #5 #7 #9 #12 #13 #15 |
+| #10 ASR+bridge | Merged #12 |
+| #11 M4 packaging | Merged #13 |
+| #14 M5 harden | Merged #15 |
+| #4 live join | Report + #19 |
+| #16 Headless PCM silence | Merged #20 |
+| #17 Two-speaker PCM retest | Closed after live-pcm-fix-1 |
+| #18 SDK bot flag | Documented limitation (disclosure + local `bot: true`); SDK `sdkBot` null → follow-up [#54](https://github.com/ca11mebaraka/jazz-scribe/issues/54) |
+| #22 RU ASR quality | Merged #26 |
+| #23 LLM protocol quality | Merged #25 |
+| #27 turbo ASR profiles | Merged #28; tag v0.1.1 |
+| [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) | Epic M1 research — **closed** (аудит 2026-12-11 / `main`@`9a60687` / v0.1.33): A1–A6 выполнены; итог [`research/m1-epic-closeout-2026-12-11-ru.md`](research/m1-epic-closeout-2026-12-11-ru.md); stale «live pending» снят в [`salutejazz-connection.md`](research/salutejazz-connection.md) |
+| [#44](https://github.com/ca11mebaraka/jazz-scribe/issues/44) | Windows launcher trailing slash — #30 / **v0.1.2** |
+| [#45](https://github.com/ca11mebaraka/jazz-scribe/issues/45) | Portable ASR zip deps — #34 / **v0.1.4** |
+| [#46](https://github.com/ca11mebaraka/jazz-scribe/issues/46) | cp1252 fetch-models — #35 / **v0.1.5** |
+| [#47](https://github.com/ca11mebaraka/jazz-scribe/issues/47) | Resilient Whisper download — #37 / **v0.1.6** |
+| [#48](https://github.com/ca11mebaraka/jazz-scribe/issues/48) | Quiet Ctrl+C ingest — #38 / **v0.1.7** |
+| [#49](https://github.com/ca11mebaraka/jazz-scribe/issues/49) | Hallucination filters — #39 / **v0.1.8** |
+| [#50](https://github.com/ca11mebaraka/jazz-scribe/issues/50) | Session folders + extractive — #40 / **v0.1.8** |
+| [#51](https://github.com/ca11mebaraka/jazz-scribe/issues/51) | Field test Windows v0.1.7 — findings → #39/#40 / **v0.1.8** |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag RTF~4.8 / fast≠small / Anton track — fixed **v0.1.9** (#60) |
+| [#58](https://github.com/ca11mebaraka/jazz-scribe/issues/58) | Sync backlog #44–#56 — superseded; этот sync 2026-12-05 |
+| [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) | Epic чат+команды — #62–#68 закрыты; релиз **v0.1.10** / ACL **v0.1.11** |
+| [#71](https://github.com/ca11mebaraka/jazz-scribe/issues/71) | Epic самотест — #72–#81 закрыты; релиз **v0.1.10**+ |
+| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval loop A–E + history/state; релиз **v0.1.17**–**v0.1.19**; nightly `evals-nightly.yml` |
+| [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev design + решения заказчика + wave 1 protocol judge (`evals loop --jev`); в **v0.1.17** |
+| Housekeeping probes | [#1](https://github.com/ca11mebaraka/jazz-scribe/issues/1) `test-permissions`; [#42](https://github.com/ca11mebaraka/jazz-scribe/issues/42)/[#43](https://github.com/ca11mebaraka/jazz-scribe/issues/43) perm-check; [#115](https://github.com/ca11mebaraka/jazz-scribe/issues/115)/[#116](https://github.com/ca11mebaraka/jazz-scribe/issues/116) accidental probes — **владельцу закрыть** |
+| [#52](https://github.com/ca11mebaraka/jazz-scribe/issues/52) | run_meta latency + peak RAM | **Done wave 11:** `peak_rss_mb` / `p50_latency_ms` / `max_latency_ms` в live `run_meta` + per-chunk `latency_ms` в events; тесты + user-guide. Закрыть issue вручную (агент 403 на PATCH). |
+>>>>>>> 2607e96 (docs(m1): closeout Epic #3 — live verified research + short audit summary)
 
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
