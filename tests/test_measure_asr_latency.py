@@ -14,6 +14,7 @@ from jazz_scribe.measure_asr_latency import (
     build_report,
     confidence_for_segments,
     default_matrix,
+    effective_fixture_run_kind,
     honesty_block,
     is_field_measured,
     metric_block,
@@ -40,6 +41,82 @@ def test_ci_mock_cannot_be_measured() -> None:
         is_field_measured(run_kind="ci_mock", field_machine=True, segment_count=50)
         is False
     )
+
+
+def test_force_mock_and_mock_engine_never_measured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Even --field on win32 must not mark MockAsrEngine / --mock as measured."""
+    monkeypatch.setattr(
+        "jazz_scribe.measure_asr_latency.sys.platform", "win32", raising=False
+    )
+    assert (
+        is_field_measured(
+            run_kind="fixture_offline",
+            field_machine=True,
+            segment_count=50,
+            force_mock=True,
+        )
+        is False
+    )
+    assert (
+        is_field_measured(
+            run_kind="fixture_offline",
+            field_machine=True,
+            segment_count=50,
+            force_mock=False,
+            engine_name="mock",
+        )
+        is False
+    )
+    assert (
+        is_field_measured(
+            run_kind="fixture_offline",
+            field_machine=True,
+            segment_count=50,
+            engine_name="mock-ru",
+        )
+        is False
+    )
+
+
+def test_effective_fixture_run_kind_remaps_unimplemented() -> None:
+    assert effective_fixture_run_kind("long_sim") == "fixture_offline"
+    assert effective_fixture_run_kind("live_mock") == "fixture_offline"
+    assert effective_fixture_run_kind("live_room") == "fixture_offline"
+    assert effective_fixture_run_kind("fixture_offline") == "fixture_offline"
+    assert effective_fixture_run_kind("ci_mock") == "ci_mock"
+
+
+def test_validate_rejects_measured_mock_engine() -> None:
+    run = {
+        "run_id": "x",
+        "run_kind": "fixture_offline",
+        "profile": "fast",
+        "polish": True,
+        "window_seconds": 20.0,
+        "gigaam_chunk_s": 20.0,
+        "segment_count": 2,
+        "measured": True,
+        "engine": "mock",
+        "metrics": metric_block(
+            asr_only_ms=[1.0, 2.0],
+            polish_ms=[0.1, 0.2],
+            asr_plus_polish_ms=[1.1, 2.2],
+            utterance_e2e_ms=[1.2, 2.3],
+            queue_wait_ms=[0.0, 0.0],
+            rtf_asr=[0.1, 0.2],
+        ),
+    }
+    # honesty.field_machine=true alone is not enough if engine is mock
+    report = build_report(
+        runs=[run],
+        honesty={
+            "windows_ps51_available": False,
+            "field_machine": True,
+            "note": "test",
+        },
+    )
+    errs = validate_report(report)
+    assert any("mock" in e.lower() for e in errs)
 
 
 def test_honesty_defaults_not_field() -> None:
@@ -132,7 +209,7 @@ def test_render_and_write(tmp_path: Path) -> None:
     assert mp.is_file()
 
 
-def test_script_ci_mock_smoke(tmp_path: Path) -> None:
+def _load_measure_script():
     import importlib.util
 
     root = Path(__file__).resolve().parents[1]
@@ -141,6 +218,11 @@ def test_script_ci_mock_smoke(tmp_path: Path) -> None:
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def test_script_ci_mock_smoke(tmp_path: Path) -> None:
+    mod = _load_measure_script()
 
     out = tmp_path / "out"
     code = mod.main(
@@ -172,6 +254,104 @@ def test_script_ci_mock_smoke(tmp_path: Path) -> None:
     # Numeric aggregates present (mock), but not field
     p50 = report["runs"][0]["metrics"]["asr_only_ms"]["p50"]
     assert p50 is not None
+    assert validate_report(report) == []
+
+
+def test_script_mock_field_never_measured(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QA blocker: --mock --field on win32 must keep measured=false."""
+    monkeypatch.setattr(
+        "jazz_scribe.measure_asr_latency.sys.platform", "win32", raising=False
+    )
+    mod = _load_measure_script()
+    out = tmp_path / "out-mock-field"
+    code = mod.main(
+        [
+            "--run-kind",
+            "fixture_offline",
+            "--mock",
+            "--field",
+            "--out-dir",
+            str(out),
+            "--max-segments",
+            "2",
+            "--profiles",
+            "fast",
+            "--polish",
+            "on",
+            "--windows",
+            "20",
+            "--gigaam-chunks",
+            "20",
+        ]
+    )
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["honesty"]["field_machine"] is False
+    assert all(r["measured"] is False for r in report["runs"])
+    assert all(str(r.get("engine", "")).startswith("mock") for r in report["runs"])
+    assert validate_report(report) == []
+
+
+def test_script_long_sim_remaps_to_fixture_offline(tmp_path: Path) -> None:
+    mod = _load_measure_script()
+    out = tmp_path / "out-long-sim"
+    # --mock so CI agents without GigaAM still run; remapping is independent of engine.
+    code = mod.main(
+        [
+            "--run-kind",
+            "long_sim",
+            "--mock",
+            "--out-dir",
+            str(out),
+            "--max-segments",
+            "2",
+            "--profiles",
+            "fast",
+            "--polish",
+            "on",
+            "--windows",
+            "20",
+            "--gigaam-chunks",
+            "20",
+        ]
+    )
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    # Must not leave long_sim label on fixture cells.
+    assert all(r["run_kind"] == "fixture_offline" for r in report["runs"])
+    assert "long_sim" not in {r["run_kind"] for r in report["runs"]}
+    assert all(r["measured"] is False for r in report["runs"])
+    assert validate_report(report) == []
+
+
+def test_script_live_mock_remaps_to_fixture_offline(tmp_path: Path) -> None:
+    mod = _load_measure_script()
+    out = tmp_path / "out-live-mock"
+    code = mod.main(
+        [
+            "--run-kind",
+            "live_mock",
+            "--mock",
+            "--out-dir",
+            str(out),
+            "--max-segments",
+            "1",
+            "--profiles",
+            "fast",
+            "--polish",
+            "off",
+            "--windows",
+            "20",
+            "--gigaam-chunks",
+            "20",
+        ]
+    )
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert all(r["run_kind"] == "fixture_offline" for r in report["runs"])
+    assert all(r["measured"] is False for r in report["runs"])
     assert validate_report(report) == []
 
 

@@ -28,6 +28,7 @@ from jazz_scribe.measure_asr_latency import (  # noqa: E402
     collect_fixture_wavs,
     default_matrix,
     detect_host,
+    effective_fixture_run_kind,
     honesty_block,
     pin_threads_optional,
     run_cell_fixture,
@@ -142,16 +143,22 @@ def _filter_matrix(args: argparse.Namespace):
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
-    run_kind = args.run_kind
-    force_mock = bool(args.mock) or run_kind == "ci_mock"
-    if run_kind in {"long_sim", "live_mock", "live_room"} and not args.field:
+    requested_kind = args.run_kind
+    force_mock = bool(args.mock) or requested_kind == "ci_mock"
+    # v1: fixture matrix only. Remap unimplemented kinds so cells are not
+    # labelled long_sim/live_mock/live_room while still running fixtures.
+    if requested_kind == "ci_mock":
+        cell_run_kind = "ci_mock"
+    else:
+        cell_run_kind = effective_fixture_run_kind(requested_kind)
+    if requested_kind in {"long_sim", "live_mock", "live_room"}:
         print(
-            "note: long_sim/live_* здесь не оркеструются полностью в v1 harness; "
-            "используйте fixture_offline/ci_mock для матрицы, live_room — вручную "
-            "по runbook (опционально).",
+            f"note: {requested_kind} не оркестрируется в v1 harness; "
+            f"ячейки пишутся как {cell_run_kind} (fixture-матрица). "
+            "live_room — вручную по runbook (опционально).",
             file=sys.stderr,
         )
-        if run_kind == "live_room":
+        if requested_kind == "live_room":
             print(
                 "live_room: заполните host/dlp вручную после прогона jazz-scribe live; "
                 "этот скрипт в v1 пишет шаблонные ячейки measured=false без комнаты.",
@@ -196,28 +203,36 @@ def main(argv: list[str] | None = None) -> int:
         result = run_cell_fixture(
             cell,
             wav_paths=wavs,
-            run_kind=run_kind if run_kind != "live_room" else "fixture_offline",
+            run_kind=cell_run_kind,
             field_machine=field_machine,
             force_mock=force_mock,
             max_segments=args.max_segments,
         )
-        if run_kind == "ci_mock":
-            result["run_kind"] = "ci_mock"
+        # Belt: mock / ci_mock never measured; keep label honest.
+        if force_mock or cell_run_kind == "ci_mock":
             result["measured"] = False
+        if cell_run_kind == "ci_mock":
+            result["run_kind"] = "ci_mock"
         engine_name = result.get("engine") or engine_name
         model = result.get("model") or model
         runs.append(result)
 
     host = detect_host(asr_engine=engine_name, asr_model=model)
+    honesty_note = None
+    if force_mock or requested_kind == "ci_mock":
+        honesty_note = (
+            "CI/mock прогон (--mock или ci_mock): не выдавать за живые Windows-цифры #55"
+        )
+    elif requested_kind in {"long_sim", "live_mock", "live_room"}:
+        honesty_note = (
+            f"Запрошен {requested_kind}, v1 harness записал fixture_offline; "
+            "не выдавать за оркестрированный long_sim/live_* / комнату"
+        )
+    elif not field_machine:
+        honesty_note = "Калибровка/план без --field на Windows laptop владельца"
     honesty = honesty_block(
-        field_machine=field_machine,
-        note=None
-        if field_machine
-        else (
-            "CI/mock или не-field прогон: не выдавать за живые Windows-цифры #55"
-            if force_mock or run_kind == "ci_mock"
-            else "Калибровка/план без --field на Windows laptop владельца"
-        ),
+        field_machine=field_machine and not force_mock,
+        note=honesty_note,
     )
     report = build_report(runs=runs, host=host, honesty=honesty)
     errs = validate_report(report)

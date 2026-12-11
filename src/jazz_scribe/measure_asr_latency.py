@@ -125,9 +125,36 @@ def honesty_block(*, field_machine: bool, note: str | None = None) -> dict[str, 
     }
 
 
-def is_field_measured(*, run_kind: str, field_machine: bool, segment_count: int) -> bool:
-    """Field table measured=yes only on Windows field host, never ci_mock."""
-    if run_kind == "ci_mock":
+def engine_is_mock(engine_name: str | None) -> bool:
+    """True for MockAsrEngine and factory mock-* names."""
+    if engine_name is None:
+        return False
+    return str(engine_name).lower().startswith("mock")
+
+
+def effective_fixture_run_kind(run_kind: str) -> str:
+    """v1 harness only runs fixture/ci_mock cells — remap unimplemented kinds."""
+    if run_kind in {"long_sim", "live_mock", "live_room"}:
+        return "fixture_offline"
+    return run_kind
+
+
+def is_field_measured(
+    *,
+    run_kind: str,
+    field_machine: bool,
+    segment_count: int,
+    force_mock: bool = False,
+    engine_name: str | None = None,
+) -> bool:
+    """Field measured=yes only on Windows field host with real ASR.
+
+    Never true for ci_mock, --mock / force_mock, or MockAsrEngine (even with
+    --field on win32). Synthetic/mock must not be filed as live Windows numbers.
+    """
+    if force_mock or run_kind == "ci_mock":
+        return False
+    if engine_is_mock(engine_name):
         return False
     if segment_count <= 0:
         return False
@@ -244,6 +271,11 @@ def validate_report(data: dict[str, Any]) -> list[str]:
             errors.append(f"runs[{i}].measured required")
         if kind == "ci_mock" and run.get("measured") is True:
             errors.append(f"runs[{i}]: ci_mock must have measured=false")
+        if run.get("measured") is True and engine_is_mock(run.get("engine")):
+            errors.append(
+                f"runs[{i}]: measured=true with mock engine "
+                f"{run.get('engine')!r} (нельзя выдавать mock за field)"
+            )
         if honesty and honesty.get("field_machine") is False and run.get("measured") is True:
             # Allow only if explicitly inconsistent — flag it.
             errors.append(
@@ -471,10 +503,13 @@ def run_cell_fixture(
     force_mock: bool,
     max_segments: int | None = None,
 ) -> dict[str, Any]:
+    use_mock = bool(force_mock) or run_kind == "ci_mock"
+    # Fixture-matrix cells: keep ci_mock; remap unimplemented long_sim/live_* labels.
+    cell_kind = "ci_mock" if run_kind == "ci_mock" else effective_fixture_run_kind(run_kind)
     engine = build_engine_for_profile(
         profile=cell.profile,
         gigaam_chunk_s=cell.gigaam_chunk_s,
-        force_mock=force_mock or run_kind == "ci_mock",
+        force_mock=use_mock,
     )
     asr_only: list[float] = []
     polish: list[float] = []
@@ -534,7 +569,7 @@ def run_cell_fixture(
     model = getattr(engine, "model", None)
     return {
         "run_id": cell.run_id,
-        "run_kind": run_kind,
+        "run_kind": cell_kind,
         "profile": cell.profile,
         "polish": cell.polish,
         "window_seconds": cell.window_seconds,
@@ -544,12 +579,16 @@ def run_cell_fixture(
         "confidence": confidence_for_segments(segs),
         "metrics": metrics,
         "source_audio": {
-            "kind": "fixture_corpus" if not force_mock else "synthetic_or_fixture",
+            "kind": "fixture_corpus" if not use_mock else "synthetic_or_fixture",
             "id": "meeting_ru+smoke_ru",
             "paths": used_paths[:20],
         },
         "measured": is_field_measured(
-            run_kind=run_kind, field_machine=field_machine, segment_count=segs
+            run_kind=cell_kind,
+            field_machine=field_machine,
+            segment_count=segs,
+            force_mock=use_mock,
+            engine_name=engine_name if isinstance(engine_name, str) else None,
         ),
         "engine": engine_name,
         "model": model,
