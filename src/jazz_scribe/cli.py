@@ -322,7 +322,7 @@ def _apply_catalog_help(parser: argparse.ArgumentParser, lang: str, command: str
         if rec is not None:
             parser.description = rec.help_text(lang)
 
-    skip_dest = {"help", "cmd", "meetings_cmd", "evals_cmd", "glossary_cmd"}
+    skip_dest = {"help", "cmd", "meetings_cmd", "evals_cmd", "glossary_cmd", "llm_cmd"}
     for action in parser._actions:  # noqa: SLF001 — intentional help rewrite
         if isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
             continue
@@ -1072,6 +1072,62 @@ def _main_impl(argv: list[str], *, debug: bool = False, lang: str = "ru") -> int
         "--format",
         choices=["text", "json"],
         default="text",
+    )
+
+    llm = sub.add_parser(
+        "llm",
+        help=(
+            "Portable Ollama (install/serve/stop/status/pull) и подсказки по GigaChat; "
+            "дефолт protocol по-прежнему none"
+        ),
+    )
+    llm_sub = llm.add_subparsers(dest="llm_cmd", required=True)
+    llm_install = llm_sub.add_parser(
+        "ollama-install",
+        help="Скачать Ollama по packaging/ollama.manifest.json (HTTPS+sha256, no admin)",
+    )
+    llm_install.add_argument("--app-home", type=Path, default=None)
+    llm_install.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help="Путь к ollama.manifest.json (default: packaging/)",
+    )
+    llm_serve = llm_sub.add_parser(
+        "ollama-serve",
+        help="Запустить Ollama на 127.0.0.1:11434 (models/ollama)",
+    )
+    llm_serve.add_argument("--app-home", type=Path, default=None)
+    llm_serve.add_argument(
+        "--wait-seconds",
+        type=float,
+        default=45.0,
+        help="Сколько ждать GET /api/tags после старта",
+    )
+    llm_stop = llm_sub.add_parser(
+        "ollama-stop",
+        help="Остановить наш ollama-serve по PID (чужой на порту не трогаем)",
+    )
+    llm_stop.add_argument("--app-home", type=Path, default=None)
+    llm_status = llm_sub.add_parser(
+        "ollama-status",
+        help="Статус serve / моделей (без секретов)",
+    )
+    llm_status.add_argument("--app-home", type=Path, default=None)
+    llm_pull = llm_sub.add_parser(
+        "pull",
+        help="Скачать модель через POST /api/pull (нужен ollama-serve)",
+    )
+    llm_pull.add_argument(
+        "--model",
+        default="qwen2.5:1.5b-instruct-q4_K_M",
+        help="Имя модели Ollama (default: qwen2.5:1.5b-instruct-q4_K_M)",
+    )
+    llm_pull.add_argument("--app-home", type=Path, default=None)
+    llm_pull.add_argument(
+        "--base-url",
+        default=None,
+        help="Override Ollama base URL (default: http://127.0.0.1:11434)",
     )
 
     live = sub.add_parser(
@@ -1903,6 +1959,78 @@ def _cmd_glossary(args: argparse.Namespace, *, debug: bool = False) -> int:
     return EXIT_USAGE
 
 
+def _cmd_llm(args: argparse.Namespace, *, debug: bool = False) -> int:
+    """Handle ``llm`` portable Ollama / pull commands."""
+    from jazz_scribe.llm.ollama_runtime import (
+        format_status_text,
+        install_ollama,
+        pull_model,
+        serve_ollama,
+        status_ollama,
+        stop_ollama,
+    )
+
+    cmd = getattr(args, "llm_cmd", None)
+    app_home = getattr(args, "app_home", None)
+    try:
+        if cmd == "ollama-install":
+            paths = install_ollama(
+                app_home=app_home,
+                manifest_path=getattr(args, "manifest", None),
+            )
+            print(
+                f"Ollama установлен в {paths.runtime_dir}\n"
+                f"bin={paths.bin_path}\n"
+                f"models_dir={paths.models_dir}\n"
+                f"state={paths.install_state.read_text(encoding='utf-8').strip()}",
+                flush=True,
+            )
+            return EXIT_OK
+        if cmd == "ollama-serve":
+            st = serve_ollama(
+                app_home=app_home,
+                wait_s=float(getattr(args, "wait_seconds", 45.0)),
+            )
+            print(format_status_text(st), flush=True)
+            return EXIT_OK if st.running else EXIT_ERROR
+        if cmd == "ollama-stop":
+            st = stop_ollama(app_home=app_home)
+            print(format_status_text(st), flush=True)
+            return EXIT_OK
+        if cmd == "ollama-status":
+            st = status_ollama(app_home=app_home)
+            print(format_status_text(st), flush=True)
+            return EXIT_OK if st.running else EXIT_ERROR
+        if cmd == "pull":
+            model = str(getattr(args, "model", "") or "qwen2.5:1.5b-instruct-q4_K_M")
+
+            def _progress(line: str) -> None:
+                print(line, flush=True)
+
+            receipt = pull_model(
+                model,
+                app_home=app_home,
+                base_url=getattr(args, "base_url", None),
+                on_progress=_progress,
+            )
+            print(
+                f"pull ok model={receipt.get('model')} digest={receipt.get('digest')}",
+                flush=True,
+            )
+            return EXIT_OK
+    except ValueError as exc:
+        emit_cli_error(cli_usage(str(exc)), debug=debug, exc=exc)
+        return EXIT_USAGE
+    except FileNotFoundError as exc:
+        emit_cli_error(cli_usage(str(exc)), debug=debug, exc=exc)
+        return EXIT_USAGE
+    except Exception as exc:  # noqa: BLE001 — CLI boundary
+        emit_cli_error(cli_unexpected(exc), debug=debug, exc=exc)
+        return EXIT_ERROR
+    emit_cli_error(cli_usage(f"неизвестная llm-команда: {cmd}"))
+    return EXIT_USAGE
+
+
 def _cmd_selftest_dual_join(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``selftest-dual-join`` CLI command."""
     import json
@@ -2041,6 +2169,7 @@ _COMMAND_HANDLERS: dict[str, Callable[..., int]] = {
     "selftest": _cmd_selftest,
     "evals": _cmd_evals,
     "glossary": _cmd_glossary,
+    "llm": _cmd_llm,
     "selftest-dual-join": _cmd_selftest_dual_join,
     "live": _cmd_live,
     "protocol": _cmd_protocol,

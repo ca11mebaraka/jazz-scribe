@@ -10,6 +10,40 @@
 
 ## 2) Ollama (localhost:11434)
 
+### 2.1 Portable install через jazz-scribe (Windows, без admin) — рекомендуется
+
+Ollama **не** входит в full-zip релиза (как ASR weights). Раскладка:
+
+```text
+<JAZZ_SCRIBE_HOME>/
+  runtime/ollama/     # ollama.exe + VERSION + SHA256SUMS + INSTALL_STATE
+  models/ollama/      # OLLAMA_MODELS (веса)
+  logs/ollama-serve.log
+```
+
+1. **Пин манифеста** (`packaging/ollama.manifest.json`): пока `pin_status=unfilled` /
+   `sha256=PLACEHOLDER_…` — `ollama-install` откажет (хэш не выдумываем в CI).
+   Владелец на машине с сетью скачивает официальный Windows zip выбранного tag,
+   считает sha256, заполняет `version` / `url` / `sha256` / `size_bytes` / `pin_status=filled`.
+2. Установка / lifecycle:
+
+```bat
+jazz-scribe.cmd llm ollama-install --app-home %CD%
+jazz-scribe.cmd llm ollama-serve --app-home %CD%
+jazz-scribe.cmd llm pull --model qwen2.5:1.5b-instruct-q4_K_M
+jazz-scribe.cmd llm ollama-status
+jazz-scribe.cmd llm ollama-stop
+```
+
+- Слушает только loopback (`127.0.0.1:11434`; override: `JAZZ_OLLAMA_HOST` / `OLLAMA_HOST`).
+- Если порт уже занят **чужим** Ollama — status пишет `external`, stop его **не** убивает.
+- Override путей: `JAZZ_OLLAMA_HOME`, `JAZZ_OLLAMA_MODELS` / `OLLAMA_MODELS`, `JAZZ_OLLAMA_BIN`.
+- Автостарт из `protocol`/`live` в v1 **нет** — только явный `ollama-serve`.
+
+Полевой чеклист: [`../verification/llm-ollama-portable-windows-field-template-ru.md`](../verification/llm-ollama-portable-windows-field-template-ru.md).
+
+### 2.2 Ручная / системная установка
+
 Linux/macOS:
 
 ```bash
@@ -17,11 +51,11 @@ ollama serve
 ollama pull qwen2.5:1.5b-instruct
 ```
 
-Windows (portable ZIP без админ-прав):
+Windows (ручной portable ZIP без админ-прав, без `llm ollama-install`):
 
 1. Распаковать Ollama в каталог пользователя.
 2. Запустить локальный сервер Ollama.
-3. Загрузить модель `qwen2.5:1.5b-instruct`.
+3. Загрузить модель `qwen2.5:1.5b-instruct` (или `jazz-scribe llm pull …` к уже запущенному serve).
 
 ## 3) llama.cpp (альтернатива)
 
@@ -53,6 +87,19 @@ python -m jazz_scribe protocol \
 - По умолчанию: `allow_cloud=false`.
 - GigaChat и удалённые endpoint'ы включаются только явным opt-in.
 - Секреты только через env/Cursor Secrets (не в repo, не в чат).
+
+### 5.1 GigaChat v1 (OpenAI-compatible gateway)
+
+Нативный Sber OAuth в этом тикете **не** реализован. Нужен HTTPS gateway + bearer:
+
+```bat
+set JAZZ_LLM_API_KEY=***
+jazz-scribe.cmd protocol --meeting-id <id> --provider gigachat --allow-cloud ^
+  --base-url https://<gateway>/v1 --model <id>
+```
+
+Без `--allow-cloud` → exit 2. Ключ только в env / `.env` / Cursor Secrets (имя переменной
+в конфиге: `JAZZ_LLM_API_KEY`). Полевой прогон — T13 в verification template.
 
 ## 6) Провайдеры (Round 8)
 

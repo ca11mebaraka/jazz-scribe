@@ -187,6 +187,16 @@ Seeded chaos на ускоренной mock-встрече (инварианты
 | `--trust-system-ca` | False | Доверять системному CA Windows для TLS (DLP/прокси) |
 | `--protocol-provider` | none | Сборщик протокола после Ctrl+C (default none) |
 
+### `llm`
+
+Portable Ollama (install/serve/stop/status/pull); GigaChat — через protocol --provider
+
+**Что происходит**
+
+Родительская команда для portable Ollama без admin.
+Бинарник не входит в full-zip; скачивается по packaging/ollama.manifest.json (HTTPS+sha256).
+Дефолт protocol по-прежнему none. Секреты GigaChat только через env (JAZZ_LLM_API_KEY).
+
 ### `load-sim`
 
 N-speaker нагрузочная симуляция с RTF proxy (M5)
@@ -519,6 +529,74 @@ Offline eval по корпусам до target_tier; history/report
 | `--max-candidates` | 50 | Макс. число кандидатов |
 | `--format` | text | Формат вывода |
 | `--out` |  | Записать вывод в файл (default: stdout) |
+
+### `llm ollama-install`
+
+Скачать Ollama по packaging/ollama.manifest.json (HTTPS+sha256, no admin)
+
+**Что происходит**
+
+Шаги: читает pin манифеста, качает zip по HTTPS, проверяет sha256, safe-extract в runtime/ollama.
+Placeholder pin отказывается скачивать, пока владелец не заполнит sha256 на машине с сетью.
+Секреты не используются.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
+| `--manifest` |  | Путь к ollama.manifest.json |
+
+### `llm ollama-serve`
+
+Запустить Ollama на 127.0.0.1:11434 (models/ollama)
+
+**Что происходит**
+
+Запускает runtime/ollama без Windows Service / admin; PID в ollama.pid.
+Если порт занят внешним Ollama — reuse, чужой процесс не убиваем.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
+| `--wait-seconds` | 45.0 | Сколько ждать GET /api/tags после старта |
+
+### `llm ollama-status`
+
+Статус serve / моделей (без секретов)
+
+**Что происходит**
+
+Печатает running/external/pid/models. Секреты не читает и не печатает.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
+
+### `llm ollama-stop`
+
+Остановить наш ollama-serve по PID (чужой на порту не трогаем)
+
+**Что происходит**
+
+Soft terminate по PID-файлу. Внешний Ollama на 11434 не останавливаем.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
+
+### `llm pull`
+
+Скачать модель через POST /api/pull (нужен ollama-serve)
+
+**Что происходит**
+
+Стримит прогресс pull. Веса в models/ollama. Нужен живой Ollama на loopback.
+После успеха пишет PULL_RECEIPT.json без ключей.
+
+| Флаг | Default | Описание |
+|------|---------|----------|
+| `--model` | qwen2.5:1.5b-instruct-q4_K_M | Имя модели Ollama |
+| `--app-home` |  | Корень portable-установки (runtime/, models/, .env) |
+| `--base-url` |  | Override Ollama base URL |
 
 ### `meetings list`
 

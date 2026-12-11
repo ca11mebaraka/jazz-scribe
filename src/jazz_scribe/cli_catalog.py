@@ -299,7 +299,7 @@ def _split_command_and_flags(argv: list[str]) -> tuple[str, list[str]]:
     tokens = list(argv)
     cmd_parts: list[str] = []
     i = 0
-    nested_parents = {"meetings", "evals", "glossary"}
+    nested_parents = {"meetings", "evals", "glossary", "llm"}
     while i < len(tokens):
         t = tokens[i]
         if t.startswith("-"):

@@ -20,6 +20,13 @@ jazz-scribe 0.1.33 — быстрый старт (Windows 10/11, без прав
    RU по умолчанию (live / selftest --mode live): asr=auto → GigaAM v2_rnnt
    (~449 МиБ скачивание, ~2 ГБ RAM). Если GigaAM недоступен — Whisper medium.
 
+4b. Опционально локальный LLM (Ollama, без admin; бинарник НЕ в zip):
+     REM сначала заполните pin sha256 в packaging\ollama.manifest.json
+     jazz-scribe.cmd llm ollama-install
+     jazz-scribe.cmd llm ollama-serve
+     jazz-scribe.cmd llm pull --model qwen2.5:1.5b-instruct-q4_K_M
+   Дефолт protocol по-прежнему none. Подробности: docs\runbook\llm-local.md
+
 5. Живая запись (одна команда; RU auto уже по умолчанию):
      jazz-scribe.cmd live
    или явно:

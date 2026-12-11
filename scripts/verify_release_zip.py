@@ -34,6 +34,7 @@ REQUIRED_SUFFIXES = (
     # Prebuilt before npm prune — live selftest must not call pruned esbuild/npx.
     "bridge/scripts/selftest_audio_spike_host.esm.js",
     "models/manifest.json",
+    "packaging/ollama.manifest.json",
     "LICENSE",
     "README.txt",
 )

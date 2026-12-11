@@ -97,7 +97,7 @@ flowchart TB
 ### Python CLI
 
 Команды (сверка с `--help` / `TOP_LEVEL_COMMANDS`):  
-`self-check`, `doctor`, `preflight`, `completion`, `fetch-models`, `simulate`, `replay`, `protocol`, `serve-ingest`, `load-sim`, `stress-sim`, `long-meeting-sim`, `contention-sim`, `resilience-load`, `chaos-soak`, `meetings`, `selftest`, `evals`, `selftest-dual-join`, `glossary`, `live`.  
+`self-check`, `doctor`, `preflight`, `completion`, `fetch-models`, `simulate`, `replay`, `protocol`, `serve-ingest`, `load-sim`, `stress-sim`, `long-meeting-sim`, `contention-sim`, `resilience-load`, `chaos-soak`, `meetings`, `selftest`, `evals`, `selftest-dual-join`, `glossary`, `llm`, `live`.  
 
 Launcher aliases: `jazz-scribe.cmd --self-check|--doctor|--preflight|--fetch-models` → те же subcommands.  
 Справочник: [`docs/cli-reference-ru.md`](../cli-reference-ru.md). Автотест дрейфа: `tests/test_docs_cli_drift.py`.

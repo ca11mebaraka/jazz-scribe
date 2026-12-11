@@ -26,6 +26,7 @@ TOP_LEVEL_COMMANDS: tuple[str, ...] = (
     "evals",
     "selftest-dual-join",
     "glossary",
+    "llm",
     "live",
 )
 

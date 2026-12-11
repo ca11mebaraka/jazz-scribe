@@ -2589,6 +2589,155 @@ commands:
           - text
           - json
         default: text
+  - command: llm
+    ru: Portable Ollama (install/serve/stop/status/pull); GigaChat — через protocol --provider
+    en: Portable Ollama (install/serve/stop/status/pull); GigaChat via protocol --provider
+    explain_ru: |
+      Родительская команда для portable Ollama без admin.
+      Бинарник не входит в full-zip; скачивается по packaging/ollama.manifest.json (HTTPS+sha256).
+      Дефолт protocol по-прежнему none. Секреты GigaChat только через env (JAZZ_LLM_API_KEY).
+    explain_en: |
+      Parent command for portable Ollama without admin rights.
+      Binary is not in the full zip; fetched via packaging/ollama.manifest.json (HTTPS+sha256).
+      Protocol default remains none. GigaChat secrets only via env (JAZZ_LLM_API_KEY).
+    options: []
+  - command: llm ollama-install
+    ru: Скачать Ollama по packaging/ollama.manifest.json (HTTPS+sha256, no admin)
+    en: Download Ollama per packaging/ollama.manifest.json (HTTPS+sha256, no admin)
+    explain_ru: |
+      Шаги: читает pin манифеста, качает zip по HTTPS, проверяет sha256, safe-extract в runtime/ollama.
+      Placeholder pin отказывается скачивать, пока владелец не заполнит sha256 на машине с сетью.
+      Секреты не используются.
+    explain_en: |
+      Steps: read manifest pin, HTTPS download, sha256 verify, safe-extract into runtime/ollama.
+      Placeholder pin refuses download until an owner fills sha256 on a networked machine.
+      No secrets used.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --manifest
+        positional: false
+        takes_value: true
+        ru: Путь к ollama.manifest.json
+        en: Path to ollama.manifest.json
+        explain_ru: |
+          Что делает: Путь к ollama.manifest.json.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Path to ollama.manifest.json.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: llm ollama-serve
+    ru: Запустить Ollama на 127.0.0.1:11434 (models/ollama)
+    en: Start Ollama on 127.0.0.1:11434 (models/ollama)
+    explain_ru: |
+      Запускает runtime/ollama без Windows Service / admin; PID в ollama.pid.
+      Если порт занят внешним Ollama — reuse, чужой процесс не убиваем.
+    explain_en: |
+      Starts runtime/ollama without a Windows Service / admin; PID in ollama.pid.
+      If the port already has an external Ollama — reuse it; do not kill foreign processes.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --wait-seconds
+        positional: false
+        takes_value: true
+        ru: Сколько ждать GET /api/tags после старта
+        en: How long to wait for GET /api/tags after start
+        explain_ru: |
+          Что делает: Таймаут готовности Ollama после serve.
+          По умолчанию: 45.
+        explain_en: |
+          What it does: Readiness timeout for Ollama after serve.
+          Default: 45.
+        default: 45.0
+  - command: llm ollama-stop
+    ru: Остановить наш ollama-serve по PID (чужой на порту не трогаем)
+    en: Stop our ollama-serve by PID (never kill a foreign listener)
+    explain_ru: Soft terminate по PID-файлу. Внешний Ollama на 11434 не останавливаем.
+    explain_en: Soft-terminate via PID file. External Ollama on 11434 is left alone.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+  - command: llm ollama-status
+    ru: Статус serve / моделей (без секретов)
+    en: Serve / model status (no secrets)
+    explain_ru: Печатает running/external/pid/models. Секреты не читает и не печатает.
+    explain_en: Prints running/external/pid/models. Does not read or print secrets.
+    options:
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+  - command: llm pull
+    ru: Скачать модель через POST /api/pull (нужен ollama-serve)
+    en: Pull a model via POST /api/pull (requires ollama-serve)
+    explain_ru: |
+      Стримит прогресс pull. Веса в models/ollama. Нужен живой Ollama на loopback.
+      После успеха пишет PULL_RECEIPT.json без ключей.
+    explain_en: |
+      Streams pull progress. Weights land under models/ollama. Needs a live loopback Ollama.
+      On success writes PULL_RECEIPT.json with no keys.
+    options:
+      - flag: --model
+        positional: false
+        takes_value: true
+        ru: Имя модели Ollama
+        en: Ollama model name
+        explain_ru: |
+          Что делает: Имя модели для pull.
+          По умолчанию: qwen2.5:1.5b-instruct-q4_K_M.
+        explain_en: |
+          What it does: Model name to pull.
+          Default: qwen2.5:1.5b-instruct-q4_K_M.
+        default: qwen2.5:1.5b-instruct-q4_K_M
+      - flag: --app-home
+        positional: false
+        takes_value: true
+        ru: Корень portable-установки (runtime/, models/, .env)
+        en: Portable install root (runtime/, models/, .env)
+        explain_ru: |
+          Что делает: Корень portable-установки (runtime/, models/, .env).
+        explain_en: |
+          What it does: Portable install root (runtime/, models/, .env).
+      - flag: --base-url
+        positional: false
+        takes_value: true
+        ru: Override Ollama base URL
+        en: Override Ollama base URL
+        explain_ru: |
+          Что делает: Базовый URL Ollama (default http://127.0.0.1:11434).
+        explain_en: |
+          What it does: Ollama base URL (default http://127.0.0.1:11434).
   - command: live
     ru: "Вход в комнату: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md)"
     en: "Join a room: ingest + SaluteJazz bridge (.env; Ctrl+C → protocol.md)"

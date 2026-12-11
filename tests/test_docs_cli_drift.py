@@ -36,6 +36,11 @@ NESTED_HELP: tuple[tuple[str, ...], ...] = (
     ("evals", "hillclimb"),
     ("glossary", "suggest"),
     ("glossary", "explain"),
+    ("llm", "ollama-install"),
+    ("llm", "ollama-serve"),
+    ("llm", "ollama-stop"),
+    ("llm", "ollama-status"),
+    ("llm", "pull"),
 )
 
 # Launcher / cmd.exe aliases remapped by jazz_scribe.cli._normalize_argv.
