@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -12,10 +13,33 @@ MANUAL_NOTES_BASENAME = "manual_notes.jsonl"
 NOTE_TEXT_MAX = 2000
 PROTOCOL_SECTION_TITLE = "Заметки оператора"
 
+# Newlines / vertical whitespace → spaces so notes cannot inject protocol.md blocks.
+_NOTE_LINE_BREAKS = re.compile(r"[\t\r\n\v\f\x85\u2028\u2029]+")
+_MULTI_SPACE = re.compile(r" {2,}")
+# Leading markers that would start a heading / list / hr / quote if on their own line.
+_LEADING_BLOCK = re.compile(r"^(?:#{1,6}(?:\s|$)|-{3,}(?:\s|$)|[*+-](?:\s|$))")
+
 
 def sanitize_note_text(text: str | None) -> str:
-    """Sanitize note body for persistence / protocol.md (no HTML, length cap)."""
-    return sanitize_chat_text(text, max_len=NOTE_TEXT_MAX)
+    """Sanitize note body: single line, no HTML/prompt inject, length cap.
+
+    LF/CR/TAB and other line breaks are flattened to spaces so a note cannot
+    inject ``##`` headings, top-level lists, or ``---`` into ``protocol.md``.
+    """
+    raw = _NOTE_LINE_BREAKS.sub(" ", str(text or ""))
+    raw = sanitize_chat_text(raw, max_len=NOTE_TEXT_MAX)
+    raw = _MULTI_SPACE.sub(" ", raw).strip()
+    return raw
+
+
+def escape_note_for_protocol_md(text: str) -> str:
+    """Defense-in-depth: neutralize leading markdown block markers in a flat note."""
+    t = sanitize_note_text(text)
+    if not t:
+        return t
+    if _LEADING_BLOCK.match(t) or t.startswith(">"):
+        return "\\" + t
+    return t
 
 
 def note_record(
@@ -101,7 +125,7 @@ def format_manual_notes_md_section(notes: list[dict[str, Any]]) -> list[str]:
     for n in notes:
         author = n.get("author") or "Оператор"
         ts = n.get("ts") or ""
-        text = n.get("text") or ""
+        text = escape_note_for_protocol_md(str(n.get("text") or ""))
         prefix = f"**{author}**"
         if ts:
             prefix = f"{prefix} ({ts})"

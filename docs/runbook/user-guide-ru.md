@@ -248,7 +248,7 @@ Default `max_queued` для live **не** снижен (300). Значения �
 | `/scribe start` | Гарантировать запись: если пауза — resume; если уже пишем — ack |
 | `/scribe pause` | Пауза ASR/PCM (чат продолжается) |
 | `/scribe resume` | Возобновить запись |
-| `/scribe note <текст>` | Ручная заметка оператора → `manual_notes.jsonl` и секция в `protocol.md` (не в облачный LLM) |
+| `/scribe note <текст>` | Ручная заметка оператора → `manual_notes.jsonl` и секция в `protocol.md` (не в облачный LLM). Текст сводится к **одной строке** (LF/CR и пр. → пробелы), без инъекции заголовков/`---` в markdown |
 | `/scribe stop` | Запрос подтверждения выхода (алиас `leave`) |
 | `/scribe stop confirm` | Выйти из комнаты (TTL 60 с; также принимает `leave confirm`) |
 | `/scribe status` | Краткий статус (состояние, uptime, чат) |

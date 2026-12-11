@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -14,6 +15,8 @@ from jazz_scribe.manual_notes import (
     MANUAL_NOTES_BASENAME,
     NOTE_TEXT_MAX,
     PROTOCOL_SECTION_TITLE,
+    escape_note_for_protocol_md,
+    format_manual_notes_md_section,
     sanitize_note_text,
 )
 from jazz_scribe.meeting_store import MeetingStore
@@ -227,6 +230,77 @@ def test_note_injection_and_length_sanitized() -> None:
     clean = sanitize_note_text(dirty)
     assert len(clean) <= NOTE_TEXT_MAX
     assert "{{" not in clean
+
+
+def test_note_flattens_lf_cr_and_multiline() -> None:
+    assert "\n" not in sanitize_note_text("строка1\nстрока2")
+    assert "\r" not in sanitize_note_text("a\rb")
+    assert "\r" not in sanitize_note_text("a\r\nb")
+    flat = sanitize_note_text("один\nдва\r\nтри")
+    assert flat == "один два три" or "один" in flat and "три" in flat
+    assert "\n" not in flat and "\r" not in flat
+
+
+def test_note_blocks_heading_list_frontmatter_inject_in_protocol_md() -> None:
+    """LF before ## / --- / list marker must not create new markdown blocks."""
+    payloads = [
+        "обычный\n## Заголовок",
+        "pre\r## H2",
+        "x\n---\ny",
+        "a\n- top level",
+        "---",
+        "## Только заголовок",
+    ]
+    for raw in payloads:
+        clean = sanitize_note_text(raw)
+        assert "\n" not in clean and "\r" not in clean
+        section = format_manual_notes_md_section(
+            [{"ts": "t", "author": "A", "text": clean}]
+        )
+        body = "\n".join(section)
+        # Section title is the only ATX H2 line.
+        h2_lines = [ln for ln in body.splitlines() if ln.startswith("## ")]
+        assert h2_lines == [f"## {PROTOCOL_SECTION_TITLE}"], body
+        assert not any(ln.strip() == "---" for ln in body.splitlines())
+        # No sibling top-level list breakout (only our "- **A**…" item).
+        top_lists = [ln for ln in body.splitlines() if re.match(r"^[-*+] ", ln)]
+        assert len(top_lists) == 1, body
+
+
+def test_escape_note_neutralizes_leading_block_markers() -> None:
+    assert escape_note_for_protocol_md("## x").startswith("\\")
+    assert escape_note_for_protocol_md("---").startswith("\\")
+    assert escape_note_for_protocol_md("- item").startswith("\\")
+    assert not escape_note_for_protocol_md("просто текст").startswith("\\")
+
+
+def test_pipeline_note_with_lf_heading_safe_in_protocol(tmp_path: Path) -> None:
+    pipe = _pipe(tmp_path)
+    pipe.handle_line(
+        encode_chat_message_event(
+            message_id="inj1",
+            text="/scribe note смотри\n## Подделанный раздел",
+            created_at="t",
+            participant_id="alice",
+            participant_name="Алиса",
+            source="mock",
+        )
+    )
+    note_row = json.loads(pipe.store.manual_notes_path.read_text(encoding="utf-8").strip())
+    assert "\n" not in note_row["text"]
+    _write_protocol(
+        pipe.store,
+        provider="none",
+        allow_cloud=False,
+        base_url="",
+        model="",
+        prompts_dir=None,
+    )
+    md = pipe.store.protocol_md_path.read_text(encoding="utf-8")
+    h2 = [ln for ln in md.splitlines() if ln.startswith("## ")]
+    # protocol.md has many H2 sections; injected note must not add «Подделанный раздел»
+    assert not any("Подделанный раздел" in ln for ln in h2)
+    assert "Подделанный раздел" in md  # still present as flat list text
 
 
 def test_manual_notes_path_fixed_under_meeting(tmp_path: Path) -> None:
