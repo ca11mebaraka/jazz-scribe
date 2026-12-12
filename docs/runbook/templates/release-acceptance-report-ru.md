@@ -20,6 +20,7 @@
 - [ ] `scripts/release_checklist.py` PASS (вставить вывод или JSON)
 - [ ] Portable / Release dry-run (если в scope)
 - [ ] **В zip есть `config/glossaries` (+ `config/asr_glossary.toml`); проверено `verify_release_zip`**
+- [ ] **Каждый путь из пользовательских portable-доков есть в full zip** (или явно помечен repo-only): README.txt + `docs/runbook/user-guide-ru.md` + `portable-windows.md` ↔ layout / `verify_release_zip.py` / `packaging/required-portable-paths.toml`
 - [ ] Issues закрыты исполнителем при мерже (не `[DONE]` в заголовке)
 
 ## Jev golden-кейсы (обязательная таблица)
