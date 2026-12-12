@@ -467,7 +467,7 @@ async function main() {
       stage("join_scribe_start");
       scribeResult = await withTimeout(
         scribePage.evaluate(
-          async ({ serverUrl, conferenceId, password, captureMs }) => {
+          async ({ serverUrl, conferenceId, password, captureMs, pcmCapturer }) => {
             const sdkKey = await window.selftestGetSdkKey();
             return window.__selftestScribeRun({
               serverUrl,
@@ -476,6 +476,7 @@ async function main() {
               sdkKey,
               displayName: "Протоколист (запись)",
               captureMs,
+              pcmCapturer,
             });
           },
           {
@@ -483,6 +484,7 @@ async function main() {
             conferenceId: roomCreds.conferenceId,
             password: roomCreds.password || "",
             captureMs,
+            pcmCapturer: process.env.JAZZ_PCM_CAPTURER || "auto",
           },
         ),
         scribeEvalMs,
@@ -517,7 +519,7 @@ async function main() {
         stage("join_scribe_late");
         scribeResult = await withTimeout(
           scribePage.evaluate(
-            async ({ serverUrl, conferenceId, password, captureMs }) => {
+            async ({ serverUrl, conferenceId, password, captureMs, pcmCapturer }) => {
               const sdkKey = await window.selftestGetSdkKey();
               return window.__selftestScribeRun({
                 serverUrl,
@@ -526,6 +528,7 @@ async function main() {
                 sdkKey,
                 displayName: "Протоколист (запись)",
                 captureMs,
+                pcmCapturer,
               });
             },
             {
@@ -533,6 +536,7 @@ async function main() {
               conferenceId: lateId,
               password: latePw,
               captureMs,
+              pcmCapturer: process.env.JAZZ_PCM_CAPTURER || "auto",
             },
           ),
           scribeEvalMs,

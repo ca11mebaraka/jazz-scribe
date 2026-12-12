@@ -8,6 +8,7 @@
  *   JAZZ_SERVER_URL — default https://salutejazz.ru
  *   JAZZ_BOT_NAME — display name (default «Протоколист (запись)»)
  *   JAZZ_BRIDGE_DWELL_MS — how long to stay connected (default 900000 = 15m)
+ *   JAZZ_PCM_CAPTURER — auto|worklet|scriptprocessor (default auto; issue #56)
  *
  * Captures per-participant MediaStream tracks in-page and streams PCM over IPC.
  */
@@ -294,8 +295,12 @@ export async function runSdkSession(socket, options = {}) {
       timeout: 30_000,
     });
 
+    const pcmCapturer = String(process.env.JAZZ_PCM_CAPTURER || "auto")
+      .trim()
+      .toLowerCase() || "auto";
+
     const startResult = await page.evaluate(
-      async ({ conferenceId, serverUrl, displayName }) => {
+      async ({ conferenceId, serverUrl, displayName, pcmCapturer }) => {
         try {
           const sdkKey = await window.jazzScribeGetSdkKey();
           const password = await window.jazzScribeGetRoomPassword();
@@ -305,6 +310,7 @@ export async function runSdkSession(socket, options = {}) {
             serverUrl,
             displayName,
             sdkKey,
+            pcmCapturer,
           });
           return { ok: true, result };
         } catch (e) {
@@ -316,7 +322,7 @@ export async function runSdkSession(socket, options = {}) {
           };
         }
       },
-      { conferenceId, serverUrl, displayName },
+      { conferenceId, serverUrl, displayName, pcmCapturer },
     );
 
     if (!startResult.ok) {

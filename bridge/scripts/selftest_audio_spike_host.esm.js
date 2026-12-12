@@ -38434,6 +38434,101 @@ async function createJazzSdkWeb(e2) {
 }
 var createJazzWebSdk = createJazzSdkWeb;
 
+// src/pcm_worklet_core.mjs
+var PCM_FRAME_SAMPLES = 4096;
+var PCM_CAPTURE_PROCESSOR_NAME = "pcm-capture";
+function normalizePcmCapturerMode(raw) {
+  const v2 = String(raw == null ? "auto" : raw).trim().toLowerCase();
+  if (v2 === "worklet" || v2 === "scriptprocessor" || v2 === "auto") return v2;
+  return "auto";
+}
+function resolvePcmCapturerBackend(mode, features = {}) {
+  const normalized = normalizePcmCapturerMode(mode);
+  const hasNode = Boolean(features.hasAudioWorkletNode);
+  const hasWorklet = Boolean(features.hasAudioWorklet);
+  const workletOk = hasNode && hasWorklet;
+  if (normalized === "scriptprocessor") {
+    return {
+      backend: "scriptprocessor",
+      hardFail: false,
+      reason: "forced_scriptprocessor"
+    };
+  }
+  if (normalized === "worklet") {
+    if (workletOk) {
+      return {
+        backend: "worklet",
+        hardFail: false,
+        reason: "forced_worklet"
+      };
+    }
+    return {
+      backend: "worklet",
+      hardFail: true,
+      reason: "worklet_unavailable",
+      error: "AudioWorklet unavailable but JAZZ_PCM_CAPTURER=worklet requires it"
+    };
+  }
+  if (workletOk) {
+    return {
+      backend: "worklet",
+      hardFail: false,
+      reason: "auto_worklet"
+    };
+  }
+  return {
+    backend: "scriptprocessor",
+    hardFail: false,
+    reason: "auto_fallback_scriptprocessor",
+    warning: "AudioWorklet unavailable; falling back to ScriptProcessor (JAZZ_PCM_CAPTURER=auto)"
+  };
+}
+function buildPcmCaptureWorkletSource(opts = {}) {
+  const frameSamples = Number(opts.frameSamples) || PCM_FRAME_SAMPLES;
+  const processorName = opts.processorName || PCM_CAPTURE_PROCESSOR_NAME;
+  return `
+const FRAME_SAMPLES = ${frameSamples};
+class PcmCaptureProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const po = options && options.processorOptions ? options.processorOptions : {};
+    this._frameSamples = Math.max(1, Number(po.frameSamples) || FRAME_SAMPLES);
+    this._buf = new Float32Array(this._frameSamples);
+    this._filled = 0;
+    this.port.onmessage = (ev) => {
+      if (!ev || !ev.data || ev.data.type !== "flush") return;
+      if (this._filled <= 0) return;
+      const rem = this._buf.slice(0, this._filled);
+      this._filled = 0;
+      this._buf = new Float32Array(this._frameSamples);
+      this.port.postMessage({ type: "pcm_frame", samples: rem }, [rem.buffer]);
+    };
+  }
+  process(inputs) {
+    const ch = inputs && inputs[0] && inputs[0][0];
+    if (!ch || ch.length === 0) return true;
+    let offset = 0;
+    while (offset < ch.length) {
+      const space = this._frameSamples - this._filled;
+      const n = Math.min(space, ch.length - offset);
+      this._buf.set(ch.subarray(offset, offset + n), this._filled);
+      this._filled += n;
+      offset += n;
+      if (this._filled === this._frameSamples) {
+        const frame = this._buf;
+        this.port.postMessage({ type: "pcm_frame", samples: frame }, [frame.buffer]);
+        this._buf = new Float32Array(this._frameSamples);
+        this._filled = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor(${JSON.stringify(processorName)}, PcmCaptureProcessor);
+`.trim();
+}
+var PCM_CAPTURE_WORKLET_SOURCE = buildPcmCaptureWorkletSource();
+
 // scripts/selftest_audio_spike_host.mjs
 function readAtom(v2) {
   if (v2 == null) return void 0;
@@ -38647,7 +38742,7 @@ function floatToWavBase64(floatChunks, sampleRate) {
   }
   return btoa(binary);
 }
-async function captureRemotePcm(stream, onStats) {
+async function captureRemotePcm(stream, onStats, options = {}) {
   const tracks = stream.getAudioTracks();
   const trackInfo = tracks.map((t2) => ({
     id: t2.id,
@@ -38679,14 +38774,12 @@ async function captureRemotePcm(stream, onStats) {
   } catch (_) {
   }
   const src = ctx.createMediaStreamSource(stream);
-  const processor = ctx.createScriptProcessor(4096, 1, 1);
   let frames = 0;
   let maxRms = 0;
   let firstEnergyAt = null;
   const pcmChunks = [];
   const t0 = Date.now();
-  processor.onaudioprocess = (e2) => {
-    const input = e2.inputBuffer.getChannelData(0);
+  const onFloat = (input) => {
     pcmChunks.push(new Float32Array(input));
     let sum = 0;
     for (let i2 = 0; i2 < input.length; i2++) sum += input[i2] * input[i2];
@@ -38701,25 +38794,90 @@ async function captureRemotePcm(stream, onStats) {
         firstEnergyMs: firstEnergyAt != null ? firstEnergyAt - t0 : null,
         sampleRate: ctx.sampleRate,
         ctxState: ctx.state,
-        trackInfo
+        trackInfo,
+        capturerBackend: backend
       });
     }
   };
-  src.connect(processor);
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  processor.connect(gain);
-  gain.connect(ctx.destination);
+  const mode = normalizePcmCapturerMode(options.mode || "auto");
+  const features = {
+    hasAudioWorkletNode: typeof AudioWorkletNode === "function",
+    hasAudioWorklet: Boolean(ctx.audioWorklet)
+  };
+  let decision = resolvePcmCapturerBackend(mode, features);
+  if (decision.hardFail) {
+    throw new Error(decision.error || "AudioWorklet required");
+  }
+  let processor;
+  let backend = decision.backend;
+  let workletBlobUrl = null;
+  const connectScriptProcessor = () => {
+    backend = "scriptprocessor";
+    processor = ctx.createScriptProcessor(PCM_FRAME_SAMPLES, 1, 1);
+    processor.onaudioprocess = (e2) => {
+      onFloat(e2.inputBuffer.getChannelData(0));
+    };
+    src.connect(processor);
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    processor.connect(gain);
+    gain.connect(ctx.destination);
+    return gain;
+  };
+  let mute;
+  if (decision.backend === "worklet") {
+    try {
+      const blob = new Blob([PCM_CAPTURE_WORKLET_SOURCE], {
+        type: "application/javascript"
+      });
+      workletBlobUrl = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(workletBlobUrl);
+      processor = new AudioWorkletNode(ctx, PCM_CAPTURE_PROCESSOR_NAME, {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [1],
+        processorOptions: { frameSamples: PCM_FRAME_SAMPLES }
+      });
+      processor.port.onmessage = (ev) => {
+        const data = ev?.data;
+        if (!data || data.type !== "pcm_frame" || !data.samples) return;
+        onFloat(data.samples);
+      };
+      src.connect(processor);
+      mute = ctx.createGain();
+      mute.gain.value = 0;
+      processor.connect(mute);
+      mute.connect(ctx.destination);
+      backend = "worklet";
+    } catch (err) {
+      if (mode === "worklet") throw err;
+      if (workletBlobUrl) {
+        try {
+          URL.revokeObjectURL(workletBlobUrl);
+        } catch (_) {
+        }
+        workletBlobUrl = null;
+      }
+      mute = connectScriptProcessor();
+    }
+  } else {
+    mute = connectScriptProcessor();
+  }
   return {
     getFrames: () => frames,
     getMaxRms: () => maxRms,
     getFirstEnergyAt: () => firstEnergyAt,
     getT0: () => t0,
+    getBackend: () => backend,
     getWavBase64: () => floatToWavBase64(pcmChunks, ctx.sampleRate || 16e3),
     getSampleCount: () => pcmChunks.reduce((n2, c2) => n2 + c2.length, 0),
     stop: async () => {
       try {
-        processor.disconnect();
+        processor?.disconnect?.();
+      } catch (_) {
+      }
+      try {
+        mute?.disconnect?.();
       } catch (_) {
       }
       try {
@@ -38730,6 +38888,12 @@ async function captureRemotePcm(stream, onStats) {
         audioEl.pause();
         audioEl.srcObject = null;
       } catch (_) {
+      }
+      if (workletBlobUrl) {
+        try {
+          URL.revokeObjectURL(workletBlobUrl);
+        } catch (_) {
+        }
       }
       try {
         await ctx.close();
@@ -39033,11 +39197,19 @@ window.__selftestScribeRun = async function selftestScribeRun(cfg) {
         trackCount: ok ? stream.getAudioTracks().length : 0
       });
       if (!ok) return;
-      const cap = await captureRemotePcm(stream, (stats) => {
-        statsLog.push({ pid, ...stats, t: Date.now() });
-      });
+      const cap = await captureRemotePcm(
+        stream,
+        (stats) => {
+          statsLog.push({ pid, ...stats, t: Date.now() });
+        },
+        { mode: cfg.pcmCapturer || "auto" }
+      );
       capturers.set(pid, { cap, source, attachedAt: Date.now() });
-      phase("track_attached", { pid, source });
+      phase("track_attached", {
+        pid,
+        source,
+        capturerBackend: cap.getBackend?.() || null
+      });
     };
     const unsubTrack = handleEvent(room.event$, "addTrack", async ({ payload }) => {
       if (!isAudioMediaType(payload.mediaType)) return;
