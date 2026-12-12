@@ -448,6 +448,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "doctor failed" }
           cmd.exe /c "`"$launcher`" --help" | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "--help failed" }
+          # Acceptance #229/#230: shipped CLI must expose llm (5 subcommands) and
+          # /scribe start|note|stop + manual_notes (zip must not lag main).
+          $env:PYTHONUTF8 = "1"
+          python scripts/verify_packaged_cli_surface.py --launcher $launcher --python $py
+          if ($LASTEXITCODE -ne 0) { throw "packaged CLI surface check failed (llm / scribe start|note|stop)" }
           cmd.exe /c "`"$launcher`" --version" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "version.txt")
           if ($LASTEXITCODE -ne 0) { throw "--version failed" }
           cmd.exe /c "`"$launcher`" selftest --mode offline --perfect-hyp --asr mock --corpus smoke_ru --out-dir meetings\selftest-release-smoke"
