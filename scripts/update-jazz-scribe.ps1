@@ -1021,6 +1021,11 @@ function Test-IsUnderFullUpdateManagedRoot {
   return $false
 }
 
+function Test-IsReparseItem {
+  param([Parameter(Mandatory = $true)]$Item)
+  return [bool]($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+}
+
 function Get-StagingRootContent {
   param([string]$ExtractDir)
   # Zip may contain files at root or inside a single top folder.
@@ -1180,33 +1185,54 @@ function Invoke-SafeUpdate {
 
     # Orphan cleanup: files under managed roots that are not in the new zip layout
     # (classic merge left numpy 2.x debris after pin to 1.26.x — see SAV-144).
+    # Fail-closed on ReparsePoint/junction: GetFullPath does not expand them, and
+    # Get-ChildItem -Recurse on Windows PowerShell 5.1 follows junctions into
+    # targets outside InstallDir (parity with Invoke-LogicUpdate / fingerprint).
     $orphanRels = New-Object System.Collections.Generic.List[string]
     foreach ($managedRoot in @(Get-FullUpdateManagedRoots)) {
       $rootPath = Join-Path $installFull (($managedRoot -replace '/', '\'))
       if (-not (Test-Path -LiteralPath $rootPath)) { continue }
-      $installFiles = @(Get-ChildItem -LiteralPath $rootPath -Recurse -Force -File -ErrorAction SilentlyContinue)
-      foreach ($installFile in $installFiles) {
-        $full = [System.IO.Path]::GetFullPath($installFile.FullName)
-        $prefix = $installFull.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
-        if (-not $full.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and
-            $full -ne $installFull) {
-          throw "orphan path outside InstallDir: $full"
-        }
-        $relNorm = $full.Substring($installFull.Length).TrimStart('\', '/')
-        $relNorm = ($relNorm -replace '/', '\')
-        if (-not (Test-IsUnderFullUpdateManagedRoot -RelativePath $relNorm)) { continue }
-        if (Test-IsPreservedPath -RelativePath $relNorm) { continue }
-        if ($stagingRelSet.Contains($relNorm)) { continue }
+      $rootItem = Get-Item -LiteralPath $rootPath -Force
+      if (Test-IsReparseItem -Item $rootItem) {
+        throw ("symlink/reparse/junction в managed root при orphan cleanup запрещён: {0}" -f $managedRoot)
+      }
+      $stack = New-Object System.Collections.Generic.Stack[string]
+      $stack.Push($rootPath)
+      while ($stack.Count -gt 0) {
+        $current = $stack.Pop()
+        $children = @(Get-ChildItem -LiteralPath $current -Force -ErrorAction SilentlyContinue)
+        foreach ($child in $children) {
+          if (Test-IsReparseItem -Item $child) {
+            $relBad = $child.FullName.Substring($installFull.Length).TrimStart('\', '/')
+            $relBad = ($relBad -replace '/', '\')
+            throw ("symlink/reparse/junction при orphan cleanup запрещён: {0}" -f $relBad)
+          }
+          if ($child.PSIsContainer) {
+            $stack.Push($child.FullName)
+            continue
+          }
+          $full = [System.IO.Path]::GetFullPath($child.FullName)
+          $prefix = $installFull.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+          if (-not $full.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and
+              $full -ne $installFull) {
+            throw "orphan path outside InstallDir: $full"
+          }
+          $relNorm = $full.Substring($installFull.Length).TrimStart('\', '/')
+          $relNorm = ($relNorm -replace '/', '\')
+          if (-not (Test-IsUnderFullUpdateManagedRoot -RelativePath $relNorm)) { continue }
+          if (Test-IsPreservedPath -RelativePath $relNorm) { continue }
+          if ($stagingRelSet.Contains($relNorm)) { continue }
 
-        $bak = Join-Path $backupRoot $relNorm
-        $bakDir = Split-Path -Parent $bak
-        if (-not (Test-Path $bakDir)) {
-          New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+          $bak = Join-Path $backupRoot $relNorm
+          $bakDir = Split-Path -Parent $bak
+          if (-not (Test-Path $bakDir)) {
+            New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+          }
+          Copy-Item -LiteralPath $full -Destination $bak -Force
+          Remove-Item -LiteralPath $full -Force -ErrorAction Stop
+          $manifest.Add([pscustomobject]@{ Relative = $relNorm; Action = "will_delete" }) | Out-Null
+          [void]$orphanRels.Add($relNorm)
         }
-        Copy-Item -LiteralPath $full -Destination $bak -Force
-        Remove-Item -LiteralPath $full -Force -ErrorAction Stop
-        $manifest.Add([pscustomobject]@{ Relative = $relNorm; Action = "will_delete" }) | Out-Null
-        [void]$orphanRels.Add($relNorm)
       }
     }
     if ($orphanRels.Count -gt 0) {

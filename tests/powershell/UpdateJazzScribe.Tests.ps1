@@ -114,6 +114,38 @@ Describe "update-jazz-scribe.ps1 helpers" {
     (Get-Content $restored -Raw).Trim() | Should -Be "restored"
   }
 
+  It "Invoke-SafeUpdate rejects reparse/junction under managed root and keeps external target" {
+    $install = Join-Path $TestDrive "reparse-upd-install"
+    $staging = Join-Path $TestDrive "reparse-upd-staging"
+    $outside = Join-Path $TestDrive "reparse-outside-secret"
+    New-Item -ItemType Directory -Force -Path $outside | Out-Null
+    $secretPath = Join-Path $outside "keep-me.txt"
+    Set-Content -Path $secretPath -Value "external-secret" -Encoding utf8
+
+    $sitePkgs = Join-Path $install "runtime\python\Lib\site-packages"
+    New-Item -ItemType Directory -Force -Path $sitePkgs | Out-Null
+    Set-Content -Path (Join-Path $sitePkgs "stale.txt") -Value "orphan" -Encoding utf8
+    $linkPath = Join-Path $sitePkgs "evil_link"
+    $isWin = ($env:OS -eq "Windows_NT")
+    if ($isWin) {
+      New-Item -ItemType Junction -Path $linkPath -Target $outside | Out-Null
+    } else {
+      New-Item -ItemType SymbolicLink -Path $linkPath -Target $outside | Out-Null
+    }
+
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $staging "runtime\python\Lib\site-packages"
+    ) | Out-Null
+    Set-Content -Path (Join-Path $staging "runtime\python\Lib\site-packages\ok.txt") `
+      -Value "from-zip" -Encoding utf8
+    Set-Content -Path (Join-Path $staging "jazz-scribe.cmd") -Value "@echo off" -Encoding utf8
+
+    { Invoke-SafeUpdate -InstallDir $install -StagingRoot $staging -NewVersion "0.1.35-reparse" } |
+      Should -Throw -ExpectedMessage "*reparse*"
+    Test-Path $secretPath | Should -Be $true
+    (Get-Content $secretPath -Raw).Trim() | Should -Be "external-secret"
+  }
+
   It "Expand-SafeArchive rejects zip-slip .. entries" {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
