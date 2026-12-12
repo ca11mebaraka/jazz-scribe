@@ -45,6 +45,7 @@ CHAT_EVENT_TYPES = frozenset(
         "chat_message_edited",
         "chat_message_deleted",
         "scribe_command",
+        "scribe_note",
         "scribe_state",
         "scribe_reply",
         "chat_gap",

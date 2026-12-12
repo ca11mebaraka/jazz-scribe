@@ -15,6 +15,11 @@ from typing import Any
 from jazz_scribe.chat_store import ChatRecord, ensure_chat_md_header
 from jazz_scribe.file_lock import exclusive_file_lock
 from jazz_scribe.fs_security import restrict_dir, restrict_file
+from jazz_scribe.manual_notes import (
+    MANUAL_NOTES_BASENAME,
+    append_manual_note,
+    read_manual_notes,
+)
 from jazz_scribe.session_id import sanitize_meeting_folder_name
 from jazz_scribe.types import MeetingEvent, ParticipantRecord, TranscriptSegment
 from jazz_scribe.win_path import ensure_artifact_path, ensure_dir
@@ -87,6 +92,7 @@ class MeetingStore:
         self.chat_md_path = self.path / "chat.md"
         self.protocol_json_path = self.path / "protocol.json"
         self.protocol_md_path = self.path / "protocol.md"
+        self.manual_notes_path = self.path / MANUAL_NOTES_BASENAME
         self.meta_path = self.path / "run_meta.json"
         self._writer_lock_path = self.path / ".writer.lock"
         # Serialize writers: async ASR worker + ingest thread share JSONL files.
@@ -209,6 +215,15 @@ class MeetingStore:
             self._write_json(self.protocol_json_path, protocol_dict)
             self._write_text_atomic(self.protocol_md_path, markdown)
             restrict_file(self.protocol_md_path)
+
+    def append_manual_note(self, record: dict[str, Any]) -> None:
+        """Append operator note to fixed ``manual_notes.jsonl`` under meeting dir."""
+        with self._writer_guard():
+            append_manual_note(self.manual_notes_path, record)
+            restrict_file(self.manual_notes_path)
+
+    def read_manual_notes(self) -> list[dict[str, Any]]:
+        return read_manual_notes(self.manual_notes_path)
 
     def read_meta(self) -> dict[str, Any]:
         """Load run_meta.json; empty dict on missing/corrupt/truncated files."""

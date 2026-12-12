@@ -134,6 +134,11 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
     else:
         lines.append("_(нет)_")
     lines.append("")
+    notes = protocol.meta.get("manual_notes")
+    if isinstance(notes, list) and notes:
+        from jazz_scribe.manual_notes import format_manual_notes_md_section
+
+        lines.extend(format_manual_notes_md_section(notes))
     mode = protocol.meta.get("mode")
     if mode:
         lines.append(f"_Режим формирования: `{mode}`_")
