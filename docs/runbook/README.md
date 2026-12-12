@@ -1,13 +1,13 @@
 # Runbook
 
-Операционные инструкции для jazz-scribe (актуально для **v0.1.23**). Live join / PCM / ASR проверены; см. [`../verification/`](../verification/).
+Операционные инструкции для jazz-scribe (актуально для **v0.1.23**). Live join / PCM / ASR проверены; см. [`../verification/`](https://github.com/ca11mebaraka/jazz-scribe/tree/v0.1.35/docs/verification).
 
 ## Документы раздела
 
 | Файл | Тема |
 |------|------|
 | [`user-guide-ru.md`](user-guide-ru.md) | Установка, doctor/preflight, профили, live, selftest, `/scribe` |
-| [`../live-operator-runbook-ru.md`](../live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
+| [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
 | [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist / **Jev acceptance** (без Authenticode) |
 | [`qa-agent-release-acceptance-ru.md`](qa-agent-release-acceptance-ru.md) | Регламент QA: обязательный Jev + закрытие issues |
@@ -21,11 +21,11 @@
 | [`weak-machine-ru.md`](weak-machine-ru.md) | Слабый CPU: ядра/RAM/диск, потоки GigaAM, RTF≈1 |
 | [`live-join-verification.md`](live-join-verification.md) | Чек-лист live join |
 | [`troubleshooting-ru.md`](troubleshooting-ru.md) | preflight, 48 кГц, ASR-очередь, Windows RSS, … |
-| [`../cli-reference-ru.md`](../cli-reference-ru.md) | CLI ↔ `--help` (doctor / preflight / chaos-soak / glossary) |
-| [`../morning-checklist-ru.md`](../morning-checklist-ru.md) | Утро после ночной смены |
-| [`../release-notes/v0.1.23-ru.md`](../release-notes/v0.1.23-ru.md) | Заметки кандидата 0.1.23 |
+| [`../cli-reference-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/cli-reference-ru.md) | CLI ↔ `--help` (doctor / preflight / chaos-soak / glossary) |
+| [`../morning-checklist-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/morning-checklist-ru.md) | Утро после ночной смены |
+| [`../release-notes/v0.1.23-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/release-notes/v0.1.23-ru.md) | Заметки кандидата 0.1.23 |
 
-Архитектура: [`../architecture/README.md`](../architecture/README.md). ADR: [`../adr/README.md`](../adr/README.md) (0011 direct-push; 0012 protocol hybrid).
+Архитектура: [`../architecture/README.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/architecture/README.md). ADR: [`../adr/README.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/adr/README.md) (0011 direct-push; 0012 protocol hybrid).
 ## Install without administrator rights
 
 1. Распакуйте `jazz-scribe-0.1.23-win-x64.zip` в каталог пользователя (не `Program Files`).
@@ -36,7 +36,7 @@
 
 Обновление: [`update-windows-ru.md`](update-windows-ru.md). ADR-0004.
 
-Чат комнаты и IPC control: [`../architecture/ipc.md`](../architecture/ipc.md), дизайн [`../design/chat-and-control-ru.md`](../design/chat-and-control-ru.md). Bridge browser bundle — **ESM** (нужно для `chatPlugin`).
+Чат комнаты и IPC control: [`../architecture/ipc.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/architecture/ipc.md), дизайн [`../design/chat-and-control-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/chat-and-control-ru.md). Bridge browser bundle — **ESM** (нужно для `chatPlugin`).
 
 ## Secrets: SaluteJazz SDK key
 
