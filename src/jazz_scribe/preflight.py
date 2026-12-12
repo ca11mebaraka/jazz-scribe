@@ -436,7 +436,7 @@ def _check_models(home: Path, asr: AsrConfig) -> list[PreflightCheck]:
     return out
 
 
-def _check_secrets() -> list[PreflightCheck]:
+def _check_secrets(*, mock: bool = False) -> list[PreflightCheck]:
     out: list[PreflightCheck] = []
     sdk = _env_present("JAZZ_SDK_KEY") or _env_present("JAZZ_SDK_KEY_FILE")
     room = any(
@@ -449,16 +449,24 @@ def _check_secrets() -> list[PreflightCheck]:
     out.append(
         PreflightCheck(
             id="env_sdk",
-            status="ok" if sdk else "fail",
-            message="JAZZ_SDK_KEY: задан" if sdk else "JAZZ_SDK_KEY: отсутствует",
+            status="ok" if sdk else ("warn" if mock else "fail"),
+            message=(
+                "JAZZ_SDK_KEY: задан"
+                if sdk
+                else (
+                    "JAZZ_SDK_KEY: отсутствует (для --mock не нужен)"
+                    if mock
+                    else "JAZZ_SDK_KEY: отсутствует"
+                )
+            ),
             hint=""
-            if sdk
+            if sdk or mock
             else (
                 "Добавьте JAZZ_SDK_KEY в .env рядом с jazz-scribe.cmd "
                 "(или JAZZ_SDK_KEY_FILE). Значение не логируется. "
                 "Без ключа: live --mock. См. docs/live-operator-runbook-ru.md"
             ),
-            detail={"present": sdk},
+            detail={"present": sdk, "mock": mock},
         )
     )
     out.append(
@@ -705,8 +713,12 @@ def run_preflight(
     probe_asr: bool = True,
     hours_target: float = 3.0,
     lightweight: bool = False,
+    mock: bool = False,
 ) -> PreflightReport:
-    """Full or lightweight preflight. ``lightweight`` skips ASR probe + power query."""
+    """Full or lightweight preflight. ``lightweight`` skips ASR probe + power query.
+
+    ``mock`` mirrors ``live --mock``: missing JAZZ_SDK_KEY is WARN, not FAIL.
+    """
     home = resolve_app_home(app_home)
     asr_cfg = asr or AsrConfig(engine="auto", profile="balanced")
     report = PreflightReport(ok=True, version=__version__, app_home=str(home))
@@ -721,7 +733,7 @@ def run_preflight(
     checks.extend(_check_cpu())
     checks.extend(_check_ram(asr_cfg))
     checks.extend(_check_models(home, asr_cfg))
-    checks.extend(_check_secrets())
+    checks.extend(_check_secrets(mock=mock))
 
     if network:
         host = _host_from_url(url)
@@ -812,6 +824,7 @@ def print_live_preflight_warnings(
         network=not mock,
         probe_asr=False,
         lightweight=True,
+        mock=mock,
     )
     text = format_preflight_text(report, warnings_only=True)
     # Always show header line so operator sees preflight ran.

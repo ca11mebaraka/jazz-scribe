@@ -1248,12 +1248,16 @@ def _cmd_doctor(args: argparse.Namespace, *, debug: bool = False) -> int:
 
 def _cmd_preflight(args: argparse.Namespace, *, debug: bool = False) -> int:
     """Handle ``preflight`` CLI command."""
+    from jazz_scribe.dotenv_util import load_dotenv
     from jazz_scribe.preflight import (
         format_preflight_json,
         format_preflight_text,
         run_preflight,
     )
+    from jazz_scribe.self_check import resolve_app_home
 
+    # Same as live: app-home/.env feeds env_* checks (values are never printed).
+    load_dotenv(resolve_app_home(args.app_home) / ".env")
     asr_cfg = _asr_config_from_args(args)
     report = run_preflight(
         app_home=args.app_home,
