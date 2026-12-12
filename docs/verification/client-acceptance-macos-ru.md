@@ -4,8 +4,10 @@
 Платформа артефакта: **darwin / arm64**. Оболочка: **zsh**.  
 Без admin / Homebrew / `sudo`. Обновление продукта — только новым zip (не `pip install`).
 
-Сверка команд и лаунчера: `docs/runbook/macos-acceptance-ru.md`, `README-macos.md`, `jazz-scribe.sh`, `scripts/package-macos.sh` (на ветках упаковки).  
+Сверка команд: `src/jazz_scribe/cli.py` / `live.py` на `main`; лаунчер/zip — `jazz-scribe.sh`, `scripts/package-macos.sh`, `docs/runbook/macos-acceptance-ru.md` (**только** #208/`macos/mvp-combined`). Живой оператор SaluteJazz: `docs/live-operator-runbook-ru.md`.  
 Параллельный Windows-план: `docs/verification/client-acceptance-windows-ru.md` (та же схема `acceptance-report.json`).
+
+**Живые проверки — только SaluteJazz** (`@salutejs` / `bridge/`, `https://salutejazz.ru`). Zoom / Telemost / Meet / Teams **не** являются целевой платформой продукта и в этом плане **запрещены**.
 
 **Честно:** этот план **написан в облачном агенте без живого Mac**. На M3 **ничего не прогонялось**. Цифры RTF/RAM/температуры заполняет только локальный агент/владелец.
 
@@ -13,22 +15,25 @@
 
 ## 0. База: что на `main`, что требует открытых PR
 
-Сверка `gh` / `git fetch` на момент плана (**2026-12-12**, Europe/Moscow):
+Сверка `gh` / `git fetch` на момент аудита (**2026-12-12**, Europe/Moscow):
 
 | Ref | Commit | Версия (`pyproject.toml`) |
 |-----|--------|---------------------------|
-| `origin/main` | `c3e8e9c08faf1647d6cae78b933d2e4dff1a0d0d` | **0.1.33** |
+| `origin/main` | `9a4432d69cb14e29a6a13e32faad325fd754afe4` | **0.1.33** |
+
+Влито 12.12 (учтено в базе): #215, #217, #220, #221, #222 (M1 closeout / #3), #223. **Не** влито: #208, #209, #224.
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
 | PR | Что даёт для macOS-приёмки |
 |----|----------------------------|
 | [#212](https://github.com/ca11mebaraka/jazz-scribe/pull/212) merged | `self-check`: WARN лимита пути Windows (~260) **только** на `win32` — на darwin ложного WARN нет |
-| [#215](https://github.com/ca11mebaraka/jazz-scribe/pull/215) merged | Portable Ollama CLI + GigaChat gateway path (код на `main`; живой pull/serve — на машине) |
-| [#217](https://github.com/ca11mebaraka/jazz-scribe/pull/217) merged | ASR latency measure harness (ориентир Windows; на Mac — опциональный P2, если команда/скрипт доступны) |
-| [#220](https://github.com/ca11mebaraka/jazz-scribe/pull/220) merged | AudioWorklet PCM capturer + ScriptProcessor fallback (`JAZZ_PCM_CAPTURER`) |
+| [#215](https://github.com/ca11mebaraka/jazz-scribe/pull/215) merged | Portable Ollama CLI (`llm ollama-*`); manifest сейчас **windows-amd64** → на Mac обычно SKIPPED |
+| [#217](https://github.com/ca11mebaraka/jazz-scribe/pull/217) merged | ASR latency harness (`scripts/measure_asr_latency_windows.py` — Windows-first; на Mac только fixture/mock без `--field`) |
+| [#220](https://github.com/ca11mebaraka/jazz-scribe/pull/220) merged | AudioWorklet PCM (`JAZZ_PCM_CAPTURER`) в `bridge/` |
 | [#221](https://github.com/ca11mebaraka/jazz-scribe/pull/221) merged | Sync `docs/backlog.md` |
-| [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) merged | `/scribe start\|stop\|note` + manual notes в protocol |
+| [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) merged | M1 closeout docs; issue #3 closed |
+| [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) merged | `/scribe start\|stop\|note` + manual notes (SaluteJazz chat) |
 
 ### Ещё **не** в `main` (нужна ветка / PR)
 
@@ -171,7 +176,7 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 ## 5. Матрица кейсов
 
 Легенда колонки **Требует PR/ветку**:
-- `main` — код уже на `main` (`c3e8e9c` / 0.1.33+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
+- `main` — код уже на `main` (`9a4432d` / 0.1.33+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
 - `#208+#209` / `macos/mvp-combined` — нужен артефакт упаковки / darwin-пути.
 - `#224` — eval dashboard.
 - `live Mac` — нельзя закрыть CI macos-15.
@@ -341,22 +346,22 @@ PY
 | **Артефакты** | RSS notes; лог |
 | **Требует PR/ветку** | `#208` + **live Mac** |
 
-#### MAC-P1-003 — Разрешения микрофон / запись экрана + короткий live
+#### MAC-P1-003 — Разрешения микрофон / запись экрана + короткий live (SaluteJazz)
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | TCC + join комнаты |
-| **Предусловия** | `JAZZ_SDK_KEY` в `.env` (не в отчёт); тестовая комната |
+| **Цель** | TCC + join **SaluteJazz** комнаты (не Zoom/Telemost) |
+| **Предусловия** | `JAZZ_SDK_KEY` в `.env` (не в отчёт); invite `JAZZ_ROOM_URL` вида `https://salutejazz.ru/calls/…?psw=…`; см. `docs/live-operator-runbook-ru.md`, `bridge/src/sdk_session.mjs` |
 | **Шаги** | |
 ```zsh
-cp -n .env.example .env   # ключ вписать вручную вне чата
+cp -n .env.example .env   # JAZZ_SDK_KEY / JAZZ_ROOM_URL — вручную вне чата
 ./jazz-scribe.sh doctor
 ./jazz-scribe.sh preflight --asr auto --asr-profile balanced
 # Владелец подтверждает диалоги macOS (Microphone / Screen Recording) для Terminal/Chromium
 ./jazz-scribe.sh live --asr auto --asr-profile balanced --no-ask-url --room-url "$JAZZ_ROOM_URL"
 # 1–2 мин речи → Ctrl+C
 ```
-| **Ожидание** | join; non-silent путь / строки транскрипта; meetings/… |
+| **Ожидание** | join SaluteJazz; non-silent PCM; `meetings/…`; лог `logs/bridge-<session>.log` |
 | **PASS** | есть meeting folder + transcript/protocol **без** утечки ключа в лог |
 | **FAIL** | мгновенный exit; Chromium не стартует при полном zip; отказ TCC без обхода → `environment` |
 | **Артефакты** | хвост `logs/bridge-*.log` с вымаранным `psw=`; **без** ключа |
@@ -381,7 +386,7 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 | **Приоритет** | P1 |
 | **Цель** | `JAZZ_PCM_CAPTURER=auto` не падает; при live — worklet или явный fallback |
 | **Предусловия** | live возможен; код #220 в сборке (combined = main tip на момент сборки ветки **может отставать** — проверить наличие `pcm_worklet` / env в checkout) |
-| **Шаги** | `export JAZZ_PCM_CAPTURER=auto`; короткий live или bridge smoke из docs/runbook; при невозможности live — `SKIPPED` с notes |
+| **Шаги** | `export JAZZ_PCM_CAPTURER=auto`; короткий **SaluteJazz** `live` (см. MAC-P1-003) или bridge unit на ветке с `bridge/src/pcm_worklet_core.mjs`; при невозможности live — `SKIPPED` |
 | **Ожидание** | нет hard-crash; warning при fallback на ScriptProcessor допустим |
 | **PASS** | сессия без crash capturer |
 | **FAIL** | crash при auto; hard-fail в режиме worklet без причины |
@@ -392,9 +397,9 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | Команды #223 доступны в live-комнате |
-| **Предусловия** | live + SDK; ключ в .env |
-| **Шаги** | В комнате: `/scribe note test-acceptance` (от разрешённого участника); проверить `manual_notes` / protocol секцию |
+| **Цель** | Команды #223 в **SaluteJazz** chat |
+| **Предусловия** | live SaluteJazz + SDK; ключ в .env; `JAZZ_CHAT_ENABLED` не `0` |
+| **Шаги** | В чате комнаты SaluteJazz: `/scribe note test-acceptance` (от разрешённого участника); проверить `manual_notes.jsonl` / секцию protocol (`src/jazz_scribe/scribe_commands.py`) |
 | **Ожидание** | note в артефактах встречи; секреты не утекли |
 | **PASS** | note видна в protocol/manual_notes |
 | **FAIL** | команда игнорируется при включённом чате без ACL-причины |
@@ -403,29 +408,39 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 
 ### P2
 
-#### MAC-P2-001 — Ollama portable install/status (код на main)
+#### MAC-P2-001 — Ollama portable status (код на main; asset Windows)
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | CLI ollama без admin |
-| **Предусловия** | `#215` на main; на Mac бинарь/manifest могут быть Windows-ориентированы — **сначала** `jazz-scribe llm ollama-status -h`; если darwin asset нет → `SKIPPED`/`BLOCKED` + notes |
-| **Шаги** | `./jazz-scribe.sh llm ollama-status` (и install только если manifest поддерживает darwin) |
-| **Ожидание** | честный skip или успешный status |
-| **PASS** | documented behavior; нет sudo |
+| **Цель** | CLI `llm ollama-*` без admin; честный SKIP на darwin |
+| **Предусловия** | `#215` на main; `packaging/ollama.manifest.json` → `"platform": "windows-amd64"` (darwin asset **нет**) |
+| **Шаги** | |
+```zsh
+./jazz-scribe.sh llm ollama-status
+# ollama-install на Mac ожидаемо неприменим, пока manifest не заведёт darwin pin
+```
+| **Ожидание** | status без sudo; install → `SKIPPED`/`BLOCKED` с notes про windows-only manifest |
+| **PASS** | нет sudo; поведение соответствует manifest |
 | **FAIL** | требует admin; падение без сообщения |
 | **Артефакты** | лог |
 | **Требует PR/ветку** | **`main` (#215)**; zip опционален |
 
-#### MAC-P2-002 — ASR latency harness на Mac (опционально)
+#### MAC-P2-002 — ASR latency harness (Windows-first; Mac optional)
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | Прогнать harness #217, если CLI доступен на darwin |
-| **Предусловия** | код на main; синтетические фикстуры |
-| **Шаги** | Следовать `docs/` runbook latency; **только** fixture/mock; не `--field` как Windows measured |
-| **Ожидание** | report.json schema; mock ≠ measured |
-| **PASS** | exit 0 на mock/fixture |
-| **FAIL** | crash; measured=true на mock |
+| **Цель** | Fixture/mock прогон `measure_asr_latency` без field measured |
+| **Предусловия** | код на main; синтетические фикстуры; runbook `docs/runbook/asr-latency-windows-ru.md` |
+| **Шаги** | |
+```zsh
+# Официальные обёртки — Windows (.cmd/.ps1). На Mac — Python entrypoint:
+PYTHONPATH=src "$APP/runtime/python/bin/python3" scripts/measure_asr_latency_windows.py \
+  --run-kind ci_mock --max-segments 4
+# НЕ передавать --field (measured только для Windows field laptop)
+```
+| **Ожидание** | report.json; `measured=false` для mock |
+| **PASS** | exit 0; mock ≠ measured |
+| **FAIL** | crash; `measured=true` на mock |
 | **Артефакты** | report.json |
 | **Требует PR/ветку** | **`main` (#217)** |
 
@@ -434,8 +449,13 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 |--|--|
 | **Приоритет** | P2 |
 | **Цель** | `evals dashboard` строит index.html |
-| **Предусловия** | PR #224 или merge |
-| **Шаги** | checkout #224; `jazz-scribe evals dashboard --evals-dir … --out-dir …` |
+| **Предусловия** | ветка `cursor/eval-dashboard-task37-0f78` / PR #224 (**не** в main на момент аудита) |
+| **Шаги** | |
+```zsh
+# после checkout #224:
+./jazz-scribe.sh evals dashboard --evals-dir evals --out-dir evals/dashboard --limit 50
+# или: python -m jazz_scribe evals dashboard ...
+```
 | **Ожидание** | `index.html` + `summary.md` |
 | **PASS** | файлы созданы; synthetic badges честные |
 | **FAIL** | crash / XSS raw |
@@ -447,13 +467,19 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 |--|--|
 | **Приоритет** | P2 |
 | **Цель** | Совпадение pip freeze с `requirements/macos-freeze.txt` |
-| **Предусловия** | zip |
-| **Шаги** | из исходников ветки: `"$APP/runtime/python/bin/python3" scripts/verify_macos_freeze.py` (путь уточнить по репо) **или** сравнить `pip freeze` с etalon |
-| **Ожидание** | OK как в CI |
+| **Предусловия** | zip + исходники ветки `#208` / `macos/mvp-combined` (`scripts/verify_macos_freeze.py`) |
+| **Шаги** | |
+```zsh
+"$APP/runtime/python/bin/python3" -m pip freeze > /tmp/macos-actual-freeze.txt
+"$APP/runtime/python/bin/python3" scripts/verify_macos_freeze.py \
+  --etalon requirements/macos-freeze.txt \
+  --actual /tmp/macos-actual-freeze.txt
+```
+| **Ожидание** | OK как в CI job `macOS ASR runtime (PBS 3.11)` |
 | **PASS** | verify OK |
 | **FAIL** | drift pin |
 | **Артефакты** | freeze diff |
-| **Требует PR/ветку** | `#208` |
+| **Требует PR/ветку** | `#208` / `macos/mvp-combined` (**не** main) |
 
 ---
 
@@ -477,7 +503,7 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 
 ### Уже можно готовить на `main` без macOS zip
 
-- Документация/код: #212, #215, #217, #220, #223 (unit/CLI из исходников).
+- Документация/код: #212, #215, #217, #220, #222, #223 (unit/CLI из исходников).
 - Полноценная клиентская приёмка zip+shell на M3 — **только** после артефакта из #208+#209.
 
 ---
@@ -500,7 +526,13 @@ cp -n .env.example .env   # ключ вписать вручную вне чат
 
 ## 8. Связанные документы
 
-- `docs/runbook/macos-acceptance-ru.md` — человеческий ранбук M3  
-- `README-macos.md`, `packaging/README-macos.txt`  
+**На `main`:**
+- `docs/live-operator-runbook-ru.md` — живой оператор SaluteJazz  
+- `docs/runbook/asr-latency-windows-ru.md` — latency harness (#217)  
+- `bridge/src/sdk_session.mjs`, `bridge/src/pcm_worklet_core.mjs`, `src/jazz_scribe/live.py`, `src/jazz_scribe/cli.py`
+
+**Только ветки #208 / #209 / `macos/mvp-combined` (не main):**
+- `docs/runbook/macos-acceptance-ru.md`, `README-macos.md`, `packaging/README-macos.txt`  
+- `jazz-scribe.sh`, `scripts/package-macos.sh`, `scripts/bootstrap-macos-pbs.sh`  
 - `docs/design/macos-mvp-packaging-ru.md`, `docs/design/macos-mvp-part-a-paths-ci-ru.md`  
-- Пины: `packaging/macos-python-build-standalone.pin`, `requirements/macos-freeze.txt`
+- Пины: `packaging/macos-python-build-standalone.pin`, `requirements/macos-freeze.txt`, `scripts/verify_macos_freeze.py`
