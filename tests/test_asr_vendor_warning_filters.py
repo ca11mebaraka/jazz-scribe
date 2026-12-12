@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 import warnings
 
-import pytest
-
 from jazz_scribe.asr_deps import install_asr_vendor_warning_filters
 
 
@@ -26,8 +24,13 @@ def test_install_registers_weights_only_ignore() -> None:
             "torch.load(..., weights_only=False) means that potentially "
             "untrusted data can be loaded",
             FutureWarning,
+            stacklevel=2,
         )
-        warnings.warn("unrelated future change", FutureWarning)
+        warnings.warn(
+            "unrelated future change",
+            FutureWarning,
+            stacklevel=2,
+        )
     msgs = [str(w.message) for w in caught]
     assert not any("weights_only" in m for m in msgs)
     assert any("unrelated future change" in m for m in msgs)
