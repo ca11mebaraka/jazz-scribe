@@ -7,7 +7,7 @@
 Сверка команд: `src/jazz_scribe/cli.py` / `live.py` на `main`; лаунчер/zip — `jazz-scribe.sh`, `scripts/package-macos.sh`, `docs/runbook/macos-acceptance-ru.md` (**только** #208/`macos/mvp-combined`). Живой оператор SaluteJazz: `docs/live-operator-runbook-ru.md`.  
 Параллельный Windows-план: `docs/verification/client-acceptance-windows-ru.md` (та же схема `acceptance-report.json`).
 
-**Живые проверки — только SaluteJazz** (`@salutejs` / `bridge/`, `https://salutejazz.ru`). Zoom / Telemost / Meet / Teams **не** являются целевой платформой продукта и в этом плане **запрещены**.
+**Живые проверки — только SaluteJazz** (`@salutejs` / `bridge/`, `https://salutejazz.ru`). Любые другие конференц-платформы **не** являются целевыми и в этом плане **запрещены**.
 
 **Честно:** этот план **написан в облачном агенте без живого Mac**. На M3 **ничего не прогонялось**. Цифры RTF/RAM/температуры заполняет только локальный агент/владелец.
 
@@ -107,7 +107,7 @@
 ## 3. Протокол агента в цикле
 
 1. Прочитать этот файл целиком; зафиксировать `uname -m` (`arm64`), `sw_vers`, commit/версию.
-2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@c3e8e9c` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
+2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@9a4432d` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
 3. Идти по матрице **по ID**; P0 → P1 → P2. `BLOCKED`, если нет требуемой ветки/PR или нет секрета для live (не ставить FAIL).
 4. Каждую команду запускать **без** admin/brew/sudo; логировать stdout/stderr в `logs/<id>.log`.
 5. Однозначный вердикт по критерию PASS/FAIL кейса; при FAIL — `failure_class`.
@@ -140,7 +140,7 @@ git clone --branch macos/mvp-combined --single-branch \
 # База main (для кейсов без zip / сравнение self-check из исходников):
 git clone --branch main --single-branch \
   https://github.com/ca11mebaraka/jazz-scribe.git src-main
-cd src-main && git rev-parse HEAD   # ожидать c3e8e9c… или новее; записать в report
+cd src-main && git rev-parse HEAD   # ожидать 9a4432d… или новее; записать в report
 ```
 
 Сборка zip (только на Darwin arm64, без brew):
@@ -350,7 +350,7 @@ PY
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | TCC + join **SaluteJazz** комнаты (не Zoom/Telemost) |
+| **Цель** | TCC + join **SaluteJazz** комнаты (только этот продукт) |
 | **Предусловия** | `JAZZ_SDK_KEY` в `.env` (не в отчёт); invite `JAZZ_ROOM_URL` вида `https://salutejazz.ru/calls/…?psw=…`; см. `docs/live-operator-runbook-ru.md`, `bridge/src/sdk_session.mjs` |
 | **Шаги** | |
 ```zsh
