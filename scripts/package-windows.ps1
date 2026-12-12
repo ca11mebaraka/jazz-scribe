@@ -350,7 +350,11 @@ Get-Url "https://bootstrap.pypa.io/get-pip.py" $GetPip
 if ($LASTEXITCODE -ne 0) { throw "get-pip failed" }
 
 # Embeddable Python has no setuptools; build isolation also needs it preinstalled.
-& "$EmbedPy" -m pip install --upgrade pip setuptools wheel --no-warn-script-location
+# pip is PINNED to the version baked into the 0.1.33 full zip (LogicBase): a floating pip
+# (26.3 -> 26.3.1) changes runtime/python/Lib/site-packages/pip-*.dist-info and trips the O4
+# fingerprint gate (release dry-run 48961033564). Bump only with an intentional runtime bump.
+$PipPin = "26.3"
+& "$EmbedPy" -m pip install --upgrade "pip==$PipPin" setuptools wheel --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip bootstrap (setuptools/wheel) failed" }
 & "$EmbedPy" -m pip install --no-build-isolation "$Root" --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install jazz-scribe failed" }
