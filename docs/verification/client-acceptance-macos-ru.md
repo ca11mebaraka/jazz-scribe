@@ -19,9 +19,9 @@
 
 | Ref | Commit | Версия (`pyproject.toml`) |
 |-----|--------|---------------------------|
-| `origin/main` | `9a4432d69cb14e29a6a13e32faad325fd754afe4` | **0.1.33** |
+| `origin/main` | `d8912279cb6862ba2086fb5189c3218302f40ce3` | **0.1.33** |
 
-Влито 12.12 (учтено в базе): #215, #217, #220, #221, #222 (M1 closeout / #3), #223. **Не** влито: #208, #209, #224.
+Влито 12.12 (учтено в базе): #215, #217, #220, #221, #222 (M1 closeout / #3), #223, #228 (Dot audit docs), #232 (preflight `.env` + `live --mock` без SDK key). **Не** влито: #208, #209, #224.
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -34,6 +34,7 @@
 | [#221](https://github.com/ca11mebaraka/jazz-scribe/pull/221) merged | Sync `docs/backlog.md` |
 | [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) merged | M1 closeout docs; issue #3 closed |
 | [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) merged | `/scribe start\|stop\|note` + manual notes (SaluteJazz chat) |
+| [#232](https://github.com/ca11mebaraka/jazz-scribe/pull/232) merged | preflight loads `.env`; `live --mock` without `JAZZ_SDK_KEY` (WARN) |
 
 ### Ещё **не** в `main` (нужна ветка / PR)
 
@@ -107,7 +108,7 @@
 ## 3. Протокол агента в цикле
 
 1. Прочитать этот файл целиком; зафиксировать `uname -m` (`arm64`), `sw_vers`, commit/версию.
-2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@9a4432d` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
+2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@d891227` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
 3. Идти по матрице **по ID**; P0 → P1 → P2. `BLOCKED`, если нет требуемой ветки/PR или нет секрета для live (не ставить FAIL).
 4. Каждую команду запускать **без** admin/brew/sudo; логировать stdout/stderr в `logs/<id>.log`.
 5. Однозначный вердикт по критерию PASS/FAIL кейса; при FAIL — `failure_class`.
@@ -140,7 +141,7 @@ git clone --branch macos/mvp-combined --single-branch \
 # База main (для кейсов без zip / сравнение self-check из исходников):
 git clone --branch main --single-branch \
   https://github.com/ca11mebaraka/jazz-scribe.git src-main
-cd src-main && git rev-parse HEAD   # ожидать 9a4432d… или новее; записать в report
+cd src-main && git rev-parse HEAD   # ожидать d891227… или новее; записать в report
 ```
 
 Сборка zip (только на Darwin arm64, без brew):
@@ -176,7 +177,7 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 ## 5. Матрица кейсов
 
 Легенда колонки **Требует PR/ветку**:
-- `main` — код уже на `main` (`9a4432d` / 0.1.33+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
+- `main` — код уже на `main` (`d891227` / 0.1.33+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
 - `#208+#209` / `macos/mvp-combined` — нужен артефакт упаковки / darwin-пути.
 - `#224` — eval dashboard.
 - `live Mac` — нельзя закрыть CI macos-15.
@@ -503,7 +504,7 @@ PYTHONPATH=src "$APP/runtime/python/bin/python3" scripts/measure_asr_latency_win
 
 ### Уже можно готовить на `main` без macOS zip
 
-- Документация/код: #212, #215, #217, #220, #222, #223 (unit/CLI из исходников).
+- Документация/код: #212, #215, #217, #220, #222, #223, #232 (unit/CLI из исходников).
 - Полноценная клиентская приёмка zip+shell на M3 — **только** после артефакта из #208+#209.
 
 ---
