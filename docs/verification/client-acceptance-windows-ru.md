@@ -17,7 +17,7 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` | `9a4432d69cb14e29a6a13e32faad325fd754afe4` | **0.1.33** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
+| `origin/main` | `d8912279cb6862ba2086fb5189c3218302f40ce3` | **0.1.33** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -26,8 +26,9 @@
 | [#215](https://github.com/ca11mebaraka/jazz-scribe/pull/215) (`4b567ca`) | Portable Ollama CLI + GigaChat via `protocol --provider`; **пин zip PLACEHOLDER** → install/serve/pull = BLOCKED до owner pin |
 | [#217](https://github.com/ca11mebaraka/jazz-scribe/pull/217) (`8e76710`) | Windows ASR latency harness (`scripts/measure-asr-latency-windows.cmd`) |
 | [#220](https://github.com/ca11mebaraka/jazz-scribe/pull/220) (`80a0a3f`) | AudioWorklet + ScriptProcessor (`JAZZ_PCM_CAPTURER`) |
-| [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) (`9a4432d`) | Epic M1 docs closeout (docs-only; tip main) |
+| [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) (`9a4432d`) | Epic M1 docs closeout (docs-only) |
 | [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) (`c3e8e9c`) | `/scribe start\|stop\|note` + `manual_notes.jsonl` |
+| [#232](https://github.com/ca11mebaraka/jazz-scribe/pull/232) (`d891227`) | preflight грузит `.env`; `live --mock` без `JAZZ_SDK_KEY` (WARN, не FAIL); Windows `_pid_alive` без `os.kill(pid,0)` |
 
 ### Ещё **не** в `main`
 
@@ -45,7 +46,7 @@
 
 ## 1. Жёсткие правила
 
-1. Live-кейсы = **SaluteJazz** (`jazz-scribe.cmd live` + env `JAZZ_SDK_KEY` / `JAZZ_ROOM_URL` или `JAZZ_ROOM_ID`+`JAZZ_ROOM_PASSWORD`). Синтетика / `live --mock` **не** дают customer PASS для WIN-LIVE-\*. **Не** прикладывать записи встреч в evidence.
+1. Live-кейсы = **SaluteJazz** (`jazz-scribe.cmd live` + env `JAZZ_SDK_KEY` / `JAZZ_ROOM_URL` или `JAZZ_ROOM_ID`+`JAZZ_ROOM_PASSWORD`; preflight читает `.env` рядом с install — #232). Синтетика / `live --mock` **не** дают customer PASS для WIN-LIVE-\* (для mock ключ SDK не обязателен). **Не** прикладывать записи встреч в evidence.
 2. Секреты (`JAZZ_SDK_KEY`, `JAZZ_LLM_API_KEY`, GigaChat, токены) — **никогда** в `acceptance-report.json`, логах, скриншотах, issue/PR.
 3. **BLOCKED ≠ FAIL.** Нет комнаты SaluteJazz / MITM-стенда / credentials / owner pin Ollama / PR #224 / артефакта релиза → BLOCKED.
 4. RSS/DLP — `scripts/measure_rss_components.py` + `docs/verification/rss-components-measure-task29-ru.md` / `docs/design/rss-profile-windows-task29-ru.md`. Опциональные пороги alert: `JAZZ_ALERT_RSS_MB`, `JAZZ_ALERT_RSS_GROWTH_MB` (default growth **256** MiB в `live_alerts.py`). **Не** путать с WARN «лимит Windows (~260)» пути в `self_check.py` (MAX_PATH) и **не** с `path-size-v1` updater fingerprint.
