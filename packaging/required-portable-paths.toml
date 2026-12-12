@@ -1,0 +1,44 @@
+# Paths that user-facing portable text promises in the install layout.
+# Consumed by scripts/verify_release_zip.py (hard → ERROR).
+#
+# Glossary paths (config/asr_glossary.toml, config/glossaries/**) are gated by
+# REQUIRED_SUFFIXES / REQUIRED_MARKERS in verify_release_zip.py — do NOT list here.
+# QA verdict (bc-2f6c1c2a): all HARD; no soft; evals = repo-only.
+
+schema = 1
+
+[hard]
+paths = [
+  "docs/cli-options-ru.md",
+  "docs/cli-options-en.md",
+  # Ship whole examples/mock-first-meeting/; gate marker is run.cmd
+  "examples/mock-first-meeting/run.cmd",
+  "config/jazz-scribe.toml.example",
+  "config/selftest.toml",
+]
+
+[soft]
+paths = []
+
+[logic_allowlist_extra]
+# Mirrored into build_logic_package._ALLOWED_PREFIXES (files = exact; dirs end with /).
+# Glossaries covered by config/ from glossary PR — not repeated here.
+prefixes = [
+  "docs/cli-options-ru.md",
+  "docs/cli-options-en.md",
+  "examples/",
+  "config/jazz-scribe.toml.example",
+  "config/selftest.toml",
+]
+
+[repo_only]
+# Mentioned in docs but intentionally not shipped in portable zip.
+paths = [
+  "evals/",
+  "config/evals.toml",
+  "docs/design/",
+  "docs/adr/",
+  "docs/verification/",
+  "docs/research/",
+  "scripts/release_checklist.py",
+]

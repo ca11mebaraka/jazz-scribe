@@ -17,11 +17,18 @@ bridge/                    # SaluteJazz JS-мост
 models/manifest.json       # веса качаются отдельно
 config/asr_glossary.toml   # плоская карта (opt-in; full-update сохраняет правки)
 config/glossaries/         # builtin packs + manifest (opt-in; обновляются из zip)
+config/jazz-scribe.toml.example
+config/selftest.toml
+docs/cli-options-ru.md     # полные таблицы CLI (как в README.txt)
+docs/cli-options-en.md
+examples/mock-first-meeting/
 meetings/  logs/
 ```
 
 Default polish остаётся **встроенным** в код (без файлов). Packs подключаются явно:
-`--asr-glossary-file config\glossaries\manifest.toml` (см. user-guide).
+`--asr-glossary-file config\glossaries\manifest.toml` (см. user-guide).  
+Gate: `packaging/required-portable-paths.toml` + `scripts/verify_release_zip.py`.  
+`evals/` и `config/evals.toml` — **repo-only** (не в zip).
 
 Сборка: `pwsh ./scripts/package-windows.ps1` на `windows-latest` → `dist/jazz-scribe-<ver>-win-x64.zip`.
 

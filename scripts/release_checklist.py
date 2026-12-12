@@ -382,6 +382,49 @@ def check_glossary_packaged() -> CheckResult:
     )
 
 
+def check_portable_docs_paths_gate() -> CheckResult:
+    """P0/P1 docs paths: manifest + package-windows copy + verify loader."""
+    manifest = ROOT / "packaging" / "required-portable-paths.toml"
+    pkg = (ROOT / "scripts" / "package-windows.ps1").read_text(encoding="utf-8")
+    ver = (ROOT / "scripts" / "verify_release_zip.py").read_text(encoding="utf-8")
+    missing: list[str] = []
+    if not manifest.is_file():
+        missing.append("missing packaging/required-portable-paths.toml")
+    else:
+        text = manifest.read_text(encoding="utf-8")
+        for needle in (
+            "docs/cli-options-ru.md",
+            "docs/cli-options-en.md",
+            "examples/mock-first-meeting/run.cmd",
+            "config/jazz-scribe.toml.example",
+            "config/selftest.toml",
+        ):
+            if needle not in text:
+                missing.append(f"manifest hard missing {needle}")
+        if "evals/" in text.split("[hard]", 1)[-1].split("[", 1)[0]:
+            missing.append("evals must not be in [hard]")
+    for needle in (
+        "cli-options-ru.md",
+        "mock-first-meeting",
+        "jazz-scribe.toml.example",
+        "selftest.toml",
+        "required-portable-paths.toml",
+    ):
+        if needle not in pkg:
+            missing.append(f"package-windows.ps1 missing {needle}")
+    if "load_required_portable_paths" not in ver:
+        missing.append("verify_release_zip must load required-portable-paths.toml")
+    if not (ROOT / "examples" / "mock-first-meeting" / "run.cmd").is_file():
+        missing.append("repo missing examples/mock-first-meeting/run.cmd")
+    if missing:
+        return CheckResult("portable-docs-paths", False, "; ".join(missing))
+    return CheckResult(
+        "portable-docs-paths",
+        True,
+        "required-portable-paths.toml + package copy + verify loader OK",
+    )
+
+
 def check_candidate_notes(ver: str, candidate: str | None) -> CheckResult:
     if not candidate:
         return CheckResult(
@@ -429,6 +472,7 @@ def run_checklist(
         check_local_doc_links(),
         check_requirements_pins(),
         check_glossary_packaged(),
+        check_portable_docs_paths_gate(),
         check_candidate_notes(ver, candidate),
     ]
     if skip_network:
@@ -467,6 +511,7 @@ def run_checklist(
                                     check_local_doc_links(),
                                     check_requirements_pins(),
                                     check_glossary_packaged(),
+                                    check_portable_docs_paths_gate(),
                                     check_candidate_notes(ver, candidate),
                                     check_jev_acceptance_gate_offline(),
                                 ]

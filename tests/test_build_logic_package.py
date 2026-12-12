@@ -101,6 +101,15 @@ def test_config_glossaries_are_logic_eligible() -> None:
     assert is_logic_eligible("config/glossaries/builtin/00-core.toml")
 
 
+def test_portable_docs_paths_are_logic_eligible() -> None:
+    assert is_logic_eligible("docs/cli-options-ru.md")
+    assert is_logic_eligible("docs/cli-options-en.md")
+    assert is_logic_eligible("examples/mock-first-meeting/run.cmd")
+    assert is_logic_eligible("config/jazz-scribe.toml.example")
+    assert is_logic_eligible("config/selftest.toml")
+    assert is_logic_eligible("packaging/required-portable-paths.toml")
+
+
 def test_build_excludes_forbidden_user_and_runtime_paths(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     base = tmp_path / "base"

@@ -9,8 +9,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import sys
 import zipfile
 from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover — py<3.11
+    tomllib = None  # type: ignore[assignment]
 
 # Soft/hard GitHub Releases asset gates.
 SOFT_MAX = 1610612736  # 1.5 GiB
@@ -52,12 +58,49 @@ REQUIRED_MARKERS = (
     "config/glossaries/builtin/",
 )
 
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SCRIPTS_DIR.parent
+_DEFAULT_DOCS_MANIFEST = _REPO_ROOT / "packaging" / "required-portable-paths.toml"
+
 
 def _norm(name: str) -> str:
     return name.replace("\\", "/")
 
 
-def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
+def load_required_portable_paths(
+    manifest: Path | None = None,
+) -> tuple[list[str], list[str]]:
+    """Return (hard_paths, soft_paths) from packaging/required-portable-paths.toml."""
+    path = manifest or _DEFAULT_DOCS_MANIFEST
+    if not path.is_file():
+        return [], []
+    if tomllib is None:
+        raise RuntimeError("tomllib required (Python 3.11+) to read required-portable-paths.toml")
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    hard = [str(p).replace("\\", "/") for p in (data.get("hard") or {}).get("paths") or []]
+    soft = [str(p).replace("\\", "/") for p in (data.get("soft") or {}).get("paths") or []]
+    return hard, soft
+
+
+def _has_path(names: list[str], required: str) -> bool:
+    low = required.casefold()
+    if required.endswith("/"):
+        return any(
+            n.casefold() == low
+            or n.casefold().startswith(low)
+            or f"/{low}" in f"/{n.casefold()}"
+            for n in names
+        )
+    return any(n.casefold() == low or n.casefold().endswith("/" + low) for n in names)
+
+
+def verify(
+    zip_path: Path,
+    *,
+    expect_version: str | None = None,
+    docs_manifest: Path | None = None,
+    strict_docs: bool = False,
+) -> list[str]:
     errors: list[str] = []
     size = zip_path.stat().st_size
     if size > HARD_MAX:
@@ -67,16 +110,9 @@ def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
 
     with zipfile.ZipFile(zip_path) as zf:
         names = [_norm(n) for n in zf.namelist()]
-        name_set = set(names)
 
-        # Windows paths are case-insensitive and the embeddable CPython ships
-        # vcruntime140.dll in lowercase; compare casefolded so a required name
-        # does not fail on spelling alone.
         def has_suffix(suf: str) -> bool:
-            low = suf.casefold()
-            return any(
-                n.casefold() == low or n.casefold().endswith("/" + low) for n in names
-            )
+            return _has_path(names, suf)
 
         for suf in REQUIRED_SUFFIXES:
             if not has_suffix(suf):
@@ -84,9 +120,17 @@ def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
 
         for marker in REQUIRED_MARKERS:
             if not any(n.startswith(marker) or f"/{marker}" in f"/{n}" for n in names):
-                # prefix match
                 if not any(marker.rstrip("/") in n for n in names):
                     errors.append(f"missing marker tree {marker}")
+
+        hard_docs, soft_docs = load_required_portable_paths(docs_manifest)
+        for req in hard_docs:
+            if not _has_path(names, req):
+                errors.append(f"missing required portable docs path {req}")
+        for req in soft_docs:
+            if not _has_path(names, req):
+                msg = f"missing soft portable docs path {req}"
+                errors.append(msg if strict_docs else f"WARNING {msg}")
 
         # VERSION content
         ver_name = next((n for n in names if n.endswith("VERSION") and n.count("/") <= 1), None)
@@ -106,8 +150,6 @@ def verify(zip_path: Path, *, expect_version: str | None = None) -> list[str]:
         if len(cudaish) > 20:
             errors.append(f"WARNING many cuda-named binaries ({len(cudaish)}); prefer CPU torch")
 
-        _ = name_set  # silence lint
-
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"zip={zip_path.name} size={size} sha256={digest}")
     return errors
@@ -118,8 +160,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("zip_path", type=Path)
     p.add_argument("--expect-version", default=None)
     p.add_argument("--fail-on-warning", action="store_true")
+    p.add_argument(
+        "--strict-docs",
+        action="store_true",
+        help="Treat soft portable-docs paths as hard errors",
+    )
+    p.add_argument(
+        "--docs-manifest",
+        type=Path,
+        default=None,
+        help="Override packaging/required-portable-paths.toml",
+    )
     args = p.parse_args(argv)
-    errs = verify(args.zip_path, expect_version=args.expect_version)
+    errs = verify(
+        args.zip_path,
+        expect_version=args.expect_version,
+        docs_manifest=args.docs_manifest,
+        strict_docs=args.strict_docs,
+    )
     hard = [e for e in errs if not e.startswith("WARNING")]
     warns = [e for e in errs if e.startswith("WARNING")]
     for w in warns:

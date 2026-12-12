@@ -517,6 +517,33 @@ if (Test-Path -LiteralPath $glossSrc) {
   New-Item -ItemType Directory -Force -Path $configOut | Out-Null
   Copy-Item -LiteralPath $glossSrc -Destination (Join-Path $configOut "glossaries") -Recurse -Force
 }
+# P0/P1 portable docs paths (packaging/required-portable-paths.toml); glossaries above.
+foreach ($cfgName in @("jazz-scribe.toml.example", "selftest.toml")) {
+  $cfgFile = Join-Path $configSrc $cfgName
+  if (Test-Path -LiteralPath $cfgFile) {
+    New-Item -ItemType Directory -Force -Path $configOut | Out-Null
+    Copy-Item -LiteralPath $cfgFile -Destination (Join-Path $configOut $cfgName) -Force
+  }
+}
+$docsOut = Join-Path $OutDir "docs"
+New-Item -ItemType Directory -Force -Path $docsOut | Out-Null
+foreach ($cliDoc in @("cli-options-ru.md", "cli-options-en.md")) {
+  $srcDoc = Join-Path $Root "docs\$cliDoc"
+  if (Test-Path -LiteralPath $srcDoc) {
+    Copy-Item -LiteralPath $srcDoc -Destination (Join-Path $docsOut $cliDoc) -Force
+  }
+}
+$exSrc = Join-Path $Root "examples\mock-first-meeting"
+if (Test-Path -LiteralPath $exSrc) {
+  $exOutParent = Join-Path $OutDir "examples"
+  New-Item -ItemType Directory -Force -Path $exOutParent | Out-Null
+  Copy-Item -LiteralPath $exSrc -Destination (Join-Path $exOutParent "mock-first-meeting") -Recurse -Force
+}
+$reqPaths = Join-Path $Root "packaging\required-portable-paths.toml"
+if (Test-Path -LiteralPath $reqPaths) {
+  New-Item -ItemType Directory -Force -Path $OllamaManifestDir | Out-Null
+  Copy-Item -LiteralPath $reqPaths -Destination (Join-Path $OllamaManifestDir "required-portable-paths.toml") -Force
+}
 
 # Pre-trim baseline (catches install issues before we blame trim).
 if ($SkipGigaAM) {

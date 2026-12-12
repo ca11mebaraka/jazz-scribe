@@ -421,28 +421,17 @@ Offline на portable **не требует** `ffmpeg.exe`: декод идёт 
 
 ### Eval loop (автономный цикл ASR)
 
-Дизайн: [`docs/design/autonomous-eval-loop-ru.md`](../design/autonomous-eval-loop-ru.md). Состояние: `evals\state.json`.
+**Repo-only:** каталог `evals/` и `config/evals.toml` **не** входят в portable zip (нет corpora/state из коробки). Команды `evals …` есть в пакете, но полноценный цикл — из checkout репозитория или после ручного копирования артефактов. Дизайн: https://github.com/ca11mebaraka/jazz-scribe/blob/main/docs/design/autonomous-eval-loop-ru.md
 
 ```bat
-REM CI smoke (T0 golden):
+REM Из клона репозитория (не из zip-only layout):
 jazz-scribe.cmd evals loop --smoke --no-update-state
-
-REM Nightly-подобный прогон + анализ / promote-rollback:
 jazz-scribe.cmd evals loop --analyze
 jazz-scribe.cmd evals status
-
-REM One-lever hillclimb (offline; пишет черновик PR, без auto-merge):
 jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
-REM → evals\runs\hillclimb-last\hillclimb.json + hillclimb-pr.md
-
-REM Opt-in Jev protocol judge (TYPESAFE_API_KEY):
-jazz-scribe.cmd evals loop --analyze --jev
-
-REM SOVA RuDevices (secondary gate, audio в app-home cache):
-jazz-scribe.cmd evals fetch-corpus sova
 ```
 
-Рычаги: `glossary_hotwords`, `yo_to_ye`. Победитель с флагом «меняет дефолт заказчика» требует явного апрува. Облако не default. CLI: [`../cli-reference-ru.md`](../cli-reference-ru.md).
+Рычаги: `glossary_hotwords`, `yo_to_ye`. Облако не default.
 
 ## 12. Минимальный сценарий проверки
 

@@ -19,6 +19,7 @@ sys.modules["verify_release_zip"] = _mod
 _SPEC.loader.exec_module(_mod)
 REQUIRED_MARKERS = _mod.REQUIRED_MARKERS
 REQUIRED_SUFFIXES = _mod.REQUIRED_SUFFIXES
+load_required_portable_paths = _mod.load_required_portable_paths
 verify = _mod.verify
 
 
@@ -39,6 +40,11 @@ def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
         "config/asr_glossary.toml",
         "config/glossaries/manifest.toml",
         "config/glossaries/builtin/00-core.toml",
+        "config/jazz-scribe.toml.example",
+        "config/selftest.toml",
+        "docs/cli-options-ru.md",
+        "docs/cli-options-en.md",
+        "examples/mock-first-meeting/run.cmd",
         "runtime/python/VCOMP140.DLL",
         "runtime/python/MSVCP140.dll",
         "runtime/python/VCRUNTIME140.dll",
@@ -149,6 +155,34 @@ def test_verify_accepts_complete_layout(tmp_path: Path) -> None:
     assert hard == [], hard
 
 
+def test_required_portable_paths_manifest_hard_only() -> None:
+    hard, soft = load_required_portable_paths()
+    assert "docs/cli-options-ru.md" in hard
+    assert "docs/cli-options-en.md" in hard
+    assert "examples/mock-first-meeting/run.cmd" in hard
+    assert "config/jazz-scribe.toml.example" in hard
+    assert "config/selftest.toml" in hard
+    assert soft == []
+    # Glossaries must not be duplicated in the docs gate.
+    assert not any("glossaries" in p or "asr_glossary" in p for p in hard)
+    assert not any(p.startswith("evals") for p in hard)
+
+
+def test_verify_flags_missing_cli_options_docs(tmp_path: Path) -> None:
+    zpath = tmp_path / "no-cli-docs.zip"
+    _write_minimal_zip(zpath)
+    # Remove cli-options by rewriting without them.
+    buf = io.BytesIO()
+    with zipfile.ZipFile(zpath, "r") as src, zipfile.ZipFile(buf, "w") as dst:
+        for info in src.infolist():
+            if "cli-options" in info.filename:
+                continue
+            dst.writestr(info, src.read(info.filename))
+    zpath.write_bytes(buf.getvalue())
+    errs = verify(zpath, expect_version="0.1.22")
+    assert any("cli-options-ru.md" in e for e in errs), errs
+
+
 def test_verify_flags_missing_spike(tmp_path: Path) -> None:
     zpath = tmp_path / "bad.zip"
     buf = io.BytesIO()
@@ -188,6 +222,11 @@ def test_verify_accepts_lowercase_vcruntime(tmp_path: Path) -> None:
             "config/asr_glossary.toml",
             "config/glossaries/manifest.toml",
             "config/glossaries/builtin/00-core.toml",
+            "config/jazz-scribe.toml.example",
+            "config/selftest.toml",
+            "docs/cli-options-ru.md",
+            "docs/cli-options-en.md",
+            "examples/mock-first-meeting/run.cmd",
             "runtime/python/Lib/site-packages/gigaam/__init__.py",
             "runtime/python/Lib/site-packages/torch/__init__.py",
             "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
