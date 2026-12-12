@@ -25,6 +25,8 @@
 | ID | GitHub | PR (факт) | Notes |
 |----|--------|-----------|-------|
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) open (eval dashboard) | MVP dashboard; не в main |
+| [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol (этот docs PR) | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
+| [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
 
 ### Open — без активного merge-ready PR (на момент сверки)
 | ID | GitHub | Notes |
@@ -38,7 +40,6 @@
 |----|-------|
 | [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) | macOS MVP packaging / paths — **open** (не в main) |
 | [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | draft «НЕ МЕРЖИТЬ» `macos/mvp-combined` |
-| [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) | M1 closeout docs — **open** (этот PR) |
 | [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) | eval dashboard — **open** |
 | [#218](https://github.com/ca11mebaraka/jazz-scribe/pull/218) | omm-пилот — **closed без merge** (`merged=false`) |
 
@@ -51,9 +52,16 @@
 | LLM ≥3B hybrid | Кандидат на улучшение protocol quality |
 | Long-form ASR gap | pause-snap promoted; gap полностью не закрыт |
 
+### Audit findings (независимый аудит Dot)
+Протокол: [`AUDIT_PROTOCOL.md`](../AUDIT_PROTOCOL.md). Индекс: [`docs/audit/`](audit/).  
+Постоянный журнал (не закрывать): [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226).  
+Реестр findings: только реальные Issues от аудитора — **сейчас пусто** (фиктивные задачи не заводятся).  
+Закрытие finding: только Dot после `VERIFIED` / `FALSE_POSITIVE` / `RISK_ACCEPTED`; remediation PR → `Refs`, не `Closes`.
+
 ### Tracker process
 См. [`docs/tracker-process-ru.md`](tracker-process-ru.md).  
-Правило закрытия: issue закрывает исполнитель **сразу при merge PR** со ссылкой на PR; `[DONE]` в заголовке запрещён; probe-issues только по поручению владельца.
+Правило закрытия: implementation issue закрывает исполнитель **сразу при merge PR** со ссылкой на PR; `[DONE]` в заголовке запрещён; probe-issues только по поручению владельца.  
+Audit findings — исключение (см. выше и протокол §7).
 
 ## Не проверено в сверке
 - Полный аудит всех исторических closed-epic (#2/#4/#6/… и подзадач #61/#71): не перечитывались все comments/linked PRs.

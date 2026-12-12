@@ -1,0 +1,16 @@
+---
+description: Independent Dot audit protocol — always check central audit issue and open [AUDIT] findings
+alwaysApply: true
+---
+
+# Independent audit (Dot)
+
+- Contract: [`AUDIT_PROTOCOL.md`](../../AUDIT_PROTOCOL.md) (repo root).
+- Permanent journal: GitHub issue **#226** `[AUDIT] Independent quality & security audit` — **never close** in normal work.
+- At task/session start: check #226 and open `[AUDIT]` issues; do not invent Dot activity without ACK/evidence.
+- Coordinator wake: **`trigger: manual`** until owner verifies Automation; do not claim auto-start.
+- Finding remediation PRs: `Refs #<audit_issue>` only — **not** `Closes` / `Fixes` / `Resolves` on audit finding issues. Implementation issues may use `Closes` as usual.
+- Only Dot marks findings `VERIFIED` / `FALSE_POSITIVE` / `RISK_ACCEPTED` (owner decision for risk). Details: protocol §6–§7; tracker: `docs/tracker-process-ru.md`.
+- Mirror: `docs/audit/` (STATE.json is a cache; GitHub auditor records win on conflict).
+- No secrets, PII, exploit chains, or sensitive unrepaired vulnerability locations in public Issues/docs (§10).
+- No probe / perm-check issues. No fictitious findings or runs.

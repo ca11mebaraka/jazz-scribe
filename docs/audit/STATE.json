@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "repository": "ca11mebaraka/jazz-scribe",
+  "central_issue": 226,
+  "last_run_id": null,
+  "last_assessed_sha": null,
+  "last_complete_baseline_sha": null,
+  "last_seen_sha": null,
+  "baseline_refs": [],
+  "coverage_map": [],
+  "findings": [],
+  "next_run_at": null,
+  "next_priorities": [],
+  "cursor_ack_ref": null,
+  "updated_at": null
+}
