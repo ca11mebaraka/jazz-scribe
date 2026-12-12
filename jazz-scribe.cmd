@@ -44,6 +44,7 @@ echo   jazz-scribe.cmd load-sim [--speakers N]
 echo   jazz-scribe.cmd meetings list^|purge [options]
 echo   jazz-scribe.cmd serve-ingest [options]
 echo   jazz-scribe.cmd protocol [options]
+echo   jazz-scribe.cmd llm ollama-install^|ollama-serve^|ollama-stop^|ollama-status^|pull [options]
 echo.
 echo Help / explain (passed through to Python; not intercepted here):
 echo   jazz-scribe.cmd --explain

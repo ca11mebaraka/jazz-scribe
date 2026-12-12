@@ -40,3 +40,11 @@ def test_release_and_ci_workflows_run_surface_smoke() -> None:
     for wf in ("release.yml", "ci.yml"):
         text = (_ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8")
         assert "scripts/verify_packaged_cli_surface.py" in text, wf
+
+
+def test_launcher_help_banner_lists_llm() -> None:
+    """jazz-scribe.cmd --help is a static banner (not argparse): it must advertise llm."""
+    text = (_ROOT / "jazz-scribe.cmd").read_text(encoding="utf-8")
+    assert "jazz-scribe.cmd llm " in text
+    for sub in _mod.REQUIRED_LLM_SUBCOMMANDS:
+        assert sub in text

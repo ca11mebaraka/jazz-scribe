@@ -16,6 +16,7 @@ Portable догоняет `main`: в zip 0.1.33 не было `llm`, `/scribe st
 - **AudioWorklet-захват PCM (#220):** вместо устаревшего ScriptProcessor; формат `pcm_s16le@16000` прежний; `JAZZ_PCM_CAPTURER=auto|worklet|scriptprocessor` как аварийный переключатель.
 - **Прочее с `main`:** harness замера ASR-латентности на Windows (#217), `run_meta` schema 2 + замер RSS по компонентам (#213), укрепление флагов bot/local участника SDK (#214), WARN лимита пути (~260) только на win32 (#212), обязательный Jev-гейт приёмки релизов (#210).
 - **Windows: `llm ollama-stop|status` больше не шлёт Ctrl+C самому себе:** проверка живости PID использовала `os.kill(pid, 0)`, а на Windows `0` == `CTRL_C_EVENT` (KeyboardInterrupt в консоли/в CI py3.12). Теперь `OpenProcess` + `GetExitCodeProcess`.
+- **Лаунчер:** `jazz-scribe.cmd --help` (статический баннер) теперь перечисляет `llm ollama-install|ollama-serve|ollama-stop|ollama-status|pull`.
 - **Сборка:** `pip` в portable зафиксирован на `26.3` (как в zip 0.1.33). Плавающий pip (26.3 → 26.3.1) менял `pip-*.dist-info` и валил O4-гейт отпечатка относительно LogicBase.
 - **Релизный контроль:** новый `scripts/verify_packaged_cli_surface.py` — в `release.yml` и CI-пакете упакованный CLI обязан показывать `llm` (5 подкоманд) и `/scribe start|note|stop` + `manual_notes`; zip, отставший от `main`, больше не пройдёт сборку.
 
