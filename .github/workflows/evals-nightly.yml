@@ -112,6 +112,23 @@ jobs:
           }
           exit $code
 
+      - name: Generate eval dashboard
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python -m jazz_scribe evals dashboard --evals-dir evals --out-dir evals/dashboard
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::evals dashboard generation failed (exit $LASTEXITCODE); not failing nightly"
+            exit 0
+          }
+          if (Test-Path evals/dashboard/index.html) {
+            Write-Host "Dashboard written: evals/dashboard/index.html"
+          } else {
+            Write-Host "::warning::evals/dashboard/index.html missing after generate"
+          }
+          exit 0
+
       # Optional real-speech corpus: never fails the job on missing network/HF.
       # Enabled on schedule (best-effort) or workflow_dispatch with include_sova=true.
       # When GigaAM installs, also run WER watch vs evals/baselines/sova-gigaam-wer-watch.json.
@@ -162,6 +179,7 @@ jobs:
             evals/reports/
             evals/runs/
             evals/state.json
+            evals/dashboard/
           if-no-files-found: warn
           retention-days: 30
 

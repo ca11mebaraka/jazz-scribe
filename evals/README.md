@@ -7,9 +7,10 @@ Dashboard: [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 |------|------------|
 | `state.json` | Целевой tier, streak, last_run_id (в git) |
 | `baselines/` | Замороженные baseline (PR D) |
-| `history/runs.jsonl` | Краткие summary прогонов (локально/CI artifact; gitignored) |
+| `history/runs.jsonl` | Краткие summary прогонов (локально/CI artifact; gitignored); writer schema 2: `mean_wer`/`mean_rtf`/`metric_quality` |
 | `reports/` | Markdown-сводки (gitignored) |
 | `runs/` | Полные offline-отчёты по корпусам (gitignored) |
+| `dashboard/` | Статический viewer (`evals dashboard` → `index.html` + `summary.md`; gitignored generated) |
 | `corpora/sova_rudevices/` | Манифест выборки реального корпуса (id+sha256; аудио вне git) |
 
 ## Команды
@@ -26,6 +27,11 @@ jazz-scribe.cmd evals loop --max-tier 2 --analyze
 
 REM Состояние:
 jazz-scribe.cmd evals status
+
+REM Статический дашборд (HTML+MD из history; без CDN/секретов):
+jazz-scribe.cmd evals dashboard
+REM Артефакты: evals\dashboard\index.html + summary.md
+REM Пример на fixture-данных: docs\verification\evals-dashboard-example-task37\
 
 REM One-lever hillclimb (offline noisy hyps → PR body draft, без auto-merge):
 jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1

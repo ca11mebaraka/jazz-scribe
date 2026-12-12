@@ -2052,8 +2052,8 @@ commands:
   - command: evals
     ru: Автономный ASR eval loop (offline corpora)
     en: Autonomous ASR eval loop (offline corpora)
-    explain_ru: "Родительская команда evals: loop/status/fetch-corpus/hillclimb."
-    explain_en: "Parent evals command: loop/status/fetch-corpus/hillclimb."
+    explain_ru: "Родительская команда evals: loop/status/dashboard/fetch-corpus/hillclimb."
+    explain_en: "Parent evals command: loop/status/dashboard/fetch-corpus/hillclimb."
     options:
       []
   - command: evals loop
@@ -2222,6 +2222,91 @@ commands:
         explain_en: |
           What it does: Eval artifacts root (default: repo evals/).
           Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+  - command: evals dashboard
+    ru: Статический HTML/Markdown дашборд по history/reports
+    en: Build static HTML/Markdown eval dashboard from history/reports
+    explain_ru: |
+      Читает evals/history/runs.jsonl и state; пишет evals/dashboard/index.html + summary.md.
+      Без CDN/сети. Synthetic/perfect_hyp не выдаёт за measured. Секреты не нужны.
+    explain_en: |
+      Reads evals/history/runs.jsonl and state; writes evals/dashboard/index.html + summary.md.
+      No CDN/network. Synthetic/perfect_hyp are never labelled measured. No secrets required.
+    options:
+      - flag: --evals-dir
+        positional: false
+        takes_value: true
+        ru: "Корень артефактов evals (default: repo evals/)"
+        en: "Eval artifacts root (default: repo evals/)"
+        explain_ru: |
+          Что делает: Корень артефактов evals (default: repo evals/).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Eval artifacts root (default: repo evals/).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --out-dir
+        positional: false
+        takes_value: true
+        ru: "Каталог вывода (default: <evals-dir>/dashboard)"
+        en: "Output directory (default: <evals-dir>/dashboard)"
+        explain_ru: |
+          Что делает: Каталог вывода (default: <evals-dir>/dashboard).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Output directory (default: <evals-dir>/dashboard).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --limit
+        positional: false
+        takes_value: true
+        ru: "Макс. число прогонов из history (default: 50)"
+        en: "Max history runs to include (default: 50)"
+        explain_ru: |
+          Что делает: Макс. число прогонов из history (default: 50).
+          По умолчанию: 50.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Max history runs to include (default: 50).
+          Default: 50.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 50
+      - flag: --baseline
+        positional: false
+        takes_value: true
+        ru: Опциональный baseline (зарезервировано; регрессии по history)
+        en: Optional baseline path (reserved; regressions use history window)
+        explain_ru: |
+          Что делает: Опциональный baseline (зарезервировано; регрессии по history).
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Optional baseline path (reserved; regressions use history window).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+      - flag: --wer-tol
+        positional: false
+        takes_value: true
+        ru: "Допуск регрессии mean WER vs предыдущий same mode (default: 0.05)"
+        en: "Mean WER regression tolerance vs previous same mode (default: 0.05)"
+        explain_ru: |
+          Что делает: Допуск регрессии mean WER vs предыдущий same mode (default: 0.05).
+          По умолчанию: 0.05.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Mean WER regression tolerance vs previous same mode (default: 0.05).
+          Default: 0.05.
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        default: 0.05
+      - flag: --measured-only
+        positional: false
+        takes_value: false
+        ru: "Только metric_quality=measured (иначе synthetic с бейджем)"
+        en: "Only metric_quality=measured (default: show synthetic with badges)"
+        explain_ru: |
+          Что делает: Только metric_quality=measured (иначе synthetic с бейджем).
+          Булев флаг: достаточно указать его в командной строке.
+          Сеть/модели/секреты для самого пояснения не нужны; опция действует только при реальном запуске команды.
+        explain_en: |
+          What it does: Only metric_quality=measured (default: show synthetic with badges).
+          This is a boolean flag (presence enables it).
+          Network/models/secrets: none for this help text; the option only takes effect when the command runs.
+        action: store_true
   - command: evals fetch-corpus
     ru: Скачать внешний eval-корпус в кэш app-home
     en: Download an external eval corpus into app-home cache

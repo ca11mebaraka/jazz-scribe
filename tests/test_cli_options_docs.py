@@ -145,7 +145,8 @@ def test_option_counts_match_argparse() -> None:
         f"argparse add_argument={argparse_n} yaml options={yaml_n} "
         f"(asr={len(asr_opts)} other={len(options)}; applies={applies})"
     )
-    assert argparse_n == 189
+    # main tip after #215/#223 brought llm ollama-* (189); dashboard adds 6 opts → 195.
+    assert argparse_n == 195
     assert set(applies) == set(cat.asr_applies_to)
 
 

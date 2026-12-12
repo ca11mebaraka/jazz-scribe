@@ -42,6 +42,9 @@ def test_evals_loop_smoke_writes_history_and_report(tmp_path: Path) -> None:
     rec = json.loads(line)
     assert rec["run_id"] == result.run_id
     assert rec["pass"] is True
+    assert rec.get("history_schema_version") == 2
+    assert rec.get("metric_quality") == "synthetic"
+    assert "mean_wer" in rec
     assert (ed / "reports" / f"{result.run_id}.md").is_file()
     saved = EvalsState.load(ed / "state.json")
     assert saved.last_run_id == result.run_id
