@@ -62,23 +62,25 @@
 
 ---
 
-## 2. Схема `acceptance-report.json` (ровно)
+## 2. Схема `acceptance-report.json` (канон, ровно)
+
+Общая с Windows-планом. В прогоне заполняйте поля; для этой платформы `"platform": "macos"`.
 
 ```json
 {
   "schema": "acceptance-report-v1",
-  "platform": "macos",
-  "base_ref": "main|macos/mvp-combined|<branch>",
-  "commit": "<full sha>",
-  "version": "0.1.33",
-  "started_at": "<ISO-8601>",
-  "finished_at": "<ISO-8601>",
+  "platform": "windows|macos",
+  "base_ref": "",
+  "commit": "",
+  "version": "",
+  "started_at": "",
+  "finished_at": "",
   "cases": [
     {
-      "id": "MAC-P0-001",
+      "id": "",
       "status": "PASS|FAIL|BLOCKED|SKIPPED",
       "failure_class": "product_defect|environment|resource_limit|null",
-      "evidence": ["путь к артефакту"],
+      "evidence": ["путь"],
       "notes": ""
     }
   ]
