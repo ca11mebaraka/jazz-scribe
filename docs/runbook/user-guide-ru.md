@@ -44,6 +44,8 @@ scripts\update-jazz-scribe.cmd -Mode full
 scripts\update-jazz-scribe.cmd -Mode logic
 ```
 
+Полный канал (`-Mode full` / auto→full) после копирования **чистит orphan-файлы** в `runtime\python` (и других managed-корнях) по эталону zip: обновление **поверх** старой папки не должно оставлять смесь site-packages (например numpy 2.x + метки 1.26). Данные `meetings/`, `models/`, `logs/`, `runtime\browser`, `runtime\ollama`, `.env` не трогает. Подробнее: [`update-windows-ru.md`](update-windows-ru.md).
+
 Если при `-Mode logic` скрипт пишет, что **отпечаток не совпал** (код выхода **5**), рантайм установки и logic-пакет из разных линеек. Сделайте полное обновление:
 
 ```bat
