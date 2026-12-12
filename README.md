@@ -1,3 +1,5 @@
+[![Release](https://github.com/ca11mebaraka/jazz-scribe/actions/workflows/release.yml/badge.svg)](https://github.com/ca11mebaraka/jazz-scribe/actions/workflows/release.yml)
+
 # jazz-scribe
 
 `jazz-scribe` — бот-участник **SaluteJazz**, который:
