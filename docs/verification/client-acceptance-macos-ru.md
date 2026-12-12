@@ -19,9 +19,9 @@
 
 | Ref | Commit | Версия (`pyproject.toml`) |
 |-----|--------|---------------------------|
-| `origin/main` | `d8912279cb6862ba2086fb5189c3218302f40ce3` | **0.1.33** |
+| `origin/main` | `6ccb867fe42d1a7927881b68c546523eb8dcf2df` | **0.1.34** |
 
-Влито 12.12 (учтено в базе): #215, #217, #220, #221, #222 (M1 closeout / #3), #223, #228 (Dot audit docs), #232 (preflight `.env` + `live --mock` без SDK key). **Не** влито: #208, #209, #224.
+Влито 12.12 (учтено в базе): #215, #217, #220, #221, #222 (M1 closeout / #3), #223, #228 (Dot audit docs), #232 (preflight `.env` + `live --mock` без SDK key), #233 (0.1.34), #224 (`evals dashboard`). **Не** влито: #208, #209.
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -35,6 +35,8 @@
 | [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) merged | M1 closeout docs; issue #3 closed |
 | [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) merged | `/scribe start\|stop\|note` + manual notes (SaluteJazz chat) |
 | [#232](https://github.com/ca11mebaraka/jazz-scribe/pull/232) merged | preflight loads `.env`; `live --mock` without `JAZZ_SDK_KEY` (WARN) |
+| [#233](https://github.com/ca11mebaraka/jazz-scribe/pull/233) merged | release **0.1.34** |
+| [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) merged | `evals dashboard` (`cli.py` / `selftest/evals_dashboard.py`) |
 
 ### Ещё **не** в `main` (нужна ветка / PR)
 
@@ -43,7 +45,6 @@
 | [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) `cursor/macos-mvp-packaging-bcd-e3bc` | **open** | zip+shell, PBS 3.11.18 pin, freeze/constraints, `jazz-scribe.sh`, job `macOS ASR runtime (PBS 3.11)` |
 | [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) `cursor/macos-mvp-paths-ci-ed15` | **open** | darwin `~/Library/Application Support/jazz-scribe`, POSIX node/Chromium markers, job `Test macOS (macos-15)` |
 | [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) draft `macos/mvp-combined` | **open, НЕ МЕРЖИТЬ** | Интеграция #208+#209 (+ cherry-pick #212) для локальной сборки zip владельцем |
-| [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) | **open** | `evals dashboard` MVP |
 
 **Рекомендуемый checkout для P0 упаковки:** ветка `macos/mvp-combined` (codeload zip исходников) → `./scripts/package-macos.sh` на M3.  
 Не трогать / не мержить draft #211 агентом.
@@ -108,7 +109,7 @@
 ## 3. Протокол агента в цикле
 
 1. Прочитать этот файл целиком; зафиксировать `uname -m` (`arm64`), `sw_vers`, commit/версию.
-2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@d891227` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
+2. Выбрать базу: для кейсов с «Требует PR = main» — checkout `main@6ccb867` (или новее после `git fetch`); для упаковки/ASR-zip — `macos/mvp-combined` **или** локально собранный zip из неё.
 3. Идти по матрице **по ID**; P0 → P1 → P2. `BLOCKED`, если нет требуемой ветки/PR или нет секрета для live (не ставить FAIL).
 4. Каждую команду запускать **без** admin/brew/sudo; логировать stdout/stderr в `logs/<id>.log`.
 5. Однозначный вердикт по критерию PASS/FAIL кейса; при FAIL — `failure_class`.
@@ -141,7 +142,7 @@ git clone --branch macos/mvp-combined --single-branch \
 # База main (для кейсов без zip / сравнение self-check из исходников):
 git clone --branch main --single-branch \
   https://github.com/ca11mebaraka/jazz-scribe.git src-main
-cd src-main && git rev-parse HEAD   # ожидать d891227… или новее; записать в report
+cd src-main && git rev-parse HEAD   # ожидать 6ccb867… или новее; записать в report
 ```
 
 Сборка zip (только на Darwin arm64, без brew):
@@ -149,7 +150,7 @@ cd src-main && git rev-parse HEAD   # ожидать d891227… или нове�
 ```zsh
 cd "$ACC/src-mvp"
 ./scripts/package-macos.sh
-# → dist/jazz-scribe-0.1.33-macos-arm64.zip (версия из pyproject на ветке)
+# → dist/jazz-scribe-0.1.34-macos-arm64.zip (версия из pyproject на ветке)
 ```
 
 Распаковка продукта:
@@ -177,9 +178,8 @@ mkdir -p "$JAZZ_SCRIBE_HOME"
 ## 5. Матрица кейсов
 
 Легенда колонки **Требует PR/ветку**:
-- `main` — код уже на `main` (`d891227` / 0.1.33+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
+- `main` — код уже на `main` (`6ccb867` / 0.1.34+); zip-лаунчер всё равно может требовать #208 для `./jazz-scribe.sh`.
 - `#208+#209` / `macos/mvp-combined` — нужен артефакт упаковки / darwin-пути.
-- `#224` — eval dashboard.
 - `live Mac` — нельзя закрыть CI macos-15.
 
 ### P0
@@ -449,19 +449,19 @@ PYTHONPATH=src "$APP/runtime/python/bin/python3" scripts/measure_asr_latency_win
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | `evals dashboard` строит index.html |
-| **Предусловия** | ветка `cursor/eval-dashboard-task37-0f78` / PR #224 (**не** в main на момент аудита) |
+| **Цель** | `evals dashboard` строит index.html (`cli.py` / `selftest/evals_dashboard.py`) |
+| **Предусловия** | tip `main` (#224); исходники или zip с CLI |
 | **Шаги** | |
 ```zsh
-# после checkout #224:
-./jazz-scribe.sh evals dashboard --evals-dir evals --out-dir evals/dashboard --limit 50
-# или: python -m jazz_scribe evals dashboard ...
+# history: скопировать tests/fixtures/evals_dashboard/runs.jsonl → $DIR/history/runs.jsonl
+python -m jazz_scribe evals dashboard --evals-dir "$DIR" --out-dir /tmp/dash --limit 50
+# при zip: ./jazz-scribe.sh evals dashboard --evals-dir "$DIR" --out-dir /tmp/dash --limit 50
 ```
 | **Ожидание** | `index.html` + `summary.md` |
 | **PASS** | файлы созданы; synthetic badges честные |
 | **FAIL** | crash / XSS raw |
 | **Артефакты** | путь к out-dir |
-| **Требует PR/ветку** | **`#224` (open, не main)** |
+| **Требует PR/ветку** | **`main` (#224)** |
 
 #### MAC-P2-004 — Freeze verify против etalon
 | | |
@@ -499,12 +499,11 @@ PYTHONPATH=src "$APP/runtime/python/bin/python3" scripts/measure_asr_latency_win
 |--------|-------------|
 | `#208` / `#209` не в `main` (нужен `macos/mvp-combined` или локальный merge) | **все P0**, MAC-P1-001…004, MAC-P2-004; частично P1-005/006 (нужен zip с актуальным bridge) |
 | Draft `#211` не мержить | не блокер выполнения: ветка для сборки OK |
-| `#224` open | MAC-P2-003 |
 | Нет живого Mac / SDK key | MAC-P0-008 (частично), MAC-P1-001…003, 005–006 → `BLOCKED`/`SKIPPED` |
 
 ### Уже можно готовить на `main` без macOS zip
 
-- Документация/код: #212, #215, #217, #220, #222, #223, #232 (unit/CLI из исходников).
+- Документация/код: #212, #215, #217, #220, #222, #223, #224, #232 (unit/CLI из исходников).
 - Полноценная клиентская приёмка zip+shell на M3 — **только** после артефакта из #208+#209.
 
 ---

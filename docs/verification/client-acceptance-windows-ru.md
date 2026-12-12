@@ -17,7 +17,7 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` | `d8912279cb6862ba2086fb5189c3218302f40ce3` | **0.1.33** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
+| `origin/main` | `6ccb867fe42d1a7927881b68c546523eb8dcf2df` | **0.1.34** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -29,18 +29,14 @@
 | [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) (`9a4432d`) | Epic M1 docs closeout (docs-only) |
 | [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) (`c3e8e9c`) | `/scribe start\|stop\|note` + `manual_notes.jsonl` |
 | [#232](https://github.com/ca11mebaraka/jazz-scribe/pull/232) (`d891227`) | preflight грузит `.env`; `live --mock` без `JAZZ_SDK_KEY` (WARN, не FAIL); Windows `_pid_alive` без `os.kill(pid,0)` |
+| [#233](https://github.com/ca11mebaraka/jazz-scribe/pull/233) (`a5e4afa`) | release **0.1.34** portable surface (`llm`, `/scribe start\|note\|stop`) |
+| [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) (`6ccb867`) | `evals dashboard` MVP → WIN-DASH-\* на tip |
 
 ### Ещё **не** в `main`
 
-| PR | Состояние | Зачем |
-|----|-----------|-------|
-| [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) | **open** | `evals dashboard` MVP → WIN-DASH-\* |
+Открытых блокеров для Windows tip-кейсов нет (dashboard #224 влит). Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать. Issue #61 не закрывать агентом.
 
-Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать. Issue #61 не закрывать агентом.
-
-Перед прогоном: `gh pr view 224 --json state,mergedAt` — если влит, снять «Требует PR» у WIN-DASH-\*.
-
-**Правило «Требует PR»:** `main` / «—» → код на tip; `#224` → при отсутствии команды ставить **BLOCKED** (не FAIL), в `notes` указать `blocked_by_pr=224`.
+**Правило «Требует PR»:** `main` / «—» → код на tip; при отсутствии нужной подкоманды на checkout — **BLOCKED** (не FAIL), в `notes` указать `blocked_by_pr=#N`.
 
 ---
 
@@ -48,7 +44,7 @@
 
 1. Live-кейсы = **SaluteJazz** (`jazz-scribe.cmd live` + env `JAZZ_SDK_KEY` / `JAZZ_ROOM_URL` или `JAZZ_ROOM_ID`+`JAZZ_ROOM_PASSWORD`; preflight читает `.env` рядом с install — #232). Синтетика / `live --mock` **не** дают customer PASS для WIN-LIVE-\* (для mock ключ SDK не обязателен). **Не** прикладывать записи встреч в evidence.
 2. Секреты (`JAZZ_SDK_KEY`, `JAZZ_LLM_API_KEY`, GigaChat, токены) — **никогда** в `acceptance-report.json`, логах, скриншотах, issue/PR.
-3. **BLOCKED ≠ FAIL.** Нет комнаты SaluteJazz / MITM-стенда / credentials / owner pin Ollama / PR #224 / артефакта релиза → BLOCKED.
+3. **BLOCKED ≠ FAIL.** Нет комнаты SaluteJazz / MITM-стенда / credentials / owner pin Ollama / артефакта релиза → BLOCKED.
 4. RSS/DLP — `scripts/measure_rss_components.py` + `docs/verification/rss-components-measure-task29-ru.md` / `docs/design/rss-profile-windows-task29-ru.md`. Опциональные пороги alert: `JAZZ_ALERT_RSS_MB`, `JAZZ_ALERT_RSS_GROWTH_MB` (default growth **256** MiB в `live_alerts.py`). **Не** путать с WARN «лимит Windows (~260)» пути в `self_check.py` (MAX_PATH) и **не** с `path-size-v1` updater fingerprint.
 5. Сбой: `failure_class` = `product_defect` | `environment` | `resource_limit` (или `null` при PASS/SKIPPED/BLOCKED без дефекта продукта).
 
@@ -64,7 +60,7 @@
   "platform": "windows",
   "base_ref": "main|<branch>",
   "commit": "<full sha>",
-  "version": "0.1.33",
+  "version": "0.1.34",
   "started_at": "<ISO-8601>",
   "finished_at": "<ISO-8601>",
   "cases": [
@@ -112,9 +108,9 @@
 |--|--|
 | **Приоритет** | P0 |
 | **Цель** | Portable zip стартует без UAC |
-| **Предусловия** | Артефакт канала для `0.1.33`+; user-writable путь (не `Program Files`) |
+| **Предусловия** | Артефакт канала для `0.1.34`+; user-writable путь (не `Program Files`) |
 | **Шаги** | Распаковать → из каталога: `jazz-scribe.cmd --version` (или `python -m jazz_scribe --version`) без UAC |
-| **Ожидание** | Старт без Elevation; версия `0.1.33`+ |
+| **Ожидание** | Старт без Elevation; версия `0.1.34`+ |
 | **PASS** | exit 0 **и** нет UAC prompt |
 | **FAIL** | Нужен admin/UAC **или** launcher не стартует |
 | **Артефакты** | `logs/WIN-PORTABLE-01.log` |
@@ -375,27 +371,27 @@
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | Подкоманда `evals dashboard` |
-| **Предусловия** | До merge #224 на tip нет → BLOCKED. После — CLI есть |
+| **Цель** | Подкоманда `evals dashboard` (`cli.py` → `selftest/evals_dashboard.py`) |
+| **Предусловия** | tip `main` с #224 |
 | **Шаги** | `jazz-scribe.cmd evals dashboard --help` |
-| **Ожидание** | До merge: invalid choice → BLOCKED (`blocked_by_pr=224`). После: help exit 0 |
-| **PASS** | Help exit 0 с `--evals-dir`/`--out-dir` |
-| **FAIL** | После появления команды — traceback |
+| **Ожидание** | help exit 0; флаги `--evals-dir` / `--out-dir` / `--limit` |
+| **PASS** | Help exit 0 с `--evals-dir`/`--out-dir`/`--limit` |
+| **FAIL** | invalid choice / traceback |
 | **Артефакты** | `logs/WIN-DASH-01.log` |
-| **Требует PR** | **#224** |
+| **Требует PR** | `main` (#224) |
 
 #### WIN-DASH-02 — history schema 2 в dashboard
 | | |
 |--|--|
 | **Приоритет** | P1 |
 | **Цель** | HTML/MD из fixture schema 2 |
-| **Предусловия** | #224 влит или checkout ветки PR |
-| **Шаги** | `evals dashboard` на fixture → `index.html` / `summary.md` |
-| **Ожидание** | Артефакты без traceback. Без #224 → BLOCKED |
+| **Предусловия** | tip `main`; JSONL schema 2: `tests/fixtures/evals_dashboard/runs.jsonl` → `<dir>/history/runs.jsonl` |
+| **Шаги** | `jazz-scribe.cmd evals dashboard --evals-dir <dir> --out-dir <tmp> --limit 50` → `index.html` / `summary.md` |
+| **Ожидание** | Артефакты без traceback |
 | **PASS** | HTML и MD существуют **и** нет traceback |
-| **FAIL** | Traceback при наличии #224 |
+| **FAIL** | Traceback / нет файлов |
 | **Артефакты** | пути HTML/MD |
-| **Требует PR** | **#224** |
+| **Требует PR** | `main` (#224) |
 
 #### WIN-DLP-02 — Повторный join без утечки RSS
 | | |
@@ -499,21 +495,21 @@
 | GigaChat | WIN-GIGACHAT-01 |
 | `/scribe` | WIN-SCRIBE-CMD-01..02 |
 | Jev | WIN-JEV-01..02 |
-| Evals dashboard | WIN-DASH-01..02 (**#224**) |
+| Evals dashboard | WIN-DASH-01..02 (`main` / #224) |
 
 ## 6. Сводка счётчиков
 
-| Приоритет | Всего | На tip `main` | Требует #224 |
-|-----------|------:|--------------:|-------------:|
+| Приоритет | Всего | На tip `main` | Требует открытый PR |
+|-----------|------:|--------------:|--------------------:|
 | P0 | 16 | 16 | 0 |
-| P1 | 7 | 5 | 2 |
+| P1 | 7 | 7 | 0 |
 | P2 | 5 | 5 | 0 |
-| **Итого** | **28** | **26** | **2** |
+| **Итого** | **28** | **28** | **0** |
 
 ## 7. Честность
 
 - План **не** прогонялся на живом Windows / PS 5.1 в облаке.
 - Нет SaluteJazz комнаты / `JAZZ_SDK_KEY` → WIN-LIVE-\* = **BLOCKED**. **Не** прикладывать аудио/видео встреч.
 - Placeholder Ollama pin → install/serve/pull = **BLOCKED**.
-- Dashboard до merge #224 → **BLOCKED** (`blocked_by_pr=224`).
+- Dashboard (#224) на tip → WIN-DASH-\* runnable на `main`.
 - Секреты (`JAZZ_SDK_KEY`, …) — никогда в JSON/логах/скриншотах.
