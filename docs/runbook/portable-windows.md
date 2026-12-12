@@ -73,7 +73,7 @@ scripts\update-jazz-scribe.cmd
 scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -DryRun
 ```
 
-Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `.env`; поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md). Каналы full/logic (`-Mode auto|full|logic`): [`release-channels-ru.md`](release-channels-ru.md).
+Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `runtime/ollama`, `.env`; на full-канале удаляет orphan-файлы под `runtime\python` и др. managed-корнями по эталону zip (чтобы обновление поверх не смешивало site-packages). Поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md). Каналы full/logic (`-Mode auto|full|logic`): [`release-channels-ru.md`](release-channels-ru.md).
 
 Если на **0.1.22–0.1.29** updater не стартует (ошибка про `}` / mojibake): распакуйте полный zip **0.1.31** поверх установки — [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md).
 

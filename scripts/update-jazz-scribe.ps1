@@ -955,14 +955,45 @@ function Get-PreserveRelativePaths {
     "logs",
     "runtime\browser",
     "runtime/browser",
+    "runtime\ollama",
+    "runtime/ollama",
     ".env"
   )
+}
+
+function Get-FullUpdateManagedRoots {
+  <#
+  .SYNOPSIS
+    Каталоги full-zip, которые после обновления должны совпасть с эталоном staging
+    (orphans вне zip удаляются). Не включает пользовательские данные / ollama.
+  #>
+  return @(
+    "runtime\python",
+    "runtime\node",
+    "bridge",
+    "scripts",
+    "docs",
+    "prompts",
+    "packaging",
+    "requirements"
+  )
+}
+
+function Test-IsUpdaterMetaPath {
+  param([string]$RelativePath)
+  $rel = ($RelativePath -replace '/', '\').TrimStart('\')
+  if ($rel -eq ".update-in-progress.json") { return $true }
+  if ($rel.StartsWith(".update-backup-", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  if ($rel.StartsWith(".ollama-staging", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  if ($rel.StartsWith(".ollama-downloads", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  return $false
 }
 
 function Test-IsPreservedPath {
   param([string]$RelativePath)
   $rel = $RelativePath -replace '/', '\'
   $rel = $rel.TrimStart('\')
+  if (Test-IsUpdaterMetaPath -RelativePath $rel) { return $true }
   foreach ($p in @(Get-PreserveRelativePaths)) {
     $pp = ($p -replace '/', '\').TrimStart('\')
     if ($rel -eq $pp) { return $true }
@@ -977,6 +1008,22 @@ function Test-IsPreservedPath {
     return $true
   }
   return $false
+}
+
+function Test-IsUnderFullUpdateManagedRoot {
+  param([string]$RelativePath)
+  $rel = ($RelativePath -replace '/', '\').TrimStart('\')
+  foreach ($root in @(Get-FullUpdateManagedRoots)) {
+    $rr = ($root -replace '/', '\').TrimStart('\')
+    if ($rel -eq $rr) { return $true }
+    if ($rel.StartsWith($rr + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  }
+  return $false
+}
+
+function Test-IsReparseItem {
+  param([Parameter(Mandatory = $true)]$Item)
+  return [bool]($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
 }
 
 function Get-StagingRootContent {
@@ -1090,11 +1137,16 @@ function Invoke-SafeUpdate {
   $backupRoot = Join-Path $InstallDir (".update-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
   $manifest = New-Object System.Collections.Generic.List[object]
   $replaced = New-Object System.Collections.Generic.List[string]
+  $stagingRelSet = New-Object 'System.Collections.Generic.HashSet[string]' (
+    [System.StringComparer]::OrdinalIgnoreCase
+  )
 
   try {
     if (-not (Test-Path $InstallDir)) {
       New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     }
+
+    $installFull = [System.IO.Path]::GetFullPath($InstallDir)
 
     New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
     Write-Info "Резервная копия заменяемых файлов: $backupRoot"
@@ -1102,35 +1154,93 @@ function Invoke-SafeUpdate {
     $files = Get-ChildItem -LiteralPath $StagingRoot -Recurse -Force -File
     foreach ($file in $files) {
       $rel = $file.FullName.Substring($StagingRoot.Length).TrimStart('\', '/')
-      if (Test-IsPreservedPath -RelativePath $rel) {
-        Write-Info "Пропуск (пользовательские данные): $rel"
+      $relNorm = ($rel -replace '/', '\')
+      [void]$stagingRelSet.Add($relNorm)
+      if (Test-IsPreservedPath -RelativePath $relNorm) {
+        Write-Info "Пропуск (пользовательские данные): $relNorm"
         continue
       }
 
-      $dest = Join-Path $InstallDir $rel
+      $dest = Join-Path $InstallDir $relNorm
       $destDir = Split-Path -Parent $dest
       if (-not (Test-Path $destDir)) {
         New-Item -ItemType Directory -Force -Path $destDir | Out-Null
       }
 
       if (Test-Path -LiteralPath $dest) {
-        $bak = Join-Path $backupRoot $rel
+        $bak = Join-Path $backupRoot $relNorm
         $bakDir = Split-Path -Parent $bak
         if (-not (Test-Path $bakDir)) {
           New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
         }
         Copy-Item -LiteralPath $dest -Destination $bak -Force
-        $manifest.Add([pscustomobject]@{ Relative = $rel; Action = "replaced" }) | Out-Null
+        $manifest.Add([pscustomobject]@{ Relative = $relNorm; Action = "replaced" }) | Out-Null
       } else {
-        $manifest.Add([pscustomobject]@{ Relative = $rel; Action = "added" }) | Out-Null
+        $manifest.Add([pscustomobject]@{ Relative = $relNorm; Action = "added" }) | Out-Null
       }
 
       Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
-      $replaced.Add($rel) | Out-Null
+      $replaced.Add($relNorm) | Out-Null
+    }
+
+    # Orphan cleanup: files under managed roots that are not in the new zip layout
+    # (classic merge left numpy 2.x debris after pin to 1.26.x — see SAV-144).
+    # Fail-closed on ReparsePoint/junction: GetFullPath does not expand them, and
+    # Get-ChildItem -Recurse on Windows PowerShell 5.1 follows junctions into
+    # targets outside InstallDir (parity with Invoke-LogicUpdate / fingerprint).
+    $orphanRels = New-Object System.Collections.Generic.List[string]
+    foreach ($managedRoot in @(Get-FullUpdateManagedRoots)) {
+      $rootPath = Join-Path $installFull (($managedRoot -replace '/', '\'))
+      if (-not (Test-Path -LiteralPath $rootPath)) { continue }
+      $rootItem = Get-Item -LiteralPath $rootPath -Force
+      if (Test-IsReparseItem -Item $rootItem) {
+        throw ("symlink/reparse/junction в managed root при orphan cleanup запрещён: {0}" -f $managedRoot)
+      }
+      $stack = New-Object System.Collections.Generic.Stack[string]
+      $stack.Push($rootPath)
+      while ($stack.Count -gt 0) {
+        $current = $stack.Pop()
+        $children = @(Get-ChildItem -LiteralPath $current -Force -ErrorAction SilentlyContinue)
+        foreach ($child in $children) {
+          if (Test-IsReparseItem -Item $child) {
+            $relBad = $child.FullName.Substring($installFull.Length).TrimStart('\', '/')
+            $relBad = ($relBad -replace '/', '\')
+            throw ("symlink/reparse/junction при orphan cleanup запрещён: {0}" -f $relBad)
+          }
+          if ($child.PSIsContainer) {
+            $stack.Push($child.FullName)
+            continue
+          }
+          $full = [System.IO.Path]::GetFullPath($child.FullName)
+          $prefix = $installFull.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+          if (-not $full.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and
+              $full -ne $installFull) {
+            throw "orphan path outside InstallDir: $full"
+          }
+          $relNorm = $full.Substring($installFull.Length).TrimStart('\', '/')
+          $relNorm = ($relNorm -replace '/', '\')
+          if (-not (Test-IsUnderFullUpdateManagedRoot -RelativePath $relNorm)) { continue }
+          if (Test-IsPreservedPath -RelativePath $relNorm) { continue }
+          if ($stagingRelSet.Contains($relNorm)) { continue }
+
+          $bak = Join-Path $backupRoot $relNorm
+          $bakDir = Split-Path -Parent $bak
+          if (-not (Test-Path $bakDir)) {
+            New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+          }
+          Copy-Item -LiteralPath $full -Destination $bak -Force
+          Remove-Item -LiteralPath $full -Force -ErrorAction Stop
+          $manifest.Add([pscustomobject]@{ Relative = $relNorm; Action = "will_delete" }) | Out-Null
+          [void]$orphanRels.Add($relNorm)
+        }
+      }
+    }
+    if ($orphanRels.Count -gt 0) {
+      Write-Info ("Удалено orphan-файлов (нет в новом zip): {0}" -f $orphanRels.Count)
     }
 
     # Ensure preserve dirs exist
-    foreach ($d in @("models", "meetings", "logs", "runtime\browser")) {
+    foreach ($d in @("models", "meetings", "logs", "runtime\browser", "runtime\ollama")) {
       $p = Join-Path $InstallDir $d
       if (-not (Test-Path $p)) {
         New-Item -ItemType Directory -Force -Path $p | Out-Null

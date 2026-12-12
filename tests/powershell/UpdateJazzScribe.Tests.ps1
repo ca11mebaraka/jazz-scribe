@@ -45,13 +45,105 @@ Describe "update-jazz-scribe.ps1 helpers" {
     Test-LooksLikeSourceCheckout -Dir $script:RepoRoot | Should -Be $true
   }
 
-  It "Test-IsPreservedPath keeps models/meetings/logs/browser/.env" {
+  It "Test-IsPreservedPath keeps models/meetings/logs/browser/ollama/.env" {
     Test-IsPreservedPath -RelativePath "models/whisper.bin" | Should -Be $true
     Test-IsPreservedPath -RelativePath "meetings/x/transcript.md" | Should -Be $true
     Test-IsPreservedPath -RelativePath "logs/bridge.log" | Should -Be $true
     Test-IsPreservedPath -RelativePath "runtime\browser\chrome.exe" | Should -Be $true
+    Test-IsPreservedPath -RelativePath "runtime\ollama\ollama.exe" | Should -Be $true
     Test-IsPreservedPath -RelativePath ".env" | Should -Be $true
+    Test-IsPreservedPath -RelativePath ".update-backup-20260101-120000\x" | Should -Be $true
     Test-IsPreservedPath -RelativePath "jazz-scribe.cmd" | Should -Be $false
+  }
+
+  It "Invoke-SafeUpdate removes site-packages orphans and keeps meetings/ollama" {
+    $install = Join-Path $TestDrive "safe-upd-install"
+    $staging = Join-Path $TestDrive "safe-upd-staging"
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $install "runtime\python\Lib\site-packages\numpy"
+    ) | Out-Null
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $install "runtime\python\Lib\site-packages\numpy\_core"
+    ) | Out-Null
+    Set-Content -Path (Join-Path $install "runtime\python\Lib\site-packages\numpy\__init__.py") `
+      -Value "old" -Encoding utf8
+    Set-Content -Path (Join-Path $install "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd") `
+      -Value "orphan-from-numpy2" -Encoding utf8
+    New-Item -ItemType Directory -Force -Path (Join-Path $install "meetings\keep") | Out-Null
+    Set-Content -Path (Join-Path $install "meetings\keep\note.txt") -Value "user" -Encoding utf8
+    New-Item -ItemType Directory -Force -Path (Join-Path $install "runtime\ollama") | Out-Null
+    Set-Content -Path (Join-Path $install "runtime\ollama\ollama.exe") -Value "bin" -Encoding utf8
+
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $staging "runtime\python\Lib\site-packages\numpy"
+    ) | Out-Null
+    Set-Content -Path (Join-Path $staging "runtime\python\Lib\site-packages\numpy\__init__.py") `
+      -Value "new-1.26" -Encoding utf8
+    Set-Content -Path (Join-Path $staging "jazz-scribe.cmd") -Value "@echo off" -Encoding utf8
+
+    $backup = Invoke-SafeUpdate -InstallDir $install -StagingRoot $staging -NewVersion "0.1.35-test"
+    Test-Path (Join-Path $install "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd") |
+      Should -Be $false
+    (Get-Content (Join-Path $install "runtime\python\Lib\site-packages\numpy\__init__.py") -Raw).Trim() |
+      Should -Be "new-1.26"
+    Test-Path (Join-Path $install "meetings\keep\note.txt") | Should -Be $true
+    Test-Path (Join-Path $install "runtime\ollama\ollama.exe") | Should -Be $true
+    Test-Path (Join-Path $backup "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd") |
+      Should -Be $true
+    $man = Get-Content (Join-Path $backup "manifest.json") -Raw | ConvertFrom-Json
+    $deleted = @($man | Where-Object { $_.Action -eq "will_delete" })
+    $deleted.Count | Should -BeGreaterThan 0
+  }
+
+  It "Invoke-Rollback restores will_delete orphans" {
+    $install = Join-Path $TestDrive "rb-install"
+    $backup = Join-Path $TestDrive "rb-backup"
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $backup "runtime\python\Lib\site-packages\numpy\_core"
+    ) | Out-Null
+    Set-Content -Path (Join-Path $backup "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd") `
+      -Value "restored" -Encoding utf8
+    @(
+      [pscustomobject]@{ Relative = "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd"; Action = "will_delete" }
+    ) | ConvertTo-Json | Set-Content -Path (Join-Path $backup "manifest.json") -Encoding utf8
+
+    New-Item -ItemType Directory -Force -Path $install | Out-Null
+    Invoke-Rollback -InstallDir $install -BackupRoot $backup
+    $restored = Join-Path $install "runtime\python\Lib\site-packages\numpy\_core\orphan.pyd"
+    Test-Path $restored | Should -Be $true
+    (Get-Content $restored -Raw).Trim() | Should -Be "restored"
+  }
+
+  It "Invoke-SafeUpdate rejects reparse/junction under managed root and keeps external target" {
+    $install = Join-Path $TestDrive "reparse-upd-install"
+    $staging = Join-Path $TestDrive "reparse-upd-staging"
+    $outside = Join-Path $TestDrive "reparse-outside-secret"
+    New-Item -ItemType Directory -Force -Path $outside | Out-Null
+    $secretPath = Join-Path $outside "keep-me.txt"
+    Set-Content -Path $secretPath -Value "external-secret" -Encoding utf8
+
+    $sitePkgs = Join-Path $install "runtime\python\Lib\site-packages"
+    New-Item -ItemType Directory -Force -Path $sitePkgs | Out-Null
+    Set-Content -Path (Join-Path $sitePkgs "stale.txt") -Value "orphan" -Encoding utf8
+    $linkPath = Join-Path $sitePkgs "evil_link"
+    $isWin = ($env:OS -eq "Windows_NT")
+    if ($isWin) {
+      New-Item -ItemType Junction -Path $linkPath -Target $outside | Out-Null
+    } else {
+      New-Item -ItemType SymbolicLink -Path $linkPath -Target $outside | Out-Null
+    }
+
+    New-Item -ItemType Directory -Force -Path (
+      Join-Path $staging "runtime\python\Lib\site-packages"
+    ) | Out-Null
+    Set-Content -Path (Join-Path $staging "runtime\python\Lib\site-packages\ok.txt") `
+      -Value "from-zip" -Encoding utf8
+    Set-Content -Path (Join-Path $staging "jazz-scribe.cmd") -Value "@echo off" -Encoding utf8
+
+    { Invoke-SafeUpdate -InstallDir $install -StagingRoot $staging -NewVersion "0.1.35-reparse" } |
+      Should -Throw -ExpectedMessage "*reparse*"
+    Test-Path $secretPath | Should -Be $true
+    (Get-Content $secretPath -Raw).Trim() | Should -Be "external-secret"
   }
 
   It "Expand-SafeArchive rejects zip-slip .. entries" {

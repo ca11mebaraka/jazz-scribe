@@ -2,10 +2,56 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
+import warnings
 from pathlib import Path
+
+_ASR_VENDOR_FILTERS_INSTALLED = False
+
+
+def install_asr_vendor_warning_filters() -> None:
+    """Silence known third-party noise that is expected on portable CPU builds.
+
+    Does **not** hide ImportError / OSError / real ASR failures — only:
+
+    - ``FutureWarning`` from GigaAM/torch about ``torch.load(..., weights_only=False)``
+      (upstream default until vendors bump; we do not control that call site);
+    - logging ``WARNING:root:fp16 is not supported on CPU`` from faster-whisper /
+      ctranslate2 when compute_type falls back on CPU.
+
+    Safe to call repeatedly.
+    """
+    global _ASR_VENDOR_FILTERS_INSTALLED
+    if _ASR_VENDOR_FILTERS_INSTALLED:
+        return
+    # GigaAM / torch still call torch.load without weights_only on CPU weights.
+    warnings.filterwarnings(
+        "ignore",
+        message=r".*weights_only.*",
+        category=FutureWarning,
+    )
+
+    class _Fp16CpuNoiseFilter(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:  # noqa: A003
+            try:
+                msg = record.getMessage()
+            except Exception:
+                return True
+            if "fp16 is not supported on CPU" in msg:
+                return False
+            return True
+
+    root = logging.getLogger()
+    if not any(isinstance(f, _Fp16CpuNoiseFilter) for f in root.filters):
+        root.addFilter(_Fp16CpuNoiseFilter())
+    _ASR_VENDOR_FILTERS_INSTALLED = True
+
+
+# Install early so self-check / import probes stay quiet on clean CPU zips.
+install_asr_vendor_warning_filters()
 
 # A native extension that is present but cannot resolve one of its own imports
 # raises OSError (WinError 126), not ImportError. Catching only ImportError lets
@@ -89,6 +135,7 @@ def describe_import_failure(exc: BaseException, root: Path | None = None) -> str
 
 def faster_whisper_status(root: Path | None = None) -> tuple[bool, str]:
     """Return (ok, version_or_error). Never logs secrets."""
+    install_asr_vendor_warning_filters()
     try:
         import faster_whisper  # type: ignore
 
@@ -105,6 +152,7 @@ def gigaam_status(root: Path | None = None) -> tuple[bool, str]:
     the VC++ runtime. A missing DLL arrives as OSError here, not ImportError, so
     both are caught and reported as a dependency problem with a remedy.
     """
+    install_asr_vendor_warning_filters()
     try:
         import gigaam  # type: ignore
 

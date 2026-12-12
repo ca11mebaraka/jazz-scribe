@@ -258,6 +258,9 @@ def _ensure_live_asr_deps(asr_config: AsrConfig, home: Path) -> int | None:
     )
     if want_gigaam:
         try:
+            from jazz_scribe.asr_deps import install_asr_vendor_warning_filters
+
+            install_asr_vendor_warning_filters()
             import gigaam  # type: ignore  # noqa: F401
 
             print("ASR dependency OK: gigaam (RU primary)", flush=True)
