@@ -20,6 +20,57 @@ from jazz_scribe.ingest_server import serve_ingest
 from jazz_scribe.pipeline import MeetingPipeline
 from jazz_scribe.self_check import resolve_app_home
 
+# Playwright layout names: Windows chrome.exe; Linux chrome; macOS Chromium binary.
+_CHROMIUM_MARKERS = (
+    "chrome.exe",
+    "chrome",
+    "chromium",
+    "chromium.exe",
+    "Chromium",
+)
+
+
+def _portable_node_candidates(home: Path) -> tuple[Path, ...]:
+    """Portable Node paths: platform primary first, then shared alternates."""
+    if sys.platform == "win32":
+        primary = home / "runtime" / "node" / "node.exe"
+        alts = (
+            home / "runtime" / "node" / "node",
+            home / "runtime" / "node" / "bin" / "node",
+        )
+    else:
+        primary = home / "runtime" / "node" / "node"
+        alts = (
+            home / "runtime" / "node" / "bin" / "node",
+            home / "runtime" / "node" / "node.exe",
+        )
+    return (primary, *alts)
+
+
+def _chromium_install_commands() -> str:
+    """Operator-facing install lines (POSIX vs cmd.exe)."""
+    if sys.platform == "win32":
+        return (
+            "  set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser\n"
+            "  runtime\\node\\node.exe "
+            "bridge\\node_modules\\playwright-core\\cli.js install chromium"
+        )
+    return (
+        "  PLAYWRIGHT_BROWSERS_PATH=\"$PWD/runtime/browser\" \\\n"
+        "  runtime/node/node "
+        "bridge/node_modules/playwright-core/cli.js install chromium"
+    )
+
+
+def find_chromium_markers(browser_dir: Path) -> list[Path]:
+    """Return Chromium binary candidates under a Playwright browsers dir."""
+    if not browser_dir.is_dir():
+        return []
+    found: list[Path] = []
+    for name in _CHROMIUM_MARKERS:
+        found.extend(browser_dir.rglob(name))
+    return found
+
 
 @dataclass(slots=True)
 class LivePaths:
@@ -90,10 +141,15 @@ def format_live_asr_line(engine: str, profile: str) -> str:
 
 def resolve_live_paths(app_home: Path | None = None) -> LivePaths:
     home = resolve_app_home(app_home)
-    node = home / "runtime" / "node" / "node.exe"
+    node = _portable_node_candidates(home)[0]
     if not node.is_file():
-        which = shutil.which("node")
-        node = Path(which) if which else node
+        for cand in _portable_node_candidates(home)[1:]:
+            if cand.is_file():
+                node = cand
+                break
+        else:
+            which = shutil.which("node")
+            node = Path(which) if which else node
     return LivePaths(
         home=home,
         bridge=home / "bridge",
@@ -155,10 +211,7 @@ def ensure_browser_bundle(paths: LivePaths) -> None:
 
 def ensure_chromium(paths: LivePaths, *, trust_system_ca: bool = False) -> None:
     paths.browser_dir.mkdir(parents=True, exist_ok=True)
-    marker = list(paths.browser_dir.rglob("chrome.exe")) + list(
-        paths.browser_dir.rglob("chrome")
-    )
-    if marker:
+    if find_chromium_markers(paths.browser_dir):
         return
     cli = paths.bridge / "node_modules" / "playwright-core" / "cli.js"
     if not cli.is_file() or not paths.node_exe.is_file():
@@ -169,18 +222,16 @@ def ensure_chromium(paths: LivePaths, *, trust_system_ca: bool = False) -> None:
                 RuntimeError("Playwright Chromium not found under runtime/browser")
             ).format()
             + "\nFrom the app folder run:\n"
-            "  set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser\n"
-            "  runtime\\node\\node.exe "
-            "bridge\\node_modules\\playwright-core\\cli.js install chromium"
+            + _chromium_install_commands()
         )
     env = os.environ.copy()
     env["PLAYWRIGHT_BROWSERS_PATH"] = str(paths.browser_dir)
     # Behind a TLS-inspecting proxy or a DLP agent the chain ends in an internal
     # root that Node's bundled CA list does not know, so the download fails with
-    # SELF_SIGNED_CERT_IN_CHAIN. Chromium itself validates with the Windows
-    # store, which already trusts that root; make the downloader agree.
+    # SELF_SIGNED_CERT_IN_CHAIN. Chromium itself validates with the OS trust
+    # store when NODE_USE_SYSTEM_CA=1; make the downloader agree.
     # NODE_USE_SYSTEM_CA needs Node >= 22.19; older builds ignore it silently.
-    # Off by default: the Windows store is broad, so only opt in when the
+    # Off by default: the system store is broad, so only opt in when the
     # operator hit a corporate root (--trust-system-ca or NODE_USE_SYSTEM_CA=1).
     if trust_system_ca:
         env["NODE_USE_SYSTEM_CA"] = "1"
@@ -195,9 +246,14 @@ def ensure_chromium(paths: LivePaths, *, trust_system_ca: bool = False) -> None:
         check=False,
     )
     if proc.returncode != 0:
+        browser_hint = (
+            r"runtime\browser"
+            if sys.platform == "win32"
+            else "runtime/browser"
+        )
         raise RuntimeError(
             "Установка Chromium не удалась (сеть / диск). "
-            "Проверьте сообщение выше; антивирус не должен блокировать runtime\\browser."
+            f"Проверьте сообщение выше; каталог {browser_hint} должен быть доступен для записи."
         )
 
 
@@ -233,9 +289,17 @@ def _load_live_env(paths: LivePaths) -> None:
             flush=True,
         )
     elif not paths.env_file.is_file():
+        if sys.platform == "win32":
+            env_hint = (
+                "Для portable: скопируйте .env.example → .env рядом с jazz-scribe.cmd."
+            )
+        else:
+            env_hint = (
+                "Скопируйте .env.example → .env в каталоге приложения "
+                "(или задайте JAZZ_SDK_KEY / JAZZ_ROOM_* в окружении)."
+            )
         print(
-            f"Нет файла {paths.env_file} — беру переменные процесса. "
-            "Для portable: скопируйте .env.example → .env рядом с jazz-scribe.cmd.",
+            f"Нет файла {paths.env_file} — беру переменные процесса. {env_hint}",
             flush=True,
         )
     os.environ.setdefault("JAZZ_SCRIBE_HOME", str(paths.home))

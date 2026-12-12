@@ -190,14 +190,10 @@ def roster_has_disclosure(names: list[str]) -> bool:
 
 
 def _find_chromium(home: Path) -> Path | None:
-    browser_dir = home / "runtime" / "browser"
-    if not browser_dir.is_dir():
-        return None
-    for name in ("chrome.exe", "chrome", "chromium", "chromium.exe"):
-        hits = list(browser_dir.rglob(name))
-        if hits:
-            return hits[0]
-    return None
+    from jazz_scribe.live import find_chromium_markers
+
+    hits = find_chromium_markers(home / "runtime" / "browser")
+    return hits[0] if hits else None
 
 
 def resolve_node_exe(home: Path) -> Path | None:
@@ -542,12 +538,14 @@ def ensure_spike_bundle(
     if node_path is None or not node_path.is_file():
         if _cache_ok():
             return None
+        node_hint = (
+            r"Portable zip should include runtime\node\node.exe. "
+            if sys.platform == "win32"
+            else "Expected runtime/node/node (or Node 20+ on PATH). "
+        )
         return _infra_fail(
             "Node.js not found for selftest bundle build",
-            hint=(
-                "Portable zip should include runtime\\node\\node.exe. "
-                "Or install Node 20+ and ensure `node` is on PATH."
-            ),
+            hint=node_hint + "Or install Node 20+ and ensure `node` is on PATH.",
         )
 
     esbuild = _esbuild_cmd(bridge, node_path)
@@ -586,9 +584,14 @@ def ensure_spike_bundle(
     except FileNotFoundError as exc:
         if _cache_ok():
             return None
+        esbuild_hint = (
+            r"Use portable Node under runtime\node; do not rely on npx.cmd."
+            if sys.platform == "win32"
+            else "Use portable Node under runtime/node (avoid npx wrappers)."
+        )
         return _infra_fail(
             f"failed to launch esbuild ({cmd[0]}): {exc}",
-            hint="Use portable Node under runtime\\node; do not rely on npx.cmd.",
+            hint=esbuild_hint,
         )
     if proc.returncode != 0 or not cache_bundle.is_file():
         if _cache_ok():
@@ -663,8 +666,12 @@ def run_dual_join(
                     "не вставляйте ключ в чат. Проверка: jazz-scribe doctor."
                 ),
                 "hint": (
-                    "Скопируйте .env.example → .env рядом с jazz-scribe.cmd и "
-                    "заполните JAZZ_SDK_KEY (значение не логируется). "
+                    (
+                        "Скопируйте .env.example → .env рядом с jazz-scribe.cmd и "
+                        if sys.platform == "win32"
+                        else "Скопируйте .env.example → .env в каталоге приложения и "
+                    )
+                    + "заполните JAZZ_SDK_KEY (значение не логируется). "
                     "Без ключа live selftest не запускает Chromium."
                 ),
             },
@@ -673,12 +680,19 @@ def run_dual_join(
 
     node_path = resolve_node_exe(home)
     if node_path is None or not node_path.is_file():
+        if sys.platform == "win32":
+            node_missing = (
+                r"Expected portable runtime\node\node.exe next to jazz-scribe.cmd, "
+                "or `node` on PATH. Re-extract the zip or install Node 20+."
+            )
+        else:
+            node_missing = (
+                "Expected portable runtime/node/node, or `node` on PATH. "
+                "Re-extract the zip or install Node 20+."
+            )
         return _infra_fail(
             "Node.js executable not found",
-            hint=(
-                "Expected portable runtime\\node\\node.exe next to jazz-scribe.cmd, "
-                "or `node` on PATH. Re-extract the zip or install Node 20+."
-            ),
+            hint=node_missing,
         )
 
     browser_dir = home / "runtime" / "browser"
@@ -694,13 +708,14 @@ def run_dual_join(
         (merged.get("PLAYWRIGHT_CHROMIUM") or "").strip()
         or (merged.get("CHROME_PATH") or "").strip()
     ):
+        from jazz_scribe.errors_ru import chromium_manual_install_hint
+
         return _infra_fail(
             f"Chromium not found under {browser_dir}",
             hint=(
-                "First live/selftest installs Chromium into runtime\\browser. "
-                "Re-run, or: set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
-                "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
-                "install chromium"
+                "First live/selftest installs Chromium into runtime/browser. "
+                "Re-run, or: "
+                + chromium_manual_install_hint(with_system_ca=False)
             ),
         )
     else:
@@ -779,12 +794,19 @@ def run_dual_join(
             artifacts_dir=art,
         )
     except FileNotFoundError as exc:
+        if sys.platform == "win32":
+            launch_hint = (
+                r"Проверьте runtime\node\node.exe: файл на месте и не в карантине антивируса. "
+                "Права admin не нужны."
+            )
+        else:
+            launch_hint = (
+                "Проверьте runtime/node/node (или Node в PATH): файл на месте и исполняемый. "
+                "Права admin не нужны."
+            )
         return _infra_fail(
             f"failed to launch dual-join ({node_path}): {exc}",
-            hint=(
-                "Проверьте runtime\\node\\node.exe: файл на месте и не в карантине антивируса. "
-                "Права admin не нужны."
-            ),
+            hint=launch_hint,
         )
     except OSError as exc:
         return _infra_fail(
@@ -907,7 +929,12 @@ def live_runtime_hints(home: Path | None = None) -> list[str]:
     hints: list[str] = []
     node = resolve_node_exe(h)
     if node is None:
-        hints.append("live selftest: Node missing (need runtime\\node\\node.exe or node on PATH)")
+        need = (
+            r"runtime\node\node.exe or node on PATH"
+            if sys.platform == "win32"
+            else "runtime/node/node or node on PATH"
+        )
+        hints.append(f"live selftest: Node missing (need {need})")
     else:
         hints.append(f"live selftest: node={node}")
     script = dual_join_script(bridge)

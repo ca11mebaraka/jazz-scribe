@@ -159,8 +159,13 @@ def _check_node_and_live_runtime(home: Path, bridge: Path, result: SelfCheckResu
     if node_path is not None:
         result.checks.append(f"node={node_path}")
     elif looks_like_portable_home(home):
+        expected = (
+            r"runtime\node\node.exe"
+            if sys.platform == "win32"
+            else "runtime/node/node"
+        )
         result.failures.append(
-            "Node missing for live/bridge (expected runtime\\node\\node.exe in portable zip)"
+            f"Node missing for live/bridge (expected {expected} in portable layout)"
         )
     else:
         result.warnings.append("node not found (bridge launch needs portable or system Node)")
@@ -289,8 +294,9 @@ def _append_windows_resilience_checks(home: Path, result: SelfCheckResult) -> No
     chrome_markers: list[Path] = []
     if browser_dir.is_dir():
         try:
-            chrome_markers = list(browser_dir.rglob("chrome.exe"))
-            chrome_markers += list(browser_dir.rglob("chrome"))
+            from jazz_scribe.live import find_chromium_markers
+
+            chrome_markers = find_chromium_markers(browser_dir)
         except OSError as exc:
             result.warnings.append(
                 chromium_missing(str(browser_dir)).format() + f" ({exc})"
