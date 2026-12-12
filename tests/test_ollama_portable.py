@@ -492,3 +492,38 @@ def test_release_required_paths_exclude_ollama_binary() -> None:
     assert "runtime/ollama/ollama.exe" not in pkg
     # Copy is manifest-only; binary fetch is CLI install.
     assert "llm ollama-install" in pkg or "ollama.manifest.json" in pkg
+
+
+# --- Windows: os.kill(pid, 0) == CTRL_C_EVENT (acceptance #230 / CI KeyboardInterrupt) ---
+
+
+def test_pid_alive_never_uses_os_kill_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    from jazz_scribe.llm import ollama_runtime as mod
+
+    def _boom(*_a, **_kw):
+        raise AssertionError("os.kill must not be used for liveness on Windows")
+
+    monkeypatch.setattr(mod, "_is_windows", lambda: True)
+    monkeypatch.setattr(mod, "_pid_alive_windows", lambda pid: pid == 4242)
+    monkeypatch.setattr(mod.os, "kill", _boom)
+    assert mod._pid_alive(4242) is True
+    assert mod._pid_alive(4243) is False
+    assert mod._pid_alive(0) is False
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Win32 OpenProcess probe")
+def test_pid_alive_windows_real_process() -> None:
+    import subprocess
+
+    from jazz_scribe.llm import ollama_runtime as mod
+
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        stdin=subprocess.DEVNULL,
+    )
+    try:
+        assert mod._pid_alive(proc.pid) is True
+    finally:
+        proc.kill()
+        proc.wait(timeout=10)
+    assert mod._pid_alive(proc.pid) is False

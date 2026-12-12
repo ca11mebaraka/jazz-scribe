@@ -106,10 +106,10 @@ def test_live_lightweight_warnings_only(
         asr=AsrConfig(engine="mock"),
         mock=True,
     )
-    # Missing SDK may fail lightweight when not mock secrets — mock skips network.
-    # Without SDK key, env_sdk is fail → returns 2.
+    # Mock skips network; missing SDK key is WARN (not FAIL) with --mock.
     out = capsys.readouterr().out
     assert "preflight" in out.lower() or "FAIL" in out or "WARN" in out or "OK" in out
+    assert "FAIL [env_sdk]" not in out
     assert code in (None, 2)
 
 
@@ -141,6 +141,124 @@ def test_cli_preflight_json(
     assert "hidden" not in out
     assert "cli-preflight-key" not in out
     assert rc in (0, 1)
+
+
+_DOTENV_SECRET = "dotenv-sdk-key-should-not-leak"
+
+
+def _isolate_jazz_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    # setenv-then-delenv so monkeypatch restores values load_dotenv may set later.
+    for key in (
+        "JAZZ_SDK_KEY",
+        "JAZZ_SDK_KEY_FILE",
+        "JAZZ_ROOM_ID",
+        "JAZZ_ROOM_URL",
+        "JAZZ_CONFERENCE_ID",
+        "JAZZ_ROOM_PASSWORD",
+    ):
+        monkeypatch.setenv(key, "x")
+        monkeypatch.delenv(key)
+
+
+def _env_sdk(report) -> object:
+    return next(c for c in report.checks if c.id == "env_sdk")
+
+
+def test_cli_preflight_loads_app_home_dotenv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _isolate_jazz_env(monkeypatch)
+    (tmp_path / ".env").write_text(f"JAZZ_SDK_KEY={_DOTENV_SECRET}\n", encoding="utf-8")
+    main(
+        [
+            "preflight",
+            "--app-home",
+            str(tmp_path),
+            "--asr",
+            "mock",
+            "--no-network",
+            "--no-asr-probe",
+            "--json",
+        ]
+    )
+    out = capsys.readouterr().out
+    data = json.loads(out)
+    sdk = next(c for c in data["checks"] if c["id"] == "env_sdk")
+    assert sdk["status"] == "ok"
+    assert _DOTENV_SECRET not in out
+
+
+def test_cli_preflight_without_dotenv_fails_env_sdk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _isolate_jazz_env(monkeypatch)
+    main(
+        [
+            "preflight",
+            "--app-home",
+            str(tmp_path),
+            "--asr",
+            "mock",
+            "--no-network",
+            "--no-asr-probe",
+            "--json",
+        ]
+    )
+    data = json.loads(capsys.readouterr().out)
+    sdk = next(c for c in data["checks"] if c["id"] == "env_sdk")
+    assert sdk["status"] == "fail"
+
+
+def test_run_preflight_mock_missing_sdk_key_is_warn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _isolate_jazz_env(monkeypatch)
+    strict = run_preflight(
+        app_home=tmp_path,
+        asr=AsrConfig(engine="mock"),
+        network=False,
+        probe_asr=False,
+        lightweight=True,
+    )
+    assert _env_sdk(strict).status == "fail"
+    relaxed = run_preflight(
+        app_home=tmp_path,
+        asr=AsrConfig(engine="mock"),
+        network=False,
+        probe_asr=False,
+        lightweight=True,
+        mock=True,
+    )
+    check = _env_sdk(relaxed)
+    assert check.status == "warn"
+    assert check.hint == ""
+
+
+def test_live_preflight_mock_does_not_fail_on_env_sdk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _isolate_jazz_env(monkeypatch)
+    bridge = tmp_path / "bridge"
+    (bridge / "browser").mkdir(parents=True)
+    (bridge / "package.json").write_text("{}", encoding="utf-8")
+    (bridge / "browser" / "join_host.bundle.js").write_text("//", encoding="utf-8")
+    (bridge / "node_modules").mkdir()
+    import jazz_scribe.preflight as pf
+
+    monkeypatch.setattr(pf, "_check_versions", lambda home: [])
+    monkeypatch.setattr(pf, "_check_cpu", lambda: [])
+    monkeypatch.setattr(pf, "_check_ram", lambda asr: [])
+    code = print_live_preflight_warnings(
+        app_home=tmp_path, asr=AsrConfig(engine="mock"), mock=True
+    )
+    out = capsys.readouterr().out
+    assert "[env_sdk]" in out
+    assert "FAIL [env_sdk]" not in out
+    assert code is None
 
 
 def test_cli_preflight_help(capsys: pytest.CaptureFixture[str]) -> None:
