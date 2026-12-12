@@ -213,6 +213,7 @@ def write_loop_report_md(result: EvalsLoopResult, path: Path) -> None:
 
 
 def _history_summary(result: EvalsLoopResult) -> dict[str, Any]:
+    """Compact history row. Schema 2 adds mean_wer/mean_rtf/metric_quality (additive)."""
     jev_summary = None
     if result.jev is not None:
         jev_summary = {
@@ -221,7 +222,28 @@ def _history_summary(result: EvalsLoopResult) -> dict[str, Any]:
             "model": result.jev.get("model"),
             "cases": len(result.jev.get("cases") or []),
         }
+    wers: list[float] = []
+    rtfs: list[float] = []
+    for c in result.corpora:
+        if c.wer is not None:
+            try:
+                wers.append(float(c.wer))
+            except (TypeError, ValueError):
+                pass
+        rtf = (c.metrics or {}).get("rtf")
+        if rtf is not None:
+            try:
+                rtfs.append(float(rtf))
+            except (TypeError, ValueError):
+                pass
+    mean_wer = (sum(wers) / len(wers)) if wers else None
+    mean_rtf = (sum(rtfs) / len(rtfs)) if rtfs else None
+    if result.perfect_hyp or result.mode == "smoke":
+        metric_quality = "synthetic"
+    else:
+        metric_quality = "measured"
     return {
+        "history_schema_version": 2,
         "run_id": result.run_id,
         "started_at": result.started_at,
         "ended_at": result.ended_at,
@@ -233,6 +255,9 @@ def _history_summary(result: EvalsLoopResult) -> dict[str, Any]:
         "live_skipped": result.live_skipped,
         "app_version": result.app_version,
         "jev": jev_summary,
+        "mean_wer": mean_wer,
+        "mean_rtf": mean_rtf,
+        "metric_quality": metric_quality,
         "corpora": [
             {
                 "id": c.corpus_id,

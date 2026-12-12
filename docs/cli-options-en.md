@@ -128,7 +128,7 @@ Autonomous ASR eval loop (offline corpora)
 
 **What happens**
 
-Parent evals command: loop/status/fetch-corpus/hillclimb.
+Parent evals command: loop/status/dashboard/fetch-corpus/hillclimb.
 
 ### `fetch-models`
 
@@ -429,6 +429,24 @@ Accelerated local stress pipeline. No network required.
 | `--window-seconds` | 1.0 | Max utterance length for VAD segmentation (seconds) |
 | `--chunk-seconds` | 0.5 | Synthetic chunk duration (seconds) |
 | `--max-queued-audio-seconds` | 60.0 | Soft ASR backlog cap; oldest segments drop on overflow |
+
+### `evals dashboard`
+
+Build static HTML/Markdown eval dashboard from history/reports
+
+**What happens**
+
+Reads evals/history/runs.jsonl and state; writes evals/dashboard/index.html + summary.md.
+No CDN/network. Synthetic/perfect_hyp are never labelled measured. No secrets required.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--evals-dir` |  | Eval artifacts root (default: repo evals/) |
+| `--out-dir` |  | Output directory (default: <evals-dir>/dashboard) |
+| `--limit` | 50 | Max history runs to include (default: 50) |
+| `--baseline` |  | Optional baseline path (reserved; regressions use history window) |
+| `--wer-tol` | 0.05 | Mean WER regression tolerance vs previous same mode (default: 0.05) |
+| `--measured-only` |  | Only metric_quality=measured (default: show synthetic with badges) |
 
 ### `evals fetch-corpus`
 

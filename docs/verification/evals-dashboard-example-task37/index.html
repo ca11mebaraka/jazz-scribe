@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>jazz-scribe eval dashboard</title>
+<style>
+:root {
+  --bg: #f6f4ef;
+  --ink: #1c1a17;
+  --muted: #5c574e;
+  --card: #fffdf8;
+  --line: #d9d2c4;
+  --ok: #1f6b3a;
+  --bad: #8b1e1e;
+  --syn: #6b5a2a;
+  --meas: #1a4f7a;
+  --unk: #6a6a6a;
+  --bar: #2f6f8f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  background: radial-gradient(1200px 600px at 10% -10%, #e7efe8, transparent),
+              linear-gradient(160deg, #f6f4ef, #ebe4d7);
+  color: var(--ink); line-height: 1.45;
+}
+header {
+  padding: 1.5rem 1.25rem 0.75rem; border-bottom: 1px solid var(--line);
+  background: rgba(255,253,248,0.85); backdrop-filter: blur(4px);
+}
+header h1 { margin: 0 0 0.35rem; font-size: 1.55rem; letter-spacing: -0.02em; }
+header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+main { padding: 1rem 1.25rem 2.5rem; max-width: 1100px; margin: 0 auto; }
+.banner {
+  background: #fff3cd; border: 1px solid #e0c56a; color: #5c4a10;
+  padding: 0.75rem 1rem; border-radius: 6px; margin: 1rem 0;
+}
+.grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grid.two { grid-template-columns: 1.2fr 0.8fr; } }
+section {
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  padding: 0.9rem 1rem 1.1rem;
+}
+section h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--line);
+  vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.badge {
+  display: inline-block; padding: 0.1rem 0.45rem; border-radius: 4px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em;
+}
+.badge.synthetic { background: #f3e6c0; color: var(--syn); }
+.badge.measured { background: #d7e8f5; color: var(--meas); }
+.badge.unknown, .badge.mixed { background: #ececec; color: var(--unk); }
+.pass-true { color: var(--ok); font-weight: 600; }
+.pass-false { color: var(--bad); font-weight: 600; }
+.chart { width: 100%; height: 160px; display: block; }
+.meta { color: var(--muted); font-size: 0.85rem; }
+.empty { color: var(--muted); font-style: italic; }
+code { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 0.85em; }
+ul.regs { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Eval loop dashboard</h1>
+  <p class="meta" id="hdr-meta">Loading…</p>
+</header>
+<main>
+  <div id="honesty-banner" class="banner" hidden></div>
+  <div class="grid two">
+    <section>
+      <h2>WER (mean)</h2>
+      <canvas id="wer-chart" class="chart" width="640" height="160"
+        aria-label="WER series"></canvas>
+      <p class="meta">Synthetic points are drawn faintly; measured solid. Null = —.</p>
+    </section>
+    <section>
+      <h2>RTF (measured only)</h2>
+      <canvas id="rtf-chart" class="chart" width="640" height="160"
+        aria-label="RTF series"></canvas>
+      <p class="meta">RTF series omits synthetic/smoke — not an ASR speed claim.</p>
+    </section>
+  </div>
+  <section style="margin-top:1rem">
+    <h2>Runs</h2>
+    <div id="runs-table"></div>
+  </section>
+  <div class="grid two" style="margin-top:1rem">
+    <section>
+      <h2>Regressions</h2>
+      <div id="regs"></div>
+    </section>
+    <section>
+      <h2>State / Jev</h2>
+      <div id="state-jev"></div>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="dashboard-data">{"generated_at":"2026-12-11T13:09:12Z","evals_dir":"evals (example fixture)","history_schema_seen":[1,2],"state":{"schema":1,"target_tier":0,"streak_pass":1,"promote_after_n":3,"asr_profile":"balanced","last_run_id":"evals-1796491577","notes":"Baseline after packaging hard_terms/fast_speech WAV (espeak-ng). smoke_ru pass; meeting/hard_terms above thresholds."},"skipped_lines":2,"runs":[{"run_id":"evals-legacy-1","started_at":"2026-12-01T10:00:00Z","ended_at":"2026-12-01T10:00:01Z","mode":"offline-loop","target_tier":0,"asr_profile":"balanced","perfect_hyp":true,"pass":true,"live_skipped":true,"app_version":"0.1.30","history_schema_version":1,"mean_wer":0.0,"mean_rtf":null,"rtf_quality":"synthetic","metric_quality":"synthetic","golden_fail":false,"jev":null,"corpora":[{"id":"smoke_ru","tier":0,"golden":true,"wer":0.0,"cer":0.0,"pass":true}],"report_rel":null},{"run_id":"evals-schema2-syn","started_at":"2026-12-02T10:00:00Z","ended_at":"2026-12-02T10:00:02Z","mode":"smoke","target_tier":0,"asr_profile":"balanced","perfect_hyp":true,"pass":true,"live_skipped":true,"app_version":"0.1.33","history_schema_version":2,"mean_wer":0.0,"mean_rtf":0.0,"rtf_quality":"synthetic","metric_quality":"synthetic","golden_fail":false,"jev":{"skipped":true,"pass":null,"model":null,"cases":0},"corpora":[{"id":"smoke_ru","tier":0,"golden":true,"wer":0.0,"cer":0.0,"pass":true}],"report_rel":null},{"run_id":"evals-measured-a","started_at":"2026-12-03T10:00:00Z","ended_at":"2026-12-03T10:05:00Z","mode":"offline-loop","target_tier":1,"asr_profile":"balanced","perfect_hyp":false,"pass":true,"live_skipped":true,"app_version":"0.1.33","history_schema_version":2,"mean_wer":0.1,"mean_rtf":0.4,"rtf_quality":"measured","metric_quality":"measured","golden_fail":false,"jev":{"skipped":false,"pass":true,"model":"gpt-test","cases":2},"corpora":[{"id":"smoke_ru","tier":0,"golden":true,"wer":0.08,"cer":0.04,"pass":true},{"id":"meeting_ru","tier":1,"golden":false,"wer":0.12,"cer":0.06,"pass":true}],"report_rel":null},{"run_id":"evals-measured-b","started_at":"2026-12-04T10:00:00Z","ended_at":"2026-12-04T10:06:00Z","mode":"offline-loop","target_tier":1,"asr_profile":"balanced","perfect_hyp":false,"pass":false,"live_skipped":true,"app_version":"0.1.33","history_schema_version":2,"mean_wer":0.18,"mean_rtf":0.55,"rtf_quality":"measured","metric_quality":"measured","golden_fail":false,"jev":{"skipped":false,"pass":false,"model":"gpt-test","cases":2},"corpora":[{"id":"smoke_ru","tier":0,"golden":true,"wer":0.16,"cer":0.08,"pass":true},{"id":"meeting_ru","tier":1,"golden":false,"wer":0.2,"cer":0.1,"pass":false}],"report_rel":null},{"run_id":"\u003cscript\u003exss\u003c/script\u003e","started_at":"2026-12-05T10:00:00Z","ended_at":"2026-12-05T10:00:01Z","mode":"smoke","target_tier":0,"asr_profile":"balanced","perfect_hyp":true,"pass":true,"live_skipped":true,"app_version":"0.1.33","history_schema_version":2,"mean_wer":0.0,"mean_rtf":null,"rtf_quality":"synthetic","metric_quality":"synthetic","golden_fail":false,"jev":null,"corpora":[{"id":"smoke_ru","tier":0,"golden":true,"wer":0.0,"cer":0.0,"pass":true}],"report_rel":null}],"series":{"labels":["evals-legacy-1","evals-schema2-syn","evals-measured-a","evals-measured-b","\u003cscript\u003exss\u003c/script\u003e"],"mean_wer":[0.0,0.0,0.1,0.18,0.0],"mean_rtf":[null,null,0.4,0.55,null],"target_tier":[0,0,1,1,0],"pass":[true,true,true,false,true],"metric_quality":["synthetic","synthetic","measured","measured","synthetic"]},"regressions":[{"run_id":"evals-measured-b","vs":"evals-measured-a","messages":["mean_wer +0.0800 vs previous run evals-measured-a (tol 0.05)","mean_rtf +37.5% vs previous measured run evals-measured-a (warn \u003e25%)"]}],"jev":[{"run_id":"evals-schema2-syn","skipped":true,"pass":null,"cases":0,"model":null},{"run_id":"evals-measured-a","skipped":false,"pass":true,"cases":2,"model":"gpt-test"},{"run_id":"evals-measured-b","skipped":false,"pass":false,"cases":2,"model":"gpt-test"}],"honesty":{"synthetic_run_count":3,"measured_run_count":2,"unknown_run_count":0},"thresholds":{"wer_regress_tol":0.05,"rtf_regress_rel":0.25}}</script>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  function fmt(v, d) {
+    if (v == null || v === "") return "—";
+    var n = Number(v);
+    if (!isFinite(n)) return "—";
+    return n.toFixed(d).replace(/\.?0+$/, "");
+  }
+  var el = document.getElementById("dashboard-data");
+  var model = {};
+  try { model = JSON.parse(el.textContent || "{}"); } catch (e) { model = {}; }
+  var runs = model.runs || [];
+  var honesty = model.honesty || {};
+  var series = model.series || {};
+  document.getElementById("hdr-meta").textContent =
+    "generated " + (model.generated_at || "?") +
+    " · runs " + runs.length +
+    " · skipped_lines " + (model.skipped_lines || 0) +
+    " · schemas " + JSON.stringify(model.history_schema_seen || []);
+  if (honesty.warning) {
+    var b = document.getElementById("honesty-banner");
+    b.hidden = false;
+    b.textContent = honesty.warning;
+  }
+  function drawSeries(canvasId, values, qualities, measuredOnly) {
+    var c = document.getElementById(canvasId);
+    if (!c) return;
+    var ctx = c.getContext("2d");
+    var w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "#d9d2c4";
+    ctx.beginPath();
+    ctx.moveTo(24, 8); ctx.lineTo(24, h - 20); ctx.lineTo(w - 8, h - 20);
+    ctx.stroke();
+    var pts = [];
+    for (var i = 0; i < values.length; i++) {
+      var q = (qualities && qualities[i]) || "unknown";
+      if (measuredOnly && q !== "measured") continue;
+      if (values[i] == null || !isFinite(Number(values[i]))) continue;
+      pts.push({ i: i, v: Number(values[i]), q: q });
+    }
+    if (!pts.length) {
+      ctx.fillStyle = "#5c574e";
+      ctx.fillText("no points", 40, h / 2);
+      return;
+    }
+    var vmin = pts[0].v, vmax = pts[0].v;
+    for (var k = 0; k < pts.length; k++) {
+      if (pts[k].v < vmin) vmin = pts[k].v;
+      if (pts[k].v > vmax) vmax = pts[k].v;
+    }
+    if (vmax === vmin) { vmax = vmin + 1e-6; }
+    var n = Math.max(values.length - 1, 1);
+    function xOf(i) { return 24 + (w - 40) * (i / n); }
+    function yOf(v) { return (h - 20) - (h - 36) * ((v - vmin) / (vmax - vmin)); }
+    ctx.beginPath();
+    for (var j = 0; j < pts.length; j++) {
+      var x = xOf(pts[j].i), y = yOf(pts[j].v);
+      if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "#2f6f8f";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    for (var m = 0; m < pts.length; m++) {
+      var p = pts[m];
+      ctx.beginPath();
+      ctx.arc(xOf(p.i), yOf(p.v), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.q === "measured" ? "#1a4f7a" : (p.q === "synthetic" ? "#c4a35a" : "#888");
+      ctx.globalAlpha = p.q === "measured" ? 1 : 0.55;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+  drawSeries("wer-chart", series.mean_wer || [], series.metric_quality || [], false);
+  drawSeries("rtf-chart", series.mean_rtf || [], series.metric_quality || [], true);
+
+  var tbl = ["<table><thead><tr>",
+    "<th>run_id</th><th>mode</th><th>quality</th><th>tier</th><th>pass</th>",
+    "<th>WER</th><th>RTF</th><th>jev</th>",
+    "</tr></thead><tbody>"];
+  if (!runs.length) {
+    tbl.push('<tr><td colspan="8" class="empty">нет прогонов</td></tr>');
+  }
+  for (var r = 0; r < runs.length; r++) {
+    var row = runs[r];
+    var q = row.metric_quality || "unknown";
+    var jev = row.jev;
+    var jevS = "—";
+    if (jev) jevS = jev.skipped ? "skip" : ("pass=" + String(jev.pass));
+    var rtf = fmt(row.mean_rtf, 3);
+    if (q !== "measured" && row.mean_rtf != null) rtf += "*";
+    tbl.push("<tr>");
+    tbl.push("<td><code>" + esc(row.run_id) + "</code></td>");
+    tbl.push("<td>" + esc(row.mode) + "</td>");
+    tbl.push('<td><span class="badge ' + esc(q) + '">' + esc(q) + "</span></td>");
+    tbl.push("<td>" + esc(row.target_tier) + "</td>");
+    tbl.push('<td class="pass-' + (row.pass ? "true" : "false") + '">' + esc(row.pass) + "</td>");
+    tbl.push("<td>" + esc(fmt(row.mean_wer, 4)) + "</td>");
+    tbl.push("<td>" + esc(rtf) + "</td>");
+    tbl.push("<td>" + esc(jevS) + "</td>");
+    tbl.push("</tr>");
+  }
+  tbl.push("</tbody></table>");
+  document.getElementById("runs-table").innerHTML = tbl.join("");
+
+  var regs = model.regressions || [];
+  var regEl = document.getElementById("regs");
+  if (!regs.length) {
+    regEl.innerHTML = '<p class="empty">None in window.</p>';
+  } else {
+    var rh = ["<ul class='regs'>"];
+    for (var i = 0; i < regs.length; i++) {
+      var g = regs[i];
+      rh.push("<li><code>" + esc(g.run_id) + "</code> vs <code>" + esc(g.vs) + "</code><ul>");
+      var msgs = g.messages || [];
+      for (var t = 0; t < msgs.length; t++) rh.push("<li>" + esc(msgs[t]) + "</li>");
+      rh.push("</ul></li>");
+    }
+    rh.push("</ul>");
+    regEl.innerHTML = rh.join("");
+  }
+
+  var st = model.state;
+  var sj = [];
+  if (st) {
+    sj.push("<p><strong>target_tier</strong> " + esc(st.target_tier) +
+      " · streak " + esc(st.streak_pass) + "/" + esc(st.promote_after_n) +
+      " · last <code>" + esc(st.last_run_id) + "</code></p>");
+  } else {
+    sj.push('<p class="empty">state.json missing</p>');
+  }
+  var jevs = model.jev || [];
+  if (!jevs.length) {
+    sj.push('<p class="empty">No Jev rows.</p>');
+  } else {
+    sj.push("<table><thead><tr><th>run</th><th>skipped</th><th>pass</th><th>cases</th></tr></thead><tbody>");
+    for (var j = 0; j < jevs.length; j++) {
+      var jj = jevs[j];
+      sj.push("<tr><td><code>" + esc(jj.run_id) + "</code></td><td>" + esc(jj.skipped) +
+        "</td><td>" + esc(jj.pass) + "</td><td>" + esc(jj.cases) + "</td></tr>");
+    }
+    sj.push("</tbody></table>");
+  }
+  document.getElementById("state-jev").innerHTML = sj.join("");
+})();
+</script>
+</body>
+</html>
