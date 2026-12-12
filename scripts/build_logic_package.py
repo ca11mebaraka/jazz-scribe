@@ -80,6 +80,7 @@ _ALLOWED_PREFIXES = (
     "scripts/",
     "docs/runbook/",
     "prompts/",
+    "config/",
     "bridge/",
     "models/manifest.json",
     "packaging/ollama.manifest.json",

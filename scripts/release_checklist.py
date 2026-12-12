@@ -355,6 +355,33 @@ def check_jev_acceptance_gate_offline() -> CheckResult:
     )
 
 
+def check_glossary_packaged() -> CheckResult:
+    """Release gate: portable zip must ship config/glossaries (verify markers + package copy)."""
+    pkg = (ROOT / "scripts" / "package-windows.ps1").read_text(encoding="utf-8")
+    ver = (ROOT / "scripts" / "verify_release_zip.py").read_text(encoding="utf-8")
+    logic = (ROOT / "scripts" / "build_logic_package.py").read_text(encoding="utf-8")
+    missing: list[str] = []
+    if "asr_glossary.toml" not in pkg or "glossaries" not in pkg:
+        missing.append("package-windows.ps1 must Copy-Item config glossaries + asr_glossary.toml")
+    if '"config/asr_glossary.toml"' not in ver or '"config/glossaries/manifest.toml"' not in ver:
+        missing.append("verify_release_zip REQUIRED_SUFFIXES must include config glossary paths")
+    if "config/glossaries/builtin" not in ver:
+        missing.append("verify_release_zip REQUIRED_MARKERS must include config/glossaries/builtin/")
+    if '"config/"' not in logic and "'config/'" not in logic:
+        missing.append("build_logic_package _ALLOWED_PREFIXES must include config/")
+    if not (ROOT / "config" / "asr_glossary.toml").is_file():
+        missing.append("repo missing config/asr_glossary.toml")
+    if not (ROOT / "config" / "glossaries" / "manifest.toml").is_file():
+        missing.append("repo missing config/glossaries/manifest.toml")
+    if missing:
+        return CheckResult("glossary-in-zip", False, "; ".join(missing))
+    return CheckResult(
+        "glossary-in-zip",
+        True,
+        "package/verify/logic include config/glossaries + asr_glossary.toml (opt-in packs)",
+    )
+
+
 def check_candidate_notes(ver: str, candidate: str | None) -> CheckResult:
     if not candidate:
         return CheckResult(
@@ -401,6 +428,7 @@ def run_checklist(
         check_todo_in_docs(),
         check_local_doc_links(),
         check_requirements_pins(),
+        check_glossary_packaged(),
         check_candidate_notes(ver, candidate),
     ]
     if skip_network:
@@ -438,6 +466,7 @@ def run_checklist(
                                     check_todo_in_docs(),
                                     check_local_doc_links(),
                                     check_requirements_pins(),
+                                    check_glossary_packaged(),
                                     check_candidate_notes(ver, candidate),
                                     check_jev_acceptance_gate_offline(),
                                 ]

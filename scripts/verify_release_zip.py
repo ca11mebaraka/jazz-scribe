@@ -37,6 +37,9 @@ REQUIRED_SUFFIXES = (
     "packaging/ollama.manifest.json",
     "LICENSE",
     "README.txt",
+    # Opt-in glossary packs shipped next to prompts (not product default polish).
+    "config/asr_glossary.toml",
+    "config/glossaries/manifest.toml",
 )
 
 REQUIRED_MARKERS = (
@@ -46,6 +49,7 @@ REQUIRED_MARKERS = (
     "runtime/python/Lib/site-packages/ctranslate2/",
     "runtime/python/Lib/site-packages/onnxruntime/",
     "runtime/python/Lib/site-packages/numpy/",
+    "config/glossaries/builtin/",
 )
 
 

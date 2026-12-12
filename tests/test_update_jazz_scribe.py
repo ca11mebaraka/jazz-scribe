@@ -93,6 +93,9 @@ def test_ps1_preserves_user_data_paths() -> None:
     text = PS1.read_text(encoding="utf-8")
     for path in ("models", "meetings", "logs", "runtime\\browser", ".env"):
         assert path in text
+    assert "config\\asr_glossary.toml" in text
+    # Builtin packs refresh from zip (comment documents they are NOT preserved).
+    assert "NOT preserved" in text or "не" in text.lower()
 
 
 def test_ps1_has_zip_slip_safe_extract() -> None:

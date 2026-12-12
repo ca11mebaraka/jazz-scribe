@@ -27,6 +27,13 @@ jazz-scribe 0.1.34 — быстрый старт (Windows 10/11, без прав
      jazz-scribe.cmd llm pull --model qwen2.5:1.5b-instruct-q4_K_M
    Дефолт protocol по-прежнему none. Подробности: docs\runbook\llm-local.md
 
+4c. Opt-in jargon packs (не product default; узкий словарь уже в коде):
+     config\asr_glossary.toml
+     config\glossaries\manifest.toml
+     config\glossaries\builtin\*.toml
+     Пример:
+       jazz-scribe.cmd glossary explain "кубер" --asr-glossary-file config\glossaries\manifest.toml
+
 5. Живая запись (одна команда; RU auto уже по умолчанию):
      jazz-scribe.cmd live
    или явно:

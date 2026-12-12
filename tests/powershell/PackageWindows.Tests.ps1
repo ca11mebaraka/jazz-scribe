@@ -64,6 +64,13 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'runtime_fingerprint\.ps1'
   }
 
+  It "copies config glossaries and asr_glossary.toml into OutDir" {
+    $text = Get-Content -Raw -Path $script:PackageScript
+    $text | Should -Match 'asr_glossary\.toml'
+    $text | Should -Match 'glossaries'
+    $text | Should -Match 'Join-Path \$configOut "glossaries"'
+  }
+
   It "packaged layout includes scripts/runtime_fingerprint.ps1 (not just repo sources)" {
     # Regression #14: package-windows copied only update-jazz-scribe.*; fingerprint twin
     # never landed in portable zip → warning + gate Code=4 on -Mode logic.

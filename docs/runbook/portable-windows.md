@@ -15,8 +15,13 @@ runtime/node/              # portable Node
 runtime/browser/           # bundled Chromium (Playwright), если собран без -SkipBrowser
 bridge/                    # SaluteJazz JS-мост
 models/manifest.json       # веса качаются отдельно
+config/asr_glossary.toml   # плоская карта (opt-in; full-update сохраняет правки)
+config/glossaries/         # builtin packs + manifest (opt-in; обновляются из zip)
 meetings/  logs/
 ```
+
+Default polish остаётся **встроенным** в код (без файлов). Packs подключаются явно:
+`--asr-glossary-file config\glossaries\manifest.toml` (см. user-guide).
 
 Сборка: `pwsh ./scripts/package-windows.ps1` на `windows-latest` → `dist/jazz-scribe-<ver>-win-x64.zip`.
 
@@ -73,7 +78,7 @@ scripts\update-jazz-scribe.cmd
 scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -DryRun
 ```
 
-Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `runtime/ollama`, `.env`; на full-канале удаляет orphan-файлы под `runtime\python` и др. managed-корнями по эталону zip (чтобы обновление поверх не смешивало site-packages). Поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md). Каналы full/logic (`-Mode auto|full|logic`): [`release-channels-ru.md`](release-channels-ru.md).
+Скрипт сохраняет `models/`, `meetings/`, `logs/`, `runtime/browser`, `runtime/ollama`, `.env`, а также пользовательский `config\asr_glossary.toml` (builtin packs в `config\glossaries\` обновляются из zip); на full-канале удаляет orphan-файлы под `runtime\python` и др. managed-корнями по эталону zip (чтобы обновление поверх не смешивало site-packages). Поддерживает докачку больших zip (GigaAM). Полное описание: [`update-windows-ru.md`](update-windows-ru.md). Каналы full/logic (`-Mode auto|full|logic`): [`release-channels-ru.md`](release-channels-ru.md).
 
 Если на **0.1.22–0.1.29** updater не стартует (ошибка про `}` / mojibake): распакуйте полный zip **0.1.31** поверх установки — [`update-from-0.1.27-bom-ru.md`](update-from-0.1.27-bom-ru.md).
 

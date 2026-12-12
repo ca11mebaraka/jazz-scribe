@@ -95,6 +95,12 @@ def test_forbidden_dirs_not_logic_eligible() -> None:
         assert not is_logic_eligible(path), path
 
 
+def test_config_glossaries_are_logic_eligible() -> None:
+    assert is_logic_eligible("config/asr_glossary.toml")
+    assert is_logic_eligible("config/glossaries/manifest.toml")
+    assert is_logic_eligible("config/glossaries/builtin/00-core.toml")
+
+
 def test_build_excludes_forbidden_user_and_runtime_paths(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     base = tmp_path / "base"
