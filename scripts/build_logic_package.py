@@ -79,11 +79,15 @@ _ROOT_FILES = {
 _ALLOWED_PREFIXES = (
     "scripts/",
     "docs/runbook/",
+    "docs/cli-options-ru.md",
+    "docs/cli-options-en.md",
     "prompts/",
     "config/",
+    "examples/",
     "bridge/",
     "models/manifest.json",
     "packaging/ollama.manifest.json",
+    "packaging/required-portable-paths.toml",
     "runtime/python/lib/site-packages/jazz_scribe/",
 )
 
@@ -234,10 +238,11 @@ def is_logic_eligible(normalized_path: str) -> bool:
     if normalized_path == "models/manifest.json":
         return True
     for prefix in _ALLOWED_PREFIXES:
-        if prefix.endswith(".json"):
-            if normalized_path == prefix:
+        # Trailing "/" → directory prefix; otherwise exact file path.
+        if prefix.endswith("/"):
+            if normalized_path.startswith(prefix):
                 return True
-        elif normalized_path.startswith(prefix):
+        elif normalized_path == prefix:
             return True
     # dist-info может быть с разным регистром имени — уже lowercase
     if re.match(

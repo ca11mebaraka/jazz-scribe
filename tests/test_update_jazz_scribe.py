@@ -94,6 +94,7 @@ def test_ps1_preserves_user_data_paths() -> None:
     for path in ("models", "meetings", "logs", "runtime\\browser", ".env"):
         assert path in text
     assert "config\\asr_glossary.toml" in text
+    assert "config\\selftest.toml" in text
     # Builtin packs refresh from zip (comment documents they are NOT preserved).
     assert "NOT preserved" in text or "не" in text.lower()
 

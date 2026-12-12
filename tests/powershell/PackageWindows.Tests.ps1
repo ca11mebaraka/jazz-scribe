@@ -71,6 +71,16 @@ Describe "package-windows.ps1" {
     $text | Should -Match 'Join-Path \$configOut "glossaries"'
   }
 
+  It "copies cli-options docs, mock-first-meeting, and config templates" {
+    $text = Get-Content -Raw -Path $script:PackageScript
+    $text | Should -Match 'cli-options-ru\.md'
+    $text | Should -Match 'cli-options-en\.md'
+    $text | Should -Match 'mock-first-meeting'
+    $text | Should -Match 'jazz-scribe\.toml\.example'
+    $text | Should -Match 'selftest\.toml'
+    $text | Should -Match 'required-portable-paths\.toml'
+  }
+
   It "packaged layout includes scripts/runtime_fingerprint.ps1 (not just repo sources)" {
     # Regression #14: package-windows copied only update-jazz-scribe.*; fingerprint twin
     # never landed in portable zip → warning + gate Code=4 on -Mode logic.

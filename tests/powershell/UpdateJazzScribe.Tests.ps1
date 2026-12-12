@@ -149,6 +149,7 @@ Describe "update-jazz-scribe.ps1 helpers" {
   It "Test-IsPreservedPath keeps user asr_glossary.toml but not builtin packs" {
     Test-IsPreservedPath -RelativePath "config\asr_glossary.toml" | Should -Be $true
     Test-IsPreservedPath -RelativePath "config/asr_glossary.toml" | Should -Be $true
+    Test-IsPreservedPath -RelativePath "config\selftest.toml" | Should -Be $true
     Test-IsPreservedPath -RelativePath "config\glossaries\manifest.toml" | Should -Be $false
     Test-IsPreservedPath -RelativePath "config\glossaries\builtin\00-core.toml" | Should -Be $false
   }

@@ -31,7 +31,8 @@ Dry-run на GitHub (полная сборка на `windows-latest`, **без**
 | `VERSION` | совпадает с `pyproject` на момент сборки |
 | `scripts/update-jazz-scribe.ps1` (+ `.cmd`) | updater |
 | `runtime/python` + `gigaam` + CPU `torch` | `import gigaam, torch` |
-| **`config/glossaries/`** + `config/asr_glossary.toml` | **в zip есть**; `python scripts/verify_release_zip.py …` без missing `config/` (packs **opt-in**, default polish без файлов) |
+| **`config/glossaries/`** + `config/asr_glossary.toml` | **в zip есть**; packs **opt-in** |
+| **`docs/cli-options-*.md`**, `examples/mock-first-meeting/`, `config/jazz-scribe.toml.example`, `config/selftest.toml` | hard gate `packaging/required-portable-paths.toml` / `verify_release_zip` |
 | `SHA256SUMS` / `*.zip.sha256` | рядом с zip в Release/artifact (**не** Authenticode / `signtool` — отдельный тикет + сертификат заказчика) |
 | Размер | soft ≤ 1.5 GiB, hard ≤ 2 GiB (лимит GitHub asset) |
 | CPU torch | pin `2.5.1` в portable-asr; bump >2.5.1 — отдельный регресс |

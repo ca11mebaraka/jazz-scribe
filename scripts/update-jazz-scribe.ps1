@@ -1001,9 +1001,10 @@ function Test-IsPreservedPath {
   }
   # config files commonly customized
   if ($rel -eq "config.json" -or $rel -eq "jazz-scribe.config.json") { return $true }
-  # User-edited flat glossary map: do not overwrite on full update.
+  # User-edited flat glossary map / selftest thresholds: do not overwrite.
   # Builtin packs under config\glossaries\ are NOT preserved (refresh from zip).
   if ($rel -eq "config\asr_glossary.toml") { return $true }
+  if ($rel -eq "config\selftest.toml") { return $true }
   if ($rel.StartsWith("config\", [System.StringComparison]::OrdinalIgnoreCase) -and
       ($rel.EndsWith(".local.json", [System.StringComparison]::OrdinalIgnoreCase) -or
        $rel.EndsWith(".local.yaml", [System.StringComparison]::OrdinalIgnoreCase) -or
