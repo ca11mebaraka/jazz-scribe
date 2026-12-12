@@ -3,9 +3,13 @@
 Документ для **владельца** и **локального ИИ-агента** на **Windows 10/11**.  
 Оболочка целевая: **Windows PowerShell 5.1** (не только pwsh 7). Без Elevation / admin для portable-сценариев.
 
+Продукт live: **SaluteJazz** через bridge (`@salutejs/jazz-sdk-web`, каталог `bridge/`) и CLI `jazz-scribe.cmd live` (`src/jazz_scribe/live.py`). Других ВКС-платформ в продукте нет.
+
 Параллельный macOS-план: `docs/verification/client-acceptance-macos-ru.md` — **та же** схема `acceptance-report.json`. В этом файле macOS не править.
 
 **Честно:** этот план **написан в облачном агенте без живого Windows и без прогона на PowerShell 5.1**. Кейсы и команды сверены с tip `main`; PASS/FAIL на ноутбуке заказчика заполняет только локальный агент/владелец. Не прикладывать аудио/видео реальных встреч и не писать секреты в отчёт.
+
+Сверка live: `docs/live-operator-runbook-ru.md`, `src/jazz_scribe/live.py`, `src/jazz_scribe/cli.py`, `bridge/src/sdk_session.mjs`, `bridge/package.json`.
 
 ---
 
@@ -13,16 +17,17 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` | `c3e8e9c08faf1647d6cae78b933d2e4dff1a0d0d` | **0.1.33** |
+| `origin/main` | `9a4432d69cb14e29a6a13e32faad325fd754afe4` | **0.1.33** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
 | PR | Что даёт |
 |----|----------|
-| [#215](https://github.com/ca11mebaraka/jazz-scribe/pull/215) (`4b567ca`) | Portable Ollama CLI + GigaChat path; **пин zip PLACEHOLDER** → install/serve/pull = BLOCKED до owner pin |
-| [#217](https://github.com/ca11mebaraka/jazz-scribe/pull/217) (`8e76710`) | Windows ASR latency harness |
-| [#220](https://github.com/ca11mebaraka/jazz-scribe/pull/220) (`80a0a3f`) | AudioWorklet + ScriptProcessor fallback (`JAZZ_PCM_CAPTURER`) |
-| [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) (`c3e8e9c`) | `/scribe start\|stop\|note` + manual notes |
+| [#215](https://github.com/ca11mebaraka/jazz-scribe/pull/215) (`4b567ca`) | Portable Ollama CLI + GigaChat via `protocol --provider`; **пин zip PLACEHOLDER** → install/serve/pull = BLOCKED до owner pin |
+| [#217](https://github.com/ca11mebaraka/jazz-scribe/pull/217) (`8e76710`) | Windows ASR latency harness (`scripts/measure-asr-latency-windows.cmd`) |
+| [#220](https://github.com/ca11mebaraka/jazz-scribe/pull/220) (`80a0a3f`) | AudioWorklet + ScriptProcessor (`JAZZ_PCM_CAPTURER`) |
+| [#222](https://github.com/ca11mebaraka/jazz-scribe/pull/222) (`9a4432d`) | Epic M1 docs closeout (docs-only; tip main) |
+| [#223](https://github.com/ca11mebaraka/jazz-scribe/pull/223) (`c3e8e9c`) | `/scribe start\|stop\|note` + `manual_notes.jsonl` |
 
 ### Ещё **не** в `main`
 
@@ -30,7 +35,7 @@
 |----|-----------|-------|
 | [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) | **open** | `evals dashboard` MVP → WIN-DASH-\* |
 
-Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать и **не** требовать для приёмки. Issue #61 не закрывать агентом.
+Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать. Issue #61 не закрывать агентом.
 
 Перед прогоном: `gh pr view 224 --json state,mergedAt` — если влит, снять «Требует PR» у WIN-DASH-\*.
 
@@ -40,17 +45,17 @@
 
 ## 1. Жёсткие правила
 
-1. **Синтетика / fixtures** сами по себе **не** дают customer PASS для live-кейсов. Live Zoom/Telemost — только на стенде владельца; **не** прикладывать записи встреч в evidence.
-2. Секреты (Zoom SDK, GigaChat, токены) — **никогда** в `acceptance-report.json`, логах, скриншотах, issue/PR.
-3. **BLOCKED ≠ FAIL.** Нет конференции / MITM-стенда / credentials / owner pin Ollama / PR #224 / артефакта релиза → BLOCKED.
-4. Пороги RSS/DLP — `docs/design/rss-profile-windows-task29-ru.md`, `docs/verification/rss-components-measure-task29-ru.md` (**не** `path-size-v1` / `runtime_fingerprint` — это updater).
-5. Сбой классифицировать: `product_defect` | `environment` | `resource_limit` (или `null` при PASS/SKIPPED/BLOCKED без дефекта продукта).
+1. Live-кейсы = **SaluteJazz** (`jazz-scribe.cmd live` + env `JAZZ_SDK_KEY` / `JAZZ_ROOM_URL` или `JAZZ_ROOM_ID`+`JAZZ_ROOM_PASSWORD`). Синтетика / `live --mock` **не** дают customer PASS для WIN-LIVE-\*. **Не** прикладывать записи встреч в evidence.
+2. Секреты (`JAZZ_SDK_KEY`, `JAZZ_LLM_API_KEY`, GigaChat, токены) — **никогда** в `acceptance-report.json`, логах, скриншотах, issue/PR.
+3. **BLOCKED ≠ FAIL.** Нет комнаты SaluteJazz / MITM-стенда / credentials / owner pin Ollama / PR #224 / артефакта релиза → BLOCKED.
+4. RSS/DLP — `scripts/measure_rss_components.py` + `docs/verification/rss-components-measure-task29-ru.md` / `docs/design/rss-profile-windows-task29-ru.md`. Опциональные пороги alert: `JAZZ_ALERT_RSS_MB`, `JAZZ_ALERT_RSS_GROWTH_MB` (default growth **256** MiB в `live_alerts.py`). **Не** путать с WARN «лимит Windows (~260)» пути в `self_check.py` (MAX_PATH) и **не** с `path-size-v1` updater fingerprint.
+5. Сбой: `failure_class` = `product_defect` | `environment` | `resource_limit` (или `null` при PASS/SKIPPED/BLOCKED без дефекта продукта).
 
 ---
 
 ## 2. Схема `acceptance-report.json` (ровно)
 
-Идентична macOS-плану. **Никаких** дополнительных корневых полей (`git_sha`, `environment`, `summary`, …) и лишних полей в `cases[]`.
+Идентична macOS-плану. **Никаких** дополнительных корневых полей.
 
 ```json
 {
@@ -83,23 +88,21 @@
   artifacts\
 ```
 
-В `notes` можно кратко указать OS/PS-версию, путь установки, метрики (RSS MiB, latency ms), `blocked_by_pr=…` — **не** выносить их в отдельные JSON-поля схемы.
+В `notes`: OS/PS-версия, путь установки, метрики, `blocked_by_pr=…` — **не** отдельные JSON-поля схемы.
 
 ---
 
 ## 3. Протокол агента
 
-1. Зафиксировать `commit` (= tip или SHA артефакта), `version`, `winver` / `[Environment]::OSVersion`, `$PSVersionTable.PSVersion` (целевой **5.1**), путь установки (кириллица — в `notes`).
-2. Идти по матрице **по ID**; P0 → P1 → P2. Один объект в `cases[]` на кейс.
-3. Однозначный вердикт по **PASS** / **FAIL** кейса; иначе **BLOCKED** / **SKIPPED**.
-4. При FAIL — заполнить `failure_class`. При BLOCKED из-за PR — `notes` с `blocked_by_pr=#N`.
-5. Обновить `acceptance-report.json` + краткий `summary.md` (таблица ID → status). Без секретов.
+1. Зафиксировать `commit`, `version`, `winver`, `$PSVersionTable.PSVersion` (целевой **5.1**), путь установки.
+2. Идти по ID: P0 → P1 → P2. Один объект в `cases[]` на кейс.
+3. Вердикт только по **PASS** / **FAIL** кейса; иначе **BLOCKED** / **SKIPPED**.
+4. При FAIL — `failure_class`. При BLOCKED из-за PR — `notes` с `blocked_by_pr=#N`.
+5. Обновить `acceptance-report.json` + `summary.md`. Без секретов.
 
 ---
 
 ## 4. Матрица кейсов
-
-Легенда **Требует PR**: `main` / «—» = tip `c3e8e9c`+; `#224` = dashboard.
 
 ### P0
 
@@ -108,38 +111,38 @@
 |--|--|
 | **Приоритет** | P0 |
 | **Цель** | Portable zip стартует без UAC |
-| **Предусловия** | Артефакт канала (alpha/beta/stable) для `0.1.33`+; права пользователя без Elevation |
-| **Шаги** | Распаковать в `%USERPROFILE%\jazz-scribe` (или иной user-writable путь) → launcher/`--version` без UAC |
-| **Ожидание** | Старт без запроса Elevation; версия совпадает с манифестом релиза |
-| **PASS** | exit 0 у `--version`/launcher **и** нет UAC prompt |
-| **FAIL** | Нужен admin/UAC **или** launcher не стартует / версия не совпадает |
-| **Артефакты** | `logs/WIN-PORTABLE-01.log`; путь установки в `notes` |
+| **Предусловия** | Артефакт канала для `0.1.33`+; user-writable путь (не `Program Files`) |
+| **Шаги** | Распаковать → из каталога: `jazz-scribe.cmd --version` (или `python -m jazz_scribe --version`) без UAC |
+| **Ожидание** | Старт без Elevation; версия `0.1.33`+ |
+| **PASS** | exit 0 **и** нет UAC prompt |
+| **FAIL** | Нужен admin/UAC **или** launcher не стартует |
+| **Артефакты** | `logs/WIN-PORTABLE-01.log` |
 | **Требует PR** | `main` |
 
 #### WIN-PORTABLE-02 — Кириллический путь установки
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Unicode-путь не ломает CLI/bridge |
-| **Предусловия** | WIN-PORTABLE-01 или эквивалентный zip; каталог вида `…\Документы\ДжазСкрайб` |
-| **Шаги** | Распаковать/запустить из кириллического пути; короткий CLI smoke; при возможности — создать файл сессии |
-| **Ожидание** | Нет `ENOENT` / `UnicodeEncodeError`; файлы создаются |
-| **PASS** | CLI exit 0 из кириллического пути; нет Unicode-traceback в логе |
-| **FAIL** | Traceback / невозможность создать файл из-за пути |
-| **Артефакты** | `logs/WIN-PORTABLE-02.log` (пути без секретов) |
+| **Цель** | Unicode-путь не ломает CLI |
+| **Предусловия** | Каталог вида `…\Документы\ДжазСкрайб` |
+| **Шаги** | `jazz-scribe.cmd doctor --no-network` или `--version` из кириллического пути |
+| **Ожидание** | Нет `UnicodeEncodeError` / `ENOENT` из-за пути |
+| **PASS** | exit 0; нет Unicode-traceback |
+| **FAIL** | Traceback / не стартует из-за пути |
+| **Артефакты** | `logs/WIN-PORTABLE-02.log` |
 | **Требует PR** | `main` |
 
-#### WIN-DLP-01 — RSS / рабочий набор vs budget (~260 MiB WARN)
+#### WIN-DLP-01 — RSS measure (компоненты / дерево)
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | RSS idle + короткий join в бюджете WARN≈260 MiB |
-| **Предусловия** | Portable install; `scripts/measure_rss_components.py` (см. `docs/verification/rss-components-measure-task29-ru.md`); **не** путать с `path-size-v1` |
-| **Шаги** | `python scripts/measure_rss_components.py` (или эквивалент из task29 docs) на idle + короткий join; сравнить с порогом из `docs/design/rss-profile-windows-task29-ru.md` / release notes |
-| **Ожидание** | JSON measure; idle/join не превышают hard-fail без объяснения; WARN допустим как метрика, если политика канала так говорит |
-| **PASS** | Measure exit 0 **и** RSS ≤ hard-fail бюджета (WARN-only не автоматический FAIL) |
-| **FAIL** | Hard-fail превышен без `resource_limit`-обоснования **или** measure падает traceback |
-| **Артефакты** | JSON measure → `artifacts/`; RSS числа в `notes` |
+| **Цель** | Снять RSS idle / короткий сценарий через task29 measure |
+| **Предусловия** | `scripts/measure_rss_components.py`; см. `docs/verification/rss-components-measure-task29-ru.md`. **Не** `path-size-v1`. **Не** путать с self-check WARN «лимит Windows (~260)» (MAX_PATH) |
+| **Шаги** | `python scripts/measure_rss_components.py` (эквивалент из task29 docs); при live — смотреть `run_meta` `peak_rss_mb` / schema 2 tree fields |
+| **Ожидание** | JSON measure; числа в MiB. Пороги: env `JAZZ_ALERT_RSS_MB` / `JAZZ_ALERT_RSS_GROWTH_MB` (default growth 256) если включены alerts — иначе зафиксировать метрики без выдуманного «260 MiB RSS» |
+| **PASS** | Measure exit 0 **и** есть числовые RSS MiB в артефакте |
+| **FAIL** | Traceback measure **или** hard alert сработал без `resource_limit`-notes |
+| **Артефакты** | JSON → `artifacts/`; числа в `notes` |
 | **Требует PR** | `main` |
 
 #### WIN-PS51-01 — PowerShell 5.1 совместимость скриптов
@@ -147,115 +150,115 @@
 |--|--|
 | **Приоритет** | P0 |
 | **Цель** | Скрипты не требуют синтаксиса PS7 |
-| **Предусловия** | Windows PowerShell **5.1** (`$PSVersionTable.PSVersion`); файлы `scripts\measure-asr-latency-windows.cmd` / `.ps1` на tip |
-| **Шаги** | В PS 5.1: `$PSVersionTable`; smoke `scripts\measure-asr-latency-windows.cmd` (или documented `.ps1`) |
-| **Ожидание** | Нет ошибки парсера PS7-only; smoke exit 0 (или документированный non-zero без SyntaxError) |
-| **PASS** | Major=5, Minor=1 **и** нет parser/syntax error |
-| **FAIL** | SyntaxError / требуется pwsh 7 для базового скрипта |
-| **Артефакты** | `logs/WIN-PS51-01.log` с `$PSVersionTable` |
+| **Предусловия** | Windows PowerShell **5.1**; `scripts\measure-asr-latency-windows.cmd` |
+| **Шаги** | `$PSVersionTable`; smoke `scripts\measure-asr-latency-windows.cmd` |
+| **Ожидание** | Нет parser error PS7-only |
+| **PASS** | Major=5 Minor=1 **и** нет SyntaxError |
+| **FAIL** | SyntaxError / нужен только pwsh 7 |
+| **Артефакты** | `logs/WIN-PS51-01.log` |
 | **Требует PR** | `main` |
 
 #### WIN-CA-01 — `--trust-system-ca` / корпоративный MITM
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | TLS через system CA в MITM-среде |
-| **Предусловия** | CLI с `--trust-system-ca` (`docs/cli-options-ru.md`); желателен MITM/прокси-стенд |
-| **Шаги** | Запуск с `--trust-system-ca`; HTTPS к нужному endpoint **без** записи токенов |
-| **Ожидание** | Handshake OK **или** нет стенда → BLOCKED |
-| **PASS** | TLS OK при включённом флаге на MITM-стенде |
-| **FAIL** | На MITM-стенде handshake fails при корректном system CA / флаге |
-| **Артефакты** | `logs/WIN-CA-01.log` (без сертификатов/токенов) |
+| **Цель** | TLS через Windows CA store для bridge/Chromium |
+| **Предусловия** | Флаг `live --trust-system-ca` (`cli.py`); MITM-стенд желателен |
+| **Шаги** | `jazz-scribe.cmd live --trust-system-ca` (или mock+флаг на стенде); без записи токенов |
+| **Ожидание** | Лог «TLS: trusting the Windows certificate store» / NODE_USE_SYSTEM_CA; handshake OK **или** BLOCKED без MITM |
+| **PASS** | На MITM-стенде TLS OK с флагом |
+| **FAIL** | На MITM-стенде handshake fails при корректном CA + флаге |
+| **Артефакты** | `logs/WIN-CA-01.log` (без сертификатов/ключей) |
 | **Требует PR** | `main` |
 
 #### WIN-AW-01 — AudioWorklet capturer (`auto`)
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Default capturer выбирает worklet при поддержке |
-| **Предусловия** | Tip с #220; live или bridge-стенд; `JAZZ_PCM_CAPTURER=auto` (default) |
-| **Шаги** | Join/короткая сессия; проверить лог capturer |
-| **Ожидание** | PCM пишется; при наличии worklet нет ложного «AudioWorklet unavailable» |
-| **PASS** | Сессия пишет PCM **и** режим capturer = worklet (или auto→worklet) при поддержке |
+| **Цель** | Default `JAZZ_PCM_CAPTURER=auto` выбирает worklet при поддержке |
+| **Предусловия** | Tip с #220; SaluteJazz live **или** `live --mock`; env unset или `auto` |
+| **Шаги** | Короткий `live` / mock; проверить `logs\bridge-*.log` на capturer |
+| **Ожидание** | PCM/`set_pcm_capture` в events; при worklet нет ложного unavailable |
+| **PASS** | Есть PCM/events **и** режим worklet (или auto→worklet) при поддержке |
 | **FAIL** | Нет PCM / crash при доступном worklet |
-| **Артефакты** | фрагмент лога capturer в `logs/WIN-AW-01.log` |
+| **Артефакты** | `logs/WIN-AW-01.log` / фрагмент bridge log |
 | **Требует PR** | `main` (#220) |
 
 #### WIN-AW-02 — Fallback ScriptProcessor
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Явный fallback не роняет запись |
-| **Предусловия** | Tip с #220; можно выставить `JAZZ_PCM_CAPTURER=scriptprocessor` |
-| **Шаги** | `JAZZ_PCM_CAPTURER=scriptprocessor` → короткий join |
-| **Ожидание** | Fallback/режим scriptprocessor; запись жива; WARN в логе допустим |
-| **PASS** | Режим scriptprocessor **и** PCM/сессия без crash |
-| **FAIL** | Crash / нет записи при forced scriptprocessor |
+| **Цель** | Forced scriptprocessor не роняет запись |
+| **Предусловия** | `JAZZ_PCM_CAPTURER=scriptprocessor` (`bridge/src/sdk_session.mjs`) |
+| **Шаги** | Установить env → короткий `live` / mock |
+| **Ожидание** | Режим scriptprocessor; запись жива; WARN fallback допустим при auto |
+| **PASS** | Режим scriptprocessor **и** нет crash |
+| **FAIL** | Crash / нет записи |
 | **Артефакты** | `logs/WIN-AW-02.log` |
 | **Требует PR** | `main` (#220) |
 
-#### WIN-MP3-01 — MP3 / PyAV путь записи
+#### WIN-WAV-01 — WAV recordings + PyAV decode path
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Сессия даёт ненулевой медиафайл |
-| **Предусловия** | Рабочий install; сценарий записи по user-guide |
-| **Шаги** | Завершить сессию → проверить MP3/контейнер на диске |
-| **Ожидание** | Файл > 0 байт; открывается; нет PyAV traceback |
-| **PASS** | `length(file) > 0` **и** нет PyAV traceback в логе |
-| **FAIL** | Пустой/отсутствующий файл **или** PyAV traceback |
-| **Артефакты** | путь+size в `notes`; `logs/WIN-MP3-01.log` |
+| **Цель** | Live пишет WAV; selftest MP3→PCM через PyAV |
+| **Предусловия** | (A) live/mock сессия **или** (B) `selftest --mp3-dir` с файлами `.mp3` (portable с пакетом `av`) |
+| **Шаги** | A: после `live` проверить `meetings\<id>\recordings\*.wav`. B: `jazz-scribe.cmd selftest --mode offline --mp3-dir <dir> …` (см. `selftest/mp3_dir.py`) |
+| **Ожидание** | WAV > 0 байт **или** MP3 успешно декодирован PyAV (без traceback «нет PyAV») |
+| **PASS** | Хотя бы один путь (A или B) даёт ненулевой WAV/успешный decode |
+| **FAIL** | Пустые recordings при живом PCM **или** PyAV/ffmpeg decode fail на валидном mp3 в portable |
+| **Артефакты** | путь+size в `notes`; лог selftest |
 | **Требует PR** | `main` |
 
-#### WIN-LIVE-01 — Live Zoom/Telemost (#59 context)
+#### WIN-LIVE-01 — Live SaluteJazz (`jazz-scribe live`)
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Живой join 2–3 мин |
-| **Предусловия** | Аккаунт/SDK credentials владельца; **не** synthetic-only; согласие на live |
-| **Шаги** | Реальный join → 2–3 мин речи → stop; проверить protocol/transcript пути |
-| **Ожидание** | Join/leave стабильны; артефакты на диске. Нет аккаунта → BLOCKED |
-| **PASS** | Join+leave без crash **и** есть protocol/transcript файл(ы) |
-| **FAIL** | Crash / невозможность leave при валидных credentials |
-| **Артефакты** | пути (без PII/аудио) в `evidence`; **не** прикладывать записи встреч |
+| **Цель** | Реальный join в комнату SaluteJazz 2–3 мин |
+| **Предусловия** | `.env` с `JAZZ_SDK_KEY` и `JAZZ_ROOM_URL` **или** `JAZZ_ROOM_ID`+`JAZZ_ROOM_PASSWORD`; сеть до `salutejazz.ru`; **не** `--mock`. См. `docs/live-operator-runbook-ru.md` |
+| **Шаги** | `jazz-scribe.cmd preflight` → `jazz-scribe.cmd live` (опц. `--room-url`); 2–3 мин; Ctrl+C; `meetings list` |
+| **Ожидание** | Bridge+Chromium; бот в roster; `transcript.md` / `protocol.md` / `events.jsonl`. Нет ключа/комнаты → **BLOCKED** |
+| **PASS** | Join+leave (Ctrl+C) без crash **и** есть `meetings\<id>\transcript.md` или `events.jsonl` > 0 |
+| **FAIL** | Crash / невозможность leave при валидных env |
+| **Артефакты** | пути meeting (без PII/аудио/ключей) |
 | **Требует PR** | `main` |
 
 #### WIN-LATENCY-01 — Harness `measure-asr-latency-windows`
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Harness #217 даёт latency JSON/лог |
-| **Предусловия** | Tip с #217; PS 5.1; `scripts\measure-asr-latency-windows.cmd` |
-| **Шаги** | Запуск cmd/ps1 на короткий прогон |
-| **Ожидание** | exit 0; метрики latency в отчёте |
-| **PASS** | exit 0 **и** в артефакте есть числовые latency fields |
-| **FAIL** | Non-zero без documented причины **или** пустой отчёт |
-| **Артефакты** | путь harness report → `artifacts/` |
+| **Цель** | Harness #217 даёт latency отчёт |
+| **Предусловия** | `scripts\measure-asr-latency-windows.cmd` (+ `.ps1` / `measure_asr_latency_windows.py`); PS 5.1 |
+| **Шаги** | Запуск cmd на короткий прогон |
+| **Ожидание** | exit 0; числовые latency fields |
+| **PASS** | exit 0 **и** есть latency metrics в артефакте |
+| **FAIL** | Non-zero без documented причины / пустой отчёт |
+| **Артефакты** | harness report → `artifacts/` |
 | **Требует PR** | `main` (#217) |
 
 #### WIN-UPD-01 — Updater канала
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Update check канала не ломает install |
-| **Предусловия** | `scripts\update-jazz-scribe.cmd` (или `.ps1`); канал alpha/beta/stable; **не** форсировать prod без согласия. Fingerprint updater = `path-size-v1` (`scripts/runtime_fingerprint.*`), отдельно от RSS |
-| **Шаги** | Check текущего канала; при офлайне — зафиксировать |
-| **Ожидание** | Check отрабатывает **или** BLOCKED «нет update server / офлайн» |
-| **PASS** | Check завершился без порчи install **и** `--version` после check OK |
-| **FAIL** | Install повреждён / launcher не стартует после check |
-| **Артефакты** | `logs/WIN-UPD-01.log` (без URL с токенами) |
+| **Цель** | `scripts\update-jazz-scribe.cmd` check не ломает install |
+| **Предусловия** | Скрипт updater; канал alpha/beta/stable; не форсировать prod. Fingerprint = `path-size-v1` (`scripts/runtime_fingerprint.py`), отдельно от RSS |
+| **Шаги** | `scripts\update-jazz-scribe.cmd -DryRun` (как в runbook) или check канала |
+| **Ожидание** | Check OK **или** BLOCKED офлайн |
+| **PASS** | Check без порчи install **и** `--version` после OK |
+| **FAIL** | Install повреждён |
+| **Артефакты** | `logs/WIN-UPD-01.log` |
 | **Требует PR** | `main` |
 
-#### WIN-OLLAMA-01 — `llm` CLI / `ollama-status` на tip
+#### WIN-OLLAMA-01 — `llm` CLI / `ollama-status`
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Подкоманды Ollama видны на tip (#215) |
-| **Предусловия** | Tip `main` с #215; `PYTHONPATH=src` или portable CLI |
-| **Шаги** | `python -m jazz_scribe llm -h`; `llm ollama-status` |
-| **Ожидание** | В help есть `ollama-install|serve|stop|status|pull`; status не traceback (serve может быть down) |
-| **PASS** | Help содержит все пять подкоманд **и** `ollama-status` exit 0 (или документированный «not running») |
-| **FAIL** | Нет подкоманд **или** traceback |
+| **Цель** | Подкоманды Ollama на tip (#215) |
+| **Предусловия** | Tip с #215 |
+| **Шаги** | `jazz-scribe.cmd llm -h`; `llm ollama-status` |
+| **Ожидание** | Есть `ollama-install|serve|stop|status|pull` |
+| **PASS** | Help содержит пять подкоманд **и** status без traceback |
+| **FAIL** | Нет подкоманд / traceback |
 | **Артефакты** | `logs/WIN-OLLAMA-01.log` |
 | **Требует PR** | `main` (#215) |
 
@@ -263,52 +266,52 @@
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Install только с filled pin; иначе BLOCKED |
-| **Предусловия** | Файл `packaging/ollama.manifest.json`; **не** выдумывать sha256 |
-| **Шаги** | Прочитать manifest; если `pin_status=unfilled` / PLACEHOLDER → STOP. Иначе `llm ollama-install` |
-| **Ожидание** | На момент плана pin PLACEHOLDER → **BLOCKED**. После pin: install без admin, sha256 OK |
-| **PASS** | (только при filled pin) install exit 0 **и** sha256 совпал |
-| **FAIL** | (при filled pin) install failed / hash mismatch / потребовался admin |
-| **Артефакты** | поля manifest (`version`,`pin_status`, префикс sha256) в `notes` — без бинарников |
-| **Требует PR** | `main` (блокер = **owner pin**, не PR) |
+| **Цель** | Install только с filled pin |
+| **Предусловия** | `packaging/ollama.manifest.json`; **не** выдумывать sha256 |
+| **Шаги** | Прочитать manifest; PLACEHOLDER/`pin_status=unfilled` → STOP. Иначе `llm ollama-install` |
+| **Ожидание** | Сейчас pin PLACEHOLDER → **BLOCKED**. После pin: install без admin |
+| **PASS** | (filled pin) install exit 0 **и** sha256 OK |
+| **FAIL** | (filled pin) fail / hash mismatch / admin |
+| **Артефакты** | `version`/`pin_status`/префикс sha256 в `notes` |
+| **Требует PR** | `main` (блокер = **owner pin**) |
 
-#### WIN-GIGACHAT-01 — GigaChat через protocol `--provider`
+#### WIN-GIGACHAT-01 — `protocol --provider gigachat`
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Provider path GigaChat отрабатывает |
-| **Предусловия** | Tip с #215; credentials владельца **или** явное отсутствие → BLOCKED |
-| **Шаги** | Protocol/`--provider` GigaChat по user-guide (секреты только в env) |
-| **Ожидание** | Успешный ответ **или** BLOCKED «нет credentials» |
+| **Цель** | GigaChat через protocol provider |
+| **Предусловия** | Папка встречи с transcript; credentials → env `JAZZ_LLM_API_KEY`; нужен `--allow-cloud`. Нет credentials → BLOCKED |
+| **Шаги** | `jazz-scribe.cmd protocol <meeting> --provider gigachat --allow-cloud` (секреты только env) |
+| **Ожидание** | exit 0 **или** BLOCKED без ключа |
 | **PASS** | exit 0 при валидных credentials |
-| **FAIL** | Traceback / non-zero при валидных credentials |
-| **Артефакты** | exit code + длина ответа в `notes` (**без** текста/токенов) |
+| **FAIL** | Traceback при валидных credentials + allow-cloud |
+| **Артефакты** | exit code в `notes` (без текста/токенов) |
 | **Требует PR** | `main` (#215) |
 
-#### WIN-SCRIBE-CMD-01 — `/scribe start|stop|note`
+#### WIN-SCRIBE-CMD-01 — `/scribe start|note|stop`
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Chat-команды #223 пишут manual notes |
-| **Предусловия** | Tip с #223; чат конференции или documented dry path |
-| **Шаги** | `/scribe start` → `/scribe note тест` → `/scribe stop`; проверить `manual_notes.jsonl` / protocol |
-| **Ожидание** | Ack; заметка в одну линию; нет markdown-injection |
-| **PASS** | Все три команды ack **и** есть запись в `manual_notes.jsonl`/protocol |
-| **FAIL** | Команда не ack / нет записи / injection заголовков |
-| **Артефакты** | пути артефактов (redacted) |
+| **Цель** | Chat-команды #223 |
+| **Предусловия** | Live SaluteJazz; `JAZZ_SCRIBE_OPERATORS` = display name оператора; tip #223 |
+| **Шаги** | В чате: `/scribe start` → `/scribe note тест` → `/scribe stop` затем `/scribe stop confirm` (или `leave confirm`); проверить `manual_notes.jsonl` |
+| **Ожидание** | Ack; заметка в одну линию; leave по confirm |
+| **PASS** | start+note записаны **и** `manual_notes.jsonl` существует |
+| **FAIL** | Команды игнор при корректном operators / нет записи note |
+| **Артефакты** | пути meeting artifacts (redacted) |
 | **Требует PR** | `main` (#223) |
 
 #### WIN-JEV-01 — Jev-гейт релизного артефакта
 | | |
 |--|--|
 | **Приоритет** | P0 |
-| **Цель** | Используемый артефакт прошёл обязательный Jev gate |
-| **Предусловия** | Релизный/CI артефакт с историей #210; доступ к check run или локальному jev |
-| **Шаги** | Сверить Jev check для артефакта; при отсутствии gate → BLOCKED |
-| **Ожидание** | Gate зелёный **или** BLOCKED «артефакт без gate» |
-| **PASS** | Есть успешный Jev check run для данного артефакта/SHA |
-| **FAIL** | Jev красный при заявленном релизном артефакте |
-| **Артефакты** | URL check run в `evidence` |
+| **Цель** | Релизный артефакт с обязательным Jev acceptance |
+| **Предусловия** | Workflow `jev-acceptance.yml` / check run; ключ `TYPESAFE_API_KEY` только в CI secrets |
+| **Шаги** | Сверить Jev check для артефакта/SHA |
+| **Ожидание** | Зелёный check **или** BLOCKED «нет gate / не релизный PR» |
+| **PASS** | Успешный Jev check run для артефакта |
+| **FAIL** | Jev красный на заявленном релизном артефакте |
+| **Артефакты** | URL check run |
 | **Требует PR** | `main` |
 
 ---
@@ -319,12 +322,12 @@
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | Strict worklet: fail-fast без silent fallback |
-| **Предусловия** | Tip #220; возможность выставить `JAZZ_PCM_CAPTURER=worklet` |
-| **Шаги** | Forced worklet; на среде без AudioWorklet ожидать явную ошибку |
-| **Ожидание** | При поддержке — PASS; без support — явная ошибка (не silent scriptprocessor) |
-| **PASS** | Worklet OK **или** явный fail-fast message без silent fallback |
-| **FAIL** | Silent fallback при `worklet` **или** непонятный crash |
+| **Цель** | Strict worklet: fail-fast (сообщение в `pcm_worklet_core.mjs`) |
+| **Предусловия** | Env `JAZZ_PCM_CAPTURER=worklet` |
+| **Шаги** | Forced worklet; без AudioWorklet — явная ошибка |
+| **Ожидание** | OK на support **или** явный fail-fast без silent fallback |
+| **PASS** | Worklet OK **или** сообщение `AudioWorklet unavailable but JAZZ_PCM_CAPTURER=worklet requires it` |
+| **FAIL** | Silent fallback на scriptprocessor при `worklet` |
 | **Артефакты** | `logs/WIN-AW-03.log` |
 | **Требует PR** | `main` (#220) |
 
@@ -332,13 +335,13 @@
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | p50/p95 scriptprocessor vs auto/worklet |
-| **Предусловия** | WIN-LATENCY-01 возможен; два режима capturer |
-| **Шаги** | Harness при `scriptprocessor` и `auto`/`worklet`; сравнить |
-| **Ожидание** | Метрики записаны; регрессия > порога владельца → FAIL |
-| **PASS** | Обе метрики записаны **и** регрессия ≤ порога (порог в `notes`) |
-| **FAIL** | Регрессия > порога **или** harness падает в одном из режимов |
-| **Артефакты** | таблица metrics в `notes` / `artifacts/` |
+| **Цель** | Сравнить harness при разных `JAZZ_PCM_CAPTURER` |
+| **Предусловия** | WIN-LATENCY-01 возможен |
+| **Шаги** | Прогоны при `scriptprocessor` и `auto`/`worklet` |
+| **Ожидание** | Метрики записаны; порог регрессии — в `notes` владельца |
+| **PASS** | Обе метрики есть **и** регрессия ≤ порога |
+| **FAIL** | Регрессия > порога / harness падает |
+| **Артефакты** | metrics в `notes` |
 | **Требует PR** | `main` (#217) |
 
 #### WIN-OLLAMA-03 — `ollama-serve` + `pull`
@@ -346,25 +349,25 @@
 |--|--|
 | **Приоритет** | P1 |
 | **Цель** | Serve+pull после filled pin |
-| **Предусловия** | WIN-OLLAMA-02 PASS (filled pin); сеть; loopback |
-| **Шаги** | `ollama-serve` на `127.0.0.1:11434` → `pull` `default_model` → `ollama-status` |
-| **Ожидание** | Пока PLACEHOLDER → **BLOCKED**. После pin: serve/pull OK |
-| **PASS** | Serve up **и** model в status после pull |
-| **FAIL** | Serve/pull fail при filled pin |
-| **Артефакты** | status вывод (без секретов); PID в `notes` |
+| **Предусловия** | WIN-OLLAMA-02 PASS; loopback `127.0.0.1:11434` |
+| **Шаги** | `llm ollama-serve` → `llm pull` default_model → `ollama-status` |
+| **Ожидание** | PLACEHOLDER → BLOCKED; иначе serve/pull OK |
+| **PASS** | Serve up **и** model в status |
+| **FAIL** | Fail при filled pin |
+| **Артефакты** | status (без секретов) |
 | **Требует PR** | `main` |
 
-#### WIN-SCRIBE-CMD-02 — `/scribe note` нормализация пробелов
+#### WIN-SCRIBE-CMD-02 — `/scribe note` нормализация
 | | |
 |--|--|
 | **Приоритет** | P1 |
 | **Цель** | LF/CR → одна строка; без `---` injection |
-| **Предусловия** | WIN-SCRIBE-CMD-01 возможен |
-| **Шаги** | `/scribe note` с LF/CR в тексте |
-| **Ожидание** | Одна строка в `manual_notes.jsonl`; protocol без injection |
-| **PASS** | Ровно одна линия заметки **и** нет `---` injection |
-| **FAIL** | Многострочная запись / injection заголовков |
-| **Артефакты** | redacted sample-строка в `notes` |
+| **Предусловия** | WIN-SCRIBE-CMD-01 |
+| **Шаги** | `/scribe note` с LF/CR |
+| **Ожидание** | Одна линия в `manual_notes.jsonl` |
+| **PASS** | Одна линия **и** нет `---` injection |
+| **FAIL** | Многострочность / injection |
+| **Артефакты** | redacted sample в `notes` |
 | **Требует PR** | `main` (#223) |
 
 #### WIN-DASH-01 — `evals dashboard` CLI
@@ -372,11 +375,11 @@
 |--|--|
 | **Приоритет** | P1 |
 | **Цель** | Подкоманда `evals dashboard` |
-| **Предусловия** | До merge #224 на tip команды нет → BLOCKED. После merge / checkout ветки PR — CLI доступен |
-| **Шаги** | `python -m jazz_scribe evals dashboard --help` |
-| **Ожидание** | До merge: invalid choice → BLOCKED (`notes`: `blocked_by_pr=224`). После: help exit 0 |
-| **PASS** | Help exit 0 **и** видны `--evals-dir`/`--out-dir` |
-| **FAIL** | После появления команды — traceback / help отсутствует |
+| **Предусловия** | До merge #224 на tip нет → BLOCKED. После — CLI есть |
+| **Шаги** | `jazz-scribe.cmd evals dashboard --help` |
+| **Ожидание** | До merge: invalid choice → BLOCKED (`blocked_by_pr=224`). После: help exit 0 |
+| **PASS** | Help exit 0 с `--evals-dir`/`--out-dir` |
+| **FAIL** | После появления команды — traceback |
 | **Артефакты** | `logs/WIN-DASH-01.log` |
 | **Требует PR** | **#224** |
 
@@ -384,12 +387,12 @@
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | Dashboard строит HTML/MD из fixture schema 2 |
-| **Предусловия** | #224 влит или checkout ветки; fixture `tests/fixtures/evals_dashboard/` / example |
-| **Шаги** | `evals dashboard` на fixture → проверить `index.html` / `summary.md` |
-| **Ожидание** | Артефакты без traceback; schema 2 fields отражены. Без #224 → BLOCKED |
+| **Цель** | HTML/MD из fixture schema 2 |
+| **Предусловия** | #224 влит или checkout ветки PR |
+| **Шаги** | `evals dashboard` на fixture → `index.html` / `summary.md` |
+| **Ожидание** | Артефакты без traceback. Без #224 → BLOCKED |
 | **PASS** | HTML и MD существуют **и** нет traceback |
-| **FAIL** | Traceback / пустой вывод при наличии #224 |
+| **FAIL** | Traceback при наличии #224 |
 | **Артефакты** | пути HTML/MD |
 | **Требует PR** | **#224** |
 
@@ -397,13 +400,13 @@
 | | |
 |--|--|
 | **Приоритет** | P1 |
-| **Цель** | Нет монотонного роста RSS после 2× join/leave |
-| **Предусловия** | WIN-DLP-01 measure доступен; возможность 2× join/leave |
-| **Шаги** | join/leave ×2; снять RSS после второго leave |
-| **Ожидание** | Рост в пределах бюджета / GC-объяснения |
-| **PASS** | RSS после 2-го leave ≤ бюджета (числа в `notes`) |
-| **FAIL** | Монотонный рост сверх hard-fail без объяснения |
-| **Артефакты** | measure JSON до/после |
+| **Цель** | RSS после 2× live/leave не растёт сверх growth alert без объяснения |
+| **Предусловия** | WIN-DLP-01; возможность 2× `live` (SaluteJazz или mock) |
+| **Шаги** | 2× start/stop; снять RSS / `peak_rss_mb` |
+| **Ожидание** | Рост в пределах `JAZZ_ALERT_RSS_GROWTH_MB` или явный `resource_limit` |
+| **PASS** | Рост ≤ порога (числа в `notes`) |
+| **FAIL** | Монотонный рост сверх порога без объяснения |
+| **Артефакты** | measure / run_meta |
 | **Требует PR** | `main` |
 
 ---
@@ -414,13 +417,13 @@
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | Quoting cmd/PS не ломает launcher |
-| **Предусловия** | Zip; путь вида `C:\jazz scribe (test)\app` |
-| **Шаги** | Распаковать/запустить `--version` из пути с пробелами/скобками |
+| **Цель** | Quoting не ломает `jazz-scribe.cmd` |
+| **Предусловия** | Путь вида `C:\jazz scribe (test)\app` |
+| **Шаги** | `--version` из пути |
 | **Ожидание** | exit 0 |
-| **PASS** | `--version` exit 0 |
-| **FAIL** | Ошибка quoting / не стартует |
-| **Артефакты** | `logs/WIN-PORTABLE-03.log` |
+| **PASS** | exit 0 |
+| **FAIL** | Ошибка quoting |
+| **Артефакты** | лог |
 | **Требует PR** | `main` |
 
 #### WIN-CA-02 — Офлайн отказ TLS понятен
@@ -428,50 +431,50 @@
 |--|--|
 | **Приоритет** | P2 |
 | **Цель** | Понятная ошибка без сети; нет zombie |
-| **Предусловия** | Возможность отключить сеть / блокировать DNS |
-| **Шаги** | Запрос к API без сети |
+| **Предусловия** | Можно отключить сеть |
+| **Шаги** | `live` без сети (без `--mock` если нужен TLS к серверу) |
 | **Ожидание** | Понятное сообщение; процесс завершается |
-| **PASS** | Есть понятная ошибка **и** процесс не остаётся zombie |
-| **FAIL** | Hang/zombie **или** traceback без user-facing текста |
-| **Артефакты** | текст ошибки (без секретов) в логе |
+| **PASS** | Понятная ошибка **и** не zombie |
+| **FAIL** | Hang/zombie |
+| **Артефакты** | лог (без секретов) |
 | **Требует PR** | `main` |
 
 #### WIN-UPD-02 — Abort update не корраптит install
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | Прерванный download не ломает предыдущую версию |
-| **Предусловия** | Updater допускает interrupt; WIN-UPD-01 возможен |
-| **Шаги** | Начать update → прервать download → `--version` |
+| **Цель** | Прерванный download не ломает версию |
+| **Предусловия** | Updater допускает interrupt |
+| **Шаги** | Начать update → прервать → `--version` |
 | **Ожидание** | Предыдущая версия запускается |
-| **PASS** | `--version` exit 0 после abort |
-| **FAIL** | Install повреждён / не запускается |
-| **Артефакты** | `logs/WIN-UPD-02.log` |
+| **PASS** | `--version` exit 0 |
+| **FAIL** | Install повреждён |
+| **Артефакты** | лог |
 | **Требует PR** | `main` |
 
 #### WIN-OLLAMA-04 — Чужой listen на 11434 не kill
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | `ollama-stop` не убивает чужой процесс |
-| **Предусловия** | Можно поднять чужой listen на `127.0.0.1:11434` **или** BLOCKED |
+| **Цель** | `ollama-stop` не убивает чужой процесс (`ollama_runtime.py`) |
+| **Предусловия** | Чужой listen на `127.0.0.1:11434` **или** BLOCKED |
 | **Шаги** | Чужой listen → `llm ollama-stop` → проверить что чужой жив |
-| **Ожидание** | Чужой процесс жив; documented behavior |
-| **PASS** | Чужой PID/listen жив после `ollama-stop` |
+| **Ожидание** | Сообщение «не убиваем чужой процесс» / stop пропущен |
+| **PASS** | Чужой listen жив после stop |
 | **FAIL** | Чужой процесс убит |
-| **Артефакты** | статус порта до/после в `notes` |
+| **Артефакты** | статус порта в `notes` |
 | **Требует PR** | `main` (#215) |
 
 #### WIN-JEV-02 — Красный Jev не маскировать
 | | |
 |--|--|
 | **Приоритет** | P2 |
-| **Цель** | При красном gate сохранить evidence, не «чинить» без владельца |
-| **Предусловия** | Известный красный Jev check **или** SKIPPED если такого нет |
-| **Шаги** | Зафиксировать URL/лог красного gate |
-| **Ожидание** | Статус FAIL или BLOCKED с ссылкой; не скрывать |
-| **PASS** | (информативно) evidence красного gate сохранён; не выдано ложного PASS |
-| **FAIL** | Красный gate объявлен PASS / evidence уничтожен |
+| **Цель** | Красный gate сохранить evidence |
+| **Предусловия** | Известный красный Jev **или** SKIPPED |
+| **Шаги** | Зафиксировать URL/лог |
+| **Ожидание** | FAIL/BLOCKED со ссылкой; не ложный PASS |
+| **PASS** | Evidence сохранён; не объявлен PASS |
+| **FAIL** | Красный gate скрыт / объявлен PASS |
 | **Артефакты** | URL check run |
 | **Требует PR** | `main` |
 
@@ -482,16 +485,16 @@
 | Тема | Кейсы |
 |------|-------|
 | Portable | WIN-PORTABLE-01..03 |
-| DLP / RAM / ~260 WARN | WIN-DLP-01..02 |
+| DLP / RAM | WIN-DLP-01..02 (alerts; **не** «260 MiB» path-WARN) |
 | Кириллица | WIN-PORTABLE-02 |
 | PowerShell 5.1 | WIN-PS51-01 |
 | trust-system-ca | WIN-CA-01..02 |
 | AudioWorklet | WIN-AW-01..03 |
-| MP3 / PyAV | WIN-MP3-01 |
-| Live / #59 | WIN-LIVE-01 |
+| WAV / PyAV | WIN-WAV-01 |
+| Live SaluteJazz | WIN-LIVE-01 |
 | Latency / #217 | WIN-LATENCY-01..02 |
 | Updater | WIN-UPD-01..02 |
-| Ollama | WIN-OLLAMA-01..04 (pin PLACEHOLDER → BLOCKED install/serve/pull) |
+| Ollama | WIN-OLLAMA-01..04 |
 | GigaChat | WIN-GIGACHAT-01 |
 | `/scribe` | WIN-SCRIBE-CMD-01..02 |
 | Jev | WIN-JEV-01..02 |
@@ -499,17 +502,17 @@
 
 ## 6. Сводка счётчиков
 
-| Приоритет | Всего | На tip `main` | Требует #224 | Типичный BLOCKED без стенда/pin |
-|-----------|------:|--------------:|-------------:|----------------------------------|
-| P0 | 16 | 16 | 0 | OLLAMA-02 pin; LIVE/CA/GigaChat без стенда |
-| P1 | 7 | 5 | 2 | OLLAMA-03; DASH-\* |
-| P2 | 5 | 5 | 0 | OLLAMA-04 без чужого listen |
-| **Итого** | **28** | **26** | **2** | |
+| Приоритет | Всего | На tip `main` | Требует #224 |
+|-----------|------:|--------------:|-------------:|
+| P0 | 16 | 16 | 0 |
+| P1 | 7 | 5 | 2 |
+| P2 | 5 | 5 | 0 |
+| **Итого** | **28** | **26** | **2** |
 
 ## 7. Честность
 
 - План **не** прогонялся на живом Windows / PS 5.1 в облаке.
-- Нет Zoom/Telemost → WIN-LIVE-\* / связанные capturer = **BLOCKED**, не FAIL/PASS. **Не** прикладывать аудио/видео встреч.
+- Нет SaluteJazz комнаты / `JAZZ_SDK_KEY` → WIN-LIVE-\* = **BLOCKED**. **Не** прикладывать аудио/видео встреч.
 - Placeholder Ollama pin → install/serve/pull = **BLOCKED**.
-- Dashboard до merge #224 → **BLOCKED** (`notes`: `blocked_by_pr=224`).
-- Секреты / токены / SDK keys — никогда в JSON/логах/скриншотах.
+- Dashboard до merge #224 → **BLOCKED** (`blocked_by_pr=224`).
+- Секреты (`JAZZ_SDK_KEY`, …) — никогда в JSON/логах/скриншотах.
