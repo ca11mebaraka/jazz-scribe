@@ -414,9 +414,46 @@ def install_ollama(
     return resolve_ollama_paths(app_home)
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _pid_alive_windows(pid: int) -> bool:
+    """Liveness probe without ``os.kill``.
+
+    On Windows ``signal.CTRL_C_EVENT == 0``, so ``os.kill(pid, 0)`` does NOT probe:
+    it sends Ctrl+C to the console process group (KeyboardInterrupt in our own
+    process / the test runner, flaky ``llm ollama-stop|status``).
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    process_query_limited_information = 0x1000
+    still_active = 259
+    error_access_denied = 5
+    k32 = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009
+    k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k32.OpenProcess.restype = wintypes.HANDLE
+    k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k32.GetExitCodeProcess.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = k32.OpenProcess(process_query_limited_information, False, pid)
+    if not handle:
+        return ctypes.get_last_error() == error_access_denied
+    try:
+        code = wintypes.DWORD()
+        if not k32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return False
+        return code.value == still_active
+    finally:
+        k32.CloseHandle(handle)
+
+
 def _pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
+    if _is_windows():
+        return _pid_alive_windows(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
