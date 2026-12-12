@@ -817,7 +817,7 @@ class MeetingPipeline:
                 loaded = self._load_deferred_segment(segment, wav_path)
                 try:
                     if loaded is not None:
-                        self._transcribe_and_flush(loaded)
+                        self._transcribe_and_flush(loaded, enqueued_at=None)
                 finally:
                     with self._lock:
                         self._queued_audio_seconds = max(
@@ -1067,7 +1067,7 @@ class MeetingPipeline:
             if self._last_flush_mono is not None:
                 self.note_queue_lag(enqueued_at - self._last_flush_mono)
             self._apply_pending_profile()
-            self._transcribe_and_flush(segment)
+            self._transcribe_and_flush(segment, enqueued_at=enqueued_at)
             with self._lock:
                 self._queued_audio_seconds = max(0.0, self._queued_audio_seconds - audio_seconds)
 
@@ -1128,7 +1128,7 @@ class MeetingPipeline:
                 wait_s = max(0.0, time.monotonic() - enqueued_at)
                 self.note_queue_lag(wait_s)
                 self._apply_pending_profile()
-                self._transcribe_and_flush(segment)
+                self._transcribe_and_flush(segment, enqueued_at=enqueued_at)
             except OSError as exc:
                 # ENOSPC / EACCES on the worker used to kill the thread, so
                 # every later utterance stayed in the queue until finish().
@@ -1182,7 +1182,9 @@ class MeetingPipeline:
             )
         )
 
-    def _transcribe_and_flush(self, segment: Any) -> None:
+    def _transcribe_and_flush(
+        self, segment: Any, *, enqueued_at: float | None = None
+    ) -> None:
         started = time.monotonic()
         cpu0 = time.process_time()
         # Sync/fixed path: inter-flush gap approximates backlog. Async VAD already
@@ -1192,6 +1194,9 @@ class MeetingPipeline:
             inter = started - self._last_flush_mono
             with self._lock:
                 self._max_queue_lag = max(self._max_queue_lag, inter)
+        queue_wait_ms = 0.0
+        if enqueued_at is not None:
+            queue_wait_ms = max(0.0, (started - float(enqueued_at)) * 1000.0)
         try:
             from jazz_scribe.watchdog import WatchdogTimeout, run_with_timeout
 
@@ -1211,7 +1216,7 @@ class MeetingPipeline:
                 name = self._names.get(segment.participant_id, segment.participant_id)
                 _console(
                     f"[scribe] [warn] asr_timeout: сегмент pid={segment.participant_id} "
-                    f">{exc.timeout_seconds:.0f}с — запись продолжается, сегмент пропущен"
+                    f"{exc.timeout_seconds:.0f}с — запись продолжается, сегмент пропущен"
                 )
                 self.store.append_event(
                     MeetingEvent(
@@ -1233,14 +1238,25 @@ class MeetingPipeline:
             self._record_asr_error(segment, exc)
             self._last_flush_mono = time.monotonic()
             return
+        t_asr_done = time.monotonic()
+        asr_only_ms = (t_asr_done - started) * 1000.0
         text = polish_asr_text(raw_text, options=self.polish).strip()
         ended = time.monotonic()
+        polish_ms = (ended - t_asr_done) * 1000.0
         cpu1 = time.process_time()
         self._last_flush_mono = ended
         self._segment_count += 1
         audio_seconds = len(segment.pcm16_le) / (2 * max(1, segment.sample_rate))
+        # latency_ms remains ASR+polish (schema 2 / back-compat).
         latency_ms = (ended - started) * 1000.0
+        if enqueued_at is not None:
+            utterance_e2e_ms = max(0.0, (ended - float(enqueued_at)) * 1000.0)
+        else:
+            utterance_e2e_ms = latency_ms
         rtf = (ended - started) / audio_seconds if audio_seconds > 0 else 0.0
+        rtf_asr = (
+            (asr_only_ms / 1000.0) / audio_seconds if audio_seconds > 0 else 0.0
+        )
         if audio_seconds >= 0.5 and rtf > 0:
             with self._lock:
                 self._rtf_samples.append(rtf)
@@ -1271,7 +1287,12 @@ class MeetingPipeline:
                         "profile": self.asr_profile,
                         "audio_seconds": round(audio_seconds, 3),
                         "latency_ms": round(latency_ms, 1),
+                        "asr_only_ms": round(asr_only_ms, 1),
+                        "polish_ms": round(polish_ms, 1),
+                        "queue_wait_ms": round(queue_wait_ms, 1),
+                        "utterance_e2e_ms": round(utterance_e2e_ms, 1),
                         "rtf": round(rtf, 3),
+                        "rtf_asr": round(rtf_asr, 3),
                         "cpu_seconds": round(cpu_seconds, 3),
                         "cpu_threads": self._cpu_threads,
                         "queue_lag_seconds": round(self._max_queue_lag, 3),

@@ -3,6 +3,11 @@
 Цель: воспроизводимые цифры `fast` / `balanced` на reference laptop без внешнего профилировщика.
 Агентная VM Linux **не** заменяет эти цифры — заполните таблицу на реальном Windows portable.
 
+**Автоматизированный harness (предпочтительно):**  
+[`docs/runbook/asr-latency-windows-ru.md`](../runbook/asr-latency-windows-ru.md) ·  
+`scripts/measure-asr-latency-windows.cmd` → `report.json` / `report.md` (schema 1, L1–L5).  
+Design: [`docs/design/asr-latency-windows-task33-ru.md`](../design/asr-latency-windows-task33-ru.md).
+
 ## Подготовка
 
 1. Portable zip ≥ v0.1.21, распакован вне Program Files.
