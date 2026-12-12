@@ -33,6 +33,7 @@
 | [research/](research/) | Исследования (могут содержать устаревшие model id); closeout M1: [`research/m1-epic-closeout-2026-12-11-ru.md`](research/m1-epic-closeout-2026-12-11-ru.md) |
 | [backlog.md](backlog.md) | Трекер задач (Issues + Markdown) |
 | [tracker-process-ru.md](tracker-process-ru.md) | Процесс закрытия issues |
+| [audit/](audit/README.md) | Независимый аудит Dot (протокол в корне [`AUDIT_PROTOCOL.md`](../AUDIT_PROTOCOL.md); журнал [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226)) |
 | [licenses-ru.md](licenses-ru.md) | Лицензии / SBOM |
 | [`examples/mock-first-meeting/`](../examples/mock-first-meeting/) | Offline mock: doctor → simulate → protocol |
 

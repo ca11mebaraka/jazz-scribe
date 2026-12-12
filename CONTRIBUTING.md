@@ -10,12 +10,15 @@
 - Колонки Backlog / Ready / In progress / In review / Done и сводка эпиков — в `docs/backlog.md`; координатор поддерживает файл актуальным.
 - **GitHub Projects не используем** (решение заказчика). Не запрашивать права на Projects.
 - Кастомные **Labels не требуются**; тип/роль/приоритет/этап указываются в теле issue и в строках бэклога. Не запрашивать права на метки.
+- Процесс закрытия: [`docs/tracker-process-ru.md`](docs/tracker-process-ru.md). Исполнитель закрывает свой implementation issue сразу при merge PR (комментарий со ссылкой); `[DONE]` в заголовке запрещён.
+- **Независимый аудит (Dot):** [`AUDIT_PROTOCOL.md`](AUDIT_PROTOCOL.md). Findings — исключение: в remediation PR только `Refs #<audit_issue>` (не `Closes`/`Fixes`/`Resolves`); закрывает Dot после `VERIFIED` / `FALSE_POSITIVE` / `RISK_ACCEPTED`. Постоянный журнал: [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226).
 
 ## Ветки и PR
 
 - **Предпочтительный путь:** ветка + pull request в `main`.
 - Именование веток: `type/short-name` (например `feature/pcm-bridge`, `fix/transcript-flush`, `spike/salutejazz-sdk`, `docs/privacy`). Cloud-агенты могут использовать префикс `cursor/…`.
-- **Один PR ↔ один issue.** В описании PR укажите `Closes #N`.
+- **Один PR ↔ один issue.** В описании PR укажите `Closes #N` для **implementation** issue.
+- Для **audit finding** issues: `Refs #N` вместо `Closes`/`Fixes`/`Resolves` (см. `AUDIT_PROTOCOL.md` §6).
 - Документация обновляется в том же PR/коммите, что и код.
 - **Исключение (права GitHub App):** если Create Pull Request возвращает **403**, допустим **прямой push в `main`** после зелёного CI и независимого ревью (issue / внутренний review). Подробности: [`docs/adr/0011-direct-push-main.md`](docs/adr/0011-direct-push-main.md). Когда права на PR есть — снова PR-first.
 
