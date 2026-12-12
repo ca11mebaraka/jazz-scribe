@@ -88,6 +88,8 @@ def argparse_inventory() -> tuple[list[dict], list[dict], list[str]]:
                     path = f"evals {name}"
                 elif rid == "gloss_sub":
                     path = f"glossary {name}"
+                elif rid == "llm_sub":
+                    path = f"llm {name}"
                 else:
                     path = str(name)
                 bindings[var] = path
@@ -143,7 +145,7 @@ def test_option_counts_match_argparse() -> None:
         f"argparse add_argument={argparse_n} yaml options={yaml_n} "
         f"(asr={len(asr_opts)} other={len(options)}; applies={applies})"
     )
-    assert argparse_n == 180
+    assert argparse_n == 189
     assert set(applies) == set(cat.asr_applies_to)
 
 

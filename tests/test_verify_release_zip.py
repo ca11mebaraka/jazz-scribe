@@ -33,6 +33,7 @@ def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
         "bridge/browser/join_host.bundle.js",
         "bridge/scripts/selftest_audio_spike_host.esm.js",
         "models/manifest.json",
+        "packaging/ollama.manifest.json",
         "LICENSE",
         "README.txt",
         "runtime/python/VCOMP140.DLL",
@@ -57,6 +58,7 @@ def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
 def test_required_suffixes_include_spike_and_ps1() -> None:
     assert "jazz-scribe.ps1" in REQUIRED_SUFFIXES
     assert "bridge/scripts/selftest_audio_spike_host.esm.js" in REQUIRED_SUFFIXES
+    assert "packaging/ollama.manifest.json" in REQUIRED_SUFFIXES
     assert any("onnxruntime" in m for m in REQUIRED_MARKERS)
     assert any("ctranslate2" in m for m in REQUIRED_MARKERS)
     assert any("numpy" in m for m in REQUIRED_MARKERS)
@@ -82,6 +84,7 @@ def test_verify_flags_missing_vc_runtime(tmp_path: Path) -> None:
             "bridge/browser/join_host.bundle.js",
             "bridge/scripts/selftest_audio_spike_host.esm.js",
             "models/manifest.json",
+            "packaging/ollama.manifest.json",
             "LICENSE",
             "README.txt",
             "runtime/python/Lib/site-packages/gigaam/__init__.py",
@@ -138,6 +141,7 @@ def test_verify_accepts_lowercase_vcruntime(tmp_path: Path) -> None:
             "bridge/browser/join_host.bundle.js",
             "bridge/scripts/selftest_audio_spike_host.esm.js",
             "models/manifest.json",
+            "packaging/ollama.manifest.json",
             "LICENSE",
             "README.txt",
             "runtime/python/Lib/site-packages/gigaam/__init__.py",

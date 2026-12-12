@@ -160,6 +160,20 @@ jazz-scribe doctor [--app-home] [--json] [--no-network] [--min-free-mb 512]
 jazz-scribe completion {bash,zsh}
 ```
 
+## `llm` (portable Ollama)
+
+Бинарник Ollama **не** в full-zip. Пин: `packaging/ollama.manifest.json` (пока placeholder sha — install откажет, пока владелец не заполнит).
+
+```text
+jazz-scribe llm ollama-install [--app-home] [--manifest]
+jazz-scribe llm ollama-serve [--app-home] [--wait-seconds]
+jazz-scribe llm ollama-stop [--app-home]
+jazz-scribe llm ollama-status [--app-home]
+jazz-scribe llm pull [--model] [--app-home] [--base-url]
+```
+
+См. [`runbook/llm-local.md`](runbook/llm-local.md).
+
 `doctor` включает проверки self-check плюс: extras GigaAM/Whisper, модели на диске, свободное место, ffmpeg, сеть (опц.), права, наличие секретов **без печати значений**. Код `0` = нет FAIL; `1` = есть FAIL.
 
 На portable launcher также встречаются формы `jazz-scribe.cmd --self-check` / `--doctor` / `--preflight` / `--fetch-models` (обёртка).

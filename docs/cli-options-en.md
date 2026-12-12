@@ -188,6 +188,16 @@ There is no `join` alias — use live. The ?psw= token is masked as psw=*** in o
 | `--trust-system-ca` | False | Trust Windows system CA store for TLS (corporate DLP/proxy) |
 | `--protocol-provider` | none | Protocol builder after Ctrl+C (default none = extractive) |
 
+### `llm`
+
+Portable Ollama (install/serve/stop/status/pull); GigaChat via protocol --provider
+
+**What happens**
+
+Parent command for portable Ollama without admin rights.
+Binary is not in the full zip; fetched via packaging/ollama.manifest.json (HTTPS+sha256).
+Protocol default remains none. GigaChat secrets only via env (JAZZ_LLM_API_KEY).
+
 ### `load-sim`
 
 N-speaker load simulation with RTF proxy metrics (M5)
@@ -520,6 +530,74 @@ Scans local files; does not upload anything.
 | `--max-candidates` | 50 | Maximum glossary candidates to print |
 | `--format` | text | Output format |
 | `--out` |  | Write output to this file (default: stdout) |
+
+### `llm ollama-install`
+
+Download Ollama per packaging/ollama.manifest.json (HTTPS+sha256, no admin)
+
+**What happens**
+
+Steps: read manifest pin, HTTPS download, sha256 verify, safe-extract into runtime/ollama.
+Placeholder pin refuses download until an owner fills sha256 on a networked machine.
+No secrets used.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--app-home` |  | Portable install root (runtime/, models/, .env) |
+| `--manifest` |  | Path to ollama.manifest.json |
+
+### `llm ollama-serve`
+
+Start Ollama on 127.0.0.1:11434 (models/ollama)
+
+**What happens**
+
+Starts runtime/ollama without a Windows Service / admin; PID in ollama.pid.
+If the port already has an external Ollama — reuse it; do not kill foreign processes.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--app-home` |  | Portable install root (runtime/, models/, .env) |
+| `--wait-seconds` | 45.0 | How long to wait for GET /api/tags after start |
+
+### `llm ollama-status`
+
+Serve / model status (no secrets)
+
+**What happens**
+
+Prints running/external/pid/models. Does not read or print secrets.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--app-home` |  | Portable install root (runtime/, models/, .env) |
+
+### `llm ollama-stop`
+
+Stop our ollama-serve by PID (never kill a foreign listener)
+
+**What happens**
+
+Soft-terminate via PID file. External Ollama on 11434 is left alone.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--app-home` |  | Portable install root (runtime/, models/, .env) |
+
+### `llm pull`
+
+Pull a model via POST /api/pull (requires ollama-serve)
+
+**What happens**
+
+Streams pull progress. Weights land under models/ollama. Needs a live loopback Ollama.
+On success writes PULL_RECEIPT.json with no keys.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--model` | qwen2.5:1.5b-instruct-q4_K_M | Ollama model name |
+| `--app-home` |  | Portable install root (runtime/, models/, .env) |
+| `--base-url` |  | Override Ollama base URL |
 
 ### `meetings list`
 

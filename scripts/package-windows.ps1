@@ -484,6 +484,10 @@ Copy-Item (Join-Path $Root "LICENSE") (Join-Path $OutDir "LICENSE") -Force
 Copy-Item (Join-Path $Root ".env.example") (Join-Path $OutDir ".env.example") -Force
 Copy-Item (Join-Path $Root "packaging/README.txt") (Join-Path $OutDir "README.txt") -Force
 Copy-Item (Join-Path $Root "packaging/models.manifest.json") (Join-Path $OutDir "models/manifest.json") -Force
+# Ollama pin manifest only (binary NOT in full-zip; fetch via `llm ollama-install`).
+$OllamaManifestDir = Join-Path $OutDir "packaging"
+New-Item -ItemType Directory -Force -Path $OllamaManifestDir | Out-Null
+Copy-Item (Join-Path $Root "packaging/ollama.manifest.json") (Join-Path $OllamaManifestDir "ollama.manifest.json") -Force
 # Version marker for scripts/update-jazz-scribe.ps1
 Set-Content -Path (Join-Path $OutDir "VERSION") -Value $Version -Encoding ASCII -NoNewline
 # Portable self-update helpers (no admin) + fingerprint twin for logic gate

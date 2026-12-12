@@ -82,6 +82,7 @@ _ALLOWED_PREFIXES = (
     "prompts/",
     "bridge/",
     "models/manifest.json",
+    "packaging/ollama.manifest.json",
     "runtime/python/lib/site-packages/jazz_scribe/",
 )
 

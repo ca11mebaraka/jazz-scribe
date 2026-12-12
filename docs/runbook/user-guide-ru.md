@@ -167,21 +167,31 @@ jazz-scribe.cmd --fetch-models --profile balanced
 
 ### Локальный режим
 
-Предпочтительный вариант для приватности — локальный OpenAI-compatible endpoint на `localhost`:
+Предпочтительный вариант для приватности — локальный endpoint на `localhost`
+(дефолт продукта для `protocol` / `live --protocol-provider` по-прежнему **`none`** / extractive).
 
-- Ollama
-- LM Studio
-- llama.cpp server
+Portable Ollama **без admin** (бинарник не в full-zip):
 
-В этом режиме транскрипт остаётся внутри машины пользователя.
+```bat
+REM После заполнения pin в packaging\ollama.manifest.json (sha256 владельцем):
+jazz-scribe.cmd llm ollama-install
+jazz-scribe.cmd llm ollama-serve
+jazz-scribe.cmd llm pull --model qwen2.5:1.5b-instruct-q4_K_M
+jazz-scribe.cmd protocol --meeting-id <id> --provider hybrid
+```
+
+Также подходят LM Studio / llama.cpp server. Подробности: [`llm-local.md`](llm-local.md).
+
+В локальном режиме транскрипт остаётся внутри машины пользователя.
 
 ### Облачный режим (например, GigaChat)
 
 Используйте только при явном разрешении вашей организации:
 
-- сохраните credentials локально или в Cursor Secrets;
-- включите cloud provider и `allow_cloud`;
-- помните, что текст транскрипта будет отправляться на внешний endpoint.
+- credentials **только** в `.env` / Cursor Secrets (`JAZZ_LLM_API_KEY`);
+- явные `--provider gigachat --allow-cloud --base-url https://<gateway>/v1`;
+- v1 = OpenAI-compatible gateway (нативный OAuth Sber — отдельно);
+- текст транскрипта уходит на внешний endpoint.
 
 Если LLM не нужен, используйте режим `none`.
 

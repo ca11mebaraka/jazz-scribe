@@ -28,6 +28,12 @@ _HELP_TARGETS: list[tuple[str, ...]] = [
     ("evals", "hillclimb", "--help"),
     ("selftest-dual-join", "--help"),
     ("live", "--help"),
+    ("llm", "--help"),
+    ("llm", "ollama-install", "--help"),
+    ("llm", "ollama-serve", "--help"),
+    ("llm", "ollama-stop", "--help"),
+    ("llm", "ollama-status", "--help"),
+    ("llm", "pull", "--help"),
 ]
 
 

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "notes": "Pinned Ollama Windows zip for jazz-scribe llm ollama-install (HTTPS only). NOT shipped inside the full portable zip. Fill version/url/sha256/size_bytes after downloading the official asset on a networked machine; do not use 'latest'. Placeholder sha256 is intentional until an owner pin is recorded.",
+  "platform": "windows-amd64",
+  "version": "PLACEHOLDER_SET_BY_OWNER",
+  "url": "https://github.com/ollama/ollama/releases/download/PLACEHOLDER_TAG/ollama-windows-amd64.zip",
+  "sha256": "PLACEHOLDER_SHA256_REQUIRES_OWNER_FILL",
+  "size_bytes": 0,
+  "exe_relpath": "ollama.exe",
+  "default_model": "qwen2.5:1.5b-instruct-q4_K_M",
+  "recommended_model_8gib": "qwen2.5:3b-instruct-q4_K_M",
+  "bind_default": "127.0.0.1:11434",
+  "pin_status": "unfilled",
+  "pin_howto": "Download the official Windows zip for a reviewed tag, compute sha256 of the zip bytes, set version/url/sha256/size_bytes/exe_relpath, set pin_status to filled. Requires network + owner approval — agent CI must not invent hashes."
+}
