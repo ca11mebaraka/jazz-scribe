@@ -2,6 +2,8 @@
 
 План приёмки на живом Windows-ноутбуке заказчика. **Синтетика / fixtures / `synthetic_mode=true` — не PASS.** Полный PASS только на живом Zoom/Telemost + реальном микрофоне/динамиках. Репозиторий: [ca11mebaraka/jazz-scribe](https://github.com/ca11mebaraka/jazz-scribe).
 
+**Честно:** этот план **написан в облачном агенте без живого Windows и без прогона на PowerShell 5.1**. Кейсы и команды сверены с tip `main`; PASS/FAIL на ноутбуке заказчика заполняет только локальный агент/владелец. Не прикладывать аудио/видео реальных встреч и не писать секреты в отчёт.
+
 macOS-план (отдельный агент): `docs/verification/client-acceptance-macos-ru.md` — в этом файле не править.
 
 ## База main
@@ -43,7 +45,7 @@ macOS-план (отдельный агент): `docs/verification/client-accept
 3. **BLOCKED ≠ FAIL.** Причины BLOCKED: нет живой конференции / нет сети / нет GPU / нет owner pin Ollama / «Требует PR» / нет артефакта релиза / нет credentials (без записи секретов).
 4. Синтетика: `environment.synthetic_mode=true` → итоговый `summary` **не** `PASS`; в `notes` — «synthetic-only, not customer PASS».
 5. Секреты (Zoom SDK, GigaChat, токены) — **никогда** в JSON, логах, скриншотах, `evidence_paths`.
-6. Пороги: RSS / DLP — по `docs/verification/windows-dlp.md` и release notes канала; latency — сравнение с прежним ScriptProcessor / harness; Ollama — только после заполненного `packaging/ollama.manifest.json`.
+6. Пороги: RSS / DLP — по `docs/design/rss-profile-windows-task29-ru.md`, `docs/verification/rss-components-measure-task29-ru.md` и release notes канала (**не** путать с отпечатком updater `path-size-v1`); latency — сравнение с прежним ScriptProcessor / harness; Ollama — только после заполненного `packaging/ollama.manifest.json`.
 7. Итоговый файл: `acceptance-report-windows-v1.json` (+ опционально `.md` summary). Схема — общая с macOS-агентом (`schema=acceptance-report-v1`).
 
 ## Общая схема отчёта `acceptance-report-v1`
@@ -110,7 +112,7 @@ macOS-план (отдельный агент): `docs/verification/client-accept
 - **Требует PR:** —
 
 ### WIN-DLP-01 — RSS / рабочий набор vs budget (~260 MiB WARN)
-- **Шаги:** `path-size-v1` / RSS measure из runbook; сценарий idle + короткий live join; сравнить с порогом WARN ≈ 260 MiB (см. windows-dlp / release notes).
+- **Шаги:** `python scripts/measure_rss_components.py` (или эквивалент из `docs/verification/rss-components-measure-task29-ru.md`); сценарий idle + короткий live join; сравнить с порогом WARN ≈ 260 MiB (`docs/design/rss-profile-windows-task29-ru.md` / release notes). **Не** использовать `path-size-v1` / `runtime_fingerprint` — это контракт updater, не RSS.
 - **Ожидание:** idle и короткий join не превышают hard-fail бюджета без объяснения; WARN фиксируется как метрика, не как автоматический FAIL, если в политике канала WARN допустим.
 - **Доказательства:** `metrics.rss_mib_idle`, `metrics.rss_mib_join`, путь JSON measure.
 - **Требует PR:** —
@@ -122,7 +124,7 @@ macOS-план (отдельный агент): `docs/verification/client-accept
 - **Требует PR:** —
 
 ### WIN-CA-01 — trust-system-ca / корпоративный MITM
-- **Шаги:** по runbook включить trust system CA; HTTPS к нужным endpoints (без утечки токенов).
+- **Шаги:** CLI/launcher с флагом `--trust-system-ca` (см. `docs/cli-options-ru.md`); HTTPS к нужным endpoints (без утечки токенов).
 - **Ожидание:** TLS handshake успешен в среде с корпоративным прокси/MITM **или** явный BLOCKED «нет MITM-стенда» (не FAIL).
 - **Доказательства:** краткий лог TLS OK / код ошибки без сертификатов в base64.
 - **Требует PR:** —
@@ -158,7 +160,7 @@ macOS-план (отдельный агент): `docs/verification/client-accept
 - **Требует PR:** — (#217 в tip `8e76710`)
 
 ### WIN-UPD-01 — Updater канала (alpha/beta/stable)
-- **Шаги:** проверить текущий канал; наличие update check; не форсировать prod без согласия владельца.
+- **Шаги:** `scripts\update-jazz-scribe.cmd` (или `.ps1`) — check текущего канала; не форсировать prod без согласия владельца. Отпечаток рантайма updater — `path-size-v1` (`scripts/runtime_fingerprint.*`), отдельно от RSS/DLP.
 - **Ожидание:** check отрабатывает или BLOCKED «нет update server / офлайн»; не ломает install.
 - **Доказательства:** лог update check (без URL с токенами).
 - **Требует PR:** —
@@ -311,7 +313,9 @@ macOS-план (отдельный агент): `docs/verification/client-accept
 
 ## Честность
 
-- Нет живого Zoom/Telemost → WIN-LIVE-\* и связанные capturer/latency = **BLOCKED**, не FAIL и не PASS.
+- План **не** прогонялся на живом Windows / PowerShell 5.1 в облаке — только сверка путей и команд с tip `main`.
+- Нет живого Zoom/Telemost → WIN-LIVE-\* и связанные capturer/latency = **BLOCKED**, не FAIL и не PASS. **Не** требовать и **не** прикладывать аудио/видео реальных встреч в evidence (только пути/метрики без PII).
 - Placeholder Ollama pin → install/serve/pull = **BLOCKED**, не FAIL.
 - Dashboard до merge #224 → **BLOCKED** + `blocked_by_pr=224`.
 - Синтетический корпус / `synthetic_mode=true` → итоговый result ≠ customer PASS.
+- Секреты / токены / SDK keys — никогда в JSON, логах, скриншотах.
