@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-12
+
+Portable догоняет `main`: в zip 0.1.33 не было `llm`, `/scribe start|note|stop` и AudioWorklet-захвата (acceptance [#229](https://github.com/ca11mebaraka/jazz-scribe/issues/229), [#230](https://github.com/ca11mebaraka/jazz-scribe/issues/230)). Новых зависимостей нет; отпечаток рантайма не менялся.
+
+- **`llm` (#215):** `llm ollama-install|ollama-serve|ollama-stop|ollama-status|pull` — portable Ollama без прав администратора (HTTPS + sha256 по `packaging/ollama.manifest.json`, распаковка в `runtime/ollama`, модели в `models/ollama`, только loopback). Бинарь Ollama **не** входит в zip; манифест попадает в zip. **Пин манифеста (`version`/`url`/`sha256`) остаётся незаполненным до решения владельца** — `ollama-install` без пина откажется качать.
+- **`/scribe start | note | stop` (#223):** `start` — снять паузу/подтвердить запись, `note <текст>` — заметка в `manual_notes.jsonl` и раздел в `protocol.md` (без LLM-контекста, одна строка, блочная markdown-разметка экранируется), `stop` → `stop confirm` — выход с подтверждением (алиас `leave`). `pause|resume|status|leave` без изменений; kill-switch `JAZZ_CHAT_ENABLED`.
+- **AudioWorklet-захват PCM (#220):** вместо устаревшего ScriptProcessor; формат `pcm_s16le@16000` прежний; `JAZZ_PCM_CAPTURER=auto|worklet|scriptprocessor` как аварийный переключатель.
+- **Прочее с `main`:** harness замера ASR-латентности на Windows (#217), `run_meta` schema 2 + замер RSS по компонентам (#213), укрепление флагов bot/local участника SDK (#214), WARN лимита пути (~260) только на win32 (#212), обязательный Jev-гейт приёмки релизов (#210).
+- **Релизный контроль:** новый `scripts/verify_packaged_cli_surface.py` — в `release.yml` и CI-пакете упакованный CLI обязан показывать `llm` (5 подкоманд) и `/scribe start|note|stop` + `manual_notes`; zip, отставший от `main`, больше не пройдёт сборку.
+
 ## [0.1.33] - 2026-12-10
 
 Самотест на своих MP3/WAV без корпуса: папка из `.env` или `--mp3-dir`, отчёт с текстом и RTF.

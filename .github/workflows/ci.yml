@@ -308,6 +308,11 @@ jobs:
           if ($out -notmatch "asr-whisper faster_whisper=") {
             throw "self-check did not report asr-whisper faster_whisper"
           }
+          # Acceptance #229/#230: packaged CLI must expose llm (5 subcommands) and
+          # /scribe start|note|stop + manual_notes (zip must not lag main).
+          $env:PYTHONUTF8 = "1"
+          python scripts/verify_packaged_cli_surface.py --launcher $launcher --python $py
+          if ($LASTEXITCODE -ne 0) { throw "packaged CLI surface check failed (llm / scribe start|note|stop)" }
           # live: skip lightweight preflight so smoke still proves ASR→secrets order
           # (preflight would FAIL [env_sdk] in RU and never print the secrets banner).
           $env:JAZZ_SKIP_PREFLIGHT = "1"
