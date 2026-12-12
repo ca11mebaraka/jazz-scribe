@@ -2,7 +2,7 @@
 
 Дата сверки с кодом: 2026-12-08 (Europe/Moscow).  
 Сверка O4: `gate_logic_fingerprint.py` + `release.yml` (после #193/#194 — fail job, full-zip vs full-zip, ordinal sort).  
-Дизайн: [`docs/design/release-channels-ru.md`](../design/release-channels-ru.md).  
+Дизайн: [`docs/design/release-channels-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/release-channels-ru.md).  
 Связанные runbook’и: [`release-windows-ru.md`](release-windows-ru.md), [`update-windows-ru.md`](update-windows-ru.md), [`portable-windows.md`](portable-windows.md).
 
 Два артефакта одного тега релиза:
@@ -262,4 +262,4 @@ scripts\update-jazz-scribe.cmd -Mode full -Version <предыдущая> -Force
 | Сборка full+logic | `scripts/package-windows.ps1`, `scripts/build_logic_package.py` (отпечаток в манифесте — из full-zip) |
 | Verify | `scripts/verify_release_zip.py`, `scripts/verify_logic_zip.py` |
 | CI Release | `.github/workflows/release.yml` |
-| Design | [`docs/design/release-channels-ru.md`](../design/release-channels-ru.md) |
+| Design | [`docs/design/release-channels-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/release-channels-ru.md) |

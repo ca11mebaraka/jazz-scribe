@@ -91,4 +91,4 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -Dry
 
 ## Чистая учётка (чеклист)
 
-См. [`docs/research/windows-packaging.md`](../research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.
+См. [`docs/research/windows-packaging.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.

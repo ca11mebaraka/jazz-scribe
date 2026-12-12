@@ -33,6 +33,7 @@ prefixes = [
 
 [repo_only]
 # Mentioned in docs but intentionally not shipped in portable zip.
+# Runbook links to these use GitHub blob/tree URLs (Refs #239) — do NOT promote to [hard].
 paths = [
   "evals/",
   "config/evals.toml",
@@ -40,5 +41,13 @@ paths = [
   "docs/adr/",
   "docs/verification/",
   "docs/research/",
+  "docs/architecture/",
+  "docs/cli-reference-ru.md",
+  "docs/config/README.md",
+  "docs/live-operator-runbook-ru.md",
+  "docs/morning-checklist-ru.md",
+  "docs/licenses-ru.md",
+  "docs/testing.md",
+  "docs/release-notes/",
   "scripts/release_checklist.py",
 ]

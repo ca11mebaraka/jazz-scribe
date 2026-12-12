@@ -40,7 +40,7 @@ jazz-scribe.cmd llm ollama-stop
 - Override путей: `JAZZ_OLLAMA_HOME`, `JAZZ_OLLAMA_MODELS` / `OLLAMA_MODELS`, `JAZZ_OLLAMA_BIN`.
 - Автостарт из `protocol`/`live` в v1 **нет** — только явный `ollama-serve`.
 
-Полевой чеклист: [`../verification/llm-ollama-portable-windows-field-template-ru.md`](../verification/llm-ollama-portable-windows-field-template-ru.md).
+Полевой чеклист: [`../verification/llm-ollama-portable-windows-field-template-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/verification/llm-ollama-portable-windows-field-template-ru.md).
 
 ### 2.2 Ручная / системная установка
 
@@ -123,7 +123,7 @@ Cloud: только `--allow-cloud` + non-loopback URL + env `JAZZ_LLM_API_KEY`.
 
 Полный LLM (`openai_compatible` / `ollama` без hybrid) на Qwen2.5-1.5B поднимает action_f1 на probe, но **ломает decision_recall** — не дефолт.
 
-Честные цифры Round 9: [`protocol-llm-hybrid-round9-2026-12-06.json`](../verification/protocol-llm-hybrid-round9-2026-12-06.json), ADR [`0012`](../adr/0012-protocol-default-rules-vs-hybrid.md).
+Честные цифры Round 9: [`protocol-llm-hybrid-round9-2026-12-06.json`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/verification/protocol-llm-hybrid-round9-2026-12-06.json), ADR [`0012`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/adr/0012-protocol-default-rules-vs-hybrid.md).
 
 ## 8) Утренний eval (Ollama или llama.cpp)
 
