@@ -22,7 +22,8 @@ def _chat_completions_url(base_url: str) -> str:
         # Mistaken Ollama base — remap to OpenAI-compat on same host.
         root = f"{parsed.scheme}://{parsed.netloc}"
         return root + "/v1/chat/completions"
-    return raw + "/chat/completions"
+    # Bare host/port (and other non-special paths): insert /v1 before chat.
+    return raw + "/v1/chat/completions"
 
 
 class OpenAICompatibleProvider:

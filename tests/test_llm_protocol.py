@@ -11,7 +11,11 @@ from jazz_scribe.llm import ProtocolBuilder, default_config, render_protocol_md
 from jazz_scribe.llm.config import LlmConfig
 from jazz_scribe.llm.providers import build_provider
 from jazz_scribe.llm.providers.gigachat import GigaChatProvider
-from jazz_scribe.llm.providers.openai_compatible import OpenAICompatibleProvider
+from jazz_scribe.llm.providers.ollama import OllamaProvider
+from jazz_scribe.llm.providers.openai_compatible import (
+    OpenAICompatibleProvider,
+    _chat_completions_url,
+)
 from jazz_scribe.llm.types import ChatMessage, CompletionRequest, CompletionResult
 from jazz_scribe.meeting_store import MeetingStore
 
@@ -309,3 +313,69 @@ def test_gigachat_provider_uses_openai_compatible_transport() -> None:
     )
     provider = build_provider(cfg)
     assert isinstance(provider, GigaChatProvider)
+
+
+def test_build_provider_openai_compatible_ignores_v1_heuristic() -> None:
+    """JS-LLM-0001: explicit openai_compatible must not fall through to Ollama."""
+    bare = LlmConfig(
+        provider="openai_compatible",
+        base_url="http://127.0.0.1:8080",
+        allow_cloud=False,
+    )
+    with_v1 = LlmConfig(
+        provider="openai_compatible",
+        base_url="http://127.0.0.1:8080/v1",
+        allow_cloud=False,
+    )
+    assert isinstance(build_provider(bare), OpenAICompatibleProvider)
+    assert build_provider(bare).name == "openai_compatible"
+    assert isinstance(build_provider(with_v1), OpenAICompatibleProvider)
+
+
+def test_build_provider_ollama_and_hybrid_url_heuristic_unchanged() -> None:
+    ollama = LlmConfig(provider="ollama", base_url="http://127.0.0.1:11434")
+    assert isinstance(build_provider(ollama), OllamaProvider)
+    assert build_provider(ollama).name == "ollama"
+
+    hybrid_native = LlmConfig(provider="hybrid", base_url="http://127.0.0.1:11434")
+    hybrid_v1 = LlmConfig(provider="hybrid", base_url="http://127.0.0.1:11434/v1")
+    hybrid_v2_native = LlmConfig(provider="hybrid_v2", base_url="http://127.0.0.1:11434")
+    hybrid_v2_v1 = LlmConfig(provider="hybrid_v2", base_url="http://127.0.0.1:11434/v1")
+    assert isinstance(build_provider(hybrid_native), OllamaProvider)
+    assert isinstance(build_provider(hybrid_v1), OpenAICompatibleProvider)
+    assert isinstance(build_provider(hybrid_v2_native), OllamaProvider)
+    assert isinstance(build_provider(hybrid_v2_v1), OpenAICompatibleProvider)
+
+
+def test_openai_compatible_chat_url_normalizes_bare_base() -> None:
+    assert (
+        _chat_completions_url("http://127.0.0.1:8080")
+        == "http://127.0.0.1:8080/v1/chat/completions"
+    )
+    assert (
+        _chat_completions_url("http://127.0.0.1:8080/v1")
+        == "http://127.0.0.1:8080/v1/chat/completions"
+    )
+    assert (
+        _chat_completions_url("http://127.0.0.1:8080/v1/chat/completions")
+        == "http://127.0.0.1:8080/v1/chat/completions"
+    )
+    assert (
+        _chat_completions_url("http://127.0.0.1:11434/api")
+        == "http://127.0.0.1:11434/v1/chat/completions"
+    )
+
+
+def test_openai_compatible_cloud_stays_off_by_default() -> None:
+    cfg = LlmConfig(
+        provider="openai_compatible",
+        base_url="http://127.0.0.1:8080",
+    )
+    assert cfg.allow_cloud is False
+    cfg.validate()
+    with pytest.raises(ValueError, match="allow_cloud"):
+        LlmConfig(
+            provider="openai_compatible",
+            base_url="https://api.example.com/v1",
+            allow_cloud=False,
+        ).validate()
