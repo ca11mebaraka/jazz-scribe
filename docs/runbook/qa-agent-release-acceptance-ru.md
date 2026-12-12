@@ -17,9 +17,10 @@ Nightly (`evals-nightly.yml`) по-прежнему best-effort: `--jev` при 
 1. Убедиться, что PR — релизный (`release:` / `release/*` / label `release`).  
 2. Дождаться зелёного **Jev acceptance** на HEAD PR.  
 3. Заполнить отчёт по шаблону; таблица Jev golden-кейсов — **обязательна**.  
-4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункты `jev-acceptance-gate` и **`glossary-in-zip`**.  
-5. Portable zip: в артефакте есть `config/glossaries/` + `config/asr_glossary.toml`; `python scripts/verify_release_zip.py <zip> --expect-version …` без missing `config/`.  
-6. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
+4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункты `jev-acceptance-gate`, **`glossary-in-zip`**, **`portable-docs-paths`**.  
+5. Portable zip: в артефакте есть `config/glossaries/` + `config/asr_glossary.toml`; `python scripts/verify_release_zip.py <zip> --expect-version …` без missing `config/` и без HARD fail по `packaging/required-portable-paths.toml`.  
+6. Сверить: **каждый путь из пользовательских portable-доков есть в full zip** (или явно repo-only) — README.txt, `user-guide-ru.md`, `portable-windows.md` vs layout / verify / `required-portable-paths.toml`.  
+7. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
 
 ## 3. Таблица Jev в отчёте приёмки (обязательно)
 
