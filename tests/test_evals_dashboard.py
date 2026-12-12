@@ -97,12 +97,18 @@ def test_history_summary_writes_schema2() -> None:
     assert rec["mean_rtf"] == pytest.approx(0.01)
 
 
+def _corp(*ids: str) -> list[dict[str, str]]:
+    return [{"id": i} for i in ids]
+
+
 def test_regressions_wer_and_rtf_measured_only() -> None:
     runs = [
         {
             "run_id": "a",
             "mode": "offline-loop",
             "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
             "metric_quality": "measured",
             "mean_wer": 0.10,
             "mean_rtf": 0.40,
@@ -112,6 +118,8 @@ def test_regressions_wer_and_rtf_measured_only() -> None:
             "run_id": "b",
             "mode": "offline-loop",
             "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
             "metric_quality": "measured",
             "mean_wer": 0.18,
             "mean_rtf": 0.55,
@@ -121,6 +129,8 @@ def test_regressions_wer_and_rtf_measured_only() -> None:
             "run_id": "syn",
             "mode": "smoke",
             "perfect_hyp": True,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
             "metric_quality": "synthetic",
             "mean_wer": 0.0,
             "mean_rtf": 0.0,
@@ -142,6 +152,8 @@ def test_incomparable_modes_do_not_cross_regress() -> None:
             "run_id": "smoke1",
             "mode": "smoke",
             "perfect_hyp": True,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
             "metric_quality": "synthetic",
             "mean_wer": 0.0,
             "mean_rtf": None,
@@ -151,6 +163,8 @@ def test_incomparable_modes_do_not_cross_regress() -> None:
             "run_id": "offline1",
             "mode": "offline-loop",
             "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
             "metric_quality": "measured",
             "mean_wer": 0.5,
             "mean_rtf": 1.0,
@@ -158,6 +172,126 @@ def test_incomparable_modes_do_not_cross_regress() -> None:
         },
     ]
     assert compute_regressions(runs, wer_tol=0.05) == []
+
+
+def test_regressions_skip_different_asr_profile_case_a() -> None:
+    """Case A (#236): different asr_profile must not false-alert WER/RTF."""
+    runs = [
+        {
+            "run_id": "fast-run",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "fast",
+            "corpora": _corp("smoke_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.20,
+            "mean_rtf": 0.30,
+            "golden_fail": False,
+        },
+        {
+            "run_id": "accurate-run",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "accurate",
+            "corpora": _corp("smoke_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.35,
+            "mean_rtf": 0.80,
+            "golden_fail": False,
+        },
+    ]
+    assert compute_regressions(runs, wer_tol=0.05, rtf_rel=0.25) == []
+
+
+def test_regressions_skip_different_corpora_case_b() -> None:
+    """Case B (#236): different corpus id sets must not false-alert WER."""
+    runs = [
+        {
+            "run_id": "one-corpus",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.10,
+            "mean_rtf": 0.40,
+            "golden_fail": False,
+        },
+        {
+            "run_id": "three-corpora",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru", "meeting_ru", "hard_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.25,
+            "mean_rtf": 0.40,
+            "golden_fail": False,
+        },
+    ]
+    assert compute_regressions(runs, wer_tol=0.05, rtf_rel=0.25) == []
+
+
+def test_regressions_true_when_comparable_case_c() -> None:
+    """Case C (#236): same profile+corpora still alerts real WER/RTF regression."""
+    runs = [
+        {
+            "run_id": "baseline",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru", "meeting_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.10,
+            "mean_rtf": 0.40,
+            "golden_fail": False,
+        },
+        {
+            "run_id": "worse",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("meeting_ru", "smoke_ru"),  # same set, different order
+            "metric_quality": "measured",
+            "mean_wer": 0.18,
+            "mean_rtf": 0.55,
+            "golden_fail": False,
+        },
+    ]
+    regs = compute_regressions(runs, wer_tol=0.05, rtf_rel=0.25)
+    assert len(regs) == 1
+    assert regs[0]["run_id"] == "worse"
+    assert regs[0]["vs"] == "baseline"
+    msgs = " ".join(regs[0]["messages"])
+    assert "mean_wer" in msgs
+    assert "mean_rtf" in msgs
+
+
+def test_regressions_skip_missing_profile_or_corpora() -> None:
+    """Legacy rows without asr_profile/corpora must not false-alert (#236)."""
+    runs = [
+        {
+            "run_id": "legacy",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "metric_quality": "measured",
+            "mean_wer": 0.10,
+            "mean_rtf": 0.40,
+            "golden_fail": False,
+        },
+        {
+            "run_id": "newer",
+            "mode": "offline-loop",
+            "perfect_hyp": False,
+            "asr_profile": "balanced",
+            "corpora": _corp("smoke_ru"),
+            "metric_quality": "measured",
+            "mean_wer": 0.30,
+            "mean_rtf": 0.80,
+            "golden_fail": False,
+        },
+    ]
+    assert compute_regressions(runs, wer_tol=0.05, rtf_rel=0.25) == []
 
 
 def test_xss_escaped_in_html(tmp_path: Path) -> None:

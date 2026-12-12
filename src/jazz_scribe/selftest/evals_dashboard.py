@@ -305,13 +305,61 @@ def normalize_run_view(
     return scrub_secrets(view)  # noqa: RET504 — mutate report_rel before scrub
 
 
+def _corpus_id_set(run: dict[str, Any]) -> frozenset[str] | None:
+    """Corpus ids for regression matching; None if corpora data is missing/unusable."""
+    raw = run.get("corpora")
+    if not isinstance(raw, list) or not raw:
+        return None
+    ids: list[str] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            return None
+        cid = item.get("id")
+        if cid is None or cid == "":
+            return None
+        ids.append(str(cid))
+    return frozenset(ids)
+
+
+def _runs_comparable_for_regression(cand: dict[str, Any], run: dict[str, Any]) -> bool:
+    """Same mode/perfect_hyp/quality class, asr_profile, and corpus id set (Refs #236)."""
+    if cand.get("mode") != run.get("mode"):
+        return False
+    if cand.get("perfect_hyp") != run.get("perfect_hyp"):
+        return False
+    if cand.get("metric_quality") != run.get("metric_quality"):
+        # Prefer comparable honesty class when both known.
+        if (
+            cand.get("metric_quality") in {"measured", "synthetic"}
+            and run.get("metric_quality") in {"measured", "synthetic"}
+        ):
+            return False
+    # Missing profile on either side → not comparable (no false WER/RTF).
+    if cand.get("asr_profile") is None or run.get("asr_profile") is None:
+        return False
+    if cand.get("asr_profile") != run.get("asr_profile"):
+        return False
+    cand_corpora = _corpus_id_set(cand)
+    run_corpora = _corpus_id_set(run)
+    if cand_corpora is None or run_corpora is None:
+        return False
+    if cand_corpora != run_corpora:
+        return False
+    return True
+
+
 def compute_regressions(
     runs: list[dict[str, Any]],
     *,
     wer_tol: float = WER_REGRESS_TOL_DEFAULT,
     rtf_rel: float = RTF_REGRESS_REL_DEFAULT,
 ) -> list[dict[str, Any]]:
-    """Recompute WER/RTF regressions vs previous same mode + perfect_hyp."""
+    """Recompute WER/RTF regressions vs previous comparable run.
+
+    Comparable = same mode, perfect_hyp, metric_quality class, asr_profile,
+    and frozenset of corpora[].id. Missing profile/corpora → no match (Refs #236).
+    RTF still requires both measured; no env fingerprint in history schema 2.
+    """
     out: list[dict[str, Any]] = []
     for i, run in enumerate(runs):
         messages: list[str] = []
@@ -320,17 +368,8 @@ def compute_regressions(
         prev = None
         for j in range(i - 1, -1, -1):
             cand = runs[j]
-            if cand.get("mode") != run.get("mode"):
+            if not _runs_comparable_for_regression(cand, run):
                 continue
-            if cand.get("perfect_hyp") != run.get("perfect_hyp"):
-                continue
-            if cand.get("metric_quality") != run.get("metric_quality"):
-                # Prefer comparable honesty class when both known.
-                if (
-                    cand.get("metric_quality") in {"measured", "synthetic"}
-                    and run.get("metric_quality") in {"measured", "synthetic"}
-                ):
-                    continue
             prev = cand
             break
         if prev is None:
@@ -582,9 +621,10 @@ def render_summary_md(model: dict[str, Any]) -> str:
             "## Notes",
             "",
             "- HTML twin: [`index.html`](index.html) (self-contained, no CDN).",
-            "- WER regression tol vs previous same mode/perfect_hyp: "
+            "- WER regression tol vs previous comparable run "
+            "(same mode/perfect_hyp/asr_profile/corpora ids): "
             f"`{(model.get('thresholds') or {}).get('wer_regress_tol')}`.",
-            "- RTF warn only for **measured** pairs "
+            "- RTF warn only for **measured** comparable pairs "
             f"(+{_rtf_warn_pct(model)}% rel).",
             "",
         ]
