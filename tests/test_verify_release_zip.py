@@ -36,6 +36,9 @@ def _write_minimal_zip(path: Path, *, with_numpy2_smell: bool = False) -> None:
         "packaging/ollama.manifest.json",
         "LICENSE",
         "README.txt",
+        "config/asr_glossary.toml",
+        "config/glossaries/manifest.toml",
+        "config/glossaries/builtin/00-core.toml",
         "runtime/python/VCOMP140.DLL",
         "runtime/python/MSVCP140.dll",
         "runtime/python/VCRUNTIME140.dll",
@@ -59,9 +62,47 @@ def test_required_suffixes_include_spike_and_ps1() -> None:
     assert "jazz-scribe.ps1" in REQUIRED_SUFFIXES
     assert "bridge/scripts/selftest_audio_spike_host.esm.js" in REQUIRED_SUFFIXES
     assert "packaging/ollama.manifest.json" in REQUIRED_SUFFIXES
+    assert "config/asr_glossary.toml" in REQUIRED_SUFFIXES
+    assert "config/glossaries/manifest.toml" in REQUIRED_SUFFIXES
     assert any("onnxruntime" in m for m in REQUIRED_MARKERS)
     assert any("ctranslate2" in m for m in REQUIRED_MARKERS)
     assert any("numpy" in m for m in REQUIRED_MARKERS)
+    assert any("config/glossaries/builtin" in m for m in REQUIRED_MARKERS)
+
+
+def test_verify_flags_missing_glossary_config(tmp_path: Path) -> None:
+    zpath = tmp_path / "no-glossary.zip"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name in [
+            "jazz-scribe.cmd",
+            "jazz-scribe.ps1",
+            "VERSION",
+            "scripts/update-jazz-scribe.ps1",
+            "scripts/update-jazz-scribe.cmd",
+            "runtime/python/python.exe",
+            "bridge/browser/join_host.bundle.js",
+            "bridge/scripts/selftest_audio_spike_host.esm.js",
+            "models/manifest.json",
+            "packaging/ollama.manifest.json",
+            "LICENSE",
+            "README.txt",
+            "runtime/python/VCOMP140.DLL",
+            "runtime/python/MSVCP140.dll",
+            "runtime/python/VCRUNTIME140.dll",
+            "runtime/python/VCRUNTIME140_1.dll",
+            "runtime/python/Lib/site-packages/gigaam/__init__.py",
+            "runtime/python/Lib/site-packages/torch/__init__.py",
+            "runtime/python/Lib/site-packages/faster_whisper/__init__.py",
+            "runtime/python/Lib/site-packages/ctranslate2/__init__.py",
+            "runtime/python/Lib/site-packages/onnxruntime/__init__.py",
+            "runtime/python/Lib/site-packages/numpy/__init__.py",
+        ]:
+            zf.writestr(name, b"0.1.34" if name == "VERSION" else b"x")
+    zpath.write_bytes(buf.getvalue())
+    errs = verify(zpath, expect_version="0.1.34")
+    assert any("asr_glossary.toml" in e for e in errs), errs
+    assert any("glossaries/manifest.toml" in e or "glossaries/builtin" in e for e in errs), errs
 
 
 def test_required_suffixes_include_vc_runtime() -> None:
@@ -144,6 +185,9 @@ def test_verify_accepts_lowercase_vcruntime(tmp_path: Path) -> None:
             "packaging/ollama.manifest.json",
             "LICENSE",
             "README.txt",
+            "config/asr_glossary.toml",
+            "config/glossaries/manifest.toml",
+            "config/glossaries/builtin/00-core.toml",
             "runtime/python/Lib/site-packages/gigaam/__init__.py",
             "runtime/python/Lib/site-packages/torch/__init__.py",
             "runtime/python/Lib/site-packages/faster_whisper/__init__.py",

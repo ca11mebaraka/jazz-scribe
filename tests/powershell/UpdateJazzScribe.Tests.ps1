@@ -146,6 +146,13 @@ Describe "update-jazz-scribe.ps1 helpers" {
     (Get-Content $secretPath -Raw).Trim() | Should -Be "external-secret"
   }
 
+  It "Test-IsPreservedPath keeps user asr_glossary.toml but not builtin packs" {
+    Test-IsPreservedPath -RelativePath "config\asr_glossary.toml" | Should -Be $true
+    Test-IsPreservedPath -RelativePath "config/asr_glossary.toml" | Should -Be $true
+    Test-IsPreservedPath -RelativePath "config\glossaries\manifest.toml" | Should -Be $false
+    Test-IsPreservedPath -RelativePath "config\glossaries\builtin\00-core.toml" | Should -Be $false
+  }
+
   It "Expand-SafeArchive rejects zip-slip .. entries" {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem

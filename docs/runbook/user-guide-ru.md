@@ -124,7 +124,24 @@ runtime\python\python.exe -m pip install "faster-whisper>=1.0" --no-warn-script-
 
 ## 5. Профили ASR
 
-После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и узкий словарь терминов (СалютДжаз, faster-whisper, WebRTC…). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`. Свой словарь / opt-in packs: `--asr-glossary-file config\glossaries\manifest.toml` (packs **не** в product default).  
+После распознавания по умолчанию включена **полировка текста**: числа/даты в цифры и узкий словарь терминов (СалютДжаз, faster-whisper, WebRTC… — встроен в код, **без** файлов). В `transcript.jsonl` поле `text` — после полировки, `raw_text` — сырой ASR (если отличается). Отключить: `--no-asr-polish`.
+
+Расширенные jargon packs (**opt-in**, product default **не** меняется) лежат в portable zip:
+
+| Путь (относительно корня установки) | Назначение |
+|-------------------------------------|------------|
+| `config\asr_glossary.toml` | Плоская карта вариант→канон (при full-update **сохраняется**, если вы правили) |
+| `config\glossaries\manifest.toml` | Манифест builtin-паков |
+| `config\glossaries\builtin\*.toml` | Категории IT/Jazz/… (при обновлении **обновляются** из zip) |
+
+```bat
+REM Из корня portable (например C:\Users\…\jazz-scribe):
+jazz-scribe.cmd glossary explain "задеплоим в кубер" --asr-glossary-file config\glossaries\manifest.toml
+jazz-scribe.cmd live … --asr-glossary-file "%CD%\config\glossaries\manifest.toml"
+```
+
+Свой user-слой (не в zip): `%USERPROFILE%\.config\jazz-scribe\glossary.toml` или env `JAZZ_SCRIBE_GLOSSARY_FILE`.  
+
 Подобрать кандидатов / объяснить правила:
 
 ```bat

@@ -27,7 +27,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-jazz-scribe
 5. Скачивает zip с прогрессом, докачкой и повторами (таймаут до 2 часов — важно для больших архивов с GigaAM).
 6. Проверяет размер; SHA256 — если GitHub отдал `digest` у актива или к релизу приложен checksum-файл.
 7. Распаковывает во временный каталог и копирует файлы поверх установки.
-8. **Не трогает** пользовательские данные: `models/`, `meetings/`, `logs/`, `runtime/browser`, `runtime/ollama`, `.env`, локальные конфиги.
+8. **Не трогает** пользовательские данные: `models/`, `meetings/`, `logs/`, `runtime/browser`, `runtime/ollama`, `.env`, локальные конфиги, **`config\asr_glossary.toml`** (правки пользователя). Builtin packs в `config\glossaries\` **обновляются** из zip.
 9. После копирования **удаляет orphan-файлы** под managed-корнями (`runtime\python`, `runtime\node`, `bridge`, `scripts`, `docs`, `prompts`, `packaging`, `requirements`), которых нет в новом zip — иначе merge оставляет мусор (например обломки numpy 2.x после pin на 1.26.x → `Failed to initialize NumPy` / `_signature_descriptor`). Удалённые файлы лежат в `.update-backup-*` (`Action=will_delete`) и восстанавливаются при откате.
 10. Перед заменой/удалением кладёт резервную копию в `.update-backup-<дата>/`; при ошибке пытается откатить.
 11. Пишет `VERSION` в корень установки.

@@ -503,6 +503,20 @@ Copy-Item (Join-Path $Root "docs/runbook/*") (Join-Path $OutDir "docs/runbook") 
 if (Test-Path (Join-Path $Root "prompts")) {
   Copy-Item (Join-Path $Root "prompts") (Join-Path $OutDir "prompts") -Recurse -Force
 }
+# Opt-in ASR glossary packs + flat map (product default polish stays in-code).
+# Paths match user-guide: config\glossaries\manifest.toml, config\asr_glossary.toml
+$configSrc = Join-Path $Root "config"
+$configOut = Join-Path $OutDir "config"
+if (Test-Path -LiteralPath (Join-Path $configSrc "asr_glossary.toml")) {
+  New-Item -ItemType Directory -Force -Path $configOut | Out-Null
+  Copy-Item -LiteralPath (Join-Path $configSrc "asr_glossary.toml") `
+    -Destination (Join-Path $configOut "asr_glossary.toml") -Force
+}
+$glossSrc = Join-Path $configSrc "glossaries"
+if (Test-Path -LiteralPath $glossSrc) {
+  New-Item -ItemType Directory -Force -Path $configOut | Out-Null
+  Copy-Item -LiteralPath $glossSrc -Destination (Join-Path $configOut "glossaries") -Recurse -Force
+}
 
 # Pre-trim baseline (catches install issues before we blame trim).
 if ($SkipGigaAM) {

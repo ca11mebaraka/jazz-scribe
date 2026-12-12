@@ -17,8 +17,9 @@ Nightly (`evals-nightly.yml`) по-прежнему best-effort: `--jev` при 
 1. Убедиться, что PR — релизный (`release:` / `release/*` / label `release`).  
 2. Дождаться зелёного **Jev acceptance** на HEAD PR.  
 3. Заполнить отчёт по шаблону; таблица Jev golden-кейсов — **обязательна**.  
-4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункт `jev-acceptance-gate`.  
-5. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
+4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункты `jev-acceptance-gate` и **`glossary-in-zip`**.  
+5. Portable zip: в артефакте есть `config/glossaries/` + `config/asr_glossary.toml`; `python scripts/verify_release_zip.py <zip> --expect-version …` без missing `config/`.  
+6. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
 
 ## 3. Таблица Jev в отчёте приёмки (обязательно)
 
