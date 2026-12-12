@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-12
+
+Packaging + updater hardening after 0.1.34 acceptance gaps (glossaries / docs paths) and overlay orphans.
+
+- **Глоссарии в full zip (#237):** `config/asr_glossary.toml` + `config/glossaries/**` входят в portable; `verify_release_zip` / checklist `glossary-in-zip`. Пользовательский `config\asr_glossary.toml` **сохраняется** при full-обновлении; builtin packs в `config\glossaries\` обновляются из zip.
+- **P0/P1 portable docs paths + gate (#240):** в zip — `docs/cli-options-ru.md` / `-en.md`, `examples/mock-first-meeting/`, `config/jazz-scribe.toml.example`, `config/selftest.toml`. Манифест `packaging/required-portable-paths.toml` (все HARD); checklist `portable-docs-paths`. `evals/**` и `config/evals.toml` — **repo-only**.
+- **Updater orphan cleanup (#234):** full-канал `Invoke-SafeUpdate` удаляет orphan-файлы под managed-корнями (backup `will_delete` / rollback); fail-closed на ReparsePoint/junction.
+- **Тише шум ASR (#234):** фильтр ожидаемого vendor-шума (`weights_only` FutureWarning, fp16 CPU log).
+- **Acceptance checklist (#238):** zip↔portable-docs пункт в регламенте QA и шаблоне отчёта.
+- **Known issue:** битые ссылки ранбука (~37) — [#239](https://github.com/ca11mebaraka/jazz-scribe/issues/239) (не раздуваем zip).
+
 ## [0.1.34] - 2026-12-12
 
 Portable догоняет `main`: в zip 0.1.33 не было `llm`, `/scribe start|note|stop` и AudioWorklet-захвата (acceptance [#229](https://github.com/ca11mebaraka/jazz-scribe/issues/229), [#230](https://github.com/ca11mebaraka/jazz-scribe/issues/230)). Новых зависимостей нет; отпечаток рантайма не менялся.
