@@ -24,9 +24,9 @@ Severity: H/M/L. Likelihood: H/M/L. Class of evidence for trigger.
 
 ## Blockers (hard)
 
-1. No measured GigaAM v4 **INT8 + ORT** WER/RTF/RSS on synthetic fixtures.  
-2. No Windows packaging / 16 GB laptop NFR run.  
-3. No approved INT8 artifact provenance.
+1. ~~No measured GigaAM v4 INT8 + ORT~~ → **measured** (task47) but **community** INT8 fails WER/RAM gates ([измерение] `docs/research/task47-asr-migration-raw.json`).  
+2. No Windows packaging / 16 GB laptop NFR run (**NOT RUN**).  
+3. No **approved** INT8 artifact provenance (official `to_onnx` SKIPPED; community only).
 
 ## Accepted for research phase
 

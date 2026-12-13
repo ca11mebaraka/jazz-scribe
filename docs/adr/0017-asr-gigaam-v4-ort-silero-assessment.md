@@ -28,7 +28,9 @@ Hypothesis must be **tested**, not assumed. Spike #46 ([PR #247](https://github.
 ## Decision Outcome
 
 **Chosen for now: Option 1 remains production default (ADR-0007).**  
-**Research stance: CONDITIONAL GO on Option 3 as a spike/PoC track; Option 2 as intermediate measurement rung.**
+**Research stance: CONDITIONAL GO only for official-export PoC; Option 3 as measured with community INT8 is NO-GO for ship.**
+
+Task47 Linux ORT matrix ([`docs/research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json), 2026-12-13): community INT8 e2e RNNT WER **0.529** vs prod **0.380** (+14.8 pp); peak RSS ORT ~**4.8 GB** vs NFR 1.5 GB; RTF gates largely **pass**; official `to_onnx` probe **SKIPPED**.
 
 Do **not** change `PROFILE_MODELS` / portable freeze / release notes in this ADR’s companion PR.
 
@@ -36,8 +38,8 @@ Revisit toward Option 3 **only if** gates in [`docs/design/ASR_MIGRATION_ASSESSM
 
 ### Consequences
 
-- Good: documents TO-BE, risks, bench plan; avoids premature freeze churn; cites #46 data.
-- Bad: dual-stack cost if PoC proceeds; NFR system RAM ≤3 GB likely unrealistic with Chromium.
+- Good: documents TO-BE, risks, bench plan; task47 fills ORT RTF/WER/RSS with **[измерение]** labels; avoids premature freeze churn.
+- Bad: community INT8 path fails quality+RAM gates; dual-stack cost if PoC continues; NFR system RAM ≤3 GB unrealistic with Chromium.
 - Neutral: ADR-0007 untouched; ADR-0015 longform may need revisit under ORT/streaming.
 
 ## Pros and Cons of the Options

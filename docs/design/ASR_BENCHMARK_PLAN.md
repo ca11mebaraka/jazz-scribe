@@ -54,29 +54,33 @@ Do **not** use SOVA/real downloads for this privacy-bound migration spike unless
 For C1–C3: Eco/Balanced/Performance (`intra_op` 2/4/≤8), `JAZZ_ASR_CPU_THREADS` aligned, ORT `SessionOptions` matched.  
 1 vs 4 **worker** processes as in #247 — document whether ORT sessions shared or isolated.
 
-## 5. Pass / fail vs NFR (owner §9)
+## 5. Pass / fail vs NFR (owner §9) — filled from task47
 
-| Gate | Pass | Fail action |
-|------|------|-------------|
-| ΔWER INT8−FP32 | ≤0.5 pp on mean of fixture set | Block product GO; consider FP32 ORT |
-| RTF Balanced | ≤0.15 on C2/C3 | Tune threads / accept waiver |
-| Peak ASR RSS | ≤1.5 GB cold+peak | Revise NFR or reject INT8 claim |
-| Segment loss | 0 under nominal; documented under stress | Fix queue policy |
-| No torch import in C3 path | `sys.modules` probe | Fail torch-free goal |
+Raw: [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json) (Linux Cloud Agent, 2026-12-13). INT8 = **community** (not official).
+
+| Gate | Result @intra4 | Class |
+|------|----------------|-------|
+| ΔWER INT8−FP32 ≤0.5 pp (e2e RNNT) | **FAIL** +6.9 pp (0.529−0.459) | **[измерение]**/**[расчёт]** |
+| ΔWER vs C0 ≤0.5 pp (owner quality spirit) | **FAIL** RNNT INT8 +14.8 pp; CTC INT8 +2.3 pp | **[измерение]**/**[расчёт]** |
+| RTF Balanced ≤0.15 | **PASS** C1–C4 (0.022–0.039) | **[измерение]** |
+| Peak ASR RSS ≤1.5 GB | **FAIL** ~4777 MiB ORT; C0 also >1.5 GB @intra4 | **[измерение]** |
+| Cold start ≤5 s | Mixed: first FP32 load **8.6 s FAIL**; later loads often PASS | **[измерение]** |
+| Segment loss / VAD cuts | `vad_empty_segments=0`; trim fraction **null** | **[измерение]** partial |
+| Official `to_onnx` | **SKIPPED** by flag | **[измерение]** |
+| Distro size / Win package | **NOT RUN** | — |
+| 8 h soak | **NOT RUN** | — |
 
 ## 6. Environment honesty
 
 | Env | Status |
 |-----|--------|
-| Linux Cloud Agent | Used for #46; OK for ORT Linux spikes |
-| Windows 10/11 x64 16 GB no admin | **Required for GO**; **NOT available** to this architect agent |
-| PowerShell 5.1 packaging | **NOT RUN** — write so; do not invent zip sizes |
+| Linux Cloud Agent | task47 ORT matrix **RUN** |
+| Windows 10/11 x64 16 GB no admin | **Required for GO**; **NOT RUN** |
+| PowerShell 5.1 packaging | **NOT RUN** |
 
-## 7. Spike handoff (bc-013fc64e)
+## 7. Spike handoff (bc-013fc64e) — closed for docs
 
-Store path: `/cursor/stores/bc-d14fbe22-65b3-4004-9019-49c9785ae4c9/internal/task47-spike/`.  
-Present as of 2026-12-13: `task47_asr_migration_bench.py` (header: *store-only; do not land in product tree*; uses community HF INT8 `istupakov/gigaam-v4-onnx` with explicit non-official provenance).
+Store: `internal/task47-spike/task47_asr_migration_bench.py` + `task47-asr-migration-raw.json`.  
+**Architect decision:** script **not** in `scripts/` (absolute paths + community INT8); raw JSON **is** in `docs/research/` for review evidence.
 
-**Architect decision (this PR):** **do not** commit that file into `scripts/` yet — hardcoded `/agent/repos/…` paths, and owner §5.2 forbids treating unverified third-party INT8 as trusted product artifacts. Re-land after: relative paths, official/`to_onnx` FP32 path first, INT8 only behind `--allow-untrusted` + SHA256 vs self-export.
-
-Until cleaned scripts + results land: metrics for C1–C4 marked **PENDING** / **BLOCKED**.
+Remaining experiments: official export, cold-process RSS, Windows NFR, Silero crosstalk — see assessment ES.
