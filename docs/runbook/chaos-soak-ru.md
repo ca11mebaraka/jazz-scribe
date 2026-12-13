@@ -42,7 +42,7 @@ Mock-only, без SaluteJazz / Chromium. Реализация: `jazz_scribe.chao
 | Dual-join / две сессии | `run_dual_session_race` | нет кросс-leak между папками; resume той же папки без wipe; consecutive dedupe |
 | Хост закрыл комнату | `run_host_close_scenario` | `meeting_ended`→`recording_state=left`; protocol; нет hung workers |
 
-Отчёт: [`docs/verification/qa-night-live-scenarios-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/verification/qa-night-live-scenarios-2026-12-06-ru.md).
+Отчёт: [`docs/verification/qa-night-live-scenarios-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/verification/qa-night-live-scenarios-2026-12-06-ru.md).
 
 ## Примеры
 

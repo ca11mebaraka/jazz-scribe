@@ -1,7 +1,7 @@
 # Профиль слабой машины (CPU live)
 
 Минимальные требования и настройки потоков для `live` с GigaAM на CPU + Chromium bridge.  
-Измерения: [`docs/verification/qa-weak-machine-gigaam-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/verification/qa-weak-machine-gigaam-2026-12-06-ru.md).
+Измерения: [`docs/verification/qa-weak-machine-gigaam-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/verification/qa-weak-machine-gigaam-2026-12-06-ru.md).
 
 ## Минимум
 

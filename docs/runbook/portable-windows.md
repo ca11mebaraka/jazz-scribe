@@ -1,6 +1,6 @@
 # Портативная сборка Windows (M4 / ADR-0004)
 
-Текущая версия пакета: **0.1.35**. Файл `VERSION` в zip совпадает с ней.
+Текущая версия пакета: **0.1.36**. Файл `VERSION` в zip совпадает с ней.
 
 ## Раскладка zip
 
@@ -47,9 +47,9 @@ jazz-scribe.cmd serve-ingest --asr auto --asr-profile balanced
 ```
 
 `doctor` — полная диагностика; `--self-check` / `self-check` — узкий smoke portable-раскладки.  
-`preflight` — перед live: Node/bridge, часы WAV, RAM, модели, TLS к SaluteJazz (без паролей), сон Windows, RTF probe.  
+`preflight` — перед live: читает `.env` (секреты не печатает), Node/bridge, часы WAV, RAM, модели, TLS к SaluteJazz (без паролей), сон Windows, RTF probe; без SDK-ключа — FAIL `env_sdk` (на `live --mock` — WARN).  
 `simulate --protocol none` (default) пишет extractive `protocol.md`; `skip` — не писать. Пересборка: `protocol <путь>` или `--meeting-id`.  
-`live` и live selftest по умолчанию `asr=auto` (RU → GigaAM). Читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
+`live` и live selftest по умолчанию `asr=auto` (RU → GigaAM `v2_rnnt` / `v2_ctc` по профилю). Читает `.env`, стартует ingest+bridge, пишет лог в `logs\bridge-<meeting-id>.log`, по Ctrl+C — `protocol.md`.
 
 Новичок offline: [`examples/mock-first-meeting/`](../../examples/mock-first-meeting/).
 
@@ -91,4 +91,4 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -Dry
 
 ## Чистая учётка (чеклист)
 
-См. [`docs/research/windows-packaging.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.
+См. [`docs/research/windows-packaging.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.

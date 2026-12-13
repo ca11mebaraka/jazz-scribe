@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-13
+
+Audit remediations and research docs on `main` after 0.1.35; docs/README sync; epics [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) / [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) closed (owner). Подробности для пользователя: `docs/release-notes/v0.1.36-ru.md`.
+
+- **LLM `openai_compatible` (#235 / [#245](https://github.com/ca11mebaraka/jazz-scribe/pull/245)):** явный `provider=openai_compatible` больше не уходит в `OllamaProvider` по эвристике `/v1`; bare base URL нормализуется до `{root}/v1/chat/completions`. `hybrid` / `hybrid_v2` без изменений. Issue #235 open до Dot VERIFIED.
+- **Evals dashboard ложные регрессии (#236 / [#246](https://github.com/ca11mebaraka/jazz-scribe/pull/246)):** `compute_regressions` сравнивает только при совпадении `asr_profile` и множества `corpora[].id`; без профиля/корпусов на любой стороне — нет ложного алерта. Issue #236 open до Dot VERIFIED.
+- **Portable runbook links (#239 / [#244](https://github.com/ca11mebaraka/jazz-scribe/pull/244)):** относительные ссылки из `docs/runbook/**` на repo-only цели → GitHub `blob`/`tree` с пином `v{package_version}`; HARD gate zip не расширяли. Issue #239 closed with #244.
+- **Research: GigaAM v2/v3/v4 spike ([#247](https://github.com/ca11mebaraka/jazz-scribe/pull/247)):** отчёт и bench на синтетических selftest-фикстурах.
+- **Research: ASR migration assessment ([#248](https://github.com/ca11mebaraka/jazz-scribe/pull/248)):** оценка миграции на GigaAM v4 INT8 + ORT + Silero VAD (docs only; product default ASR без изменений).
+- **Docs/README sync ([#243](https://github.com/ca11mebaraka/jazz-scribe/pull/243) + docs PR):** badge Release; продуктовый README; runbook/backlog/verification/Jev/AGENTS docs-gate; пакет **v0.1.36**.
+- **Закрытие эпиков (owner):** [#61](https://github.com/ca11mebaraka/jazz-scribe/issues/61) чат встречи / команды протоколисту; [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) JEV в тестировании (design).
+
 ## [0.1.35] - 2026-12-12
 
 Packaging + updater hardening after 0.1.34 acceptance gaps (glossaries / docs paths) and overlay orphans.

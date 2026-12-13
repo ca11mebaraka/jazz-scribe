@@ -6,7 +6,7 @@
 
 ## 2. Установка portable zip
 
-1. Скачайте полный архив `jazz-scribe-0.1.35-win-x64.zip` (первая установка всегда с полного пакета).
+1. Скачайте полный архив `jazz-scribe-0.1.36-win-x64.zip` (первая установка всегда с полного пакета).
 2. Распакуйте архив в папку пользователя, например:
 
 ```text
@@ -94,6 +94,8 @@ jazz-scribe.cmd preflight --asr auto --asr-profile balanced --json
 jazz-scribe.cmd preflight --asr mock --no-network
 ```
 
+`preflight` (как и `live`) читает `.env` рядом с `jazz-scribe.cmd` / `--app-home` — значения секретов **не печатаются**, только set/missing.  
+Без `JAZZ_SDK_KEY` обычный `preflight` даёт **FAIL** `env_sdk`. Режим **`live --mock`**: облегчённый preflight и проверка секретов трактуют отсутствие SDK-ключа как **WARN**, не FAIL (офлайн-дым без комнаты).  
 Если RTF > 0.7 — снизьте профиль/модель или рассчитывайте на deferred ASR.  
 Слабый ПК (2–4 ядра, RAM): [`weak-machine-ru.md`](weak-machine-ru.md) (`JAZZ_ASR_CPU_THREADS`, диск МиБ/ч).  
 `live` сам печатает **облегчённый** preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.  
@@ -149,7 +151,7 @@ jazz-scribe.cmd glossary suggest meetings\last --format json --out candidates.js
 jazz-scribe.cmd glossary explain "задеплоим в кубер" --asr-glossary-file config\glossaries\manifest.toml
 ```
 
-Дизайн packs: [`docs/design/jargon-sets-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/jargon-sets-ru.md). Отчёт polish: `docs/verification/asr-polish-0.1.19-ru.md`.
+Дизайн packs: [`docs/design/jargon-sets-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/jargon-sets-ru.md). Отчёт polish: `docs/verification/asr-polish-0.1.19-ru.md`.
 
 Дефолт: **`asr=auto`**. Для русского — **GigaAM `v2_rnnt`** (в portable zip v0.1.21+), иначе Whisper. Первый запуск GigaAM скачивает ≈**449 МиБ**.
 
@@ -330,7 +332,7 @@ allow = "whitelist"
 whitelist_names = ["Николай"]
 ```
 
-Подробнее: [`docs/config/README.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/config/README.md), [`docs/design/chat-and-control-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/chat-and-control-ru.md).
+Подробнее: [`docs/config/README.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/config/README.md), [`docs/design/chat-and-control-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/chat-and-control-ru.md).
 
 ## 8. Очистка и retention
 
@@ -415,7 +417,7 @@ jazz-scribe.cmd selftest --mode offline --mp3-dir "C:\Users\callm\Music\selftest
 
 Offline на portable **не требует** `ffmpeg.exe`: декод идёт через PyAV (`av`). Если PyAV недоступен и ffmpeg нет — в отчёте по файлу будет явная ошибка («MP3 не декодирован…»), а не пустой текст без причины.
 
-Дизайн: [`docs/design/selftest-mp3-dir-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/selftest-mp3-dir-ru.md).
+Дизайн: [`docs/design/selftest-mp3-dir-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/selftest-mp3-dir-ru.md).
 
 Отчёты: `meetings\selftest-*-*\selftest-report.json` и `.md` (без секретов). Пороги: `config\selftest.toml` (`fast` / `balanced` / `quality`). Baseline: `--baseline path\to\selftest-report.json`. Атрибуция двух спикеров: корпус `multi_speaker_ru`.
 
@@ -435,7 +437,7 @@ jazz-scribe.cmd evals hillclimb --lever glossary_hotwords --max-tier 1
 
 ## 12. Минимальный сценарий проверки
 
-Перед живой конференцией на Windows удобнее короткая памятка: [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/live-operator-runbook-ru.md) (5 мин, типовые сбои, пакет для разработчика). Вход в комнату — команда **`live`** (алиаса `join` нет).
+Перед живой конференцией на Windows удобнее короткая памятка: [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/live-operator-runbook-ru.md) (5 мин, типовые сбои, пакет для разработчика). Вход в комнату — команда **`live`** (алиаса `join` нет).
 
 ### Без живой комнаты (mock → расшифровка → протокол)
 

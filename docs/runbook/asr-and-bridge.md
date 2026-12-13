@@ -1,6 +1,6 @@
 # ASR + SaluteJazz bridge
 
-## ASR ([ADR-0007](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/adr/0007-gigaam-ru-auto.md); ADR-0002 superseded)
+## ASR ([ADR-0007](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/adr/0007-gigaam-ru-auto.md); ADR-0002 superseded)
 
 | Engine | Install | When |
 |--------|---------|------|
@@ -84,7 +84,7 @@ python -m jazz_scribe resilience-load --speakers 32 --asr mock --sync-asr
 - Overload (wave 9): при лаге/overflow — `asr_mode=deferred` (`JAZZ_AUTO_DEFER_ASR=1`); 4+ параллельных встреч с async ASR + `protocol` (`provider=none`) после `finish()`. Регрессии: `tests/test_wave9_overload.py`.
 - Preflight (wave 10): `jazz-scribe preflight [--url …]` — Node/bridge, диск→часы WAV, RAM, модели, DNS/TLS без секретов, env password present, meetings perms, Windows сон, ASR RTF probe (warn >0.7). `live` печатает облегчённый preflight (только WARN/FAIL); `JAZZ_SKIP_PREFLIGHT=1` отключает.
 
-Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/verification/qa-night-live-2026-12-06-ru.md).
+Отчёт ночного QA: [`../verification/qa-night-live-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/verification/qa-night-live-2026-12-06-ru.md).
 
 ## Live room
 

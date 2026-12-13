@@ -17,7 +17,7 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` | `6ccb867fe42d1a7927881b68c546523eb8dcf2df` | **0.1.34** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) |
+| `origin/main` (сверка 2026-12-13) | после [#247](https://github.com/ca11mebaraka/jazz-scribe/pull/247)/[#248](https://github.com/ca11mebaraka/jazz-scribe/pull/248); tip релизной ветки docs → **0.1.36** | **0.1.36** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) — предшествующий shipped tag был **0.1.35** |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -34,7 +34,8 @@
 
 ### Ещё **не** в `main`
 
-Открытых блокеров для Windows tip-кейсов нет (dashboard #224 влит). Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать. Issue #61 не закрывать агентом.
+Открытых packaging-блокеров для Windows tip-кейсов нет (dashboard #224 влит; #61 **closed**). Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать.  
+**Открыто / в приёмке:** живой ASR Windows [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) — не выдавать PASS «lag исправлен» без field evidence. Audit [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235)/[#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) — код в main (#245/#246), issues **open** до Dot VERIFIED.
 
 **Правило «Требует PR»:** `main` / «—» → код на tip; при отсутствии нужной подкоманды на checkout — **BLOCKED** (не FAIL), в `notes` указать `blocked_by_pr=#N`.
 
@@ -60,7 +61,7 @@
   "platform": "windows",
   "base_ref": "main|<branch>",
   "commit": "<full sha>",
-  "version": "0.1.34",
+  "version": "0.1.36",
   "started_at": "<ISO-8601>",
   "finished_at": "<ISO-8601>",
   "cases": [

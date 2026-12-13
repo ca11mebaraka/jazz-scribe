@@ -1,6 +1,6 @@
 # Документация jazz-scribe
 
-Актуально для релизов **0.1.x** (пакет **v0.1.35**). Язык операторских документов — русский.  
+Актуально для релизов **0.1.x** (пакет **v0.1.36**). Язык операторских документов — русский.  
 Главный архитектурный снимок: [`architecture/README.md`](architecture/README.md).  
 Финальная синхронизация docs после ночи: [`verification/docs-final-sync-2026-12-06-ru.md`](verification/docs-final-sync-2026-12-06-ru.md).
 
@@ -9,7 +9,7 @@
 | Раздел | Содержание |
 |--------|------------|
 | [architecture/](architecture/README.md) | Компоненты, потоки, eval/release mermaid, C4 |
-| [adr/](adr/README.md) | ADR 0001–0016 (0016 каналы full/logic) |
+| [adr/](adr/README.md) | ADR 0001–0017 (0016 каналы full/logic; 0017 ASR ORT/Silero оценка) |
 | [runbook/](runbook/README.md) | Установка, live, ASR/bridge, update, user guide |
 | [runbook/chaos-soak-ru.md](runbook/chaos-soak-ru.md) | Chaos-soak + live resilience mock |
 | [runbook/release-windows-ru.md](runbook/release-windows-ru.md) | Репетиция релиза / SHA256 / checklist |
@@ -37,4 +37,6 @@
 | [licenses-ru.md](licenses-ru.md) | Лицензии / SBOM |
 | [`examples/mock-first-meeting/`](../examples/mock-first-meeting/) | Offline mock: doctor → simulate → protocol |
 
-Корневой [`README.md`](../README.md) — быстрый старт Windows portable.
+Корневой [`README.md`](../README.md) — сначала продуктовое описание для пользователя, затем технический блок (архитектура, установка для разработчиков, ASR, env, тесты).
+
+Правила синхронизации docs с кодом и релизный docs-gate: [`../AGENTS.md`](../AGENTS.md), [`runbook/qa-agent-release-acceptance-ru.md`](runbook/qa-agent-release-acceptance-ru.md).

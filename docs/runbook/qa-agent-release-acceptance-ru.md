@@ -2,7 +2,7 @@
 
 Дата: 2026-12-10 (Europe/Moscow).  
 Роль: постоянный специалист «QA протокола и Jev».  
-Дизайн гейта: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.35/docs/design/jev-acceptance-gate-ru.md).  
+Дизайн гейта: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/jev-acceptance-gate-ru.md).  
 Шаблон отчёта: [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md).
 
 ## 1. Обязательность
@@ -17,10 +17,11 @@ Nightly (`evals-nightly.yml`) по-прежнему best-effort: `--jev` при 
 1. Убедиться, что PR — релизный (`release:` / `release/*` / label `release`).  
 2. Дождаться зелёного **Jev acceptance** на HEAD PR.  
 3. Заполнить отчёт по шаблону; таблица Jev golden-кейсов — **обязательна**.  
-4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункты `jev-acceptance-gate`, **`glossary-in-zip`**, **`portable-docs-paths`**.  
+4. `python scripts/release_checklist.py` (без `--skip-network` перед тегом) — пункты `jev-acceptance-gate`, **`glossary-in-zip`**, **`portable-docs-paths`**, **`docs-version-refs`**, **`docs-local-links`**, **`docs-todo-fixme`**.  
 5. Portable zip: в артефакте есть `config/glossaries/` + `config/asr_glossary.toml`; `python scripts/verify_release_zip.py <zip> --expect-version …` без missing `config/` и без HARD fail по `packaging/required-portable-paths.toml`.  
 6. Сверить: **каждый путь из пользовательских portable-доков есть в full zip** (или явно repo-only) — README.txt, `user-guide-ru.md`, `portable-windows.md` vs layout / verify / `required-portable-paths.toml`.  
-7. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
+7. **Документация (блокирующая приёмка):** корневой README — сначала продуктовый блок для пользователя, затем техника; `docs/runbook/**` / CLI options / backlog актуальны; `CHANGELOG.md` и `docs/release-notes/vX.Y.Z-ru.md` заполнены по фактическим PR. Без этого релиз **не** принимать.  
+8. Не менять пин модели Jev и не слать реальные транскрипты встреч в Jev.
 
 ## 3. Таблица Jev в отчёте приёмки (обязательно)
 

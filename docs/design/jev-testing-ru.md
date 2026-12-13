@@ -1,8 +1,8 @@
 # Дизайн: Jev (TypeSafe) в тестировании jazz-scribe
 
-Дата: 2026-12-05 (Europe/Moscow); приёмка релиза обновлена **2026-12-10**.  
-Статус: **design + wave 1 implemented** — protocol judge на синтетических golden; CLI `--jev` остаётся opt-in для локального/nightly; **приёмка релиза — обязательный Jev-гейт** (не opt-in).  
-Issue: [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114); задача #26 / SAV-127.  
+Дата: 2026-12-05 (Europe/Moscow); приёмка релиза обновлена **2026-12-10**; сверка статуса **2026-12-13**.  
+Статус: **implemented** — код в `src/jazz_scribe/jev/`; protocol judge на синтетических golden; CLI `--jev` opt-in для локального/nightly; **релизный гейт обязателен** для **v0.1.34 / v0.1.35** (и далее): без зелёного Jev acceptance приёмка релиза неполная.  
+Issue [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) — **closed** (исторический заголовок «ждём уточнения» устарел; уточнения получены, волна 1 влита). Задача #26 / SAV-127.  
 Опора: [`autonomous-eval-loop-ru.md`](autonomous-eval-loop-ru.md), [`selftest-ru.md`](selftest-ru.md), [`jev-acceptance-gate-ru.md`](jev-acceptance-gate-ru.md), ADR [`0003-llm-provider-layer.md`](../adr/0003-llm-provider-layer.md), эпик eval [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108).
 
 ## 1. Определение (подтверждено)
@@ -94,7 +94,8 @@ PR smoke **без** `--jev` (облако не нужно для обычног�
 
 | Шаг | Содержание |
 |-----|------------|
-| ✓ | Design + Selectel smoke + wave 1 protocol judge |
+| ✓ | Design + Selectel smoke + wave 1 protocol judge (`src/jazz_scribe/jev/`) |
+| ✓ | Релизный гейт Jev обязателен (v0.1.34+, workflow `jev-acceptance.yml`) |
 | Далее | Пороги/dashboard #108; волна 2 semantic ASR; волна 3 live post-hoc (только синтетические эталоны) |
 
 ## 7. Ссылки
