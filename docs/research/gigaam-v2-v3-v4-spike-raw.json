@@ -1,0 +1,1011 @@
+{
+  "schema": "jazz-scribe.spike.gigaam-v2-v3-v4.v1",
+  "generated_at": "2026-12-13T05:01:12Z",
+  "environment_v2_portable": {
+    "timestamp": "2026-12-13T04:54:57Z",
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count_logical": 4,
+    "cpu_count_physical": 4,
+    "torch": "2.5.1+cu124",
+    "gigaam": "installed-no-version",
+    "gigaam_model_names": [
+      "ctc",
+      "rnnt",
+      "ssl",
+      "emo",
+      "v1_ctc",
+      "v1_rnnt",
+      "v1_ssl",
+      "v2_ctc",
+      "v2_rnnt",
+      "v2_ssl"
+    ],
+    "onnxruntime": "1.17.3",
+    "transformers": null,
+    "transformers_error": "ModuleNotFoundError: No module named 'transformers'",
+    "numpy": "1.26.4",
+    "cpu_model": "Intel(R) Xeon(R) Processor"
+  },
+  "environment_v34_hf": {
+    "timestamp": "2026-12-13T04:59:35Z",
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count_logical": 4,
+    "cpu_count_physical": 4,
+    "torch": "2.15.0+cu132",
+    "gigaam": "installed-no-version",
+    "gigaam_model_names": [
+      "ctc",
+      "rnnt",
+      "ssl",
+      "emo",
+      "v1_ctc",
+      "v1_rnnt",
+      "v1_ssl",
+      "v2_ctc",
+      "v2_rnnt",
+      "v2_ssl"
+    ],
+    "onnxruntime": null,
+    "onnxruntime_error": "ImportError: ",
+    "transformers": "4.57.1",
+    "numpy": "2.5.5",
+    "cpu_model": "Intel(R) Xeon(R) Processor"
+  },
+  "fixture_utt_count": 24,
+  "corpora_requested": [
+    "smoke_ru",
+    "meeting_ru",
+    "multi_speaker_ru",
+    "fast_speech_ru",
+    "hard_terms_ru",
+    "interruptions_ru",
+    "noise_ru"
+  ],
+  "runs": [
+    {
+      "model_id": "v2_ctc",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.386361,
+      "mean_cer": 0.296215,
+      "rtf": 0.1425,
+      "cpu_s_per_audio_min": 8.501,
+      "peak_rss_mb": 1965.0,
+      "audio_s": 144.771,
+      "wall_s": 20.651,
+      "cpu_user_s": 19.073,
+      "cpu_sys_s": 1.438,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v2_ctc",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.386361,
+      "mean_cer": 0.296215,
+      "rtf": 0.0445,
+      "cpu_s_per_audio_min": 9.229,
+      "peak_rss_mb": 3184.0,
+      "audio_s": 144.771,
+      "wall_s": 6.474,
+      "cpu_user_s": 22.107,
+      "cpu_sys_s": 0.162,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v2_rnnt",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.158,
+      "cpu_s_per_audio_min": 9.463,
+      "peak_rss_mb": 3500.3,
+      "audio_s": 144.771,
+      "wall_s": 22.896,
+      "cpu_user_s": 21.942,
+      "cpu_sys_s": 0.89,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v2_rnnt",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.0581,
+      "cpu_s_per_audio_min": 12.294,
+      "peak_rss_mb": 3535.6,
+      "audio_s": 144.771,
+      "wall_s": 8.436,
+      "cpu_user_s": 28.399,
+      "cpu_sys_s": 1.264,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v3_rnnt",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.404251,
+      "mean_cer": 0.385173,
+      "rtf": 0.1173,
+      "cpu_s_per_audio_min": 6.578,
+      "peak_rss_mb": 2166.6,
+      "audio_s": 144.771,
+      "wall_s": 17.004,
+      "cpu_user_s": 15.824,
+      "cpu_sys_s": 0.048,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v3_rnnt",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.404251,
+      "mean_cer": 0.385173,
+      "rtf": 0.046,
+      "cpu_s_per_audio_min": 9.246,
+      "peak_rss_mb": 2206.0,
+      "audio_s": 144.771,
+      "wall_s": 6.672,
+      "cpu_user_s": 22.22,
+      "cpu_sys_s": 0.088,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v3_e2e_rnnt",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.432051,
+      "mean_cer": 0.333301,
+      "rtf": 0.1175,
+      "cpu_s_per_audio_min": 6.563,
+      "peak_rss_mb": 2274.3,
+      "audio_s": 144.771,
+      "wall_s": 17.038,
+      "cpu_user_s": 15.79,
+      "cpu_sys_s": 0.046,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v3_e2e_rnnt",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.432051,
+      "mean_cer": 0.333301,
+      "rtf": 0.0448,
+      "cpu_s_per_audio_min": 8.958,
+      "peak_rss_mb": 2279.4,
+      "audio_s": 144.771,
+      "wall_s": 6.506,
+      "cpu_user_s": 21.526,
+      "cpu_sys_s": 0.088,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v4_rnnt",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.429383,
+      "mean_cer": 0.312776,
+      "rtf": 0.0905,
+      "cpu_s_per_audio_min": 4.965,
+      "peak_rss_mb": 2318.4,
+      "audio_s": 144.771,
+      "wall_s": 13.118,
+      "cpu_user_s": 11.945,
+      "cpu_sys_s": 0.036,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v4_rnnt",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.429383,
+      "mean_cer": 0.312776,
+      "rtf": 0.037,
+      "cpu_s_per_audio_min": 7.042,
+      "peak_rss_mb": 2410.9,
+      "audio_s": 144.771,
+      "wall_s": 5.373,
+      "cpu_user_s": 16.912,
+      "cpu_sys_s": 0.08,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v4_ctc",
+      "threads": 1,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.404664,
+      "mean_cer": 0.251525,
+      "rtf": 0.0837,
+      "cpu_s_per_audio_min": 4.559,
+      "peak_rss_mb": 2510.4,
+      "audio_s": 144.771,
+      "wall_s": 12.146,
+      "cpu_user_s": 10.968,
+      "cpu_sys_s": 0.032,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    },
+    {
+      "model_id": "v4_ctc",
+      "threads": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.404664,
+      "mean_cer": 0.251525,
+      "rtf": 0.0332,
+      "cpu_s_per_audio_min": 6.116,
+      "peak_rss_mb": 2510.4,
+      "audio_s": 144.771,
+      "wall_s": 4.831,
+      "cpu_user_s": 14.668,
+      "cpu_sys_s": 0.088,
+      "utterances": 24,
+      "corpora_used": [
+        "fast_speech_ru",
+        "hard_terms_ru",
+        "meeting_ru",
+        "multi_speaker_ru",
+        "smoke_ru"
+      ],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers": "4.57.1"
+      }
+    }
+  ],
+  "blocked_without_hf_stack": [
+    {
+      "model_id": "v3_rnnt",
+      "threads": 1,
+      "status": "BLOCKED",
+      "reason": "model 'v3_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v3_rnnt",
+      "threads": 4,
+      "status": "BLOCKED",
+      "reason": "model 'v3_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v3_e2e_rnnt",
+      "threads": 1,
+      "status": "BLOCKED",
+      "reason": "model 'v3_e2e_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v3_e2e_rnnt",
+      "threads": 4,
+      "status": "BLOCKED",
+      "reason": "model 'v3_e2e_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v4_rnnt",
+      "threads": 1,
+      "status": "BLOCKED",
+      "reason": "model 'v4_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v4_rnnt",
+      "threads": 4,
+      "status": "BLOCKED",
+      "reason": "model 'v4_rnnt' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v4_ctc",
+      "threads": 1,
+      "status": "BLOCKED",
+      "reason": "model 'v4_ctc' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    },
+    {
+      "model_id": "v4_ctc",
+      "threads": 4,
+      "status": "BLOCKED",
+      "reason": "model 'v4_ctc' not in installed gigaam._MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl'] (PyPI gigaam==0.1.0 is v2-only; v3/v4 need git/HF backends); HF fallback needs transformers (recommended transformers==4.57.1 + torch==2.8.0 per ai-sage/GigaAM-v3 docs) — ModuleNotFoundError: No module named 'transformers'",
+      "mean_wer": null,
+      "mean_cer": null,
+      "rtf": null,
+      "cpu_s_per_audio_min": null,
+      "peak_rss_mb": null,
+      "audio_s": null,
+      "wall_s": null,
+      "cpu_user_s": null,
+      "cpu_sys_s": null,
+      "utterances": 0,
+      "corpora_used": [],
+      "corpora_skipped": [
+        {
+          "corpus_id": "interruptions_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        },
+        {
+          "corpus_id": "noise_ru",
+          "reason": "no audio/*.wav under selftest fixtures (JSON-only)"
+        }
+      ],
+      "package": {
+        "gigaam": "installed-no-version",
+        "gigaam_model_names": [
+          "ctc",
+          "rnnt",
+          "ssl",
+          "emo",
+          "v1_ctc",
+          "v1_rnnt",
+          "v1_ssl",
+          "v2_ctc",
+          "v2_rnnt",
+          "v2_ssl"
+        ],
+        "transformers_error": "ModuleNotFoundError: No module named 'transformers'"
+      }
+    }
+  ],
+  "notes": {
+    "v2_stack": "PyPI gigaam==0.1.0 + torch 2.5.1 + numpy 1.26.4 (portable-compatible)",
+    "v34_stack": "transformers==4.57.1 + pyannote.audio==4.0.0 via PYTHONPATH=/tmp/gigaam_hf_deps (numpy 2.x; onnxruntime 1.17 broken under numpy2); not a portable zip candidate",
+    "windows_ps51": "NOT RUN — no Windows PowerShell 5.1 in this Cloud Agent environment"
+  }
+}
