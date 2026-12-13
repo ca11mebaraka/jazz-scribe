@@ -58,17 +58,17 @@ For C1–C3: Eco/Balanced/Performance (`intra_op` 2/4/≤8), `JAZZ_ASR_CPU_THREA
 
 Raw: [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json) (Linux Cloud Agent, 2026-12-13). INT8 = **community** (not official).
 
-| Gate | Result @intra4 | Class |
-|------|----------------|-------|
-| ΔWER INT8−FP32 ≤0.5 pp (e2e RNNT) | **FAIL** +6.9 pp (0.529−0.459) | **[измерение]**/**[расчёт]** |
-| ΔWER vs C0 ≤0.5 pp (owner quality spirit) | **FAIL** RNNT INT8 +14.8 pp; CTC INT8 +2.3 pp | **[измерение]**/**[расчёт]** |
-| RTF Balanced ≤0.15 | **PASS** C1–C4 (0.022–0.039) | **[измерение]** |
-| Peak ASR RSS ≤1.5 GB | **FAIL** ~4777 MiB ORT; C0 also >1.5 GB @intra4 | **[измерение]** |
-| Cold start ≤5 s | Mixed: first FP32 load **8.6 s FAIL**; later loads often PASS | **[измерение]** |
-| Segment loss / VAD cuts | `vad_empty_segments=0`; trim fraction **null** | **[измерение]** partial |
-| Official `to_onnx` | **SKIPPED** by flag | **[измерение]** |
-| Distro size / Win package | **NOT RUN** | — |
-| 8 h soak | **NOT RUN** | — |
+| Gate | Result | Class |
+|------|--------|-------|
+| ΔWER **INT8−FP32** ≤0.5 pp (e2e RNNT, no VAD) | **FAIL** **+6.9 п.п.** (0.52871−0.459265) | **[измерение]**/**[расчёт]** |
+| ΔWER **INT8−prod v2_rnnt** (separate!) | **~+14.9 п.п.** (0.52871−0.380267 ≈ +14.8) | **[измерение]**/**[расчёт]** |
+| Silero INT8 WER | **0.431** vs 0.529 w/o VAD (trim changes input; not model magic) | **[измерение]** |
+| RTF Balanced ≤0.15 | **PASS** ORT @intra4 | **[измерение]** |
+| Peak ASR RSS ≤1.5 GB | **PASS** isolated INT8/FP32 (~502 / 1325 MiB); **FAIL** if using accumulated ~4.8 GB (**wrong method**); prod isolated 1915 **FAIL** | **[измерение]** |
+| Cold start ≤5 s | **Mixed**: first FP32 matrix 8.6 s FAIL; isolated/steady often PASS | **[измерение]** |
+| Segment loss / VAD | empty=0; trim fraction ≈0.135 with Silero; lexical cuts **BLOCKED** | **[измерение]** partial |
+| Official `to_onnx` | **SKIPPED** | **[измерение]** |
+| Distro / Win / 8 h | **NOT RUN** | — |
 
 ## 6. Environment honesty
 

@@ -2,7 +2,8 @@
 
 **Status:** research (задача #47).  
 **Date:** 2026-12-13 (Europe/Moscow).  
-**Companion:** [`ASR_MIGRATION_ASSESSMENT.md`](ASR_MIGRATION_ASSESSMENT.md).
+**Companion:** [`ASR_MIGRATION_ASSESSMENT.md`](ASR_MIGRATION_ASSESSMENT.md).  
+**Evidence:** [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json); store `internal/task47-spike/README.md`.
 
 Classes: **[измерение]** · **[бенчмарк]** · **[расчёт]** · **[гипотеза]**.
 
@@ -15,95 +16,91 @@ Classes: **[измерение]** · **[бенчмарк]** · **[расчёт]*
 | worker_utilization | `RTF × incoming_speech_rate` (single worker, serial ASR) | owner §6.2 **[расчёт]** |
 | sustainable throughput | max speech-seconds/sec with utilization ≤ 0.7 (30% headroom) | **[гипотеза]** headroom |
 
+### RSS methodology (обязательно читать)
+
+| Method | What it is | Use for NFR «RAM ASR ≤1.5 GB»? |
+|--------|------------|-------------------------------|
+| **A. Accumulated matrix RSS** | `runs[].peak_rss_mb` = process `ru_maxrss` after **sequential** configs in one Python process | **No** — confounds configs (weights stay mapped). Values ~2–4.8 GB. |
+| **B. Isolated subprocess RSS** | `isolated_peak_rss_subprocess[]` — fresh process per config (`_isolated_rss_worker.py`), 8 utt, intra=4 | **Yes (authoritative for comparing stacks)** on this Linux spike |
+
+`measurement_notes` in raw JSON state the same. Windows 16 GB laptop: **NOT RUN**.
+
 ## 2. Measured baselines
 
-### 2.1 Task #47 ORT matrix (primary for this ADR pack)
+### 2.1 Authoritative peak RSS (isolated subprocess) — **[измерение]**
 
-Source: [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json) (2026-12-13T05:43:31Z).  
-Env: Linux Xeon 4c/4t, Python 3.12.3, `onnxruntime==1.32.0`, `onnx_asr==0.13.0`, torch 2.5.1 for C0; Win PS 5.1 **NOT RUN**.  
-Corpus: 24 synthetic utt (`smoke_ru`…`hard_terms_ru`), audio_s≈144.8.
+| Config | isolated peak RSS MiB | vs NFR ≤1536 MiB | Sample |
+|--------|----------------------:|------------------|--------|
+| prod `v2_rnnt` torch | **1914.7** | **FAIL** (AS-IS also over) | 8 utt, intra=4 |
+| v4 e2e RNNT FP32 ORT | **1325.3** | **PASS** | 8 utt |
+| v4 e2e RNNT INT8 ORT (community) | **502.0** | **PASS** | 8 utt |
+| v4 INT8 + Silero ONNX | **491.6** | **PASS** | 8 utt |
+| v4 CTC INT8 ORT | **493.8** | **PASS** | 8 utt |
 
-| Config (intra_op) | WER | RTF | CPU·s/audio·min | peak RSS MiB | cold_start_s | Class |
-|-------------------|----:|----:|----------------:|-------------:|-------------:|-------|
-| prod v2_rnnt (2) | 0.380 | 0.0942 | 10.70 | 2034.3 | 3.244 | **[измерение]** |
-| prod v2_rnnt (4) | 0.380 | 0.0551 | 11.73 | 3192.6 | 2.382 | **[измерение]** |
-| prod v2_rnnt (8) | 0.380 | 0.0807 | 13.02 | 3549.0 | 1.720 | **[измерение]** |
-| v4 e2e RNNT FP32 ORT (2) | 0.459 | 0.0401 | 5.63 | 4756.7 | 8.597 | **[измерение]** |
-| v4 e2e RNNT FP32 ORT (4) | 0.459 | 0.0387 | 9.30 | 4776.8 | 1.173 | **[измерение]** |
-| v4 e2e RNNT FP32 ORT (8) | 0.459 | 0.0923 | 22.14 | 4776.8 | 1.302 | **[измерение]** |
-| v4 e2e RNNT INT8 ORT (2)* | 0.529 | 0.0375 | 5.28 | 4776.8 | 1.560 | **[измерение]** |
-| v4 e2e RNNT INT8 ORT (4)* | 0.529 | 0.0330 | 7.95 | 4776.8 | 0.464 | **[измерение]** |
-| v4 e2e RNNT INT8 ORT (8)* | 0.529 | 0.0898 | 21.53 | 4776.8 | 0.539 | **[измерение]** |
-| INT8 + Silero (4)* | 0.529 | 0.0343 | 8.21 | 4776.8 | 0.583 | **[измерение]** |
-| v4 CTC INT8 ORT (4)* | 0.404 | 0.0222 | 5.31 | 4776.8 | 0.474 | **[измерение]** |
+Caveats: 8 utt subset (not full 24); Linux Cloud Agent only; community INT8 untrusted for ship.
 
-\*INT8 weights: community HF `istupakov/gigaam-v4-onnx` — **not** trusted official Sber INT8 (`trust_notes` in raw).
+### 2.2 Accumulated matrix RSS (do **not** use for NFR)
 
-Caveat: peak RSS may accumulate across sequential configs in one process ([измерение] with known bias) — cold-process isolation still recommended (**[гипотеза]** lower true ORT-only RSS possible but unproven).
+Same process ran C0→C4; `ru_maxrss` climbed to ~**4.4–4.8 GB** and stayed flat across later ORT configs ([измерение] `runs[].peak_rss_mb`). That **~4.8 GB FAIL** narrative was an **artifact of methodology**, not isolated ASR footprint.
 
-### 2.2 Prior HF spike (#247) — transformers path
+### 2.3 Quality / RTF matrix (full 24 utt, intra=4) — **[измерение]**
+
+| Config | mean WER | RTF | cold_start_s (in-matrix) |
+|--------|---------:|----:|-------------------------:|
+| prod `v2_rnnt` | 0.380 | 0.055 | ~1.4–2.4 |
+| v4 e2e RNNT FP32 ORT | 0.459 | 0.039 | first load up to **8.6**; later ~1.2 |
+| v4 e2e RNNT INT8 ORT | 0.529 | 0.033 | ~0.5 |
+| v4 INT8 + Silero | **0.431** | 0.051 | ~0.6 |
+| v4 CTC INT8 | 0.404 | 0.022 | ~0.5 |
+
+Silero row WER **0.431** (not 0.529): `with_vad` changes audio fed to ASR (trim non-speech; `vad_trimmed_fraction_mean≈0.135` on full matrix) — see assessment. INT8\* = community.
+
+### 2.4 Prior HF spike (#247)
 
 | Stack | Threads | RTF | Peak RSS MiB | Class |
 |-------|--------:|----:|-------------:|-------|
-| `v2_rnnt` | 1 | 0.1580 | 3500 | **[измерение]** #247 |
+| `v2_rnnt` | 1 | 0.1580 | 3500 | **[измерение]** #247 (not isolated ORT method) |
 | `v4_rnnt` HF | 1 | 0.0905 | 2318 | **[измерение]** #247 |
-| `v4_ctc` HF | 4 | 0.0332 | 2510 | **[измерение]** #247 |
 
-Product docs RSS ~2 GB for v2_rnnt: **[бенчмарк]** `profiles.py:30`.
+## 3. Budget vs NFR (honest status)
 
-Windows 16 GB Intel laptop: **NOT RUN**.
-
-## 3. Budget breakdown (TO-BE targets vs task47)
-
-| Bucket | Target NFR | Observed | Class |
-|--------|------------|----------|-------|
-| ASR peak RSS | ≤1.5 GB | ORT ~4.8 GB; C0 2.0–3.5 GB | target **[гипотеза]**; obs **[измерение]** **FAIL** |
-| INT8 weights on disk | ≤ ? / distro ≤500 MB ASR | community blobs ~235 MiB (+ ~896 MiB sibling in cache) | **[измерение]** size; trust **FAIL** |
+| Bucket | Target | Status | Class |
+|--------|--------|--------|-------|
+| ASR peak RSS ≤1.5 GB | NFR | **PASS** for community INT8/FP32 ORT on **isolated** Linux subprocess; **FAIL** for prod v2 isolated 1915 MiB; accumulated ~4.8 GB **invalid for NFR** | **[измерение]** |
+| INT8 on-disk | distro ASR ≤500 MB | INT8 encoder ~235 MiB **[измерение]** size; full zip / torch removal **NOT RUN** Win; trust **FAIL** | mixed |
 | Silero ONNX | small | ~2.1 MiB | **[измерение]** |
-| Per-stream VAD state | isolated | not crosstalk-tested | **[гипотеза]** |
-| Queue PCM | ≤300 s ≈ 9.6 MB | unchanged | **[расчёт]** |
-| Chromium + bridge | outside ASR | task29 | **[бенчмарк]** |
+| Per-stream VAD state | isolated | crosstalk not tested | **[гипотеза]** |
+| Queue PCM | ≤300 s ≈ 9.6 MB | **[расчёт]** | |
+| Chromium + bridge | outside ASR NFR | task29 | **[бенчмарк]** |
 
-## 4. Scenario table (participants × concurrent speakers)
+## 4. Scenario table (throughput **[расчёт]**)
 
-Assumptions for **[расчёт]**: single shared ASR worker; `RTF_eff` = **0.033** from community INT8 RNNT @intra4 (**[измерение]** speed; **not** quality-approved); speech_rate = concurrent_speakers × 0.6 duty (**[гипотеза]**).
-
-`util = RTF_eff × concurrent_speakers × duty`
-
-| Scenario | N part. | Conc. speak | util @ RTF0.033 | Queue risk | Class |
-|----------|--------:|------------:|----------------:|------------|-------|
-| Dialog | 2 | 1 | 0.020 | Low | **[расчёт]** |
-| Small | 5 | 1–2 | 0.020–0.040 | Low | **[расчёт]** |
-| Meeting | 10 | 1–3 | 0.020–0.059 | Low | **[расчёт]** |
-| Large | 20 | 1–5 | 0.020–0.099 | Low–med | **[расчёт]** |
-| Stress | 50 | ≤10 | ≤0.198 | Med | **[расчёт]** |
-
-With prod C0 RTF=0.055 @intra4 (**[измерение]**): util still low at ≤5 concurrent under 0.6 duty.  
-Bottleneck on this machine is **RAM/quality**, not RTF headroom ([измерение] + **[расчёт]**).
-
-**Caveat:** VAD/scheduler/IPC overhead not in spike RTF (**[гипотеза]** +10–20% wall).
+`RTF_eff` = **0.033** INT8 RNNT @intra4 (**[измерение]** speed; quality not approved); duty 0.6 (**[гипотеза]**).  
+`util = RTF_eff × concurrent_speakers × duty` — low for ≤5 concurrent. Bottleneck shifts to **WER / provenance / Windows**, not RTF, once isolated RSS PASSes.
 
 ## 5. Profiles → thread budget
 
-| Profile | intra-op | Task47 finding | Class |
-|---------|----------|----------------|-------|
-| Eco (2) | 2 | Viable; FP32 cold_start first load 8.6 s | **[измерение]** |
-| Balanced (4) | 4 | **Best RTF** for ORT RNNT/CTC on 4c host | **[измерение]** |
-| Performance (≤8) | 8 | Often **worse** RTF (oversubscribe) | **[измерение]** |
-
-`inter_op=1`. Prefer Balanced on 4-core; do not default Performance=8 on 4c (**[измерение]**).
+| Profile | intra-op | Finding | Class |
+|---------|----------|---------|-------|
+| Eco (2) | 2 | Viable | **[измерение]** |
+| Balanced (4) | 4 | Best RTF on 4c | **[измерение]** |
+| Performance (8) | 8 | Often worse RTF (oversubscribe) | **[измерение]** |
 
 ## 6. Distro size model
 
-| Layer | AS-IS | TO-BE / observed | Class |
+| Layer | AS-IS | Observed / TO-BE | Class |
 |-------|-------|------------------|-------|
-| GigaAM weights | ~449 MiB v2 | community INT8 ~235 MiB (+ large FP32 sibling ~896 MiB in cache) | AS-IS **[бенчмарк]**; TO-BE size **[измерение]** untrusted |
-| torch CPU wheel | included when not `-SkipGigaAM` | remove if ORT-only | **[гипотеза]** savings |
-| onnxruntime | 1.17.3 now | likely 1.23.x for git GigaAM | **[док]** git pyproject |
-| transformers | not in portable | avoid in prod path | Design goal |
+| Weights | ~449 MiB v2 | community INT8 ~235 MiB; FP32 sibling ~896 MiB in cache | **[бенчмарк]** / **[измерение]** |
+| torch wheel | in full zip | remove if ORT-only | **[гипотеза]** savings; Win **NOT RUN** |
 
-Full zip size delta: **NOT RUN** on Windows packaging.
+## 7. Cold start — **[измерение]** (task47)
 
-## 7. Cold start
+Method: wall to model ready / first segment (`cold_start_s` in raw runs + isolated worker).
 
-Not measured for ORT load. Method: wall clock from process start → first `InferenceSession` ready → first segment. Target ≤5 s NFR = **[гипотеза]** until spike.
+| Observation | Value | vs NFR ≤5 s |
+|-------------|------:|-------------|
+| First FP32 ORT load in matrix | **8.597** s | **FAIL** (cold cache / first session) |
+| Later FP32 / INT8 / Silero / CTC in matrix | ~0.5–1.3 s | **PASS** |
+| Isolated subprocess cold_start | prod 2.73; FP32 1.87; INT8 0.85; Silero 0.92; CTC 0.77 | **PASS** |
+
+Do **not** claim «cold start not measured for ORT» — it was measured; status is **mixed** (first-load FAIL possible, steady PASS).

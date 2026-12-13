@@ -28,19 +28,29 @@ Hypothesis must be **tested**, not assumed. Spike #46 ([PR #247](https://github.
 ## Decision Outcome
 
 **Chosen for now: Option 1 remains production default (ADR-0007).**  
-**Research stance: CONDITIONAL GO only for official-export PoC; Option 3 as measured with community INT8 is NO-GO for ship.**
+**Research stance: CONDITIONAL GO only for official-export PoC; Option 3 with community INT8 is NO-GO for ship (WER/provenance), even though isolated RAM looks good.**
 
-Task47 Linux ORT matrix ([`docs/research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json), 2026-12-13): community INT8 e2e RNNT WER **0.529** vs prod **0.380** (+14.8 pp); peak RSS ORT ~**4.8 GB** vs NFR 1.5 GB; RTF gates largely **pass**; official `to_onnx` probe **SKIPPED**.
+Task47 ([`docs/research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json); store README):
+
+| Metric | Result | Class |
+|--------|--------|-------|
+| WER INT8 vs FP32 (e2e RNNT) | **+6.9 п.п.** — NFR ≤0.5 **FAIL** | **[измерение]** |
+| WER INT8 vs prod v2_rnnt | **~+14.9 п.п.** | **[измерение]** |
+| WER INT8+Silero | **0.431** (better than 0.529 w/o VAD; still worse than prod 0.380) | **[измерение]** |
+| Isolated peak RSS INT8 | **~502 MiB** — NFR ≤1.5 GB **PASS** (Linux, 8 utt) | **[измерение]** |
+| Accumulated matrix RSS ~4.8 GB | **invalid** for NFR (sequential same-process) | methodology |
+| RTF @intra4 | PASS ≤0.15 | **[измерение]** |
+| Official `to_onnx` | SKIPPED | — |
 
 Do **not** change `PROFILE_MODELS` / portable freeze / release notes in this ADR’s companion PR.
 
-Revisit toward Option 3 **only if** gates in [`docs/design/ASR_MIGRATION_ASSESSMENT.md`](../design/ASR_MIGRATION_ASSESSMENT.md) Executive Summary are met (trusted INT8, WER/RAM/RTF/Windows packaging, queue policy, torch-free RU path).
+Revisit toward Option 3 **only if** gates in [`docs/design/ASR_MIGRATION_ASSESSMENT.md`](../design/ASR_MIGRATION_ASSESSMENT.md) are met (trusted INT8, WER, Windows packaging, queue, torch-free RU).
 
 ### Consequences
 
-- Good: documents TO-BE, risks, bench plan; task47 fills ORT RTF/WER/RSS with **[измерение]** labels; avoids premature freeze churn.
-- Bad: community INT8 path fails quality+RAM gates; dual-stack cost if PoC continues; NFR system RAM ≤3 GB unrealistic with Chromium.
-- Neutral: ADR-0007 untouched; ADR-0015 longform may need revisit under ORT/streaming.
+- Good: TO-BE + bench; isolated RSS shows RAM goal **plausible** for ORT INT8; RTF strong.
+- Bad: community INT8 fails WER NFR vs FP32 and vs prod; dual-stack cost; system RAM ≤3 GB w/ Chromium unrealistic.
+- Neutral: ADR-0007 untouched; ADR-0015 may revisit under ORT.
 
 ## Pros and Cons of the Options
 
@@ -58,9 +68,9 @@ Revisit toward Option 3 **only if** gates in [`docs/design/ASR_MIGRATION_ASSESSM
 
 ### Option 3 — v4 INT8 + ORT + Silero ONNX
 
-- Good: Aligns with owner NFR direction; Silero ONNX without torch is upstream-feasible (snakers4/silero-vad #569, 2024-11).
-- Bad: INT8 provenance unverified; Windows NFR NOT RUN; highest packaging/DLP risk.
-- Neutral: Shared provider + fair queue are sound architecture regardless of model gen.
+- Good: Aligns with owner direction; isolated RSS ~0.5 GB PASS ≤1.5 GB on Linux task47; Silero ONNX feasible; RTF strong; Silero can improve synth WER vs bare INT8 via trim (0.431 vs 0.529).
+- Bad: community INT8 WER fails NFR vs FP32 (+6.9 п.п.) and vs prod (~+14.9 п.п.); Windows NOT RUN; DLP/provenance.
+- Neutral: Shared provider + fair queue remain sound regardless of model gen.
 
 ## Links
 

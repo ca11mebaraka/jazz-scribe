@@ -6,8 +6,9 @@ Severity: H/M/L. Likelihood: H/M/L. Class of evidence for trigger.
 
 | ID | Risk | Sev | Lik | Trigger evidence | Mitigation | Residual |
 |----|------|-----|-----|------------------|------------|----------|
-| R-WER | v4/INT8 WER worse than `v2_rnnt` on RU tech speech | H | H | #247 synth WER **[измерение]**; public HF tables not product **[бенчмарк]** | Keep v2 default; require ΔWER gate | M |
-| R-INT8 | Untrusted / non-reproducible INT8 weights | H | H | No in-repo INT8 today **[док]** | Official `to_onnx` + own quant; SHA256; reject random Hub INT8 | L if process followed |
+| R-WER | v4 INT8 WER worse than prod / FP32 | H | H | ΔWER INT8−FP32 **+6.9 п.п.**; INT8−prod **~+14.9 п.п.** **[измерение]** task47 | Keep v2 default; trusted export + WER gates | M |
+| R-INT8 | Untrusted / non-reproducible INT8 weights | H | H | community `istupakov/…`; official export SKIPPED **[измерение]** | Official `to_onnx` + own quant; SHA256; reject Hub INT8 as sole source | L if process followed |
+| R-RAM-METHOD | Confusing accumulated vs isolated RSS | M | H | ~4.8 GB matrix vs ~0.5 GB isolated INT8 **[измерение]** | NFR only via fresh-process RSS; document both | L after docs fix |
 | R-TORCH | Cannot drop PyTorch (Whisper/GigaAM/Silero leftovers) | H | M | Silero torch.hub AS-IS `vad.py:40-71` **[измерение]** | ONNX Silero; ORT ASR; CT2 Whisper remains | M |
 | R-FREEZE | portable-constraints / fingerprint / O4 break | H | H | `path-size-v1` `runtime_fingerprint.py:22` **[док]** | New etalon freeze; logic lineage | M |
 | R-NUMPY | numpy2 vs ORT 1.17 ABI | H | H | #247 numpy2 broke ORT 1.17 **[измерение]** | Align ORT 1.23+ with numpy2 **or** stay pinned | M |
@@ -24,7 +25,7 @@ Severity: H/M/L. Likelihood: H/M/L. Class of evidence for trigger.
 
 ## Blockers (hard)
 
-1. ~~No measured GigaAM v4 INT8 + ORT~~ → **measured** (task47) but **community** INT8 fails WER/RAM gates ([измерение] `docs/research/task47-asr-migration-raw.json`).  
+1. Community INT8 fails **WER** gates (Δ vs FP32 +6.9 п.п.; vs prod ~+14.9 п.п.) — RAM NFR on isolated Linux **PASS** (~502 MiB), do not treat ~4.8 GB as blocker.  
 2. No Windows packaging / 16 GB laptop NFR run (**NOT RUN**).  
 3. No **approved** INT8 artifact provenance (official `to_onnx` SKIPPED; community only).
 

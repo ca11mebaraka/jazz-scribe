@@ -20,8 +20,14 @@ Individual participant PCM streams (16 kHz s16le)
   → Speaker ID + timestamps → meetings/<id>/ transcript*
 ```
 
-Hypothesis to **verify** (owner brief): lower RAM / distro size / ops complexity without material WER loss.  
-Spike #46 on synthetic fixtures: v4 faster RTF, **worse** mean WER than `v2_rnnt`; ORT INT8 **not** measured ([PR #247](https://github.com/ca11mebaraka/jazz-scribe/pull/247), `docs/research/gigaam-v2-v3-v4-spike-ru.md` on branch `spike/gigaam-v2-v3-v4`).
+Hypothesis to **verify** (owner brief): lower RAM / distro size / ops complexity without material WER loss.
+
+| Spike | What was measured | Cite |
+|-------|-------------------|------|
+| #46 ([PR #247](https://github.com/ca11mebaraka/jazz-scribe/pull/247)) | HF/transformers v3/v4 batch vs portable v2 — **not** ORT INT8 | `docs/research/gigaam-v2-v3-v4-spike-ru.md` (branch `spike/gigaam-v2-v3-v4`) |
+| #47 (this pack) | **ORT** FP32/INT8 (+ Silero) via `onnx_asr` on Linux synthetic | [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json); store README `internal/task47-spike/README.md` |
+
+Do not read «ORT INT8 not measured» from #46 into the #47 status — #47 **did** measure community ORT INT8 (untrusted provenance).
 
 ## 2. Component map vs AS-IS
 
