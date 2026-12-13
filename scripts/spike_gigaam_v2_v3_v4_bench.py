@@ -511,7 +511,8 @@ def main(argv: list[str] | None = None) -> int:
     runs: list[CandidateRun] = []
 
     print(f"spike_gigaam_bench: fixtures with wav={len(items)} skipped_corpora={len(skipped)}")
-    print(f"env: {json.dumps({k: env[k] for k in ('cpu_model','python','torch','gigaam') if k in env})}")
+    env_brief = {k: env[k] for k in ("cpu_model", "python", "torch", "gigaam") if k in env}
+    print(f"env: {json.dumps(env_brief)}")
 
     for model_id in models:
         for threads in args.threads:
