@@ -1,0 +1,668 @@
+{
+  "schema": "jazz-scribe.task47.asr-migration-bench.v1",
+  "generated_at": "2026-12-13T05:47:51Z",
+  "environment": {
+    "timestamp": "2026-12-13T05:44:58Z",
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpu_count_logical": 4,
+    "windows_ps51": "NOT RUN — no Windows PowerShell 5.1 in Cloud Agent",
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "torch": "2.5.1+cu124",
+    "gigaam": "0.1.0",
+    "onnxruntime": "1.32.0",
+    "onnx_asr": "0.13.0",
+    "numpy": "1.26.4",
+    "transformers": null,
+    "transformers_error": "ModuleNotFoundError: No module named 'transformers'",
+    "ort_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "onnx": "1.17.0",
+    "huggingface_hub": "2.7.0",
+    "repo_git_sha": "0963edd9e0905531e253f703de9c333670699030",
+    "repo_branch": "main"
+  },
+  "corpora": [
+    "smoke_ru",
+    "meeting_ru",
+    "multi_speaker_ru",
+    "fast_speech_ru",
+    "hard_terms_ru"
+  ],
+  "fixture_utt_count": 24,
+  "corpora_skipped": [],
+  "official_onnx_export_probe": {
+    "official_to_onnx_fp32": null,
+    "status": "BLOCKED",
+    "reason": "installed gigaam lacks v4_* in _MODEL_NAMES=['ctc', 'rnnt', 'ssl', 'emo', 'v1_ctc', 'v1_rnnt', 'v1_ssl', 'v2_ctc', 'v2_rnnt', 'v2_ssl']; need git+https://github.com/salute-developers/GigaAM (not PyPI 0.1.0)"
+  },
+  "artifacts": [
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_e2e_joint.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/5d/5d8c394caf5801d44bc1560eabffbcb7ff9555973139dcade3995b118de100c5",
+      "size_bytes": 2713303,
+      "sha256": "9e7bc2bd45894466793dfae330a332b9cd1b8ec4ba00b270fe3cc2d71bbf7d55",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_e2e_joint.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_e2e_joint.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_encoder.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/31/31bc143543e0dc2711b9b1233a0cf7d3282a0fef3809f8fa5384731a1930309c",
+      "size_bytes": 939673492,
+      "sha256": "3dce39d09c3a79ab0843b27fd9d413c85dd68ab3670104e539be34631ce7c8ca",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_encoder.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_encoder.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_e2e_decoder.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/f4/f4c249348e47b85ff2765bc89b5211b88dd5a63057c189c3ff9b5d241702ca7a",
+      "size_bytes": 4602041,
+      "sha256": "96f20b9d08dc73cade6fff548d430a531927fb427ed630a8fbf5d6cfc5256852",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_e2e_decoder.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_e2e_decoder.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_e2e_decoder.int8.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/af/af772cda5102a7aa0ec67309771272bb5eb6c4c5b6abc3066634b62f76635ee2",
+      "size_bytes": 2156586,
+      "sha256": "2a99ad1b0628ed070c1abacfa96625580b9bdc53c698191a4946855e3c42bd5a",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_e2e_decoder.int8.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_e2e_decoder.int8.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_encoder.int8.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/31/3116624a0a57d61d3f32c5b541c77a134eec068a7395448810b6a60363a460ae",
+      "size_bytes": 246558713,
+      "sha256": "3abfdcb3eb0d5577b217c3e5ccb7ce7a758aa3d44e8f4b5e3ebe27d03d39c157",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_encoder.int8.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_encoder.int8.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_rnnt_e2e_joint.int8.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/63/63ceb4ca2f580ffe36a8c97b21d0b2e056fbf8590cf10797d2d94f91e560f7bb",
+      "size_bytes": 695687,
+      "sha256": "e1071b3d31206d9afcc4e9f9e13fea4f8e2fe3f32aaecce1195d1a886849372b",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_rnnt_e2e_joint.int8.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_rnnt_e2e_joint.int8.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--gigaam-v4-onnx/snapshots/a4c476374f33b39f014838dc0e7fb2232e4700d0/v4_ctc.int8.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/36/36c4f1847aaa0f6ad7d2e90a6807cb475a42413d15a38ed28c356c08a5650b3f",
+      "size_bytes": 247197219,
+      "sha256": "0baf443323183ebd8570fdf22c2221820dd37a2d4f2e22cd44ba53c35ea7479a",
+      "provenance": "community HF istupakov/gigaam-v4-onnx logical=v4_ctc.int8.onnx (not official Sber prebuilt INT8)",
+      "license_note": "GigaAM family MIT (ai-sage/GigaAM-v4 upstream); community ONNX card license=mit; INT8 not produced by official Sber to_onnx (FP32 only)",
+      "logical_name": "v4_ctc.int8.onnx"
+    },
+    {
+      "path": "$HF_HUB_CACHE/hub/models--istupakov--silero-vad-onnx/snapshots/cc801f548a0f17257006cf52ee319725ad7d0512/silero_vad.onnx -> /home/ubuntu/.cache/huggingface/hub/blobs/e4/e4a551a6e8dcc4e4c723736d4b8a9a748b8152a679cba718bbf5fa83da333252",
+      "size_bytes": 2204103,
+      "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+      "provenance": "Silero VAD ONNX via onnx_asr → istupakov/silero-vad-onnx (snakers4 lineage)",
+      "license_note": "Silero VAD: check upstream snakers4 license; redistributed via onnx_asr hub",
+      "logical_name": "silero_vad.onnx"
+    }
+  ],
+  "runs": [
+    {
+      "config_id": "prod_v2_rnnt_torch_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.0908,
+      "cpu_s_per_audio_min": 10.411,
+      "peak_rss_mb": 2022.1,
+      "audio_s": 144.771,
+      "wall_s": 13.149,
+      "cold_start_s": 1.46,
+      "first_segment_latency_s": 0.402,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam==0.1.0 PyTorch GigaAMEngine",
+        "model": "v2_rnnt"
+      },
+      "notes": [
+        "production-like balanced profile model id"
+      ]
+    },
+    {
+      "config_id": "prod_v2_rnnt_torch_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.0559,
+      "cpu_s_per_audio_min": 11.843,
+      "peak_rss_mb": 3194.8,
+      "audio_s": 144.771,
+      "wall_s": 8.102,
+      "cold_start_s": 1.372,
+      "first_segment_latency_s": 0.241,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam==0.1.0 PyTorch GigaAMEngine",
+        "model": "v2_rnnt"
+      },
+      "notes": [
+        "production-like balanced profile model id"
+      ]
+    },
+    {
+      "config_id": "prod_v2_rnnt_torch_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.0797,
+      "cpu_s_per_audio_min": 12.784,
+      "peak_rss_mb": 3547.9,
+      "audio_s": 144.771,
+      "wall_s": 11.538,
+      "cold_start_s": 1.102,
+      "first_segment_latency_s": 0.343,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam==0.1.0 PyTorch GigaAMEngine",
+        "model": "v2_rnnt"
+      },
+      "notes": [
+        "production-like balanced profile model id"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_fp32_ort_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0401,
+      "cpu_s_per_audio_min": 5.634,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.813,
+      "cold_start_s": 3.375,
+      "first_segment_latency_s": 0.201,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_fp32_ort_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0373,
+      "cpu_s_per_audio_min": 8.938,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.398,
+      "cold_start_s": 1.27,
+      "first_segment_latency_s": 0.241,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_fp32_ort_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.101,
+      "cpu_s_per_audio_min": 24.329,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 14.691,
+      "cold_start_s": 1.46,
+      "first_segment_latency_s": 0.584,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.349841,
+      "rtf": 0.0377,
+      "cpu_s_per_audio_min": 5.317,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.458,
+      "cold_start_s": 0.427,
+      "first_segment_latency_s": 0.189,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.349841,
+      "rtf": 0.0346,
+      "cpu_s_per_audio_min": 8.307,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.018,
+      "cold_start_s": 0.522,
+      "first_segment_latency_s": 0.225,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.349841,
+      "rtf": 0.1003,
+      "cpu_s_per_audio_min": 24.062,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 14.524,
+      "cold_start_s": 0.623,
+      "first_segment_latency_s": 0.634,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_silero_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.430697,
+      "mean_cer": 0.296872,
+      "rtf": 0.0531,
+      "cpu_s_per_audio_min": 7.582,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 7.693,
+      "cold_start_s": 0.432,
+      "first_segment_latency_s": 0.232,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only",
+        "Silero via model.with_vad(vad); WER on VAD-segmented ASR; vad_trimmed_fraction_mean = 1 - speech_duration/audio_duration from vad.segment()"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_silero_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.430697,
+      "mean_cer": 0.296872,
+      "rtf": 0.0505,
+      "cpu_s_per_audio_min": 12.092,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 7.314,
+      "cold_start_s": 0.593,
+      "first_segment_latency_s": 0.216,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only",
+        "Silero via model.with_vad(vad); WER on VAD-segmented ASR; vad_trimmed_fraction_mean = 1 - speech_duration/audio_duration from vad.segment()"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_rnnt_int8_ort_silero_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.430697,
+      "mean_cer": 0.296872,
+      "rtf": 0.1161,
+      "cpu_s_per_audio_min": 27.839,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 16.812,
+      "cold_start_s": 0.745,
+      "first_segment_latency_s": 0.6,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only",
+        "Silero via model.with_vad(vad); WER on VAD-segmented ASR; vad_trimmed_fraction_mean = 1 - speech_duration/audio_duration from vad.segment()"
+      ]
+    },
+    {
+      "config_id": "v4_ctc_int8_ort_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.403507,
+      "mean_cer": 0.251864,
+      "rtf": 0.036,
+      "cpu_s_per_audio_min": 4.38,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.218,
+      "cold_start_s": 0.41,
+      "first_segment_latency_s": 0.158,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_ctc_int8_ort_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.403507,
+      "mean_cer": 0.251864,
+      "rtf": 0.0221,
+      "cpu_s_per_audio_min": 5.296,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 3.2,
+      "cold_start_s": 0.447,
+      "first_segment_latency_s": 0.206,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_ctc_int8_ort_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.403507,
+      "mean_cer": 0.251864,
+      "rtf": 0.0639,
+      "cpu_s_per_audio_min": 15.337,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 9.258,
+      "cold_start_s": 0.536,
+      "first_segment_latency_s": 0.58,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_ctc_int8_ort_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254267,
+      "rtf": 0.0362,
+      "cpu_s_per_audio_min": 4.402,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 5.242,
+      "cold_start_s": 0.407,
+      "first_segment_latency_s": 0.167,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_ctc_int8_ort_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254267,
+      "rtf": 0.022,
+      "cpu_s_per_audio_min": 5.289,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 3.194,
+      "cold_start_s": 0.463,
+      "first_segment_latency_s": 0.195,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    },
+    {
+      "config_id": "v4_e2e_ctc_int8_ort_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254267,
+      "rtf": 0.0675,
+      "cpu_s_per_audio_min": 16.198,
+      "peak_rss_mb": 4377.5,
+      "audio_s": 144.771,
+      "wall_s": 9.778,
+      "cold_start_s": 0.549,
+      "first_segment_latency_s": 0.529,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX weights from onnx_asr hub (default repo istupakov/gigaam-v4-onnx unless overridden)",
+        "INT8 = community pre-quantized; official Sber to_onnx is FP32-only"
+      ]
+    }
+  ],
+  "isolated_peak_rss_subprocess": [
+    {
+      "status": "OK",
+      "reason": null,
+      "peak_rss_mb": 1914.7,
+      "cold_start_s": 2.729,
+      "mean_wer": 0.076389,
+      "rtf": 0.0619,
+      "config_id": "prod_v2_rnnt_torch"
+    },
+    {
+      "status": "OK",
+      "reason": null,
+      "peak_rss_mb": 1325.3,
+      "cold_start_s": 1.87,
+      "mean_wer": 0.080357,
+      "rtf": 0.0408,
+      "config_id": "v4_e2e_rnnt_fp32_ort"
+    },
+    {
+      "status": "OK",
+      "reason": null,
+      "peak_rss_mb": 502.0,
+      "cold_start_s": 0.853,
+      "mean_wer": 0.080357,
+      "rtf": 0.0369,
+      "config_id": "v4_e2e_rnnt_int8_ort"
+    },
+    {
+      "status": "OK",
+      "reason": null,
+      "peak_rss_mb": 491.6,
+      "cold_start_s": 0.919,
+      "mean_wer": 0.064732,
+      "rtf": 0.0483,
+      "config_id": "v4_e2e_rnnt_int8_ort_silero"
+    },
+    {
+      "status": "OK",
+      "reason": null,
+      "peak_rss_mb": 493.8,
+      "cold_start_s": 0.772,
+      "mean_wer": 0.046875,
+      "rtf": 0.0253,
+      "config_id": "v4_ctc_int8_ort"
+    }
+  ],
+  "measurement_notes": [
+    "runs[].peak_rss_mb is process ru_maxrss after sequential configs — NOT isolated per config",
+    "isolated_peak_rss_subprocess[] is the authoritative peak RSS measurement (fresh process)",
+    "Windows PS 5.1 / Windows packaging: NOT RUN — no Windows host in Cloud Agent",
+    "E2E P50/P95/P99, Timestamp Error, 8h stability, multi-participant queue: BLOCKED in this spike",
+    "CPU avg/peak % vs system: BLOCKED (no Windows perf counters; Linux % not collected this run)"
+  ],
+  "trust_notes": {
+    "official_sber_onnx": "FP32 via gigaam.load_model(...).to_onnx(); no official INT8 in README",
+    "community_int8": "istupakov/gigaam-v4-onnx via onnx_asr — measure but do not treat as trusted Sber binary",
+    "silero_vad": "onnx_asr.load_vad('silero') — separate from product EnergyVad/SileroVad torch path",
+    "ctc_fp32_onnx": "v4_ctc.onnx FP32 not present in downloaded istupakov snapshot (only v4_ctc.int8.onnx)"
+  },
+  "path_redaction": "Absolute HF cache paths redacted to $HF_HUB_CACHE/… for docs commit (2026-12-13)"
+}
