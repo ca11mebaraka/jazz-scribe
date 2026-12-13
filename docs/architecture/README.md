@@ -316,6 +316,7 @@ TOML: `config/jazz-scribe.toml` или `JAZZ_SCRIBE_CONFIG` (битый TOML →
 
 ## Связанные документы
 
+- ASR migration assessment (#47, research): [`ASR_TARGET_ARCHITECTURE.md`](ASR_TARGET_ARCHITECTURE.md) · [`../design/ASR_MIGRATION_ASSESSMENT.md`](../design/ASR_MIGRATION_ASSESSMENT.md) · [ADR-0017](../adr/0017-asr-gigaam-v4-ort-silero-assessment.md)
 - ADR: [`../adr/README.md`](../adr/README.md)
 - Runbook / user guide: [`../runbook/`](../runbook/README.md)
 - Troubleshooting: [`../runbook/troubleshooting-ru.md`](../runbook/troubleshooting-ru.md)

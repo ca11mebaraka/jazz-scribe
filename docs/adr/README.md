@@ -26,10 +26,12 @@
 | [0014](0014-protocol-honest-baseline-and-defaults.md) | Honest protocol baseline, defaults, customer decisions | **accepted** |
 | [0015](0015-gigaam-pause-snap-longform.md) | GigaAM longform: pause-snap cuts + 0.5 s overlap | **accepted** |
 | [0016](0016-release-channels-full-logic.md) | Каналы релизов full + logic, отпечаток path-size-v1 | **accepted** |
+| [0017](0017-asr-gigaam-v4-ort-silero-assessment.md) | Оценка миграции GigaAM v4 INT8 + ORT + Silero (без смены дефолта) | **proposed** |
 
 ## Notes
 
 - Live join / PCM / Whisper ASR: verified (2026-12-04+); см. `docs/verification/`.
 - Архитектурный снимок v0.1.21+ (кандидат 0.1.22): [`docs/architecture/README.md`](../architecture/README.md).
-- Нумерация **без дыр**: 0001–0016 подряд (0000 = template).
+- Оценка ASR migration (#47): [`../design/ASR_MIGRATION_ASSESSMENT.md`](../design/ASR_MIGRATION_ASSESSMENT.md), [`../architecture/ASR_TARGET_ARCHITECTURE.md`](../architecture/ASR_TARGET_ARCHITECTURE.md).
+- Нумерация **без дыр**: 0001–0017 подряд (0000 = template).
 - Ключ Studio: только env / gitignored file; ротация — [runbook](../runbook/README.md).
