@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-13
+
+Docs/release hygiene на свежем `main` (после #247/#248). Полный перечень продуктовых изменений и заметки для пользователя — `docs/release-notes/v0.1.36-ru.md` (блок 4 релизного PR дополняет по фактическим SHA).
+
+- **README:** продуктовый блок для пользователя, затем техника; бейдж Release сохранён; ссылка на zip `0.1.36`.
+- **Runbook / backlog / verification:** сверка `/scribe`, GigaAM v2, preflight `.env` + `live --mock` WARN; #61/#114/#239 → closed; #59 и macOS MVP (#208/#209/#211) — open/в приёмке; #235/#236 — fix в main, issues open до Dot.
+- **Jev:** design без «ждём уточнения»; гейт обязателен для v0.1.34+.
+- **AGENTS + PR template + QA acceptance:** правило синхронизации docs в том же PR; docs-gate блокирует приёмку релиза.
+
 ## [0.1.35] - 2026-12-12
 
 Packaging + updater hardening after 0.1.34 acceptance gaps (glossaries / docs paths) and overlay orphans.
