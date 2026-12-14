@@ -9,7 +9,59 @@ Python в продукте — **только** вендоренный `runtime/
 **Не** ставьте зависимости через Homebrew и **не** выполняйте `pip install` в распакованную папку: обновление = новый zip.  
 Почему не brew: нет нашего torch/GigaAM-канала, PEP 668 ломает произвольный pip, `brew upgrade` сбивает пины.
 
-Сверка команд: `./jazz-scribe.sh --help`, `./jazz-scribe.sh selftest -h`, `./jazz-scribe.sh preflight -h`, `./jazz-scribe.sh live -h`, `docs/cli-options.yaml`.
+Сверка команд: `./jazz-scribe.sh --help`, `./jazz-scribe.sh selftest -h`, `./jazz-scribe.sh preflight -h`, `./jazz-scribe.sh live -h`, `docs/cli-options.yaml`.  
+План клиентской приёмки (схема `acceptance-report.json`): [`../verification/client-acceptance-macos-ru.md`](../verification/client-acceptance-macos-ru.md).
+
+---
+
+## Быстрый чек-лист живой приёмки (M3, без admin / brew)
+
+Только **синтетика** (`smoke_ru` / mock). Реальные записи и транскрипты встреч **запрещены**.
+
+### A. Откуда взять артефакт
+
+| Что | Где |
+|-----|-----|
+| Готовый zip для владельца | Сборка на M3 из ветки `macos/mvp-combined` ([PR #211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) — **не мержить**): см. §«Сборка zip» ниже |
+| CI evidence (не полный zip) | Job **`macOS ASR runtime (PBS 3.11)`** на [PR #208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) → artifact **`macos-asr-runtime-evidence`** (`pip-check`, `import-smoke`, freeze) |
+| Упаковка (#208) | Ветка `cursor/macos-mvp-packaging-bcd-e3bc` |
+
+### B. Сборка zip на MacBook (без sudo / brew)
+
+```bash
+# Исходники combined (или #208, если paths из #209 ещё не нужны):
+curl -L "https://codeload.github.com/ca11mebaraka/jazz-scribe/zip/refs/heads/macos/mvp-combined" -o mvp.zip
+unzip mvp.zip && cd jazz-scribe-macos-mvp-combined
+
+chmod +x scripts/package-macos.sh jazz-scribe.sh
+./scripts/package-macos.sh
+# Layout: dist/jazz-scribe-macos/
+# Zip:    dist/jazz-scribe-<версия>-macos-arm64.zip
+```
+
+Распакуйте zip, например в `~/Apps/jazz-scribe-macos/` (не в системные каталоги).
+
+### C. Smoke на распакованном zip (5–10 мин)
+
+```bash
+cd ~/Apps/jazz-scribe-macos/
+chmod +x ./jazz-scribe.sh
+xattr -dr com.apple.quarantine .
+./jazz-scribe.sh --self-check
+./jazz-scribe.sh selftest --mode offline --perfect-hyp --corpus smoke_ru --asr mock
+```
+
+С моделями (сеть, один раз):
+
+```bash
+./jazz-scribe.sh fetch-models --profile balanced
+./jazz-scribe.sh selftest --mode offline --asr auto --asr-profile balanced --corpus smoke_ru
+./jazz-scribe.sh preflight --no-network --asr auto --asr-profile balanced
+# пришлите строку rtf=… и VERSION; секреты не копируйте
+```
+
+Live (опционально, SDK key только в `.env`): шаги §4 ниже.  
+Полная таблица «что прислать» — §5.
 
 ---
 
