@@ -36,6 +36,7 @@
 - Darwin-ветки через `monkeypatch` `sys.platform` / `platform.system` — зелёные на Linux CI.
 - Существующие tests `resolve_app_home` (LOCALAPPDATA / XDG / env) остаются зелёными.
 - CI evidence: фрагмент лога unit-тестов с `macos-15` runner в описании PR.
+- После rebase на tip с RSS schema-2 (#213): на darwin `sample_rss_tree` при `JAZZ_RSS_TREE=0` отдаёт probe `self_only_disabled` (не голый `self_only`), иначе `Test macOS` падает на `test_rss_tree_schema2`.
 
 ## Не проверено в части A (явно)
 

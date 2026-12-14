@@ -54,6 +54,20 @@ def test_sample_rss_tree_disabled_keeps_self_only(monkeypatch: pytest.MonkeyPatc
     assert "disabled" in sample.probe
 
 
+def test_sample_rss_tree_disabled_on_darwin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """macos-15 CI: darwin early-return must still mark JAZZ_RSS_TREE=0."""
+    monkeypatch.setenv("JAZZ_RSS_TREE", "0")
+    with patch.object(mem.sys, "platform", "darwin"):
+        with patch.object(mem, "rss_mb", return_value=12.0):
+            sample = sample_rss_tree(bridge_root_pids={99}, tree_enabled=False)
+    assert sample.bridge_mb is None
+    assert sample.probe == "self_only_disabled"
+    with patch.object(mem.sys, "platform", "darwin"):
+        with patch.object(mem, "rss_mb", return_value=12.0):
+            on = sample_rss_tree(bridge_root_pids=set(), tree_enabled=True)
+    assert on.probe == "self_only"
+
+
 def test_sample_rss_tree_no_bridge_on_linux() -> None:
     if not sys.platform.startswith("linux"):
         pytest.skip("linux /proc path")
