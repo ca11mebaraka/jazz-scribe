@@ -6,7 +6,7 @@ Severity: H/M/L. Likelihood: H/M/L. Class of evidence for trigger.
 
 | ID | Risk | Sev | Lik | Trigger evidence | Mitigation | Residual |
 |----|------|-----|-----|------------------|------------|----------|
-| R-WER | v4 INT8 WER worse than prod / FP32 | H | H | ΔWER INT8−FP32 **+6.9 п.п.**; INT8−prod **~+14.9 п.п.** **[измерение]** task47 | Keep v2 default; trusted export + WER gates | M |
+| R-WER | v4 INT8 WER worse than prod / FP32 | H | H | ΔWER INT8−FP32 **+6.9 п.п.**; INT8−prod **~+14.9 п.п.** **[измерение]** task47; разбор гейта [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) [`ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md) | Keep v2 default; trusted export + WER gates | M |
 | R-INT8 | Untrusted / non-reproducible INT8 weights | H | H | community `istupakov/…`; official export SKIPPED **[измерение]** | Official `to_onnx` + own quant; SHA256; reject Hub INT8 as sole source | L if process followed |
 | R-RAM-METHOD | Confusing accumulated vs isolated RSS | M | H | ~4.8 GB matrix vs ~0.5 GB isolated INT8 **[измерение]** | NFR only via fresh-process RSS; document both | L after docs fix |
 | R-TORCH | Cannot drop PyTorch (Whisper/GigaAM/Silero leftovers) | H | M | Silero torch.hub AS-IS `vad.py:40-71` **[измерение]** | ONNX Silero; ORT ASR; CT2 Whisper remains | M |

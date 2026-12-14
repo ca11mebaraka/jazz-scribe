@@ -1,15 +1,16 @@
 # ASR Migration Roadmap
 
-**Status:** research (задача #47). **Do not start production migration** until owner lifts CONDITIONAL GO gates.  
-**Date:** 2026-12-13 (Europe/Moscow).  
-Effort = **[гипотеза]** чел.-ч (optimistic / likely / pessimistic).
+**Status:** research (задача #47; Stage 1 spike Issue [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251)). **Do not start production migration** until owner lifts CONDITIONAL GO gates.  
+**Date:** 2026-12-13; Stage 1 sync **2026-12-14** (Europe/Moscow).  
+Effort = **[гипотеза]** чел.-ч (optimistic / likely / pessimistic).  
+**Product default:** GigaAM v2 — unchanged.
 
 ## Stages 0–7
 
-| Stage | Name | Work packages | Done when | O/L/P |
-|------:|------|---------------|-----------|------:|
-| 0 | Baseline | Freeze AS-IS metrics (#247 C0); document queue/VAD behavior | Signed baseline table | 4/8/12 |
-| 1 | Technical Spike | Silero ONNX; v4 `to_onnx`; INT8 recipe; ORT CPU Win+Linux; thread profiles | Bench plan C1–C4 data or BLOCKED | 16/28/48 |
+| Stage | Name | Work packages | Done when | O/L/P | Status (2026-12-14) |
+|------:|------|---------------|-----------|------:|---------------------|
+| 0 | Baseline | Freeze AS-IS metrics (#247 C0); document queue/VAD behavior | Signed baseline table | 4/8/12 | **done** (task47/48 docs) |
+| 1 | Technical Spike | Silero ONNX; v4 `to_onnx`; INT8 recipe; ORT CPU Win+Linux; thread profiles | Bench plan C1–C4 data or BLOCKED; гейт A перепроверен на **trusted** INT8 | 16/28/48 | **in progress** (#251): community INT8 гейт A **FAIL** (+6,9 п.п.); разбор [`ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md); official export / Win — **ожидается** от разработки |
 | 2 | ASR Provider | New engine behind `AsrEngine`; dual-load with v2; no default flip | Unit tests + offline parity harness | 20/32/48 |
 | 3 | Audio Pipeline | Per-stream Silero state; segment builder; fair queue contract | Integration tests synthetic multi-stream | 16/28/40 |
 | 4 | Performance Eng. | Eco/Balanced/Performance; backpressure; RSS caps | Resource model validated on Win laptop | 12/24/40 |

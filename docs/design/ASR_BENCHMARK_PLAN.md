@@ -60,7 +60,7 @@ Raw: [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migrat
 
 | Gate | Result | Class |
 |------|--------|-------|
-| ΔWER **INT8−FP32** ≤0.5 pp (e2e RNNT, no VAD) | **FAIL** **+6.9 п.п.** (0.52871−0.459265) | **[измерение]**/**[расчёт]** |
+| ΔWER **INT8−FP32** ≤0.5 pp (e2e RNNT, no VAD) | **FAIL** **+6.9 п.п.** (0.52871−0.459265) на **community** INT8; разбор гипотез + план проверки: [`ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md) (#251). Official INT8 — **ожидается** | **[измерение]**/**[расчёт]** |
 | ΔWER **INT8−prod v2_rnnt** (separate!) | **~+14.9 п.п.** (0.52871−0.380267 ≈ +14.8) | **[измерение]**/**[расчёт]** |
 | Silero INT8 WER | **0.431** vs 0.529 w/o VAD (trim changes input; not model magic) | **[измерение]** |
 | RTF Balanced ≤0.15 | **PASS** ORT @intra4 | **[измерение]** |
@@ -83,4 +83,5 @@ Raw: [`../research/task47-asr-migration-raw.json`](../research/task47-asr-migrat
 Store: `internal/task47-spike/task47_asr_migration_bench.py` + `task47-asr-migration-raw.json`.  
 **Architect decision:** script **not** in `scripts/` (absolute paths + community INT8); raw JSON **is** in `docs/research/` for review evidence.
 
-Remaining experiments: official export, cold-process RSS, Windows NFR, Silero crosstalk — see assessment ES.
+Remaining experiments (Stage 1 / #251): official export + own INT8 recipe, cold-process RSS, Windows NFR script, Silero crosstalk — see assessment ES and [`ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md) §3.  
+**Part 2 (architect):** after developer PR lands measurements — refresh §5 statuses and Stage 1 Done-when; no invented numbers.
