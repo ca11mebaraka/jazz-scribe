@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **Research: ASR Stage 1 spike (#251):** официальный GigaAM v4 `to_onnx` FP32; official INT8 recipe SKIPPED; experimental ORT INT8; bench + Windows launcher; Silero crosstalk на синтетике; raw JSON. Product default ASR без изменений.
+- **Research: ASR Stage 1 spike (#251 / [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253)):** официальный GigaAM v4 `to_onnx` FP32; official INT8 recipe SKIPPED; experimental ORT INT8; bench + Windows launcher; Silero crosstalk на синтетике; raw JSON. Product default ASR без изменений. Docs outcomes (#252) уже на `main`.
 
 ## [0.1.36] - 2026-12-13
 
