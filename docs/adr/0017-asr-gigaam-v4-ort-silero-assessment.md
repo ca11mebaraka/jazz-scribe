@@ -1,8 +1,8 @@
 # ADR-0017: Assessment — GigaAM v4 INT8 + ONNX Runtime + Silero VAD (no default change)
 
 - Status: **proposed** (research decision only; does **not** supersede ADR-0007)
-- Date: 2026-12-13
-- Deciders: Principal Solution Architect (задача #47); Owner approval required for any later accepted migration ADR
+- Date: 2026-12-13; Stage 1 sync 2026-12-14
+- Deciders: Principal Solution Architect (задача #47 / #251); Owner approval required for any later accepted migration ADR
 - Tags: asr, gigaam, onnxruntime, silero, portable, windows
 
 ## Context and Problem Statement
@@ -28,19 +28,20 @@ Hypothesis must be **tested**, not assumed. Spike #46 ([PR #247](https://github.
 ## Decision Outcome
 
 **Chosen for now: Option 1 remains production default (ADR-0007).**  
-**Research stance: CONDITIONAL GO only for official-export PoC; Option 3 with community INT8 is NO-GO for ship (WER/provenance), even though isolated RAM looks good.**
+**Research stance: CONDITIONAL GO for official-export PoC (Stage 1 #253: FP32 export OK); Option 3 remains NO-GO for ship (WER/provenance). Product default stays Option 1.**
 
-Task47 ([`docs/research/task47-asr-migration-raw.json`](../research/task47-asr-migration-raw.json); store README):
+Stage 1 (#253) + task47; канон итогов: [`docs/design/ASR_STAGE1_OUTCOMES_RU.md`](../design/ASR_STAGE1_OUTCOMES_RU.md).
 
 | Metric | Result | Class |
 |--------|--------|-------|
-| WER INT8 vs FP32 (e2e RNNT) | **+6.9 п.п.** — NFR ≤0.5 **FAIL** | **[измерение]** |
-| WER INT8 vs prod v2_rnnt | **~+14.9 п.п.** | **[измерение]** |
-| WER INT8+Silero | **0.431** (better than 0.529 w/o VAD; still worse than prod 0.380) | **[измерение]** |
-| Isolated peak RSS INT8 | **~502 MiB** — NFR ≤1.5 GB **PASS** (Linux, 8 utt) | **[измерение]** |
-| Accumulated matrix RSS ~4.8 GB | **invalid** for NFR (sequential same-process) | methodology |
-| RTF @intra4 | PASS ≤0.15 | **[измерение]** |
-| Official `to_onnx` | SKIPPED | — |
+| WER community INT8 vs FP32 | **+6,945 п.п.** — NFR ≤0.5 **FAIL** | **[измерение]** #253 |
+| WER experimental ORT INT8 vs official FP32 | **+2,414 п.п.** — **FAIL** (UNTRUSTED) | **[измерение]** #253 |
+| WER INT8 vs prod v2_rnnt | **~+14.9 п.п.** | **[измерение]** task47 |
+| Official `to_onnx` FP32 | **OK** | **[измерение]** #253 |
+| Official Sber INT8 | **SKIPPED** | **[измерение]** #253 |
+| Isolated peak RSS community INT8 | **~495 MiB** — ≤1.5 GB **PASS** (Linux) | **[измерение]** #253 |
+| Silero synth crosstalk | **OK** (8 cases) | **[измерение]** #253 |
+| Windows NFR | **NOT RUN** | — |
 
 Do **not** change `PROFILE_MODELS` / portable freeze / release notes in this ADR’s companion PR.
 
