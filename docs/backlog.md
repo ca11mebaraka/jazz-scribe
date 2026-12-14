@@ -2,7 +2,7 @@
 
 > Issues + этот файл. Без Projects/Labels.  
 > Процесс: [`docs/tracker-process-ru.md`](tracker-process-ru.md).  
-> Сверка с трекером: **2026-12-14** (Europe/Moscow; `main` @ `e0fdb8d` после #249; live GitHub). Источник статусов — живой GitHub, не память агента.
+> Сверка с трекером: **2026-12-14** (Europe/Moscow; `main` @ `83141cc` + Stage1 spike #253; live GitHub). Источник статусов — живой GitHub, не память агента.
 
 ## Board
 
@@ -23,6 +23,7 @@
 | [#3](https://github.com/ca11mebaraka/jazz-scribe/issues/3) | Epic M1 research — **closed** при merge #222: аудит `main`; итог [`research/m1-epic-closeout-2026-12-11-ru.md`](research/m1-epic-closeout-2026-12-11-ru.md) |
 | [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev в тестировании — **closed** (2026-12-13); реализация `src/jazz_scribe/jev/`; релизный гейт обязателен с v0.1.34+ |
 | [#239](https://github.com/ca11mebaraka/jazz-scribe/issues/239) | Portable runbook relative links — **closed**; gate `test_runbook_portable_links.py` |
+| [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235) [#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) | Audit findings JS-LLM-0001 / JS-TEST-0002 — **closed** после Dot VERIFIED (2026-12-14) |
 
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |

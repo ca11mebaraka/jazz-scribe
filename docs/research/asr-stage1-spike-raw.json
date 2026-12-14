@@ -1,0 +1,1020 @@
+{
+  "schema": "jazz-scribe.asr-stage1-spike.v1",
+  "generated_at": "2026-12-14T06:03:08Z",
+  "issue": 251,
+  "environment": {
+    "timestamp": "2026-12-14T06:03:08Z",
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "cpu_count_logical": 4,
+    "windows_ps51": "NOT RUN — Cloud Agent / non-Windows host",
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "torch": "2.5.1+cu124",
+    "gigaam": "installed-no-version",
+    "onnxruntime": "1.32.0",
+    "onnx_asr": "0.13.0",
+    "numpy": "2.5.5",
+    "soundfile": "0.14.0",
+    "gigaam_model_names": [],
+    "gigaam_file": "/tmp/GigaAM/gigaam/__init__.py",
+    "ort_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "repo_git_sha": "e0fdb8d05ef3504df9263e50639b0c1305a7e7e9",
+    "repo_branch": "cursor/asr-stage1-spike-0f78"
+  },
+  "privacy": "synthetic selftest fixtures only; no real transcripts",
+  "product_default_unchanged": true,
+  "corpora": [
+    "smoke_ru",
+    "meeting_ru",
+    "multi_speaker_ru",
+    "fast_speech_ru",
+    "hard_terms_ru",
+    "interruptions_ru",
+    "noise_ru"
+  ],
+  "fixture_utt_count": 24,
+  "corpora_skipped": [
+    {
+      "corpus_id": "interruptions_ru",
+      "reason": "no wav fixtures under fixtures/audio/"
+    },
+    {
+      "corpus_id": "noise_ru",
+      "reason": "no wav fixtures under fixtures/audio/"
+    }
+  ],
+  "official_int8_recipe": {
+    "status": "SKIPPED",
+    "reason": "salute-developers/GigaAM Model.to_onnx / export_onnx accept torch.float32 (and float16 for CUDA encoder paths) only; repository has no official INT8 / QDQ export or calibration recipe for v4_rnnt as of the cloned tip.",
+    "official_fp32": "available via to_onnx",
+    "community_int8": "istupakov/gigaam-v4-onnx quantization=int8 via onnx_asr (MIT card; not Sber)",
+    "experimental_ort_dynamic": "optional --derive-int8 path; labeled UNTRUSTED in raw JSON"
+  },
+  "official_export": {
+    "status": "OK",
+    "model_id": "v4_rnnt",
+    "dir": ".cache/asr_stage1/official_fp32",
+    "files": [
+      "v4_rnnt.yaml",
+      "v4_rnnt_advance.onnx",
+      "v4_rnnt_e2e_tokenizer.model",
+      "v4_rnnt_encoder.onnx",
+      "v4_rnnt_raw_tokenizer.model"
+    ],
+    "sha256": {
+      "v4_rnnt.yaml": "2358c44445f99054119b26f7e5360a136fa71c5e012597b950fd507525e1d02e",
+      "v4_rnnt_advance.onnx": "a22fb45453853389dc22f53dbf17e422da5ef5b925715218090b174fd5993f7b",
+      "v4_rnnt_e2e_tokenizer.model": "f547bcb38e071694ef1ddb25d9d40c86b4ab88cd0b16ab9fd52f27dd52c48e39",
+      "v4_rnnt_encoder.onnx": "582d424857155b532083ab7bec51a469903fc861f21664bff99a3848d8cce879",
+      "v4_rnnt_raw_tokenizer.model": "dcbe2598d1b374065091832970593a06065d498a43fbb1787de73e180d0556bc"
+    },
+    "size_bytes": {
+      "v4_rnnt.yaml": 1786,
+      "v4_rnnt_advance.onnx": 12753375,
+      "v4_rnnt_e2e_tokenizer.model": 14686,
+      "v4_rnnt_encoder.onnx": 953241595,
+      "v4_rnnt_raw_tokenizer.model": 15374
+    },
+    "notes": [
+      "reused existing onnx_dir (pass --export to force redo)"
+    ],
+    "reason": null
+  },
+  "experimental_int8": {
+    "status": "OK",
+    "reason": null,
+    "dir": ".cache/asr_stage1/experimental_ort_int8",
+    "provenance": "experimental: onnxruntime.quantization.quantize_dynamic QUInt8 on official v4_rnnt_encoder.onnx; advance/tokenizers copied FP32",
+    "trust": "UNTRUSTED — not official INT8; for ΔWER research only",
+    "files": [
+      "v4_rnnt.yaml",
+      "v4_rnnt_advance.onnx",
+      "v4_rnnt_e2e_tokenizer.model",
+      "v4_rnnt_encoder.onnx",
+      "v4_rnnt_raw_tokenizer.model"
+    ],
+    "sha256": {
+      "v4_rnnt.yaml": "2358c44445f99054119b26f7e5360a136fa71c5e012597b950fd507525e1d02e",
+      "v4_rnnt_advance.onnx": "a22fb45453853389dc22f53dbf17e422da5ef5b925715218090b174fd5993f7b",
+      "v4_rnnt_e2e_tokenizer.model": "f547bcb38e071694ef1ddb25d9d40c86b4ab88cd0b16ab9fd52f27dd52c48e39",
+      "v4_rnnt_encoder.onnx": "04f69781eb8619f9ff903ad9d7acbb0714d8f56f3a3a0a1b6792f6a31911bb27",
+      "v4_rnnt_raw_tokenizer.model": "dcbe2598d1b374065091832970593a06065d498a43fbb1787de73e180d0556bc"
+    },
+    "size_bytes": {
+      "v4_rnnt.yaml": 1786,
+      "v4_rnnt_advance.onnx": 12753375,
+      "v4_rnnt_e2e_tokenizer.model": 14686,
+      "v4_rnnt_encoder.onnx": 240460685,
+      "v4_rnnt_raw_tokenizer.model": 15374
+    }
+  },
+  "runs": [
+    {
+      "config_id": "C0_prod_v2_rnnt_torch_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.380267,
+      "mean_cer": 0.349684,
+      "rtf": 0.0582,
+      "cpu_s_per_audio_min": 12.066,
+      "peak_rss_mb": 3288.7,
+      "audio_s": 144.771,
+      "wall_s": 8.436,
+      "cold_start_s": 0.994,
+      "first_segment_latency_s": 0.268,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam PyTorch GigaAMEngine",
+        "model": "v2_rnnt"
+      },
+      "notes": [
+        "product default path; balanced profile; PyPI gigaam isolated from git GigaAM"
+      ],
+      "provenance": "production AS-IS baseline (not migration)"
+    },
+    {
+      "config_id": "C1_official_fp32_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.1017,
+      "cpu_s_per_audio_min": 24.361,
+      "peak_rss_mb": 3363.6,
+      "audio_s": 144.771,
+      "wall_s": 14.732,
+      "cold_start_s": 1.277,
+      "first_segment_latency_s": 0.314,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/official_fp32",
+        "intra_op_env": 2
+      },
+      "notes": [
+        "trusted FP32 export path"
+      ],
+      "provenance": "official salute-developers/GigaAM to_onnx FP32"
+    },
+    {
+      "config_id": "C1_official_fp32_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0947,
+      "cpu_s_per_audio_min": 22.619,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 13.718,
+      "cold_start_s": 3.309,
+      "first_segment_latency_s": 0.329,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/official_fp32",
+        "intra_op_env": 4
+      },
+      "notes": [
+        "trusted FP32 export path"
+      ],
+      "provenance": "official salute-developers/GigaAM to_onnx FP32"
+    },
+    {
+      "config_id": "C1_official_fp32_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0961,
+      "cpu_s_per_audio_min": 22.99,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 13.914,
+      "cold_start_s": 1.563,
+      "first_segment_latency_s": 0.374,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/official_fp32",
+        "intra_op_env": 8
+      },
+      "notes": [
+        "trusted FP32 export path"
+      ],
+      "provenance": "official salute-developers/GigaAM to_onnx FP32"
+    },
+    {
+      "config_id": "C2b_experimental_official_int8_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.483405,
+      "mean_cer": 0.367245,
+      "rtf": 0.1,
+      "cpu_s_per_audio_min": 23.964,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 14.481,
+      "cold_start_s": 0.741,
+      "first_segment_latency_s": 0.33,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/experimental_ort_int8",
+        "intra_op_env": 2
+      },
+      "notes": [
+        "UNTRUSTED — not official INT8; for ΔWER research only",
+        "NOT an official Sber INT8 recipe"
+      ],
+      "provenance": "experimental: onnxruntime.quantization.quantize_dynamic QUInt8 on official v4_rnnt_encoder.onnx; advance/tokenizers copied FP32"
+    },
+    {
+      "config_id": "C2b_experimental_official_int8_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.483405,
+      "mean_cer": 0.367245,
+      "rtf": 0.0925,
+      "cpu_s_per_audio_min": 22.138,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 13.393,
+      "cold_start_s": 0.724,
+      "first_segment_latency_s": 0.343,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/experimental_ort_int8",
+        "intra_op_env": 4
+      },
+      "notes": [
+        "UNTRUSTED — not official INT8; for ΔWER research only",
+        "NOT an official Sber INT8 recipe"
+      ],
+      "provenance": "experimental: onnxruntime.quantization.quantize_dynamic QUInt8 on official v4_rnnt_encoder.onnx; advance/tokenizers copied FP32"
+    },
+    {
+      "config_id": "C2b_experimental_official_int8_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.483405,
+      "mean_cer": 0.367245,
+      "rtf": 0.0938,
+      "cpu_s_per_audio_min": 22.439,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 13.579,
+      "cold_start_s": 0.729,
+      "first_segment_latency_s": 0.419,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "gigaam.onnx_utils.load_onnx+infer_onnx + ORT",
+        "model": "v4_rnnt",
+        "onnx_dir": ".cache/asr_stage1/experimental_ort_int8",
+        "intra_op_env": 8
+      },
+      "notes": [
+        "UNTRUSTED — not official INT8; for ΔWER research only",
+        "NOT an official Sber INT8 recipe"
+      ],
+      "provenance": "experimental: onnxruntime.quantization.quantize_dynamic QUInt8 on official v4_rnnt_encoder.onnx; advance/tokenizers copied FP32"
+    },
+    {
+      "config_id": "C1b_community_fp32_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0535,
+      "cpu_s_per_audio_min": 9.11,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 7.752,
+      "cold_start_s": 4.536,
+      "first_segment_latency_s": 0.252,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C1b_community_fp32_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.0429,
+      "cpu_s_per_audio_min": 10.309,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 6.222,
+      "cold_start_s": 1.369,
+      "first_segment_latency_s": 0.299,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C1b_community_fp32_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.459265,
+      "mean_cer": 0.341048,
+      "rtf": 0.1089,
+      "cpu_s_per_audio_min": 26.121,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 15.77,
+      "cold_start_s": 1.609,
+      "first_segment_latency_s": 0.663,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "fp32",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C2a_community_int8_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.34904,
+      "rtf": 0.039,
+      "cpu_s_per_audio_min": 7.166,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 5.646,
+      "cold_start_s": 0.957,
+      "first_segment_latency_s": 0.222,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C2a_community_int8_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.34904,
+      "rtf": 0.0402,
+      "cpu_s_per_audio_min": 9.667,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 5.84,
+      "cold_start_s": 0.485,
+      "first_segment_latency_s": 0.265,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C2a_community_int8_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.52871,
+      "mean_cer": 0.34904,
+      "rtf": 0.0948,
+      "cpu_s_per_audio_min": 22.821,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 13.775,
+      "cold_start_s": 0.642,
+      "first_segment_latency_s": 0.704,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C3_community_int8_silero_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.409223,
+      "mean_cer": 0.296878,
+      "rtf": 0.059,
+      "cpu_s_per_audio_min": 10.348,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 8.549,
+      "cold_start_s": 0.443,
+      "first_segment_latency_s": 0.267,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx",
+        "Silero via model.with_vad; vad_trimmed_fraction_mean = 1 - speech/audio"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C3_community_int8_silero_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.409223,
+      "mean_cer": 0.296878,
+      "rtf": 0.0603,
+      "cpu_s_per_audio_min": 14.378,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 8.74,
+      "cold_start_s": 0.56,
+      "first_segment_latency_s": 0.333,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx",
+        "Silero via model.with_vad; vad_trimmed_fraction_mean = 1 - speech/audio"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C3_community_int8_silero_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.409223,
+      "mean_cer": 0.296878,
+      "rtf": 0.1247,
+      "cpu_s_per_audio_min": 29.93,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 18.071,
+      "cold_start_s": 0.748,
+      "first_segment_latency_s": 0.632,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": 0.1352,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-rnnt",
+        "quantization": "int8",
+        "silero_vad": true
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx",
+        "Silero via model.with_vad; vad_trimmed_fraction_mean = 1 - speech/audio"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C4_community_ctc_int8_intra2",
+      "intra_op": 2,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254998,
+      "rtf": 0.037,
+      "cpu_s_per_audio_min": 6.708,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 5.36,
+      "cold_start_s": 0.966,
+      "first_segment_latency_s": 0.215,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C4_community_ctc_int8_intra4",
+      "intra_op": 4,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254998,
+      "rtf": 0.0347,
+      "cpu_s_per_audio_min": 8.295,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 5.028,
+      "cold_start_s": 0.475,
+      "first_segment_latency_s": 0.224,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    },
+    {
+      "config_id": "C4_community_ctc_int8_intra8",
+      "intra_op": 8,
+      "status": "OK",
+      "reason": null,
+      "mean_wer": 0.40761,
+      "mean_cer": 0.254998,
+      "rtf": 0.0717,
+      "cpu_s_per_audio_min": 17.167,
+      "peak_rss_mb": 4469.9,
+      "audio_s": 144.771,
+      "wall_s": 10.382,
+      "cold_start_s": 0.537,
+      "first_segment_latency_s": 0.587,
+      "utterances": 24,
+      "vad_empty_segments": 0,
+      "vad_trimmed_fraction_mean": null,
+      "packages": {
+        "backend": "onnx_asr+onnxruntime CPUExecutionProvider",
+        "model": "gigaam-v4-e2e-ctc",
+        "quantization": "int8",
+        "silero_vad": false
+      },
+      "notes": [
+        "ONNX via onnx_asr hub (default istupakov/gigaam-v4-onnx)",
+        "INT8 = community pre-quantized — not official Sber to_onnx"
+      ],
+      "provenance": "community HF istupakov/gigaam-v4-onnx"
+    }
+  ],
+  "isolated_rss": [
+    {
+      "label": "C0_prod",
+      "status": "OK",
+      "reason": null,
+      "config_id": "C0_prod_v2_rnnt_torch_intra4",
+      "peak_rss_mb": 1936.8,
+      "cold_start_s": 2.593,
+      "mean_wer": 0.076389,
+      "rtf": 0.061,
+      "utterances": 8,
+      "isolated_wall_s": 5.493,
+      "worker_rc": 0
+    },
+    {
+      "label": "C1_official_fp32",
+      "status": "OK",
+      "reason": null,
+      "config_id": "iso_official",
+      "peak_rss_mb": 1891.8,
+      "cold_start_s": 1.996,
+      "mean_wer": 0.080357,
+      "rtf": 0.112,
+      "utterances": 8,
+      "isolated_wall_s": 8.473,
+      "worker_rc": 0
+    },
+    {
+      "label": "C2b_experimental_int8",
+      "status": "OK",
+      "reason": null,
+      "config_id": "iso_official",
+      "peak_rss_mb": 913.4,
+      "cold_start_s": 1.008,
+      "mean_wer": 0.080357,
+      "rtf": 0.1082,
+      "utterances": 8,
+      "isolated_wall_s": 7.317,
+      "worker_rc": 0
+    },
+    {
+      "label": "C2a_community_int8",
+      "status": "OK",
+      "reason": null,
+      "config_id": "iso_onnx_asr",
+      "peak_rss_mb": 495.1,
+      "cold_start_s": 0.828,
+      "mean_wer": 0.080357,
+      "rtf": 0.0456,
+      "utterances": 8,
+      "isolated_wall_s": 3.004,
+      "worker_rc": 0
+    },
+    {
+      "label": "C1b_community_fp32",
+      "status": "OK",
+      "reason": null,
+      "config_id": "iso_onnx_asr",
+      "peak_rss_mb": 1320.8,
+      "cold_start_s": 1.87,
+      "mean_wer": 0.080357,
+      "rtf": 0.0513,
+      "utterances": 8,
+      "isolated_wall_s": 4.293,
+      "worker_rc": 0
+    },
+    {
+      "label": "C3_community_int8_silero",
+      "status": "OK",
+      "reason": null,
+      "config_id": "iso_onnx_asr",
+      "peak_rss_mb": 505.3,
+      "cold_start_s": 0.918,
+      "mean_wer": 0.064732,
+      "rtf": 0.0635,
+      "utterances": 8,
+      "isolated_wall_s": 3.824,
+      "worker_rc": 0
+    }
+  ],
+  "silero_crosstalk": {
+    "overlays": [
+      {
+        "id": "overlap_ab",
+        "status": "OK",
+        "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ab.wav",
+        "wav_noise": ".cache/asr_stage1/synth_overlays/synth_overlap_ab_noise.wav",
+        "ref": "Добрый день, коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+        "source_a": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s1.wav",
+        "source_b": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s2.wav",
+        "rate": 16000,
+        "duration_s": 8.2
+      },
+      {
+        "id": "overlap_bc",
+        "status": "OK",
+        "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_bc.wav",
+        "wav_noise": ".cache/asr_stage1/synth_overlays/synth_overlap_bc_noise.wav",
+        "ref": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+        "source_a": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s2.wav",
+        "source_b": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s3.wav",
+        "rate": 16000,
+        "duration_s": 9.712
+      },
+      {
+        "id": "overlap_ac",
+        "status": "OK",
+        "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ac.wav",
+        "wav_noise": ".cache/asr_stage1/synth_overlays/synth_overlap_ac_noise.wav",
+        "ref": "Добрый день, коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+        "source_a": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s1.wav",
+        "source_b": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s3.wav",
+        "rate": 16000,
+        "duration_s": 8.536
+      },
+      {
+        "id": "single_noise",
+        "status": "OK",
+        "wav": ".cache/asr_stage1/synth_overlays/synth_single_noise.wav",
+        "wav_noise": ".cache/asr_stage1/synth_overlays/synth_single_noise.wav",
+        "ref": "Добрый день, коллеги. Начинаем встречу.",
+        "source_a": "/agent/repos/jazz-scribe/src/jazz_scribe/selftest/fixtures/audio/smoke_ru/s1.wav",
+        "source_b": null,
+        "rate": 16000,
+        "duration_s": 3.672
+      }
+    ],
+    "measurement": {
+      "status": "OK",
+      "reason": null,
+      "method": "Compare onnx_asr gigaam-v4-e2e-rnnt int8 hyp on full WAV vs model.with_vad(silero); count tokens dropped vs full hyp and ref words lost only on VAD path. Overlays are synthetic mixes of selftest fixture WAVs (no real meetings).",
+      "cases": [
+        {
+          "id": "overlap_ab:synth_overlap_ab.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ab.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Alpha.",
+          "hyp_vad": "Добрый день. Коллеги Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Alpha.",
+          "vad_segments": 3,
+          "vad_speech_s": 7.572,
+          "vad_trim_fraction": 0.0766,
+          "lexical": {
+            "ref_word_count": 13,
+            "full_hyp_words": 13,
+            "vad_hyp_words": 13,
+            "dropped_vs_full": [],
+            "dropped_vs_full_count": 0,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "overlap_ab:synth_overlap_ab_noise.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ab_noise.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Альфа.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Alpha.",
+          "hyp_vad": "Добрый день. Коллеги. Начинаем встречу. Сегодня обсуждаем сроки релиза и бюджет проекта Alpha.",
+          "vad_segments": 3,
+          "vad_speech_s": 7.54,
+          "vad_trim_fraction": 0.0805,
+          "lexical": {
+            "ref_word_count": 13,
+            "full_hyp_words": 13,
+            "vad_hyp_words": 13,
+            "dropped_vs_full": [],
+            "dropped_vs_full_count": 0,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "overlap_bc:synth_overlap_bc.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_bc.wav",
+          "ref": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+          "hyp_full": "Сегодня обсуждаем сроки релиза и бюджет проекта Alpha. Пожалуйста, зафиксируйте решение по интеграции с Салют.",
+          "hyp_vad": "Сегодня обсуждаем сроки релиза и бюджет проекта Alpha. Пожалуйста. Зафиксируйте решение по интеграции с Salute Jazz.",
+          "vad_segments": 3,
+          "vad_speech_s": 9.012,
+          "vad_trim_fraction": 0.0721,
+          "lexical": {
+            "ref_word_count": 15,
+            "full_hyp_words": 15,
+            "vad_hyp_words": 16,
+            "dropped_vs_full": [
+              "салют"
+            ],
+            "dropped_vs_full_count": 1,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "overlap_bc:synth_overlap_bc_noise.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_bc_noise.wav",
+          "ref": "Сегодня обсуждаем сроки релиза и бюджет проекта Альфа. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+          "hyp_full": "Сегодня обсуждаем сроки релиза и бюджет проекта Alpha. Пожалуйста, зафиксируйте решение по интеграции с Салют.",
+          "hyp_vad": "Сегодня обсуждаем сроки релиза и бюджет проекта Alpha. Пожалуйста. Зафиксируйте решение по интеграции с Salute Jazz.",
+          "vad_segments": 3,
+          "vad_speech_s": 8.724,
+          "vad_trim_fraction": 0.1017,
+          "lexical": {
+            "ref_word_count": 15,
+            "full_hyp_words": 15,
+            "vad_hyp_words": 16,
+            "dropped_vs_full": [
+              "салют"
+            ],
+            "dropped_vs_full_count": 1,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "overlap_ac:synth_overlap_ac.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ac.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Салют.",
+          "hyp_vad": "Добрый день. Коллеги Начинаем встречу, пожалуйста. Зафиксируйте решение по интеграции с Салют.",
+          "vad_segments": 4,
+          "vad_speech_s": 7.792,
+          "vad_trim_fraction": 0.0872,
+          "lexical": {
+            "ref_word_count": 12,
+            "full_hyp_words": 12,
+            "vad_hyp_words": 12,
+            "dropped_vs_full": [],
+            "dropped_vs_full_count": 0,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "overlap_ac:synth_overlap_ac_noise.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_overlap_ac_noise.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Салют Джаз.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Салют.",
+          "hyp_vad": "Добрый день. Коллеги. Начинаем встречу. Пожалуйста, зафиксируйте решение по интеграции с Solute JAR.",
+          "vad_segments": 3,
+          "vad_speech_s": 7.668,
+          "vad_trim_fraction": 0.1017,
+          "lexical": {
+            "ref_word_count": 12,
+            "full_hyp_words": 12,
+            "vad_hyp_words": 13,
+            "dropped_vs_full": [
+              "салют"
+            ],
+            "dropped_vs_full_count": 1,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "single_noise:synth_single_noise.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_single_noise.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу.",
+          "hyp_vad": "Добрый день. Коллеги. Начинаем встречу.",
+          "vad_segments": 3,
+          "vad_speech_s": 3.188,
+          "vad_trim_fraction": 0.1318,
+          "lexical": {
+            "ref_word_count": 5,
+            "full_hyp_words": 5,
+            "vad_hyp_words": 5,
+            "dropped_vs_full": [],
+            "dropped_vs_full_count": 0,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        },
+        {
+          "id": "single_noise:synth_single_noise.wav",
+          "status": "OK",
+          "wav": ".cache/asr_stage1/synth_overlays/synth_single_noise.wav",
+          "ref": "Добрый день, коллеги. Начинаем встречу.",
+          "hyp_full": "Добрый день, коллеги. Начинаем встречу.",
+          "hyp_vad": "Добрый день. Коллеги. Начинаем встречу.",
+          "vad_segments": 3,
+          "vad_speech_s": 3.188,
+          "vad_trim_fraction": 0.1318,
+          "lexical": {
+            "ref_word_count": 5,
+            "full_hyp_words": 5,
+            "vad_hyp_words": 5,
+            "dropped_vs_full": [],
+            "dropped_vs_full_count": 0,
+            "ref_missing_vad_only": [],
+            "ref_missing_vad_only_count": 0
+          }
+        }
+      ],
+      "summary": {
+        "cases_ok": 8,
+        "mean_dropped_vs_full": 0.375,
+        "mean_ref_missing_vad_only": 0.0,
+        "mean_vad_trim_fraction": 0.0979,
+        "total_vad_empty": 0
+      }
+    }
+  },
+  "gates": {
+    "delta_wer_community_int8_minus_official_fp32": {
+      "status": "FAIL",
+      "delta_wer_pp": 6.945,
+      "wer_fp32": 0.459265,
+      "wer_int8": 0.52871,
+      "threshold_pp": 0.5,
+      "fp32_config": "C1_official_fp32_intra4",
+      "int8_config": "C2a_community_int8_intra4"
+    },
+    "delta_wer_experimental_ort_int8_minus_official_fp32": {
+      "status": "FAIL",
+      "delta_wer_pp": 2.414,
+      "wer_fp32": 0.459265,
+      "wer_int8": 0.483405,
+      "threshold_pp": 0.5,
+      "fp32_config": "C1_official_fp32_intra4",
+      "int8_config": "C2b_experimental_official_int8_intra4"
+    },
+    "delta_wer_community_int8_minus_community_fp32": {
+      "status": "FAIL",
+      "delta_wer_pp": 6.945,
+      "wer_fp32": 0.459265,
+      "wer_int8": 0.52871,
+      "threshold_pp": 0.5,
+      "fp32_config": "C1b_community_fp32_intra4",
+      "int8_config": "C2a_community_int8_intra4"
+    }
+  },
+  "windows_owner": {
+    "status": "NOT RUN on this host",
+    "launcher": [
+      "scripts/run-asr-stage1-spike.ps1",
+      "scripts/run-asr-stage1-spike.cmd"
+    ],
+    "needs": [
+      "Windows 10/11 x64, ~16 GB RAM, no admin",
+      "Python 3.11+ with venv",
+      "git clone https://github.com/salute-developers/GigaAM",
+      "pip: torch (CPU), onnxruntime, onnx_asr, soundfile, omegaconf, hydra-core, sentencepiece, tqdm, numpy<2 preferred for portable ABI",
+      "pip install -e .[asr-gigaam] from jazz-scribe for C0 baseline",
+      "Set PYTHONPATH=src;<GigaAM_clone>",
+      "Network once for HF weights (community INT8 / Silero) and GigaAM checkpoints",
+      "Run: .\\scripts\\run-asr-stage1-spike.ps1 -GigaamSrc C:\\src\\GigaAM"
+    ]
+  },
+  "isolated_rss_note": "Re-measured in fresh processes after parent bench exited; in-matrix iso during the same long-lived parent reported inflated identical ru_maxrss (~4469 MiB) — likely container/cgroup high-water coupling. These values are the trusted cold-process figures."
+}
