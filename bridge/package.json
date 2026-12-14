@@ -9,7 +9,7 @@
     "mock": "node src/index.mjs --mock",
     "build:browser": "esbuild browser/join_host.mjs --bundle --format=esm --platform=browser --outfile=browser/join_host.bundle.js --log-override:direct-eval=silent",
     "prestart": "npm run build:browser",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-force-exit test/*.test.mjs",
     "test:coverage": "c8 -- npm test",
     "lint": "node scripts/lint.mjs",
     "typecheck": "node scripts/lint.mjs --syntax-only"
