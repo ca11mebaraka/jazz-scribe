@@ -10,7 +10,7 @@ Python в продукте — **только** вендоренный `runtime/
 Почему не brew: нет нашего torch/GigaAM-канала, PEP 668 ломает произвольный pip, `brew upgrade` сбивает пины.
 
 Сверка команд: `./jazz-scribe.sh --help`, `./jazz-scribe.sh selftest -h`, `./jazz-scribe.sh preflight -h`, `./jazz-scribe.sh live -h`, `docs/cli-options.yaml`.  
-План клиентской приёмки (схема `acceptance-report.json`): [`../verification/client-acceptance-macos-ru.md`](../verification/client-acceptance-macos-ru.md).
+План клиентской приёмки (схема `acceptance-report.json`): [`docs/verification/client-acceptance-macos-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/verification/client-acceptance-macos-ru.md).
 
 ---
 
@@ -272,4 +272,4 @@ live: OK/FAIL (без ключей)
 
 **Запрещено:** `pip install …` / `python3 -m pip install …` в каталог установки (в том числе с brew Python). Так ломаются пины и relocatable runtime.
 
-Подробнее для оператора: [`../../README-macos.md`](../../README-macos.md).
+Подробнее для оператора: [`README-macos.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/README-macos.md).
