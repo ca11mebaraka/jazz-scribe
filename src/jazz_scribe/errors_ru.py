@@ -328,17 +328,43 @@ def path_not_writable(path: str, exc: BaseException) -> RuError:
     )
 
 
+def chromium_manual_install_hint(*, with_system_ca: bool) -> str:
+    """Platform-specific Chromium install one-liner (no .cmd/PowerShell on POSIX)."""
+    if sys.platform == "win32":
+        ca = "set NODE_USE_SYSTEM_CA=1 && " if with_system_ca else ""
+        return (
+            "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
+            f"{ca}"
+            "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
+            "install chromium"
+        )
+    ca = "NODE_USE_SYSTEM_CA=1 " if with_system_ca else ""
+    return (
+        "PLAYWRIGHT_BROWSERS_PATH=\"$PWD/runtime/browser\" "
+        f"{ca}"
+        "runtime/node/node bridge/node_modules/playwright-core/cli.js install chromium"
+    )
+
+
 def chromium_blocked(exc: BaseException) -> RuError:
+    if sys.platform == "win32":
+        prefix = (
+            "Добавьте runtime\\browser в исключения антивируса. Если в логе "
+            "SELF_SIGNED_CERT_IN_CHAIN — это корпоративный TLS-инспектор (DLP/прокси): "
+            "запустите live с --trust-system-ca. Из корня zip вручную: "
+        )
+    else:
+        prefix = (
+            "Проверьте доступ к runtime/browser. Если в логе SELF_SIGNED_CERT_IN_CHAIN — "
+            "корпоративный TLS-инспектор: запустите live с --trust-system-ca. "
+            "Из корня установки вручную: "
+        )
     return RuError(
         code="chromium_blocked",
         message=f"Не удалось запустить Chromium для bridge: {exc}",
-        hint="Добавьте runtime\\browser в исключения антивируса. Если в логе "
-        "SELF_SIGNED_CERT_IN_CHAIN — это корпоративный TLS-инспектор (DLP/прокси): "
-        "запустите live с --trust-system-ca. Из корня zip вручную: "
-        "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
-        "set NODE_USE_SYSTEM_CA=1 && "
-        "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
-        "install chromium. Затем снова: jazz-scribe live.",
+        hint=prefix
+        + chromium_manual_install_hint(with_system_ca=True)
+        + ". Затем снова: jazz-scribe live.",
     )
 
 
@@ -371,13 +397,22 @@ def cp1252_console() -> RuError:
 
 
 def chromium_missing(path: str) -> RuError:
+    if sys.platform == "win32":
+        hint = (
+            "Часто виноват карантин антивируса. Исключите runtime\\browser, затем: "
+            + chromium_manual_install_hint(with_system_ca=False)
+            + ". Admin не нужен. См. docs/live-operator-runbook-ru.md."
+        )
+    else:
+        hint = (
+            "Установите Playwright Chromium в runtime/browser: "
+            + chromium_manual_install_hint(with_system_ca=False)
+            + ". См. docs/live-operator-runbook-ru.md."
+        )
     return RuError(
         code="chromium_missing",
         message=f"Chromium не найден в {path}.",
-        hint="Часто виноват карантин антивируса. Исключите runtime\\browser, затем: "
-        "set PLAYWRIGHT_BROWSERS_PATH=%CD%\\runtime\\browser && "
-        "runtime\\node\\node.exe bridge\\node_modules\\playwright-core\\cli.js "
-        "install chromium. Admin не нужен. См. docs/live-operator-runbook-ru.md.",
+        hint=hint,
     )
 
 
