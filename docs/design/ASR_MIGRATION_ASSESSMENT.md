@@ -101,13 +101,15 @@ Script store-only; raw (paths redacted to `$HF_HUB_CACHE/…`) in `docs/research
 
 ### Вердикт
 
-## **CONDITIONAL GO** (official-export PoC) — **NO-GO** product default / community INT8 ship
+## **CONDITIONAL GO** (research / export PoC) — **NO-GO** product default / INT8 ship
 
-**Обновление после isolated RSS:** NFR **RAM ASR ≤1.5 GB** для community ORT INT8/FP32 на Linux subprocess → **PASS** (с оговоркой 8 utt / не Windows). Ранее заявленный FAIL по ~4.8 GB — **ошибка методики** (накопительный RSS).
+**Stage 1 (#251/#253) — 2026-12-14:** official `to_onnx` FP32 **OK**; official Sber INT8 **SKIPPED**; ΔWER community INT8−FP32 **FAIL +6,945 п.п.**; experimental ORT dynamic INT8−official FP32 **FAIL +2,414 п.п.** (UNTRUSTED); Silero synth crosstalk **OK** (8); Win **NOT RUN**. Канон: [`ASR_STAGE1_OUTCOMES_RU.md`](ASR_STAGE1_OUTCOMES_RU.md).
 
-**По-прежнему блокеры product GO:** ΔWER INT8 vs FP32 **+6.9 п.п.** (NFR FAIL); INT8 vs prod **~+14.9 п.п.**; community provenance; Win **NOT RUN**; first-load cold start can exceed 5 s.
+**RAM (isolated Linux, #253):** community INT8 ~495 MiB **PASS**; experimental ~913 PASS; official FP32 ~1892 / prod ~1937 **FAIL** ≤1.5 ГБ. Accumulated ~4.8 GB — **не** методика NFR.
 
-**Conditions:** trusted export+INT8; WER gates; Silero state tests; queue no silent loss; portable freeze; Windows smoke; keep `v2_rnnt` rollback.
+**Блокеры product GO:** оба доступных INT8 пути **FAIL** гейт ΔWER ≤0.5 п.п.; нет trusted Sber INT8; INT8 vs prod **~+14.9 п.п.**; Win **NOT RUN**.
+
+**Conditions:** trusted INT8 + WER gates; Silero multi-stream on real meetings if privacy allows; portable freeze; Windows smoke; keep `v2_rnnt` rollback.
 
 Until then: **do not** change `PROFILE_MODELS` / ADR-0007.
 
@@ -134,8 +136,8 @@ Until then: **do not** change `PROFILE_MODELS` / ADR-0007.
 | Speed @intra4 | RTF 0.055 | 0.039 | INT8 0.033 / +Silero 0.051 |
 | Peak RSS (isolated) | **1915** MiB FAIL NFR | **1325** PASS | **~492–502** PASS |
 | Peak RSS (accumulated) | do not use | ~4.8 GB artifact | same artifact |
-| Provenance | Portable pins | community/onnx_asr; official SKIPPED | community INT8 **untrusted** |
-| Recommendation | **Keep default** | PoC if official export | **NO-GO ship** until trusted + WER gates |
+| Provenance | Portable pins | official FP32 **OK** (#253); community hub still available | community INT8 **untrusted**; experimental ORT INT8 **untrusted**; Sber INT8 **SKIPPED** |
+| Recommendation | **Keep default** | PoC export done; WER still worse than prod | **NO-GO ship** — ΔWER gates FAIL |
 
 ## 3. NFR realism check (owner §9)
 
@@ -148,7 +150,7 @@ Until then: **do not** change `PROFILE_MODELS` / ADR-0007.
 | Cold start ≤5 s | **Mixed** | `cold_start_s` | first FP32 8.6 FAIL; steady/isolated often PASS **[измерение]** |
 | E2E P95 ≤5 s | Unknown | — | **NOT RUN** |
 | Distro ASR ≤500 MB | Unknown Win zip | — | INT8 blob ~235 MiB **[измерение]** size |
-| INT8 ΔWER ≤0.5 pp vs FP32 | **FAIL** +6.9 п.п. | full matrix | **[измерение]** |
+| INT8 ΔWER ≤0.5 pp vs FP32 | **FAIL** community +6.945; experimental +2.414 п.п. | #253 spike | **[измерение]** |
 | 0 loss/dup; ≥8 h | Partial | — | empty VAD segs 0; soak **NOT RUN** |
 | No PyTorch / no admin | Conditional | — | ORT shown; Win **NOT RUN** |
 

@@ -10,7 +10,7 @@ Effort = **[гипотеза]** чел.-ч (optimistic / likely / pessimistic).
 | Stage | Name | Work packages | Done when | O/L/P | Status (2026-12-14) |
 |------:|------|---------------|-----------|------:|---------------------|
 | 0 | Baseline | Freeze AS-IS metrics (#247 C0); document queue/VAD behavior | Signed baseline table | 4/8/12 | **done** (task47/48 docs) |
-| 1 | Technical Spike | Silero ONNX; v4 `to_onnx`; INT8 recipe; ORT CPU Win+Linux; thread profiles | Bench plan C1–C4 data or BLOCKED; гейт A перепроверен на **trusted** INT8 | 16/28/48 | **in progress** (#251): community INT8 гейт A **FAIL** (+6,9 п.п.); разбор [`ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md); official export / Win — **ожидается** от разработки |
+| 1 | Technical Spike | Silero ONNX; v4 `to_onnx`; INT8 recipe; ORT CPU Win+Linux; thread profiles | Bench plan C1–C4 data or BLOCKED; гейт A на **trusted** INT8 | 16/28/48 | **measurements complete / gate FAIL** (#251/#253): official FP32 `to_onnx` **OK**; official INT8 **SKIPPED**; ΔWER community **+6,945** / experimental ORT **+2,414** п.п. **FAIL**; Silero synth OK; Win **NOT RUN**. Итоги [`ASR_STAGE1_OUTCOMES_RU.md`](ASR_STAGE1_OUTCOMES_RU.md). Default v2 unchanged |
 | 2 | ASR Provider | New engine behind `AsrEngine`; dual-load with v2; no default flip | Unit tests + offline parity harness | 20/32/48 |
 | 3 | Audio Pipeline | Per-stream Silero state; segment builder; fair queue contract | Integration tests synthetic multi-stream | 16/28/40 |
 | 4 | Performance Eng. | Eco/Balanced/Performance; backpressure; RSS caps | Resource model validated on Win laptop | 12/24/40 |

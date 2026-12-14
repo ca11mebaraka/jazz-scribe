@@ -27,7 +27,7 @@
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
 |----|--------|-----------|-------|
-| [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) | **open** | Stage 1 spike: docs-разбор гейта ΔWER + замеры разработки (разные ветки) | Community INT8 гейт A **FAIL** (+6,9 п.п.); default v2; см. [`design/ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md`](design/ASR_STAGE1_DWER_GATE_ANALYSIS_RU.md) |
+| [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) | **open** | Stage 1: замеры [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253) + docs итоги [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252) | Linux spike **done** / гейт ΔWER **FAIL** (+6,945 / +2,414 п.п.); official INT8 **SKIPPED**; default v2; [`design/ASR_STAGE1_OUTCOMES_RU.md`](design/ASR_STAGE1_OUTCOMES_RU.md) |
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
 | [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
 | [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
@@ -49,7 +49,7 @@
 |------|-------|
 | Jargon packs по умолчанию | Пока opt-in (`--asr-glossary-file` / manifest); product default — только после апрува |
 | Torch / torchaudio bump | Кандидат в отдельной ветке; **не merge без решения заказчика** |
-| ASR GigaAM v4 INT8 / Silero ONNX | Docs-оценка [#248](https://github.com/ca11mebaraka/jazz-scribe/pull/248); Stage 1 [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) in progress; **product default не менялся** (GigaAM v2) |
+| ASR GigaAM v4 INT8 / Silero ONNX | Docs [#248](https://github.com/ca11mebaraka/jazz-scribe/pull/248); Stage 1 measurements [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253) + outcomes [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252); **гейт WER FAIL**; **product default v2** |
 | Authenticode / code signing | Release даёт SHA256SUMS, не `signtool` |
 | LLM ≥3B hybrid | Кандидат на улучшение protocol quality |
 | Long-form ASR gap | pause-snap promoted; gap полностью не закрыт |
@@ -73,7 +73,7 @@ Audit findings — исключение (см. выше и протокол §7)
 - Полевые цифры ASR latency на reference Windows laptop (#55 harness в main; цифры владельца — отдельно) и live AudioWorklet на реальной конференции (#56 код в main).
 - Живой ASR lag / Anton track (#59) на актуальном tip — **не** закрыт документально.
 - macOS zip на MacBook Air M3 (#208/#209/#211 не в main).
-- Stage 1 (#251) official `to_onnx` / свой INT8 / Windows field — **ожидается** от разработки; цифр нет → не выдумывать.
+- Stage 1 (#251): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
 
 ## Customer blockers (кратко)
 | Item | Status (док, не issue-state) |
