@@ -2,7 +2,7 @@
 
 > Issues + этот файл. Без Projects/Labels.  
 > Процесс: [`docs/tracker-process-ru.md`](tracker-process-ru.md).  
-> Сверка с трекером: **2026-12-13** (Europe/Moscow; база после #247/#248 на `main`; live GitHub). Источник статусов — живой GitHub, не память агента.
+> Сверка с трекером: **2026-12-14** (Europe/Moscow; `main` @ `e0fdb8d` / v0.1.36; live GitHub). Источник статусов — живой GitHub, не память агента.
 
 ## Board
 
@@ -27,6 +27,7 @@
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
 |----|--------|-----------|-------|
+| [#250](https://github.com/ca11mebaraka/jazz-scribe/issues/250) | **open** | rebase [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) / [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209); refresh `macos/mvp-combined` | Живая приёмка M3; draft [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) **не мержить** |
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
 | [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
 | [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
@@ -35,7 +36,7 @@
 | ID | GitHub | Notes |
 |----|--------|-------|
 | [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** | Bug ASR lag / живой ASR на Windows — **открыт**; не выдавать за закрытый. Field/live verification на ноутбуке владельца ещё нужна |
-| macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; клиентская приёмка на M3 — в приёмке, не shipped |
+| macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; [#250](https://github.com/ca11mebaraka/jazz-scribe/issues/250) — rebase + приёмка M3; #211 **не мержить** |
 
 ### Параллельные open PR (не #44–#56)
 | PR | Notes |
