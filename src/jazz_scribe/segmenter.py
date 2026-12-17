@@ -14,6 +14,9 @@ class AudioSegment:
     seq_end: int
     sample_rate: int
     pcm16_le: bytes
+    # Wall-clock when the utterance was captured/closed (not ASR flush time).
+    # Used so deferred catch-up keeps timeline instead of clustering at finish().
+    captured_at: str | None = None
 
 
 class FixedWindowSegmenter:

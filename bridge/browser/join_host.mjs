@@ -695,6 +695,39 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       return { ok: false, reason: message, tried: [] };
     }
   };
+  /**
+   * PCM silence recovery (#254): resume AudioContexts and re-queue remote
+   * capturers so attachPoll / addTrack can rebuild stalled tracks.
+   */
+  window.__jazzScribeResumePcm = async () => {
+    let resumedCtx = 0;
+    let requeued = 0;
+    for (const [pid, cap] of [...capturers.entries()]) {
+      if (cap === ATTACH_PENDING) continue;
+      try {
+        if (cap?.ctx && typeof cap.ctx.resume === "function") {
+          const state = cap.ctx.state;
+          if (state === "suspended" || state === "interrupted") {
+            await cap.ctx.resume();
+            resumedCtx += 1;
+          }
+        }
+      } catch (_) {}
+      // Force re-attach: stale ScriptProcessor/Worklet graphs often stop
+      // emitting after long host sleep even if ctx.state looks running.
+      releaseCapturer(pid, { requeue: true, reason: "pcm_silence_resume" });
+      requeued += 1;
+    }
+    report("bridge_status", {
+      detail: {
+        phase: "pcm_resume",
+        resumedCtx,
+        requeued,
+        pending: pendingRemoteIds.size,
+      },
+    });
+    return { ok: true, resumedCtx, requeued, pending: pendingRemoteIds.size };
+  };
   window.__jazzScribeLeave = async ({ endConference = false } = {}) => {
     try {
       if (typeof room.leave === "function") {
