@@ -1,6 +1,6 @@
 # Портативная сборка Windows (M4 / ADR-0004)
 
-Текущая версия пакета: **0.1.36**. Файл `VERSION` в zip совпадает с ней.
+Текущая версия пакета: **0.1.37**. Файл `VERSION` в zip совпадает с ней.
 
 ## Раскладка zip
 
@@ -91,4 +91,4 @@ scripts\update-jazz-scribe.cmd -InstallDir "%USERPROFILE%\Apps\jazz-scribe" -Dry
 
 ## Чистая учётка (чеклист)
 
-См. [`docs/research/windows-packaging.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.
+См. [`docs/research/windows-packaging.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/research/windows-packaging.md) §7: non-admin, `ExecutionPolicy=Restricted`, нет Python/Node в machine PATH, нет UAC при `--self-check`.
