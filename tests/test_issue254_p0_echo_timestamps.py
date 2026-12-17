@@ -322,7 +322,9 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
         control_sender=lambda b: controls.append(b) or len(b),
         names={"remote": "Remote Synthetic"},
     )
-    pipe._pcm_silence_seconds = 0.05
+    # Throttle window == silence threshold. Keep it well above CI/coverage
+    # scheduling jitter (0.05s flaked on Windows py3.12: second call escaped).
+    pipe._pcm_silence_seconds = 5.0
     pipe.handle_event_payload(
         {
             "ts": "2026-12-17T14:00:00Z",
@@ -332,8 +334,8 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
         }
     )
     pipe._note_pcm_activity(source="test")
-    # Pretend last activity was long ago.
-    pipe._last_pcm_activity_mono = time.monotonic() - 5.0
+    # Pretend last activity was long ago (past threshold).
+    pipe._last_pcm_activity_mono = time.monotonic() - 10.0
     pipe._maybe_pcm_silence_watchdog()
 
     events = [
@@ -351,7 +353,7 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
     assert pipe.metrics_snapshot()["pcm_silence_recoveries"] == 1
     assert any(b"set_pcm_capture" in c for c in controls)
 
-    # Throttled: immediate second call must not spam.
+    # Throttled: immediate second call must not spam (window = 5s).
     n_controls = len(controls)
     pipe._maybe_pcm_silence_watchdog()
     assert len(controls) == n_controls
