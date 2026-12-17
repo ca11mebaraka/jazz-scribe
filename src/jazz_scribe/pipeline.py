@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import queue
 import statistics
 import sys
 import threading
 import time
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +88,39 @@ _CHAT_EVENT_TYPES = frozenset(
 
 def _utc_now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _parse_iso_utc(ts: str) -> datetime | None:
+    raw = (ts or "").strip()
+    if not raw:
+        return None
+    try:
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        return datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _iso_add_seconds(ts: str, seconds: float) -> str:
+    """Return ISO-Z timestamp ``ts + seconds`` (second resolution)."""
+    base = _parse_iso_utc(ts)
+    if base is None:
+        return ts
+    end = base + timedelta(seconds=max(0.0, float(seconds)))
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=UTC)
+    return end.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _normalize_echo_body(body: str) -> str:
+    return " ".join((body or "").casefold().split())
+
+
+# Cross-speaker echo: only gate substantive phrases (short affirmations are common).
+_ECHO_MIN_CHARS = 15
+_ECHO_WINDOW_SECONDS = 2.0
+_PCM_SILENCE_DEFAULT_SECONDS = 30.0
 
 
 class MeetingPipeline:
@@ -207,6 +242,22 @@ class MeetingPipeline:
         self._last_alert_codes: set[str] = set()
         # Skip identical consecutive transcript lines (reconnect PCM double-fire).
         self._last_transcript_key: tuple[str, str] | None = None
+        # Cross-speaker echo gate: (mono_ts, participant_id, norm_body, rms).
+        self._recent_echo_keys: list[tuple[float, str, str, float]] = []
+        self._echo_suppressed_count = 0
+        # PCM / pcm_stats liveness (watchdog after profile switch / host sleep).
+        self._last_pcm_activity_mono: float | None = None
+        self._pcm_ever_seen = False
+        self._pcm_silence_alert_mono = 0.0
+        self._pcm_silence_recoveries = 0
+        try:
+            self._pcm_silence_seconds = float(
+                os.environ.get(
+                    "JAZZ_PCM_SILENCE_SECONDS", str(_PCM_SILENCE_DEFAULT_SECONDS)
+                )
+            )
+        except ValueError:
+            self._pcm_silence_seconds = _PCM_SILENCE_DEFAULT_SECONDS
         self._lock = threading.Lock()
         # Serialize engine.transcribe so a watchdog-abandoned hang cannot race
         # the next segment on non-thread-safe ASR backends.
@@ -314,11 +365,118 @@ class MeetingPipeline:
         if event.type != "bridge_status":
             return
         phase = str((event.detail or {}).get("phase") or "")
+        if phase == "pcm_stats":
+            self._note_pcm_activity(source="pcm_stats")
+            return
         if phase not in {"display_name_set", "display_name_failed"}:
             return
         ok = (event.detail or {}).get("ok")
         reason = (event.detail or {}).get("reason") or (event.detail or {}).get("message")
         _console(f"[scribe] display_name {phase}: ok={ok} reason={reason}")
+
+    def _note_pcm_activity(self, *, source: str) -> None:
+        with self._lock:
+            self._last_pcm_activity_mono = time.monotonic()
+            self._pcm_ever_seen = True
+        # source kept for future metrics; silence clears on any activity.
+        _ = source
+
+    def _remember_echo_key(self, participant_id: str, body: str, *, rms: float) -> None:
+        norm = _normalize_echo_body(body)
+        if len(norm) < _ECHO_MIN_CHARS:
+            return
+        now = time.monotonic()
+        cutoff = now - _ECHO_WINDOW_SECONDS
+        self._recent_echo_keys = [
+            row for row in self._recent_echo_keys if row[0] >= cutoff
+        ]
+        self._recent_echo_keys.append((now, participant_id, norm, float(rms)))
+
+    def _is_cross_speaker_echo(
+        self, participant_id: str, body: str, *, rms: float
+    ) -> bool:
+        """Drop acoustic echo: same text, other speaker, within a short window.
+
+        Keeps the louder (or first equal) copy. Same-speaker consecutive dedupe
+        remains separate via ``_last_transcript_key``.
+        """
+        norm = _normalize_echo_body(body)
+        if len(norm) < _ECHO_MIN_CHARS:
+            return False
+        now = time.monotonic()
+        cutoff = now - _ECHO_WINDOW_SECONDS
+        self._recent_echo_keys = [
+            row for row in self._recent_echo_keys if row[0] >= cutoff
+        ]
+        for _ts, other_pid, other_norm, other_rms in self._recent_echo_keys:
+            if other_norm != norm or other_pid == participant_id:
+                continue
+            # Echo is usually quieter or equal; allow a clearly louder takeover.
+            if float(rms) > float(other_rms) * 1.5 + 1e-6:
+                continue
+            return True
+        return False
+
+    def _active_remote_participant_count(self) -> int:
+        bot = self.commands.bot_id
+        n = 0
+        for p in self.roster.participants:
+            if p.left_at:
+                continue
+            if bot and p.id == bot:
+                continue
+            n += 1
+        return n
+
+    def _maybe_pcm_silence_watchdog(self) -> None:
+        """Alert (+ nudge bridge resume) when PCM/pcm_stats go quiet mid-meeting."""
+        if self._ended or self.recording_state in {"paused", "leaving", "left"}:
+            return
+        threshold = float(self._pcm_silence_seconds)
+        if threshold <= 0:
+            return
+        with self._lock:
+            last = self._last_pcm_activity_mono
+            ever = self._pcm_ever_seen
+            last_alert = self._pcm_silence_alert_mono
+        if not ever or last is None:
+            return
+        if self._active_remote_participant_count() <= 0:
+            return
+        now = time.monotonic()
+        silence = now - last
+        if silence < threshold:
+            return
+        # Throttle alerts (same silence episode → once per threshold window).
+        if now - last_alert < threshold:
+            return
+        with self._lock:
+            self._pcm_silence_alert_mono = now
+            self._pcm_silence_recoveries += 1
+            recoveries = self._pcm_silence_recoveries
+        _console(
+            f"[scribe] [warn] pcm_silence: нет PCM/pcm_stats {silence:.0f} с "
+            f"(порог {threshold:.0f} с); попытка resume AudioContext / re-attach"
+        )
+        self.store.append_event(
+            MeetingEvent(
+                ts=_utc_now(),
+                type="bridge_status",
+                detail={
+                    "phase": "pcm_silence",
+                    "silence_seconds": round(silence, 1),
+                    "threshold_seconds": threshold,
+                    "recovery_attempt": recoveries,
+                    "asr_mode": self.asr_mode,
+                    "asr_profile": self.asr_profile,
+                },
+            )
+        )
+        # Nudge bridge: set_pcm_capture(true) resumes AudioContext / requeues tracks.
+        try:
+            self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=True))
+        except Exception:  # noqa: BLE001 — watchdog must not kill the session
+            _LOG.debug("pcm silence resume control failed", exc_info=True)
 
     def _route_event_storage(self, event: MeetingEvent) -> None:
         if event.type in {
@@ -353,6 +511,9 @@ class MeetingPipeline:
             event = deduped
         self._surface_bridge_status(event)
         self._route_event_storage(event)
+        # Sync path has no RSS poller — still run PCM silence checks on events.
+        if not self._async:
+            self._maybe_pcm_silence_watchdog()
         if event.type in _CHAT_EVENT_TYPES:
             self._handle_chat_event(event)
         if event.type == EventType.CHAT_MESSAGE.value:
@@ -582,7 +743,10 @@ class MeetingPipeline:
         # PCM is dropped while paused, so the VAD never sees the silence that
         # would close the utterance. Flush now or resume glues the next
         # speech onto the words from before the pause.
+        pause_ts = _utc_now()
         for segment in self.segmenter.flush():
+            if segment.captured_at is None:
+                segment.captured_at = pause_ts
             self._enqueue_segment(segment)
         self._set_recording_state("paused")
         self.send_control(encode_control(CONTROL_SET_PCM_CAPTURE, enabled=False))
@@ -620,6 +784,7 @@ class MeetingPipeline:
         if not pcm:
             # Empty remote track / zero-length frame — ignore without ASR work.
             return
+        self._note_pcm_activity(source="pcm_frame")
         from jazz_scribe.audio_io import PREFERRED_SAMPLE_RATE
         from jazz_scribe.audio_path import PREFERRED_ASR_RATE
 
@@ -637,7 +802,10 @@ class MeetingPipeline:
                     else sample_rate_unusual(rate=sample_rate)
                 )
                 _console(f"[scribe] {err.format()}")
+        capture_ts = _utc_now()
         for segment in self.segmenter.push(participant_id, seq, sample_rate, pcm):
+            if segment.captured_at is None:
+                segment.captured_at = capture_ts
             self._enqueue_segment(segment)
 
     def finish(self) -> None:
@@ -652,7 +820,10 @@ class MeetingPipeline:
                 detail={"recording_state": "left", "asr_mode": self.asr_mode},
             )
             self.sync_display_name("left")
+        flush_ts = _utc_now()
         for segment in self.segmenter.flush():
+            if segment.captured_at is None:
+                segment.captured_at = flush_ts
             self._enqueue_segment(segment)
         if self._async:
             self._q.put(None)
@@ -691,12 +862,14 @@ class MeetingPipeline:
         from jazz_scribe.audio_path import prepare_pcm_for_asr
 
         pcm, rate = prepare_pcm_for_asr(segment.pcm16_le, segment.sample_rate)
+        captured_at = segment.captured_at or _utc_now()
         prepared = AudioSegment(
             participant_id=segment.participant_id,
             seq_start=segment.seq_start,
             seq_end=segment.seq_end,
             sample_rate=rate,
             pcm16_le=pcm,
+            captured_at=captured_at,
         )
         audio_seconds = len(prepared.pcm16_le) / (2 * max(1, prepared.sample_rate))
         deferred_dir = self.store.path / "deferred_pcm"
@@ -710,6 +883,22 @@ class MeetingPipeline:
             disk_ok = True
         except OSError as exc:
             _LOG.warning("deferred wav write failed: %s", exc)
+        if disk_ok:
+            # Sidecar keeps capture wall-clock when PCM is released from RAM.
+            try:
+                meta_path = wav_path.with_suffix(".json")
+                meta_path.write_text(
+                    json.dumps(
+                        {
+                            "captured_at": captured_at,
+                            "audio_seconds": round(audio_seconds, 3),
+                        },
+                        ensure_ascii=False,
+                    ),
+                    encoding="utf-8",
+                )
+            except OSError as exc:
+                _LOG.warning("deferred wav meta write failed: %s", exc)
         # Continuous per-participant stream (SIGKILL-recoverable header).
         try:
             writer = self._record_wavs.get(prepared.participant_id)
@@ -721,13 +910,14 @@ class MeetingPipeline:
         except OSError as exc:
             _LOG.warning("streaming wav write failed: %s", exc)
         if disk_ok:
-            # Release RAM copy; catch-up reads wav_path.
+            # Release RAM copy; catch-up reads wav_path (+ sidecar captured_at).
             prepared = AudioSegment(
                 participant_id=prepared.participant_id,
                 seq_start=prepared.seq_start,
                 seq_end=prepared.seq_end,
                 sample_rate=prepared.sample_rate,
                 pcm16_le=b"",
+                captured_at=captured_at,
             )
             self._deferred_wav_paths.append(wav_path)
         else:
@@ -819,12 +1009,22 @@ class MeetingPipeline:
         except (OSError, ValueError) as exc:
             _LOG.warning("deferred catch-up wav read failed (%s): %s", wav_path, exc)
             return None
+        captured_at = segment.captured_at
+        meta_path = wav_path.with_suffix(".json")
+        if captured_at is None and meta_path.is_file():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if isinstance(meta, dict) and meta.get("captured_at"):
+                    captured_at = str(meta["captured_at"])
+            except (OSError, ValueError, UnicodeError):
+                pass
         return AudioSegment(
             participant_id=segment.participant_id,
             seq_start=segment.seq_start,
             seq_end=segment.seq_end,
             sample_rate=rate,
             pcm16_le=pcm,
+            captured_at=captured_at,
         )
 
     def _catch_up_deferred_asr(self) -> None:
@@ -1149,6 +1349,10 @@ class MeetingPipeline:
                 self._note_rss_sample()
             except Exception:  # noqa: BLE001 — never kill poller
                 _LOG.debug("rss poll failed", exc_info=True)
+            try:
+                self._maybe_pcm_silence_watchdog()
+            except Exception:  # noqa: BLE001 — never kill poller
+                _LOG.debug("pcm silence watchdog failed", exc_info=True)
 
     def _worker_loop(self) -> None:
         while True:
@@ -1348,12 +1552,20 @@ class MeetingPipeline:
         dedupe_key = (segment.participant_id, body)
         if dedupe_key == self._last_transcript_key:
             return
-        now = _utc_now()
+        from jazz_scribe.asr.postprocess import pcm_rms
+
+        rms = pcm_rms(segment.pcm16_le) if segment.pcm16_le else 0.0
+        if self._is_cross_speaker_echo(segment.participant_id, body, rms=rms):
+            self._echo_suppressed_count += 1
+            return
+        # Prefer capture wall-clock so deferred catch-up does not cluster at finish().
+        ts_start = getattr(segment, "captured_at", None) or _utc_now()
+        ts_end = _iso_add_seconds(ts_start, audio_seconds) if audio_seconds > 0 else ts_start
         try:
             self.store.append_transcript_segment(
                 TranscriptSegment(
-                    ts_start=now,
-                    ts_end=now,
+                    ts_start=ts_start,
+                    ts_end=ts_end,
                     participant_id=segment.participant_id,
                     participant_name=name,
                     text=body,
@@ -1368,6 +1580,7 @@ class MeetingPipeline:
             self._note_disk_write_failure(exc, path=str(self.store.transcript_md_path))
             return
         self._last_transcript_key = dedupe_key
+        self._remember_echo_key(segment.participant_id, body, rms=rms)
 
     def metrics_snapshot(self) -> dict[str, Any]:
         with self._lock:
@@ -1438,14 +1651,14 @@ class MeetingPipeline:
             "rtf_sample_count": len(samples),
             "latency_sample_count": len(latency_samples),
             "asr_timeout_seconds": self.asr_timeout_seconds,
+            "echo_suppressed_count": self._echo_suppressed_count,
+            "pcm_silence_recoveries": self._pcm_silence_recoveries,
         }
 
     def _write_run_metrics(self) -> None:
         meta: dict[str, Any] = {}
         if self.store.meta_path.is_file():
             try:
-                import json
-
                 raw = self.store.meta_path.read_text(encoding="utf-8")
                 # Truncated / half-written meta must not block finish().
                 if raw.strip():

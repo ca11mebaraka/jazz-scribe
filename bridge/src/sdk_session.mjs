@@ -374,6 +374,29 @@ export async function runSdkSession(socket, options = {}) {
         };
         sessionHooks.onSetPcmCapture = async (enabled) => {
           sessionHooks.pcmCaptureEnabled = enabled;
+          // Python pcm_silence watchdog re-sends enabled=true to nudge resume.
+          if (!enabled) return;
+          try {
+            const res = await page.evaluate(async () => {
+              if (typeof window.__jazzScribeResumePcm !== "function") {
+                return { ok: false, reason: "no_resume_pcm_fn" };
+              }
+              return await window.__jazzScribeResumePcm();
+            });
+            if (res?.ok) {
+              console.log(
+                `[control] set_pcm_capture resume: ${JSON.stringify({
+                  resumedCtx: res.resumedCtx ?? null,
+                  requeued: res.requeued ?? null,
+                  pending: res.pending ?? null,
+                })}`,
+              );
+            }
+          } catch (err) {
+            console.error(
+              `[control] set_pcm_capture resume error: ${err?.message || err}`,
+            );
+          }
         };
         sessionHooks.onSetDisplayName = async (name) => {
           try {
