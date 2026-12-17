@@ -397,9 +397,13 @@ class MeetingPipeline:
     ) -> bool:
         """Drop acoustic echo: same text, other speaker, within a short window.
 
-        Keeps the louder (or first equal) copy. Same-speaker consecutive dedupe
-        remains separate via ``_last_transcript_key``.
+        Pure first-wins: once a copy is written, later cross-speaker duplicates
+        in the window are suppressed (including a louder late arrival). Choosing
+        max-RMS would require delaying the write; ASR order is non-deterministic
+        in the field, so first-wins avoids dual attribution (#254 / Dot review).
+        Same-speaker consecutive dedupe remains via ``_last_transcript_key``.
         """
+        _ = rms  # kept for call-site / future metrics; not used for takeover
         norm = _normalize_echo_body(body)
         if len(norm) < _ECHO_MIN_CHARS:
             return False
@@ -408,11 +412,8 @@ class MeetingPipeline:
         self._recent_echo_keys = [
             row for row in self._recent_echo_keys if row[0] >= cutoff
         ]
-        for _ts, other_pid, other_norm, other_rms in self._recent_echo_keys:
+        for _ts, other_pid, other_norm, _other_rms in self._recent_echo_keys:
             if other_norm != norm or other_pid == participant_id:
-                continue
-            # Echo is usually quieter or equal; allow a clearly louder takeover.
-            if float(rms) > float(other_rms) * 1.5 + 1e-6:
                 continue
             return True
         return False

@@ -79,6 +79,46 @@ def test_cross_speaker_echo_keeps_one_transcript_line(tmp_path: Path) -> None:
     assert pipe.metrics_snapshot()["echo_suppressed_count"] == 2
 
 
+def test_cross_speaker_echo_quiet_then_loud_keeps_first_only(tmp_path: Path) -> None:
+    """Quiet-first then louder copy must not dual-attribute (Dot #255 blocker)."""
+    store = MeetingStore(tmp_path, "echo-quiet-loud")
+    phrase = "это достаточно длинная фраза для эхо-фильтра"
+    asr = _FixedPhraseAsr(phrase)
+    pipe = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=0.25,
+        async_asr=False,
+        auto_defer_asr=False,
+        names={"p1": "P1 Synthetic", "p2": "P2 Synthetic"},
+        polish=None,
+    )
+    from jazz_scribe.asr.polish import PolishOptions
+
+    pipe.polish = PolishOptions(enabled=False)
+
+    quiet = _pcm(0.4, amplitude=500)
+    loud = _pcm(0.4, amplitude=8000)
+    t0 = "2026-12-17T12:00:00Z"
+    pipe._transcribe_and_flush(
+        AudioSegment("p1", 0, 0, 16_000, quiet, captured_at=t0),
+        enqueued_at=None,
+    )
+    pipe._transcribe_and_flush(
+        AudioSegment("p2", 1, 1, 16_000, loud, captured_at=t0),
+        enqueued_at=None,
+    )
+    rows = [
+        json.loads(line)
+        for line in store.transcript_jsonl_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 1
+    assert rows[0]["participant_id"] == "p1"
+    assert phrase in rows[0]["text"]
+    assert pipe.metrics_snapshot()["echo_suppressed_count"] == 1
+
+
 def test_cross_speaker_different_text_both_kept(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "echo-neg")
     pipe = MeetingPipeline(
