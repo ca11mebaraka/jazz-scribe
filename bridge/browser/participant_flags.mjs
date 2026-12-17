@@ -44,6 +44,35 @@ export function resolveSdkBot(p) {
 }
 
 /**
+ * Durable identity across reconnects when the SDK exposes one.
+ * Guests / createSdkToken rooms often omit these — roster then falls back
+ * to normalized display-name merge after leave→join (#254).
+ *
+ * @param {object | null | undefined} p
+ * @returns {string | null}
+ */
+export function resolveStableIdentity(p) {
+  if (!p || typeof p !== "object") return null;
+  const user = p.user && typeof p.user === "object" ? p.user : null;
+  const candidates = [
+    p.identity,
+    p.userId,
+    p.user_id,
+    p.sub,
+    p.accountId,
+    p.externalId,
+    user?.id,
+    user?.userId,
+    user?.sub,
+    user?.identity,
+  ];
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim()) return c.trim();
+  }
+  return null;
+}
+
+/**
  * @param {object | null | undefined} p
  * @param {{ local?: boolean }} [extra]
  */
@@ -53,6 +82,7 @@ export function participantSnapshot(p, extra = {}) {
   const local = extra.local === true;
   // Prefer real SDK bot flag when present; always mark local scribe as bot.
   const bot = sdkBot != null || local ? true : null;
+  const identity = resolveStableIdentity(p);
   return {
     id: p.id,
     name: p.name,
@@ -64,5 +94,7 @@ export function participantSnapshot(p, extra = {}) {
     // Alias for consumers expecting media-source naming; not an SDK participant field.
     isLocal: local,
     local,
+    identity,
+    userId: typeof p.userId === "string" && p.userId.trim() ? p.userId.trim() : null,
   };
 }

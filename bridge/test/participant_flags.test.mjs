@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   participantSnapshot,
   resolveSdkBot,
+  resolveStableIdentity,
 } from "../browser/participant_flags.mjs";
 
 test("resolveSdkBot: null/undefined when SDK user has no bot field", () => {
@@ -85,4 +86,19 @@ test("participantSnapshot: local + SDK bot keeps both marks", () => {
   assert.deepEqual(snap.sdkBot, { type: "scribe" });
   assert.equal(snap.isLocal, true);
   assert.equal(snap.scribeLocal, true);
+});
+
+test("resolveStableIdentity: userId / nested user / missing", () => {
+  assert.equal(resolveStableIdentity({ id: "s1", userId: "u-1" }), "u-1");
+  assert.equal(resolveStableIdentity({ id: "s1", user: { id: "nested" } }), "nested");
+  assert.equal(resolveStableIdentity({ id: "s1", name: "Guest" }), null);
+});
+
+test("participantSnapshot includes identity when SDK provides userId", () => {
+  const snap = participantSnapshot(
+    { id: "sess", name: "P1 Synthetic", userId: "stable-9", role: "member" },
+    { local: false },
+  );
+  assert.equal(snap.identity, "stable-9");
+  assert.equal(snap.userId, "stable-9");
 });

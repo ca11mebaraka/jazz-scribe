@@ -168,16 +168,22 @@ class MeetingStore:
         restrict_file(path)
 
     def save_participants(self, participants: list[ParticipantRecord]) -> None:
-        payload = [
-            {
+        payload = []
+        for p in participants:
+            row: dict[str, object] = {
                 "id": p.id,
                 "name": p.name,
                 "joined_at": p.joined_at,
                 "left_at": p.left_at,
                 "rejoin_count": p.rejoin_count,
             }
-            for p in participants
-        ]
+            identity = getattr(p, "identity", None)
+            if identity:
+                row["identity"] = identity
+            aliases = list(getattr(p, "aliases", None) or [])
+            if aliases:
+                row["aliases"] = aliases
+            payload.append(row)
         with self._writer_guard():
             self._write_json(self.participants_path, payload)
 

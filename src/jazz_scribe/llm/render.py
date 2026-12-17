@@ -96,16 +96,25 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
     lines.append("")
     lines.append("## Ключевые обсуждения")
     if protocol.key_discussions:
+        wrote_discussion = False
         for d in protocol.key_discussions:
+            points = [p for p in d.points if (p or "").strip()]
+            if not points:
+                continue
             lines.append(f"### {d.title}")
-            for point in d.points:
+            for point in points:
                 lines.append(f"- {point}")
+            lines.append("")
+            wrote_discussion = True
+        if not wrote_discussion:
+            lines.append("_(нет)_")
             lines.append("")
     else:
         lines.append("_(нет)_")
         lines.append("")
     lines.append("## Решения")
     decisions = sort_decisions(list(protocol.decisions))
+    decisions = [d for d in decisions if (d.text or "").strip()]
     if decisions:
         for d in decisions:
             who = f" ({d.decided_by})" if d.decided_by else ""
@@ -115,6 +124,7 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
     lines.append("")
     lines.append("## Договорённости")
     actions = sort_action_items(list(protocol.action_items))
+    actions = [a for a in actions if (a.what or "").strip()]
     if actions:
         for a in actions:
             owner = a.owner or "—"
@@ -128,8 +138,9 @@ def render_protocol_md(protocol: MeetingProtocol) -> str:
         lines.append("_(нет)_")
     lines.append("")
     lines.append("## Открытые вопросы")
-    if protocol.open_questions:
-        for q in protocol.open_questions:
+    questions = [q for q in protocol.open_questions if (q or "").strip()]
+    if questions:
+        for q in questions:
             lines.append(f"- {q}")
     else:
         lines.append("_(нет)_")

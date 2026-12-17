@@ -12,6 +12,7 @@ import {
 } from "@salutejs/jazz-sdk-web";
 import { chatPlugin, getChatService } from "@salutejs/jazz-sdk-web-plugins";
 import { applyDisplayName } from "../src/display_name_rename.mjs";
+import { shouldLogAttachAttempt } from "../src/attach_log_gate.mjs";
 import { participantSnapshot } from "./participant_flags.mjs";
 import { capturePcm } from "./pcm_capturer.mjs";
 
@@ -160,6 +161,9 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   let pendingKick = null;
   const capturers = new Map();
   const pendingRemoteIds = new Set();
+  // Poll attach without a stream used to log every 2s (#254). Log only on
+  // hasStream transitions (and the first failure per pid).
+  const attachStreamState = new Map();
 
   const emitJoined = (p, extra = {}) => {
     if (!p?.id || seenParticipants.has(p.id)) return;
@@ -237,6 +241,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     // Bot does not need its own mic for ASR; local media source may not be a MediaStream.
     if (local || (localParticipantId && pid === localParticipantId)) {
       pendingRemoteIds.delete(pid);
+      attachStreamState.delete(pid);
       report("bridge_status", {
         participant_id: pid,
         detail: { phase: "audio_track_skipped_local", source },
@@ -247,26 +252,29 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       typeof MediaStream !== "undefined" &&
       stream instanceof MediaStream &&
       stream.getAudioTracks().length > 0;
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "track_subscribed",
-        source,
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream,
-      },
-    });
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "audio_track",
-        source,
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream,
-      },
-    });
+    const logAttach = shouldLogAttachAttempt(attachStreamState, pid, okStream, source);
+    if (logAttach) {
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "track_subscribed",
+          source,
+          hasStream: okStream,
+          trackCount: okStream ? stream.getAudioTracks().length : 0,
+          streamType: stream == null ? "null" : typeof stream,
+        },
+      });
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "audio_track",
+          source,
+          hasStream: okStream,
+          trackCount: okStream ? stream.getAudioTracks().length : 0,
+          streamType: stream == null ? "null" : typeof stream,
+        },
+      });
+    }
     if (!okStream) {
       pendingRemoteIds.add(pid);
       return;
@@ -348,6 +356,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     if (p?.id) {
       seenParticipants.delete(p.id);
       pendingRemoteIds.delete(p.id);
+      attachStreamState.delete(p.id);
       // Free PCM graph so a later rejoin / new track can attach cleanly.
       releaseCapturer(p.id, { requeue: false, reason: "participant_left" });
     }

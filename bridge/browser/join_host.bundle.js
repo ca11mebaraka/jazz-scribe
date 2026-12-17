@@ -43552,6 +43552,17 @@ async function applyDisplayName(room, name, opts = {}) {
   };
 }
 
+// src/attach_log_gate.mjs
+function shouldLogAttachAttempt(state, pid, okStream, source) {
+  const prev = state.has(pid) ? state.get(pid) : void 0;
+  state.set(pid, okStream);
+  if (source !== "poll") return true;
+  if (okStream) return true;
+  if (prev === void 0) return true;
+  if (prev === false) return false;
+  return true;
+}
+
 // browser/participant_flags.mjs
 function resolveSdkBot(p2) {
   if (!p2 || typeof p2 !== "object") return null;
@@ -43573,11 +43584,32 @@ function resolveSdkBot(p2) {
   }
   return null;
 }
+function resolveStableIdentity(p2) {
+  if (!p2 || typeof p2 !== "object") return null;
+  const user = p2.user && typeof p2.user === "object" ? p2.user : null;
+  const candidates = [
+    p2.identity,
+    p2.userId,
+    p2.user_id,
+    p2.sub,
+    p2.accountId,
+    p2.externalId,
+    user?.id,
+    user?.userId,
+    user?.sub,
+    user?.identity
+  ];
+  for (const c2 of candidates) {
+    if (typeof c2 === "string" && c2.trim()) return c2.trim();
+  }
+  return null;
+}
 function participantSnapshot(p2, extra = {}) {
   if (!p2) return null;
   const sdkBot = resolveSdkBot(p2);
   const local = extra.local === true;
   const bot = sdkBot != null || local ? true : null;
+  const identity2 = resolveStableIdentity(p2);
   return {
     id: p2.id,
     name: p2.name,
@@ -43588,7 +43620,9 @@ function participantSnapshot(p2, extra = {}) {
     scribeLocal: local,
     // Alias for consumers expecting media-source naming; not an SDK participant field.
     isLocal: local,
-    local
+    local,
+    identity: identity2,
+    userId: typeof p2.userId === "string" && p2.userId.trim() ? p2.userId.trim() : null
   };
 }
 
@@ -44146,6 +44180,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
   let pendingKick = null;
   const capturers = /* @__PURE__ */ new Map();
   const pendingRemoteIds = /* @__PURE__ */ new Set();
+  const attachStreamState = /* @__PURE__ */ new Map();
   const emitJoined = (p2, extra = {}) => {
     if (!p2?.id || seenParticipants.has(p2.id)) return;
     const isLocal = extra.local === true || Boolean(localParticipantId && p2.id === localParticipantId);
@@ -44219,6 +44254,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     if (!pid || capturers.has(pid)) return;
     if (local || localParticipantId && pid === localParticipantId) {
       pendingRemoteIds.delete(pid);
+      attachStreamState.delete(pid);
       report("bridge_status", {
         participant_id: pid,
         detail: { phase: "audio_track_skipped_local", source }
@@ -44226,26 +44262,29 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
       return;
     }
     const okStream = typeof MediaStream !== "undefined" && stream instanceof MediaStream && stream.getAudioTracks().length > 0;
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "track_subscribed",
-        source,
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream
-      }
-    });
-    report("bridge_status", {
-      participant_id: pid,
-      detail: {
-        phase: "audio_track",
-        source,
-        hasStream: okStream,
-        trackCount: okStream ? stream.getAudioTracks().length : 0,
-        streamType: stream == null ? "null" : typeof stream
-      }
-    });
+    const logAttach = shouldLogAttachAttempt(attachStreamState, pid, okStream, source);
+    if (logAttach) {
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "track_subscribed",
+          source,
+          hasStream: okStream,
+          trackCount: okStream ? stream.getAudioTracks().length : 0,
+          streamType: stream == null ? "null" : typeof stream
+        }
+      });
+      report("bridge_status", {
+        participant_id: pid,
+        detail: {
+          phase: "audio_track",
+          source,
+          hasStream: okStream,
+          trackCount: okStream ? stream.getAudioTracks().length : 0,
+          streamType: stream == null ? "null" : typeof stream
+        }
+      });
+    }
     if (!okStream) {
       pendingRemoteIds.add(pid);
       return;
@@ -44321,6 +44360,7 @@ window.__jazzScribeStart = async function jazzScribeStart(cfg) {
     if (p2?.id) {
       seenParticipants.delete(p2.id);
       pendingRemoteIds.delete(p2.id);
+      attachStreamState.delete(p2.id);
       releaseCapturer(p2.id, { requeue: false, reason: "participant_left" });
     }
     const isLocal = Boolean(localParticipantId && p2?.id === localParticipantId);

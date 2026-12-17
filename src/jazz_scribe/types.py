@@ -44,6 +44,10 @@ class ParticipantRecord:
     joined_at: str
     left_at: str | None = None
     rejoin_count: int = 0
+    # Durable SDK identity (userId / identity / sub) when the bridge provides it.
+    identity: str | None = None
+    # Other session participant_ids merged into this canonical row.
+    aliases: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

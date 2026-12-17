@@ -349,6 +349,8 @@ def build_extractive_protocol(
         action = _extract_action(line, body, participant_names, anchor=anchor)
         if action is not None:
             polished = _polish_action_what(action.what, deadline=action.deadline)
+            if not (polished or "").strip():
+                continue
             action = ActionItem(
                 what=polished,
                 owner=action.owner,
@@ -386,12 +388,19 @@ def build_extractive_protocol(
             )
         )
     actions = filter_actions_by_confidence(scored, threshold=DEFAULT_ACTION_THRESHOLD)
+    actions = [a for a in actions if (a.what or "").strip()]
     actions = _sort_actions(actions)
-    questions = _dedupe_texts(questions)
+    questions = _dedupe_texts([q for q in questions if (q or "").strip()])
 
     discussions = _build_theme_discussions(theme_buckets)
     discussion_points = [p for d in discussions for p in d.points]
-    topic = _guess_topic(texts, decisions=decisions, actions=actions, questions=questions)
+    topic = _guess_topic(
+        texts,
+        decisions=decisions,
+        actions=actions,
+        questions=questions,
+        meeting_date=anchor.isoformat(),
+    )
     summary = _compose_summary(
         topic=topic,
         decisions=decisions,
@@ -799,13 +808,25 @@ def _sort_actions(items: list[ActionItem]) -> list[ActionItem]:
     )
 
 
+def _is_substantive_point(point: str) -> bool:
+    """Drop empty / whitespace / tiny ASR fragments from discussion bullets."""
+    text = (point or "").strip()
+    if not text:
+        return False
+    words = [w for w in text.split() if w]
+    return len(words) >= 2 and len(text) >= 4
+
+
 def _build_theme_discussions(buckets: dict[str, list[str]]) -> list[Discussion]:
     if not buckets:
         return []
     discussions: list[Discussion] = []
     # Prefer named themes first, keep order of first appearance.
     for title, points in buckets.items():
-        pts = list(points) if points else [f"блок «{title}»"]
+        raw = list(points) if points else [f"блок «{title}»"]
+        pts = [p for p in raw if _is_substantive_point(p)]
+        if not pts:
+            continue
         sampled = _even_sample(pts, max(4, _MAX_DISCUSSION_POINTS // max(1, len(buckets))))
         if sampled:
             discussions.append(Discussion(title=title, points=sampled))
@@ -930,19 +951,34 @@ def _compose_summary(
 ) -> str:
     """Compact human-readable summary — prefer structured facts over transcript echo."""
     parts: list[str] = []
-    if topic:
-        parts.append(f"Тема — {topic.rstrip('.')}.")
+    # Neutral fallback topics should not dominate the summary sentence.
+    topic_clean = (topic or "").strip()
+    neutral_topic = topic_clean.startswith("Встреча ") or topic_clean == "Без выявленной темы"
+    if topic_clean and not neutral_topic:
+        parts.append(f"Тема — {topic_clean.rstrip('.')}.")
     for d in decisions[:3]:
-        parts.append(f"Решили {d.text.rstrip('.')}.")
+        text = (d.text or "").strip()
+        if text:
+            parts.append(f"Решили {text.rstrip('.')}.")
     for a in actions[:4]:
+        what = (a.what or "").strip()
+        if not what:
+            continue
         who = a.owner or "без исполнителя"
-        parts.append(f"{who}: {a.what.rstrip('.')}.")
+        parts.append(f"{who}: {what.rstrip('.')}.")
     for q in questions[:2]:
-        parts.append(f"Вопрос — {q.rstrip('?')}?")
+        qq = (q or "").strip()
+        if qq:
+            parts.append(f"Вопрос — {qq.rstrip('?')}?")
     if parts:
         return " ".join(parts)
     sample = _even_sample(
-        [b for b in bodies if not _is_filler_discussion(b)], _MAX_SUMMARY_SNIPPETS
+        [
+            b
+            for b in bodies
+            if not _is_filler_discussion(b) and _is_substantive_point(b)
+        ],
+        _MAX_SUMMARY_SNIPPETS,
     )
     return " ".join(sample) if sample else "Транскрипт пуст."
 
@@ -1056,6 +1092,7 @@ def _guess_topic(
     decisions: list[Decision],
     actions: list[ActionItem],
     questions: list[str],
+    meeting_date: str | None = None,
 ) -> str:
     for ln in lines[:8]:
         body = _strip_speaker(ln)
@@ -1063,18 +1100,23 @@ def _guess_topic(
         if m:
             return _clip(_clean_tail(m.group(2) or body))
     if decisions:
-        return _clip(decisions[0].text)
+        text = (decisions[0].text or "").strip()
+        if text:
+            return _clip(text)
     if actions:
-        return _clip(actions[0].what)
+        what = (actions[0].what or "").strip()
+        if what:
+            return _clip(what)
     if questions:
-        return _clip(questions[0])
+        q = (questions[0] or "").strip()
+        if q:
+            return _clip(q)
     if not lines:
         return "Встреча без транскрипта"
-    bodies = [_strip_speaker(ln) for ln in lines]
-    substantive = [b for b in bodies if len(b.split()) >= 4]
-    pool = substantive or bodies
-    pick = pool[len(pool) // 2]
-    return _clip(pick)
+    # No structured signal — avoid picking a random oral fragment as the title.
+    if meeting_date:
+        return f"Встреча {meeting_date}"
+    return "Без выявленной темы"
 
 
 def _clip(text: str, limit: int = 80) -> str:
