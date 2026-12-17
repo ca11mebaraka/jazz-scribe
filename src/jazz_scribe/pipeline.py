@@ -117,6 +117,20 @@ def _normalize_echo_body(body: str) -> str:
     return " ".join((body or "").casefold().split())
 
 
+def _echo_anchor_epoch(captured_at: str | None) -> float:
+    """Wall-clock capture epoch for echo window; monotonic only if missing/unparseable.
+
+    Deferred catch-up can flush hours-apart segments in one burst: keying the
+    window on ASR flush monotonic time would false-suppress legitimate repeats.
+    """
+    parsed = _parse_iso_utc(captured_at) if captured_at else None
+    if parsed is not None:
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.timestamp()
+    return time.monotonic()
+
+
 # Cross-speaker echo: only gate substantive phrases (short affirmations are common).
 _ECHO_MIN_CHARS = 15
 _ECHO_WINDOW_SECONDS = 2.0
@@ -381,11 +395,18 @@ class MeetingPipeline:
         # source kept for future metrics; silence clears on any activity.
         _ = source
 
-    def _remember_echo_key(self, participant_id: str, body: str, *, rms: float) -> None:
+    def _remember_echo_key(
+        self,
+        participant_id: str,
+        body: str,
+        *,
+        rms: float,
+        captured_at: str | None = None,
+    ) -> None:
         norm = _normalize_echo_body(body)
         if len(norm) < _ECHO_MIN_CHARS:
             return
-        now = time.monotonic()
+        now = _echo_anchor_epoch(captured_at)
         cutoff = now - _ECHO_WINDOW_SECONDS
         self._recent_echo_keys = [
             row for row in self._recent_echo_keys if row[0] >= cutoff
@@ -393,10 +414,17 @@ class MeetingPipeline:
         self._recent_echo_keys.append((now, participant_id, norm, float(rms)))
 
     def _is_cross_speaker_echo(
-        self, participant_id: str, body: str, *, rms: float
+        self,
+        participant_id: str,
+        body: str,
+        *,
+        rms: float,
+        captured_at: str | None = None,
     ) -> bool:
         """Drop acoustic echo: same text, other speaker, within a short window.
 
+        Window is wall-clock ``captured_at`` (not ASR flush monotonic), so
+        deferred catch-up of hours-apart identical phrases is not suppressed.
         Pure first-wins: once a copy is written, later cross-speaker duplicates
         in the window are suppressed (including a louder late arrival). Choosing
         max-RMS would require delaying the write; ASR order is non-deterministic
@@ -407,13 +435,15 @@ class MeetingPipeline:
         norm = _normalize_echo_body(body)
         if len(norm) < _ECHO_MIN_CHARS:
             return False
-        now = time.monotonic()
+        now = _echo_anchor_epoch(captured_at)
         cutoff = now - _ECHO_WINDOW_SECONDS
         self._recent_echo_keys = [
             row for row in self._recent_echo_keys if row[0] >= cutoff
         ]
-        for _ts, other_pid, other_norm, _other_rms in self._recent_echo_keys:
+        for other_ts, other_pid, other_norm, _other_rms in self._recent_echo_keys:
             if other_norm != norm or other_pid == participant_id:
+                continue
+            if abs(other_ts - now) > _ECHO_WINDOW_SECONDS:
                 continue
             return True
         return False
@@ -1556,11 +1586,14 @@ class MeetingPipeline:
         from jazz_scribe.asr.postprocess import pcm_rms
 
         rms = pcm_rms(segment.pcm16_le) if segment.pcm16_le else 0.0
-        if self._is_cross_speaker_echo(segment.participant_id, body, rms=rms):
+        captured_at = getattr(segment, "captured_at", None)
+        if self._is_cross_speaker_echo(
+            segment.participant_id, body, rms=rms, captured_at=captured_at
+        ):
             self._echo_suppressed_count += 1
             return
         # Prefer capture wall-clock so deferred catch-up does not cluster at finish().
-        ts_start = getattr(segment, "captured_at", None) or _utc_now()
+        ts_start = captured_at or _utc_now()
         ts_end = _iso_add_seconds(ts_start, audio_seconds) if audio_seconds > 0 else ts_start
         try:
             self.store.append_transcript_segment(
@@ -1581,7 +1614,9 @@ class MeetingPipeline:
             self._note_disk_write_failure(exc, path=str(self.store.transcript_md_path))
             return
         self._last_transcript_key = dedupe_key
-        self._remember_echo_key(segment.participant_id, body, rms=rms)
+        self._remember_echo_key(
+            segment.participant_id, body, rms=rms, captured_at=captured_at
+        )
 
     def metrics_snapshot(self) -> dict[str, Any]:
         with self._lock:

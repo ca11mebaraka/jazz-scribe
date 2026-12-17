@@ -160,6 +160,96 @@ def test_cross_speaker_different_text_both_kept(tmp_path: Path) -> None:
     assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0
 
 
+def test_deferred_identical_phrase_hours_apart_not_echo(tmp_path: Path) -> None:
+    """Deferred catch-up: same text, Δcaptured_at in hours, burst flush — keep both.
+
+    Regression for post-merge Dot B1 (#254 / PR #255): echo window must use
+    captured_at, not monotonic ASR flush time.
+    """
+    store = MeetingStore(tmp_path, "echo-deferred-hours")
+    phrase = "это достаточно длинная фраза для эхо-фильтра"
+    asr = _FixedPhraseAsr(phrase)
+    pipe = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=0.25,
+        async_asr=False,
+        auto_defer_asr=False,
+        names={"a": "A Synthetic", "b": "B Synthetic"},
+        polish=None,
+    )
+    from jazz_scribe.asr.polish import PolishOptions
+
+    pipe.polish = PolishOptions(enabled=False)
+
+    pcm = _pcm(0.4, amplitude=4000)
+    # Hours apart in wall-clock capture; flushed back-to-back (deferred burst).
+    pipe._transcribe_and_flush(
+        AudioSegment("a", 0, 0, 16_000, pcm, captured_at="2026-12-17T10:00:00Z"),
+        enqueued_at=None,
+    )
+    pipe._transcribe_and_flush(
+        AudioSegment("b", 1, 1, 16_000, pcm, captured_at="2026-12-17T12:30:00Z"),
+        enqueued_at=None,
+    )
+    rows = [
+        json.loads(line)
+        for line in store.transcript_jsonl_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 2
+    assert {r["participant_id"] for r in rows} == {"a", "b"}
+    assert rows[0]["ts_start"] == "2026-12-17T10:00:00Z"
+    assert rows[1]["ts_start"] == "2026-12-17T12:30:00Z"
+    assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0
+
+
+def test_cross_speaker_echo_within_two_seconds_captured_at_suppressed(
+    tmp_path: Path,
+) -> None:
+    """Real acoustic echo: identical phrase with Δcaptured_at < 2s is suppressed."""
+    store = MeetingStore(tmp_path, "echo-captured-close")
+    phrase = "это достаточно длинная фраза для эхо-фильтра"
+    asr = _FixedPhraseAsr(phrase)
+    pipe = MeetingPipeline(
+        store,
+        asr,
+        window_seconds=0.25,
+        async_asr=False,
+        auto_defer_asr=False,
+        names={"a": "A Synthetic", "b": "B Synthetic"},
+        polish=None,
+    )
+    from jazz_scribe.asr.polish import PolishOptions
+
+    pipe.polish = PolishOptions(enabled=False)
+
+    pcm = _pcm(0.4, amplitude=4000)
+    pipe._transcribe_and_flush(
+        AudioSegment("a", 0, 0, 16_000, pcm, captured_at="2026-12-17T10:00:00Z"),
+        enqueued_at=None,
+    )
+    pipe._transcribe_and_flush(
+        AudioSegment(
+            "b",
+            1,
+            1,
+            16_000,
+            pcm,
+            captured_at="2026-12-17T10:00:01Z",
+        ),
+        enqueued_at=None,
+    )
+    rows = [
+        json.loads(line)
+        for line in store.transcript_jsonl_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 1
+    assert rows[0]["participant_id"] == "a"
+    assert pipe.metrics_snapshot()["echo_suppressed_count"] == 1
+
+
 def test_deferred_catchup_uses_capture_timestamps(tmp_path: Path) -> None:
     store = MeetingStore(tmp_path, "defer-ts")
 
@@ -232,7 +322,9 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
         control_sender=lambda b: controls.append(b) or len(b),
         names={"remote": "Remote Synthetic"},
     )
-    pipe._pcm_silence_seconds = 0.05
+    # Throttle window == silence threshold. Keep it well above CI/coverage
+    # scheduling jitter (0.05s flaked on Windows py3.12: second call escaped).
+    pipe._pcm_silence_seconds = 5.0
     pipe.handle_event_payload(
         {
             "ts": "2026-12-17T14:00:00Z",
@@ -242,8 +334,8 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
         }
     )
     pipe._note_pcm_activity(source="test")
-    # Pretend last activity was long ago.
-    pipe._last_pcm_activity_mono = time.monotonic() - 5.0
+    # Pretend last activity was long ago (past threshold).
+    pipe._last_pcm_activity_mono = time.monotonic() - 10.0
     pipe._maybe_pcm_silence_watchdog()
 
     events = [
@@ -261,7 +353,7 @@ def test_pcm_silence_watchdog_emits_and_sends_resume(tmp_path: Path) -> None:
     assert pipe.metrics_snapshot()["pcm_silence_recoveries"] == 1
     assert any(b"set_pcm_capture" in c for c in controls)
 
-    # Throttled: immediate second call must not spam.
+    # Throttled: immediate second call must not spam (window = 5s).
     n_controls = len(controls)
     pipe._maybe_pcm_silence_watchdog()
     assert len(controls) == n_controls
