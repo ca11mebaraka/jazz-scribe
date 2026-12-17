@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **Research: ASR Stage 1 spike (#251 / [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253)):** официальный GigaAM v4 `to_onnx` FP32; official INT8 recipe SKIPPED; experimental ORT INT8; bench + Windows launcher; Silero crosstalk на синтетике; raw JSON. Product default ASR без изменений. Docs outcomes (#252) уже на `main`.
+## [0.1.37] - 2026-12-17
+
+Исправления live-протокола и захвата после 0.1.36 (#254). Подробности: `docs/release-notes/v0.1.37-ru.md`.
+
+- **Дедупликация перекрёстного эха между участниками** ([#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255) / [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)): окно эха опирается на `captured_at`, а не только на wall-clock доставки.
+- **`captured_at` для точных таймкодов deferred-догрузки** ([#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255)): отложенные сегменты сохраняют момент захвата для корректной временной шкалы.
+- **Watchdog тишины PCM-захвата с resume** ([#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255) / [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)): при длительной тишине поток перезапускается; лог тишины троттлится.
+- **Склейка повторных подключений участников в протоколе** ([#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)): roster merge — один человек не размножается после reconnect.
+- **Защита заголовка и фильтрация пустых задач/обсуждений в протоколе** ([#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)): пустые секции не засоряют `protocol.md`.
+- **Троттлинг логов `poll hasStream:false`** ([#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)): меньше шума в логах при отсутствии медиапотока.
+- **Research: ASR Stage 1 spike** ([#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) / [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252) / [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253)): GigaAM v4 `to_onnx` / INT8 bench / Silero crosstalk — docs + spike; **product default ASR без изменений**.
 
 ## [0.1.36] - 2026-12-13
 

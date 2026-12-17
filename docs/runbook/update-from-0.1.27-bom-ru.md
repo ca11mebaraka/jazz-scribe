@@ -66,4 +66,4 @@ scripts\update-jazz-scribe.cmd
 1. Восстановите из копии `.env` / `meetings` / `models`, если вы случайно удалили папку.
 2. Напишите в поддержку/issue: версия из файла `VERSION`, точный текст ошибки `doctor`, без секретов из `.env`.
 
-Дизайн и регрессионные тесты: [`docs/design/ps1-utf8-bom-windows-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/ps1-utf8-bom-windows-ru.md).
+Дизайн и регрессионные тесты: [`docs/design/ps1-utf8-bom-windows-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/design/ps1-utf8-bom-windows-ru.md).

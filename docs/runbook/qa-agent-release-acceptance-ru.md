@@ -2,7 +2,7 @@
 
 Дата: 2026-12-10 (Europe/Moscow).  
 Роль: постоянный специалист «QA протокола и Jev».  
-Дизайн гейта: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/jev-acceptance-gate-ru.md).  
+Дизайн гейта: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/design/jev-acceptance-gate-ru.md).  
 Шаблон отчёта: [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md).
 
 ## 1. Обязательность

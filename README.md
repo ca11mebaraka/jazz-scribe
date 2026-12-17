@@ -13,7 +13,7 @@
 
 ## Быстрый старт за 5 минут (Windows)
 
-1. Скачайте `jazz-scribe-0.1.36-win-x64.zip` из [последнего релиза](https://github.com/ca11mebaraka/jazz-scribe/releases/latest) (или артефакта CI) и распакуйте, например в `%USERPROFILE%\Apps\jazz-scribe\`.
+1. Скачайте `jazz-scribe-0.1.37-win-x64.zip` из [последнего релиза](https://github.com/ca11mebaraka/jazz-scribe/releases/latest) (или артефакта CI) и распакуйте, например в `%USERPROFILE%\Apps\jazz-scribe\`.
 2. Скопируйте [`.env.example`](.env.example) → `.env` рядом с `jazz-scribe.cmd`. Заполните локально `JAZZ_SDK_KEY` и URL/пароль комнаты (значения не коммитьте и не присылайте в чат).
 3. Самопроверка portable-раскладки и (при необходимости) загрузка моделей ASR (веса не в zip):
 
@@ -34,7 +34,7 @@ jazz-scribe.cmd live
 Без живой комнаты: `jazz-scribe.cmd live --mock` или `jazz-scribe.cmd simulate --asr mock`.  
 Полное руководство: [`docs/runbook/user-guide-ru.md`](docs/runbook/user-guide-ru.md). Памятка на лайв (5 мин): [`docs/live-operator-runbook-ru.md`](docs/live-operator-runbook-ru.md).
 
-> Текущий пакет: **v0.1.36** (каналы full zip и logic ~0.4 MB). Тег `v0.1.36` — только после зелёного dry-run с `main`.
+> Текущий пакет: **v0.1.37** (каналы full zip и logic ~0.4 MB). Тег `v0.1.37` — только после зелёного dry-run с `main`.
 
 ## Возможности простым языком
 
