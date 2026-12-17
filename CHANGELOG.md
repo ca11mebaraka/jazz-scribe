@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **Research: ASR Stage 1 spike (#251 / [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253)):** официальный GigaAM v4 `to_onnx` FP32; official INT8 recipe SKIPPED; experimental ORT INT8; bench + Windows launcher; Silero crosstalk на синтетике; raw JSON. Product default ASR без изменений. Docs outcomes (#252) уже на `main`.
+## [0.1.37] - 2026-12-17
+
+Полевые фиксы после live-приёмки [#254](https://github.com/ca11mebaraka/jazz-scribe/issues/254) (PR [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255), [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256), [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)); research Stage 1 ASR. Подробности для пользователя: `docs/release-notes/v0.1.37-ru.md`.
+
+- **Дедупликация эха между участниками (#254 / [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255) / [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)):** одинаковые фразы (≥15 симв.) от разных `participant_id` в окне ~2 с — first-wins; окно считается по wall-clock `captured_at` (не по моменту ASR flush), чтобы deferred catch-up не глотал реальные реплики с разнесённым захватом.
+- **`captured_at` для deferred-таймкодов (#254 / [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255)):** `AudioSegment.captured_at` + sidecar у `deferred_pcm/*.wav`; catch-up пишет `ts_start`/`ts_end` от захвата, не от `finish()`.
+- **PCM silence watchdog (#254 / [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255) / [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)):** при тишине PCM/`pcm_stats` и активных remote — phase `pcm_silence` + resume захвата; порог `JAZZ_PCM_SILENCE_SECONDS` (default 30); троттлинг повторных срабатываний watchdog.
+- **Склейка участников в протоколе (#254 / [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)):** canonical merge roster по `identity`/`userId` или нормализации имени (ё→е, токены) в окне leave→join 30 мин; `aliases` в `participants.json`.
+- **Защита заголовка и пустых задач протокола (#254 / [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)):** topic без маркера/decision/action → нейтральный `Встреча YYYY-MM-DD`; пустые `what` / discussion points / `- ` не рендерятся.
+- **Троттлинг логов poll `hasStream:false` (#254 / [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)):** пустые опросы логируются только на первом fail / transition, не каждые ~2 с.
+- **Research: ASR Stage 1 spike (#251 / [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253)):** официальный GigaAM v4 `to_onnx` FP32; official INT8 recipe SKIPPED; experimental ORT INT8; bench + Windows launcher; Silero crosstalk на синтетике. Product default ASR без изменений. Docs outcomes ([#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252)).
 
 ## [0.1.36] - 2026-12-13
 

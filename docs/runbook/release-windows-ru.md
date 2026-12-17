@@ -47,7 +47,7 @@ Dry-run на GitHub (полная сборка на `windows-latest`, **без**
 | Push тега `v*` | тот же гейт |
 | Nightly | по-прежнему best-effort skip без ключа |
 
-Дизайн: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/design/jev-acceptance-gate-ru.md).  
+Дизайн: [`../design/jev-acceptance-gate-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/design/jev-acceptance-gate-ru.md).  
 Регламент QA + таблица кейсов: [`qa-agent-release-acceptance-ru.md`](qa-agent-release-acceptance-ru.md), шаблон [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md).
 
 **Branch protection:** required status check с именем джобы **Jev acceptance** владелец включает вручную в Settings → Branches (из репозитория назначить нельзя). До включения — гейт всё равно публикует check; по регламенту красный Jev блокирует приёмку.
@@ -97,5 +97,5 @@ python scripts/release_checklist.py --skip-network
 - [`portable-windows.md`](portable-windows.md) — раскладка zip  
 - [`update-windows-ru.md`](update-windows-ru.md) — updater  
 - [`release-channels-ru.md`](release-channels-ru.md) — каналы full + logic (выпуск, `-Mode`, откат)  
-- [`docs/licenses-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/docs/licenses-ru.md) — лицензии / SBOM  
+- [`docs/licenses-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/licenses-ru.md) — лицензии / SBOM  
 - ADR-0004 packaging (architecture)  

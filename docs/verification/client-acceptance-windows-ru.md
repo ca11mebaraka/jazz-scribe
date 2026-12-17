@@ -17,7 +17,7 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` (сверка 2026-12-13) | после [#247](https://github.com/ca11mebaraka/jazz-scribe/pull/247)/[#248](https://github.com/ca11mebaraka/jazz-scribe/pull/248); tip релизной ветки docs → **0.1.36** | **0.1.36** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) — предшествующий shipped tag был **0.1.35** |
+| `origin/main` (сверка 2026-12-17) | после [#254](https://github.com/ca11mebaraka/jazz-scribe/issues/254) / [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255)/[#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)/[#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258) @ `210620ed`; tip → **0.1.37** | **0.1.37** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) — предшествующий shipped tag был **0.1.36** |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -61,7 +61,7 @@
   "platform": "windows",
   "base_ref": "main|<branch>",
   "commit": "<full sha>",
-  "version": "0.1.36",
+  "version": "0.1.37",
   "started_at": "<ISO-8601>",
   "finished_at": "<ISO-8601>",
   "cases": [
