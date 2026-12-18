@@ -72,7 +72,7 @@ Portable zip **включает** Python-пакеты Whisper + GigaAM (CPU torc
 1. **Ingest TCP** (`serve-ingest`): при обрыве моста уже сброшенные строки `transcript.jsonl` / `transcript.md` сохраняются в `meetings/<id>/`. Перезапустите bridge с тем же `--meeting-id`.
 2. **Bridge → Python**: `connectTcpWithRetry` (экспоненциальный backoff, `--connect-attempts`); при успехе после retry шлёт событие `bridge_reconnected` в journal.
 3. **Живая комната**: при kick/lobby — повторный join через SDK после восстановления сети; секреты комнаты только из env/Secrets.
-4. **ASR lag**: `MeetingPipeline.note_queue_lag` → `asr_profile_changed` в `events.jsonl` (quality→balanced→fast).
+4. **ASR lag**: `MeetingPipeline.note_queue_lag` → `asr_profile_changed` в `events.jsonl` (quality→balanced→fast) с реальным `detail.model` (Whisper→`small`; GigaAM→`v2_ctc`).
 5. **ASR OOM / exception**: предыдущие flushed lines не откатываются.
 6. **Офлайн после fetch**: `--self-check` и `simulate --asr mock` не требуют сети; реальные движки нуждаются в весах в `models/` или кэше движка.
 7. **Retention**: `jazz-scribe meetings list|purge` — см. privacy.md.
