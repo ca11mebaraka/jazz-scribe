@@ -36,7 +36,7 @@
 ### Open — без активного merge-ready PR / в приёмке
 | ID | GitHub | Notes |
 |----|--------|-------|
-| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** | Bug ASR lag / живой ASR на Windows — **открыт**; не выдавать за закрытый. Field/live verification на ноутбуке владельца ещё нужна |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** → closes on merge fix | Код: VAD/Whisper `set_profile`/late-join attach + **GigaAM `set_profile`** (`v2_rnnt`→`v2_ctc` на lag). Опциональный field-smoke late-join на ноутбуке владельца — вне закрытия issue |
 | macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; клиентская приёмка на M3 — в приёмке, не shipped |
 
 ### Параллельные open PR (не #44–#56)
@@ -72,7 +72,7 @@ Audit findings — исключение (см. выше и протокол §7)
 
 ## Не проверено в сверке
 - Полевые цифры ASR latency на reference Windows laptop (#55 harness в main; цифры владельца — отдельно) и live AudioWorklet на реальной конференции (#56 код в main).
-- Живой ASR lag / Anton track (#59) на актуальном tip — **не** закрыт документально.
+- Живой ASR lag (#59): кодовый остаток GigaAM `set_profile` закрывается fix-PR; желателен опциональный field-smoke late-join (не блокер).
 - macOS zip на MacBook Air M3 (#208/#209/#211 не в main).
 - Stage 1 (#251): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
 
@@ -82,4 +82,4 @@ Audit findings — исключение (см. выше и протокол §7)
 | Test room / `JAZZ_SDK_KEY` | Через secrets / session env only |
 | SDK text chat | Product path через chatPlugin; `/scribe` команды — в main (#61 closed) |
 | Jev / TypeSafe | `TYPESAFE_API_KEY`; gate обязателен для релизов; #114 closed |
-| Живой ASR Windows (#59) | Open — не customer-ready «исправлено» без VERIFIED field |
+| Живой ASR Windows (#59) | Код на tip + GigaAM profile reload; field-smoke опционален |

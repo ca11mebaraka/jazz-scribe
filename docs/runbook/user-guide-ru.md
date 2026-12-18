@@ -253,7 +253,7 @@ meetings\<meeting-id>\
 
 | Ручка | Default | Качество ASR |
 |-------|---------|--------------|
-| `--asr-profile fast\|balanced\|quality` | `balanced` | **да**, меняет модель |
+| `--asr-profile fast\|balanced\|quality` | `balanced` | **да**, меняет модель (Whisper `small`/`medium`/turbo; GigaAM `v2_ctc`/`v2_rnnt`). Live auto-switch при лаге тоже перезагружает веса |
 | `--window-seconds` | `20` (live) | косвенно (сегментация) |
 | `--asr-low-memory` | off | **да** (меньший Whisper) |
 | `--max-queued-audio-seconds` | `300` (live; env `JAZZ_MAX_QUEUED_AUDIO_SECONDS`) | при overflow — drop audio |

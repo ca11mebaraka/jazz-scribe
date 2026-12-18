@@ -13,8 +13,8 @@ Profiles: `--asr-profile fast|balanced|quality` (см. `jazz_scribe.asr.profiles
 
 Default profile mapping (SOVA real-speech):
 
-- GigaAM: `fast` → `v2_ctc`; `balanced`/`quality` → `v2_rnnt` (~449 MiB download, ~2 GB RSS)
-- Whisper: `fast` → `small`; **`balanced` → `medium`** (better SOVA WER than turbo, less RAM); `quality` → `large-v3-turbo` (~5 GB RAM)
+- GigaAM: `fast` → `v2_ctc`; `balanced`/`quality` → `v2_rnnt` (~449 MiB download, ~2 GB RSS). Live auto-switch **перезагружает** веса (`GigaAMEngine.set_profile`); в PyPI `gigaam==0.1.0` нет beam/temperature — рычаг профиля только id модели v2 (не v3/v4).
+- Whisper: `fast` → `small`; **`balanced` → `medium`** (better SOVA WER than turbo, less RAM); `quality` → `large-v3-turbo` (~5 GB RAM). Auto-switch тоже перезагружает веса.
 - RAM shortfall or `--asr-low-memory` → Whisper `turbo→medium` / `medium→small`
 - Explicit override: `--asr-model v2_rnnt|medium|small|large-v3-turbo|…`
 - Live selftest report shows **resolved** engine/model (e.g. `gigaam/v2_rnnt`), not a forced Whisper label

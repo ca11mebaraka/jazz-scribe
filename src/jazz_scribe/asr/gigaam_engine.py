@@ -373,7 +373,8 @@ class GigaAMEngine:
                 'pip install "jazz-scribe[asr-gigaam]" '
                 "(or use engine=faster_whisper / mock)."
             ) from exc
-        self.model = resolve_model(config)
+        self._gigaam = gigaam
+        self._config = config
         # Match Whisper: physical cores, not SMT; leave headroom for bridge/Chromium.
         env_threads = (os.environ.get("JAZZ_ASR_CPU_THREADS") or "").strip()
         if env_threads.isdigit() and int(env_threads) > 0:
@@ -382,8 +383,6 @@ class GigaAMEngine:
             phys = max(1, int(physical_cpu_count()))
             # On 2-core laptops keep 1–2; on 4+ leave one logical spare via phys count.
             self.cpu_threads = _apply_cpu_thread_cap(phys)
-        # Public API varies by gigaam version; keep load best-effort.
-        self._model = gigaam.load_model(self.model)
         self._chunk_s = float(
             config.gigaam_chunk_s if config.gigaam_chunk_s is not None else _DEFAULT_CHUNK_S
         )
@@ -410,6 +409,80 @@ class GigaAMEngine:
             raise ValueError(
                 f"gigaam_chunk_pause_snap_s must be >= 0, got {self._pause_snap_s}"
             )
+        self._load_for_profile(config.profile, model_override=config.model)
+
+    def _load_for_profile(self, profile: str, *, model_override: str | None = None) -> None:
+        """Load GigaAM weights for ``profile`` (v2 family only: rnnt ↔ ctc).
+
+        PyPI ``gigaam==0.1.0`` exposes no decode knobs on ``transcribe(wav)`` /
+        ``load_model`` beyond ``model_name`` (greedy CTC/RNNT only). The real
+        speed lever for ``fast`` is therefore ``PROFILE_MODELS`` → ``v2_ctc``
+        vs ``v2_rnnt`` — still GigaAM v2, not v3/v4.
+        """
+        cfg = AsrConfig(
+            engine="gigaam",
+            profile=profile,
+            model=model_override,
+            device=self._config.device,
+            compute_type=self._config.compute_type,
+            vad=self._config.vad,
+            language=self._config.language,
+            glossary=self._config.glossary,
+            initial_prompt=self._config.initial_prompt,
+            low_memory=self._config.low_memory,
+            gigaam_chunk_s=self._chunk_s,
+            gigaam_chunk_overlap_s=self._overlap_s,
+            gigaam_chunk_pause_snap_s=self._pause_snap_s,
+        )
+        chosen = resolve_model(cfg)
+        previous = getattr(self, "_model", None)
+        previous_id = getattr(self, "model", None)
+        # balanced↔quality both map to v2_rnnt — only retag profile, no reload.
+        if previous is not None and previous_id == chosen:
+            self._profile = profile
+            self.model = chosen
+            return
+        print(
+            f"jazz-scribe: loading GigaAM model {chosen!r} "
+            f"(profile={profile}, cpu_threads={self.cpu_threads})...",
+            flush=True,
+        )
+        # Keep previous weights until the new load succeeds (failed switch must
+        # not brick the session with _model=None + a stuck profile name).
+        loaded = self._gigaam.load_model(chosen)
+        self._model = loaded
+        self.model = chosen
+        self._profile = profile
+        if previous is not None and previous is not loaded:
+            try:
+                del previous
+            except Exception as exc:  # noqa: BLE001 — best-effort model swap
+                import logging
+
+                logging.getLogger("jazz_scribe.asr").debug(
+                    "gigaam previous model release failed: %s: %s",
+                    type(exc).__name__,
+                    exc,
+                )
+            import gc
+
+            gc.collect()
+        print(
+            f"jazz-scribe: GigaAM model {chosen!r} ready "
+            f"(profile={profile}, cpu_threads={self.cpu_threads})",
+            flush=True,
+        )
+
+    def set_profile(self, profile: str) -> None:
+        """Reload GigaAM v2 weights when the speed profile changes.
+
+        ``balanced``/``quality`` → ``v2_rnnt``; ``fast`` → ``v2_ctc``. There is
+        no beam/temperature API in gigaam 0.1.0 — only model id.
+        """
+        if profile == getattr(self, "_profile", None):
+            return
+        # Explicit --asr-model wins until cleared; profile switch implies profile models.
+        self._load_for_profile(profile, model_override=None)
 
     def transcribe(self, segment: AudioSegment) -> str:
         from jazz_scribe.asr.postprocess import boost_quiet_pcm16

@@ -49,6 +49,11 @@ class LanguageRoutingAsrEngine:
             setter = getattr(eng, "set_profile", None)
             if callable(setter):
                 setter(profile)
+        # Prefer RU model for run_meta when both engines expose one (product default).
+        self.model = getattr(self._ru, "model", None) or getattr(self._en, "model", self.model)
+        self.cpu_threads = getattr(self._en, "cpu_threads", None) or getattr(
+            self._ru, "cpu_threads", self.cpu_threads
+        )
 
     def _pick(self, participant_id: str) -> tuple[AsrEngine, str]:
         lang = self._by_participant.get(participant_id) or self._default
