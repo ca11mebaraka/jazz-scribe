@@ -10,7 +10,7 @@
 | [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/live-operator-runbook-ru.md) | Лайв за 5 мин: чеклист, сбои, пакет диагностики |
 | [`portable-windows.md`](portable-windows.md) | Раскладка portable, reconnect |
 | [`macos-acceptance-ru.md`](macos-acceptance-ru.md) | Приёмка macOS zip+shell на MacBook Air M3 |
-| [`README-macos.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.36/README-macos.md) | Распаковка macOS, quarantine, `JAZZ_SCRIBE_HOME`, обновление zip |
+| [`README-macos.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/README-macos.md) | Распаковка macOS, quarantine, `JAZZ_SCRIBE_HOME`, обновление zip |
 | [`release-windows-ru.md`](release-windows-ru.md) | Репетиция / тег / SHA256 / checklist / **Jev acceptance** (без Authenticode) |
 | [`qa-agent-release-acceptance-ru.md`](qa-agent-release-acceptance-ru.md) | Регламент QA: обязательный Jev + закрытие issues |
 | [`templates/release-acceptance-report-ru.md`](templates/release-acceptance-report-ru.md) | Шаблон отчёта приёмки (таблица Jev golden) |
