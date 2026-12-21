@@ -2,7 +2,7 @@
 
 > Issues + этот файл. Без Projects/Labels.  
 > Процесс: [`docs/tracker-process-ru.md`](tracker-process-ru.md).  
-> Сверка с трекером: **2026-12-14** (Europe/Moscow; `main` @ `83141cc` + Stage1 spike #253; live GitHub). Источник статусов — живой GitHub, не память агента.
+> Сверка с трекером: **2026-12-21** (Europe/Moscow; `main` @ `046fa20` / v0.1.37; live GitHub). Источник статусов — живой GitHub, не память агента.
 
 ## Board
 
@@ -24,20 +24,22 @@
 | [#114](https://github.com/ca11mebaraka/jazz-scribe/issues/114) | Jev в тестировании — **closed** (2026-12-13); реализация `src/jazz_scribe/jev/`; релизный гейт обязателен с v0.1.34+ |
 | [#239](https://github.com/ca11mebaraka/jazz-scribe/issues/239) | Portable runbook relative links — **closed**; gate `test_runbook_portable_links.py` |
 | [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235) [#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) | Audit findings JS-LLM-0001 / JS-TEST-0002 — **closed** после Dot VERIFIED (2026-12-14) |
+| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | Eval dashboard — **closed** (2026-12-12); merged [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) |
+| [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | Audit protocol onboarding — **closed** (2026-12-12); журнал [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) остаётся open |
+| [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) | ASR Stage 1 spike — **closed** (2026-12-14); [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252) [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253); default v2; ΔWER FAIL / INT8 SKIPPED |
+| [#254](https://github.com/ca11mebaraka/jazz-scribe/issues/254) | Live echo/roster/protocol/poll — **closed** (2026-12-17); [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255) [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256) [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258); field-smoke на следующей ВКС рекомендован |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag — **closed** (2026-12-18) после [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261); опциональный late-join field-smoke |
 
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
 |----|--------|-----------|-------|
-| [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) | **open** | Stage 1: замеры [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253) + docs итоги [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252) | Linux spike **done** / гейт ΔWER **FAIL** (+6,945 / +2,414 п.п.); official INT8 **SKIPPED**; default v2; [`design/ASR_STAGE1_OUTCOMES_RU.md`](design/ASR_STAGE1_OUTCOMES_RU.md) |
-| [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
-| [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
+| [#250](https://github.com/ca11mebaraka/jazz-scribe/issues/250) | **open** | rebase [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) / [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209); refresh `macos/mvp-combined` | Живая приёмка M3; draft [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) **не мержить** |
 | [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
 
 ### Open — без активного merge-ready PR / в приёмке
 | ID | GitHub | Notes |
 |----|--------|-------|
-| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** → closes on merge fix | Код: VAD/Whisper `set_profile`/late-join attach + **GigaAM `set_profile`** (`v2_rnnt`→`v2_ctc` на lag). Опциональный field-smoke late-join на ноутбуке владельца — вне закрытия issue |
-| macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; клиентская приёмка на M3 — в приёмке, не shipped |
+| macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; [#250](https://github.com/ca11mebaraka/jazz-scribe/issues/250) — rebase + приёмка M3; #211 **не мержить** |
 
 ### Параллельные open PR (не #44–#56)
 | PR | Notes |
@@ -72,9 +74,9 @@ Audit findings — исключение (см. выше и протокол §7)
 
 ## Не проверено в сверке
 - Полевые цифры ASR latency на reference Windows laptop (#55 harness в main; цифры владельца — отдельно) и live AudioWorklet на реальной конференции (#56 код в main).
-- Живой ASR lag (#59): кодовый остаток GigaAM `set_profile` закрывается fix-PR; желателен опциональный field-smoke late-join (не блокер).
+- Живой ASR lag (#59 closed 2026-12-18): опциональный field-smoke late-join на ВКС.
 - macOS zip на MacBook Air M3 (#208/#209/#211 не в main).
-- Stage 1 (#251): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
+- Stage 1 (#251 closed): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
 
 ## Customer blockers (кратко)
 | Item | Status (док, не issue-state) |
@@ -82,4 +84,4 @@ Audit findings — исключение (см. выше и протокол §7)
 | Test room / `JAZZ_SDK_KEY` | Через secrets / session env only |
 | SDK text chat | Product path через chatPlugin; `/scribe` команды — в main (#61 closed) |
 | Jev / TypeSafe | `TYPESAFE_API_KEY`; gate обязателен для релизов; #114 closed |
-| Живой ASR Windows (#59) | Код на tip + GigaAM profile reload; field-smoke опционален |
+| Живой ASR Windows (#59) | Issue **closed**; field-smoke late-join опционален |
