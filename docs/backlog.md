@@ -74,7 +74,7 @@ Audit findings — исключение (см. выше и протокол §7)
 
 ## Не проверено в сверке
 - Полевые цифры ASR latency на reference Windows laptop (#55 harness в main; цифры владельца — отдельно) и live AudioWorklet на реальной конференции (#56 код в main).
-- Живой ASR lag (#59): кодовый остаток GigaAM `set_profile` закрывается fix-PR; желателен опциональный field-smoke late-join (не блокер).
+- Живой ASR lag (#59): issue **closed**, GigaAM `set_profile` влит [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261). Опциональный field-smoke late-join на ноутбуке владельца в этой сверке не прогонялся.
 - macOS zip на MacBook Air M3 (#208/#209/#211 не в main).
 - Stage 1 (#251): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
 

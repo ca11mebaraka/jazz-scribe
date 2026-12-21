@@ -17,7 +17,7 @@
 
 | Ref | Commit | Версия |
 |-----|--------|--------|
-| `origin/main` (сверка 2026-12-17) | после [#254](https://github.com/ca11mebaraka/jazz-scribe/issues/254) / [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255)/[#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256)/[#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258) @ `210620ed`; tip → **0.1.38** | **0.1.38** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) — предшествующий shipped tag был **0.1.37** |
+| `origin/main` (сверка 2026-12-21) | после [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261) / [#263](https://github.com/ca11mebaraka/jazz-scribe/pull/263) / [#265](https://github.com/ca11mebaraka/jazz-scribe/pull/265) @ `fbcb49bf`; пакет → **0.1.38** | **0.1.38** (`pyproject.toml` / `src/jazz_scribe/__init__.py`) — предшествующий shipped tag был **0.1.37** |
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -31,11 +31,12 @@
 | [#232](https://github.com/ca11mebaraka/jazz-scribe/pull/232) (`d891227`) | preflight грузит `.env`; `live --mock` без `JAZZ_SDK_KEY` (WARN, не FAIL); Windows `_pid_alive` без `os.kill(pid,0)` |
 | [#233](https://github.com/ca11mebaraka/jazz-scribe/pull/233) (`a5e4afa`) | release **0.1.34** portable surface (`llm`, `/scribe start\|note\|stop`) |
 | [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224) (`6ccb867`) | `evals dashboard` MVP → WIN-DASH-\* на tip |
+| [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261) (`046fa20`) | GigaAM `set_profile`: при лаге `balanced`/`quality` → `fast` перезагружает `v2_ctc`; issue [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) **closed** |
 
 ### Ещё **не** в `main`
 
 Открытых packaging-блокеров для Windows tip-кейсов нет (dashboard #224 влит; #61 **closed**). Черновики [#216](https://github.com/ca11mebaraka/jazz-scribe/pull/216) / [#219](https://github.com/ca11mebaraka/jazz-scribe/pull/219) **не** закрывать.  
-**Открыто / в приёмке:** живой ASR Windows [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) — не выдавать PASS «lag исправлен» без field evidence. Audit [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235)/[#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) — код в main (#245/#246), issues **open** до Dot VERIFIED.
+**#59 под 0.1.38:** [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) **closed**, код GigaAM `set_profile` в `main` через [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261). Не выдавать PASS «lag на живой встрече исправлен» без field evidence. Audit [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235)/[#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) — **closed** после Dot VERIFIED (2026-12-14).
 
 **Правило «Требует PR»:** `main` / «—» → код на tip; при отсутствии нужной подкоманды на checkout — **BLOCKED** (не FAIL), в `notes` указать `blocked_by_pr=#N`.
 
