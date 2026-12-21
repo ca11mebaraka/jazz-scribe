@@ -266,3 +266,75 @@ def test_overlapping_but_different_live_speech_kept(tmp_path: Path) -> None:
     _flush(pipe, "b", t0, seq=1)
     assert len(_rows(pipe)) == 2
     assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0
+
+
+def test_contained_short_confirmation_is_not_echo(tmp_path: Path) -> None:
+    """(B1-a) Long replica A + short confirmation B (≥15 chars) whose words sit in A."""
+    long_a = "давайте перенесём срок релиза на пятницу утром и согласуем бюджет"
+    short_b = "давайте перенесём срок"
+    assert len(_normalize_echo_body(short_b)) >= 15
+    asr = _MapAsr({"a": long_a, "b": short_b})
+    pipe = _pipe(tmp_path, "echo-contained-confirm", asr)
+    t0 = "2026-12-21T10:06:00Z"
+    _flush(pipe, "a", t0, seq=0)
+    _flush(pipe, "b", t0, seq=1)
+    rows = _rows(pipe)
+    assert len(rows) == 2
+    assert {r["participant_id"] for r in rows} == {"a", "b"}
+    assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0
+    left = _normalize_echo_body(long_a)
+    right = _normalize_echo_body(short_b)
+    assert not _echo_bodies_match(left, right)
+
+
+def test_contained_date_or_amount_is_not_echo(tmp_path: Path) -> None:
+    """(B1-b) Date or amount inside a longer replica is live speech, not echo."""
+    long_date = "встречаемся пятнадцатого марта в десять утра в переговорной"
+    short_date = "пятнадцатого марта в десять"
+    long_amount = "бюджет проекта составляет сто двадцать тысяч рублей на квартал"
+    short_amount = "сто двадцать тысяч рублей"
+    assert len(_normalize_echo_body(short_date)) >= 15
+    assert len(_normalize_echo_body(short_amount)) >= 15
+
+    pipe_date = _pipe(tmp_path, "echo-contained-date", _MapAsr({"a": long_date, "b": short_date}))
+    t0 = "2026-12-21T10:07:00Z"
+    _flush(pipe_date, "a", t0, seq=0)
+    _flush(pipe_date, "b", t0, seq=1)
+    assert len(_rows(pipe_date)) == 2
+    assert pipe_date.metrics_snapshot()["echo_suppressed_count"] == 0
+    assert not _echo_bodies_match(_normalize_echo_body(long_date), _normalize_echo_body(short_date))
+
+    pipe_amt = _pipe(
+        tmp_path, "echo-contained-amount", _MapAsr({"a": long_amount, "b": short_amount})
+    )
+    _flush(pipe_amt, "a", t0, seq=0)
+    _flush(pipe_amt, "b", t0, seq=1)
+    assert len(_rows(pipe_amt)) == 2
+    assert pipe_amt.metrics_snapshot()["echo_suppressed_count"] == 0
+    assert not _echo_bodies_match(
+        _normalize_echo_body(long_amount), _normalize_echo_body(short_amount)
+    )
+
+
+def test_contained_short_phrase_first_then_long_is_kept(tmp_path: Path) -> None:
+    """(B1-c) Symmetric order: short live replica first, long replica second."""
+    short_b = "давайте перенесём срок"
+    long_a = "давайте перенесём срок релиза на пятницу утром и согласуем бюджет"
+    asr = _MapAsr({"a": long_a, "b": short_b})
+    pipe = _pipe(tmp_path, "echo-contained-reverse", asr)
+    t0 = "2026-12-21T10:08:00Z"
+    _flush(pipe, "b", t0, seq=0)
+    _flush(pipe, "a", t0, seq=1)
+    rows = _rows(pipe)
+    assert len(rows) == 2
+    assert rows[0]["participant_id"] == "b"
+    assert rows[1]["participant_id"] == "a"
+    assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0
+
+
+def test_near_equal_boundary_shift_still_matches_as_echo() -> None:
+    """Field copies were nearly equal in length, with 1–3 boundary words."""
+    left = _normalize_echo_body("давайте завтра обсудим бюджет маркетинга на квартал и риски")
+    right = _normalize_echo_body("завтра обсудим бюджет маркетинга на квартал и риски проекта")
+    assert left != right
+    assert _echo_bodies_match(left, right)

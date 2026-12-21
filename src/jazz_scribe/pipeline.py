@@ -120,8 +120,10 @@ def _normalize_echo_body(body: str) -> str:
 
 _ECHO_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 # Fuzzy copy: ASR boundary / extra word / quiet-track error. Exact match stays.
+# Jaccard is symmetric. A short live replica contained in a long one can have
+# coverage 1.0; require comparable length so that case is not treated as echo.
 _ECHO_JACCARD_MIN = 0.6
-_ECHO_COVERAGE_MIN = 0.8
+_ECHO_LEN_RATIO_MIN = 0.75
 _ECHO_FUZZY_MIN_TOKENS = 3
 
 
@@ -132,10 +134,12 @@ def _echo_tokens(norm: str) -> frozenset[str]:
 def _echo_bodies_match(left: str, right: str) -> bool:
     """True when two normalized bodies are the same utterance or a fuzzy copy.
 
-    Exact equality covers the original #258 gate. Otherwise token Jaccard ≥ 0.6
-    or coverage ≥ 80% of the shorter token set, provided both sides have at
-    least three word tokens. Short affirmations never reach this helper
-    (``_ECHO_MIN_CHARS``).
+    Exact equality covers the original #258 gate. Otherwise both sides need at
+    least three word tokens, comparable length (shorter/longer ≥ 0.75), and
+    token Jaccard ≥ 0.6. One-sided coverage is not used: a short confirmation
+    whose words sit inside a longer replica would score 1.0 and drop live
+    speech. Field echo copies were nearly equal in length, with 1–3 boundary
+    words. Short affirmations never reach this helper (``_ECHO_MIN_CHARS``).
     """
     if not left or not right:
         return False
@@ -145,14 +149,15 @@ def _echo_bodies_match(left: str, right: str) -> bool:
     right_tokens = _echo_tokens(right)
     if len(left_tokens) < _ECHO_FUZZY_MIN_TOKENS or len(right_tokens) < _ECHO_FUZZY_MIN_TOKENS:
         return False
+    shorter = min(len(left_tokens), len(right_tokens))
+    longer = max(len(left_tokens), len(right_tokens))
+    if shorter / longer < _ECHO_LEN_RATIO_MIN:
+        return False
     inter = len(left_tokens & right_tokens)
     if inter == 0:
         return False
     union = len(left_tokens | right_tokens)
-    shorter = min(len(left_tokens), len(right_tokens))
-    jaccard = inter / union
-    coverage = inter / shorter
-    return jaccard >= _ECHO_JACCARD_MIN or coverage >= _ECHO_COVERAGE_MIN
+    return (inter / union) >= _ECHO_JACCARD_MIN
 
 
 def _echo_anchor_epoch(captured_at: str | None) -> float:
@@ -463,7 +468,7 @@ class MeetingPipeline:
 
         Window is wall-clock ``captured_at`` (not ASR flush monotonic), so
         deferred catch-up of hours-apart identical phrases is not suppressed.
-        Match is exact normalized text or token overlap (Jaccard / coverage),
+        Match is exact normalized text or comparable-length token Jaccard,
         because a loudspeaker copy often differs by a boundary word or ASR error.
         ``participant_id`` must already be the roster canonical id so aliases of
         one person after overlap-merge are not compared as different speakers.
