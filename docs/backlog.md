@@ -37,6 +37,7 @@
 | ID | GitHub | Notes |
 |----|--------|-------|
 | [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** → closes on merge fix | Код: VAD/Whisper `set_profile`/late-join attach + **GigaAM `set_profile`** (`v2_rnnt`→`v2_ctc` на lag). Опциональный field-smoke late-join на ноутбуке владельца — вне закрытия issue |
+| [#262](https://github.com/ca11mebaraka/jazz-scribe/issues/262) | **open** | P1: дубль спикера при join до left / смена кириллица↔латиница / scribeLocal в протоколе |
 | macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; клиентская приёмка на M3 — в приёмке, не shipped |
 
 ### Параллельные open PR (не #44–#56)

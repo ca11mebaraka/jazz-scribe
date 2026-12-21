@@ -94,5 +94,6 @@ def test_rejoin_renames_next_line_and_restart_keeps_history(tmp_path: Path) -> N
         ("Анна Петрова", "после рестарта"),
     ]
     saved = store.read_participants_raw()
-    assert saved[0]["rejoin_count"] == 2
+    # Restart re-announces the same still-present id; that is not a rejoin.
+    assert saved[0]["rejoin_count"] == 1
     assert saved[0]["name"] == "Анна Петрова"

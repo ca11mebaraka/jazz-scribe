@@ -49,6 +49,10 @@ One JSON object per line (UTF-8), terminated by `\n`:
 
 `meeting_started`, `meeting_ended`, `room_ended`, `participant_joined`, `participant_left`, `kicked`, `participant_updated`, `bridge_reconnected`. `kicked` is a leave: the roster sets `left_at`, and the next join of that id increments `rejoin_count`.
 
+Roster merge (`src/jazz_scribe/roster.py`): prefer stable `identity`/`userId` from the bridge snapshot. Name-only merge runs after leave→join within 30 minutes (normalized key: casefold, ё→е, Cyrillic→Latn, sorted tokens). If a new session joins **before** the old id leaves, name-only merge waits until that leave and only then folds a unique same-name survivor whose join overlapped the leave by ≤60 s. Two live people with the same display name stay separate. The local scribe (`detail.scribeLocal` / `isLocal` / `local`) is omitted from `participants.json`. After process resume, in-room session ids are restored from `events.jsonl` so a live alias leave still closes the canonical row.
+
+**Residual risk.** Without a stable `identity`/`userId`, two different guests who share a display name and whose leave/join overlap within 60 s can be merged. Prefer SDK identity when the room provides it.
+
 | type | Meaning |
 |------|---------|
 | `room_ended` | Room closed on the SaluteJazz side (`detail.reason`: `callEnd` \| `destroy` \| `disconnected`). Written to `events.jsonl`. Does **not** by itself call pipeline `finish()` — session teardown still goes through `meeting_ended` + `shutdown` after the bridge dwell race ends. |

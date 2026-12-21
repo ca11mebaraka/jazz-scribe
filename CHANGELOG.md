@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Склейка reconnect при join до left (#262):** если новый `participant_id` появляется за ≤60 с до `participant_left` старого с тем же нормализованным именем (ё→е, токены, кириллица↔латиница), roster сливает сессии в один canonical + `aliases`. Пока оба id живы, склейка по имени не делается (два разных человека могут совпасть по ФИО). Разные `identity`/`userId` блокируют склейку. Транскрипт после склейки пишет canonical id. После resume живые alias восстанавливаются из `events.jsonl`. Без identity остаётся риск ложной склейки двух гостей с одним именем в окне 60 с.
+- **Локальный бот записи не в списке участников протокола (#262):** `scribeLocal` / `isLocal` не попадает в `participants.json` и в раздел «Участники».
+
 ## [0.1.37] - 2026-12-17
 
 Полевые фиксы после live-приёмки [#254](https://github.com/ca11mebaraka/jazz-scribe/issues/254) (PR [#255](https://github.com/ca11mebaraka/jazz-scribe/pull/255), [#256](https://github.com/ca11mebaraka/jazz-scribe/pull/256), [#258](https://github.com/ca11mebaraka/jazz-scribe/pull/258)); research Stage 1 ASR. Подробности для пользователя: `docs/release-notes/v0.1.37-ru.md`.

@@ -66,7 +66,8 @@ def test_simulate_twice_keeps_transcript_chat_roster_and_protocol(
     assert chat_jsonl.count("sim-chat-1") == 1
     assert "привет из симулятора" in (folder / "chat.md").read_text(encoding="utf-8")
     names2 = {row["name"]: int(row["rejoin_count"]) for row in roster2}
-    assert names2["Алиса"] >= 1
+    # Alice never left; a second simulate of the same live id is not a rejoin.
+    assert names2["Алиса"] == 0
     assert names2["Боб"] >= 1
     assert "Решения" in protocol2
     _assert_clean(capsys.readouterr().out + capsys.readouterr().err)
