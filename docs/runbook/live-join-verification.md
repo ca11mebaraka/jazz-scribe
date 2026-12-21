@@ -79,4 +79,4 @@ cd bridge && npm run mock -- --port 8765
 - ASR mode (`mock` / real) и был ли headed browser
 - **Не** вставлять room id/password/SDK key
 
-Чеклист также: [`docs/testing.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/testing.md) § Live acceptance.
+Чеклист также: [`docs/testing.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.38/docs/testing.md) § Live acceptance.

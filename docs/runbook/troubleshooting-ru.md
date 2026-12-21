@@ -25,7 +25,7 @@
 | Jev skipped / fail | Нет `TYPESAFE_API_KEY` или Selectel error | Ключ в Secrets; CLI/nightly — opt-in/best-effort; **релизный** `jev-acceptance.yml` без ключа **красный**; не слать chat-completions на `/decisions` |
 | SOVA fetch fail в nightly | HF/сеть | Ожидаемо non-blocking; `evals fetch-corpus sova --force` локально |
 | Release workflow reject tag | Тег ≠ HEAD `main` | Переставить тег на актуальный green `main` |
-| PR create **403** | Нет прав App на PR | Прямой push в `main` по [ADR-0011](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/adr/0011-direct-push-main.md) |
+| PR create **403** | Нет прав App на PR | Прямой push в `main` по [ADR-0011](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.38/docs/adr/0011-direct-push-main.md) |
 | **ASR упал на сегменте** / `asr_error` в events | Исключение в движке ASR | Очередь продолжает; смотрите `hint` в событии. Снизьте `--asr-profile` / перезапустите live |
 | **Очередь ASR переполнена** / рост `lost_audio_seconds` | Backlog > `max_queued_audio_seconds` | `--asr-profile fast`, меньше говорящих; уже записанный транскрипт сохранён |
 | **Мало места на диске** / не пишется log | Disk full / права | `meetings purge --older-than-days …`; логи ротируются (~5 МиБ × 3) |
@@ -82,4 +82,4 @@
 | Long-sim overflow / lag | После deferred/watchdog | `tests/test_wave6_resilience.py` gates; снизьте бюджет или `max_queued_audio_seconds` |
 | SIGTERM убивает без протокола | Нет handler | `live.py` ловит SIGTERM/SIGINT → finish + protocol |
 
-См. также: [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/live-operator-runbook-ru.md) (шпаргалка на лайв), [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.37/docs/verification/qa-night-live-2026-12-06-ru.md).
+См. также: [`../live-operator-runbook-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.38/docs/live-operator-runbook-ru.md) (шпаргалка на лайв), [`README.md`](README.md), [`asr-and-bridge.md`](asr-and-bridge.md), [`user-guide-ru.md`](user-guide-ru.md), [`../verification/qa-night-live-2026-12-06-ru.md`](https://github.com/ca11mebaraka/jazz-scribe/blob/v0.1.38/docs/verification/qa-night-live-2026-12-06-ru.md).

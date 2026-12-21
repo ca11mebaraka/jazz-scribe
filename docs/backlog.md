@@ -2,7 +2,7 @@
 
 > Issues + этот файл. Без Projects/Labels.  
 > Процесс: [`docs/tracker-process-ru.md`](tracker-process-ru.md).  
-> Сверка с трекером: **2026-12-21** (Europe/Moscow; `main` @ `621c0e9` после merge #263; live GitHub). Источник статусов — живой GitHub, не память агента.
+> Сверка с трекером: **2026-12-21** (Europe/Moscow; `main` @ `fbcb49bf` после merge #263/#265; live GitHub). Источник статусов — живой GitHub, не память агента.
 
 ## Board
 
@@ -25,6 +25,8 @@
 | [#239](https://github.com/ca11mebaraka/jazz-scribe/issues/239) | Portable runbook relative links — **closed**; gate `test_runbook_portable_links.py` |
 | [#235](https://github.com/ca11mebaraka/jazz-scribe/issues/235) [#236](https://github.com/ca11mebaraka/jazz-scribe/issues/236) | Audit findings JS-LLM-0001 / JS-TEST-0002 — **closed** после Dot VERIFIED (2026-12-14) |
 | [#262](https://github.com/ca11mebaraka/jazz-scribe/issues/262) | P1 reconnect join-до-left / кириллица↔латиница / scribeLocal — **closed**; merged [#263](https://github.com/ca11mebaraka/jazz-scribe/pull/263) |
+| [#264](https://github.com/ca11mebaraka/jazz-scribe/issues/264) | P1 нечёткий фильтр кросс-спикерного эха — **closed**; merged [#265](https://github.com/ca11mebaraka/jazz-scribe/pull/265) |
+| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | ASR lag / GigaAM `set_profile` — **closed**; merged [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261) |
 
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
@@ -33,12 +35,10 @@
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
 | [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
 | [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
-| [#264](https://github.com/ca11mebaraka/jazz-scribe/issues/264) | **open** | draft [#265](https://github.com/ca11mebaraka/jazz-scribe/pull/265); не мержить без решения | P1: фильтр эха пропускает нечёткие копии фразы |
 
 ### Open — без активного merge-ready PR / в приёмке
 | ID | GitHub | Notes |
 |----|--------|-------|
-| [#59](https://github.com/ca11mebaraka/jazz-scribe/issues/59) | **open** → closes on merge fix | Код: VAD/Whisper `set_profile`/late-join attach + **GigaAM `set_profile`** (`v2_rnnt`→`v2_ctc` на lag). Опциональный field-smoke late-join на ноутбуке владельца — вне закрытия issue |
 | macOS MVP [#208](https://github.com/ca11mebaraka/jazz-scribe/pull/208) [#209](https://github.com/ca11mebaraka/jazz-scribe/pull/209) [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) | PR **open** / draft | Упаковка zip+shell / paths / combined — **не в main**; клиентская приёмка на M3 — в приёмке, не shipped |
 
 ### Параллельные open PR (не #44–#56)
@@ -74,7 +74,7 @@ Audit findings — исключение (см. выше и протокол §7)
 
 ## Не проверено в сверке
 - Полевые цифры ASR latency на reference Windows laptop (#55 harness в main; цифры владельца — отдельно) и live AudioWorklet на реальной конференции (#56 код в main).
-- Живой ASR lag (#59): кодовый остаток GigaAM `set_profile` закрывается fix-PR; желателен опциональный field-smoke late-join (не блокер).
+- Живой ASR lag (#59): issue **closed**, GigaAM `set_profile` влит [#261](https://github.com/ca11mebaraka/jazz-scribe/pull/261). Опциональный field-smoke late-join на ноутбуке владельца в этой сверке не прогонялся.
 - macOS zip на MacBook Air M3 (#208/#209/#211 не в main).
 - Stage 1 (#251): Linux measurements in #253; docs outcomes in #252. Official INT8 / Win field / green ΔWER gate — **ещё нет** (SKIPPED / NOT RUN / FAIL).
 
