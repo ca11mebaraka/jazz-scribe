@@ -175,11 +175,44 @@ class Roster:
                 self._session_to_canonical[alias] = pid
             if identity:
                 self._identity_to_canonical[identity] = pid
-            if left_at is None:
-                # After restart we cannot know which alias is still in-room;
-                # treat the canonical id as live so a stale alias leave does
-                # not immediately hide a present person.
-                self._live_sessions.add(pid)
+        self._restore_live_sessions()
+
+    def _restore_live_sessions(self) -> None:
+        """Rebuild in-room session ids from events.jsonl after process resume.
+
+        After overlap-merge the canonical id is often the *old* session that
+        already left; the person is still present under an alias. Seeding
+        ``_live_sessions`` from ``left_at is None`` would keep that canonical
+        id live forever when the alias later leaves.
+        """
+        live: set[str] = set()
+        saw_roster_event = False
+        for row in self._store.read_events():
+            if not isinstance(row, dict):
+                continue
+            typ = str(row.get("type") or "")
+            pid = str(row.get("participant_id") or "").strip()
+            if not pid:
+                continue
+            if typ == EventType.PARTICIPANT_JOINED.value:
+                saw_roster_event = True
+                detail = row.get("detail") if isinstance(row.get("detail"), dict) else {}
+                if is_scribe_local_detail(detail):
+                    continue
+                live.add(pid)
+            elif typ in {
+                EventType.PARTICIPANT_LEFT.value,
+                EventType.PARTICIPANT_KICKED.value,
+            }:
+                saw_roster_event = True
+                live.discard(pid)
+        if saw_roster_event:
+            self._live_sessions = live
+            return
+        # Tests / truncated journals: no roster events — keep previous heuristic.
+        for rec in self._by_id.values():
+            if rec.left_at is None:
+                self._live_sessions.add(rec.id)
 
     @property
     def participants(self) -> list[ParticipantRecord]:
@@ -290,14 +323,17 @@ class Roster:
             return
         name = _safe_participant_name(event.participant_name, fallback=pid)
         identity = extract_stable_identity(event.detail)
+        already_live = pid in self._live_sessions
         self._live_sessions.add(pid)
 
         if pid in self._session_to_canonical:
             existing = self._by_id[self._session_to_canonical[pid]]
             existing.name = name
             existing.left_at = None
-            existing.rejoin_count += 1
-            existing.joined_at = event.ts
+            # Resume / duplicate snapshot of an already-live session is not a rejoin.
+            if not already_live:
+                existing.rejoin_count += 1
+                existing.joined_at = event.ts
             if identity:
                 existing.identity = identity
                 self._identity_to_canonical[identity] = existing.id

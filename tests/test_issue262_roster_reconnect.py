@@ -271,3 +271,58 @@ def test_pipeline_transcript_uses_canonical_id_after_overlap_merge(tmp_path: Pat
     assert rows
     assert rows[-1]["participant_id"] == "sess-1"
     assert rows[-1]["participant_name"] == "P1 Synthetic"
+
+
+def test_roster_restart_after_overlap_alias_leave_closes_participant(tmp_path: Path) -> None:
+    """Resume must not keep a merged person present after the live alias leaves."""
+    store = MeetingStore(tmp_path, "overlap-resume")
+    roster = Roster(store)
+    roster.handle_event(
+        MeetingEvent(
+            ts="2026-12-21T16:00:00Z",
+            type="participant_joined",
+            participant_id="sess-1",
+            participant_name="P1 Synthetic",
+        )
+    )
+    roster.handle_event(
+        MeetingEvent(
+            ts="2026-12-21T16:13:38Z",
+            type="participant_joined",
+            participant_id="sess-2",
+            participant_name="P1 Synthetic",
+        )
+    )
+    roster.handle_event(
+        MeetingEvent(
+            ts="2026-12-21T16:13:50Z",
+            type="participant_left",
+            participant_id="sess-1",
+            participant_name="P1 Synthetic",
+        )
+    )
+    assert roster.participants[0].left_at is None
+    assert roster.participants[0].rejoin_count == 1
+
+    resumed = Roster(store)
+    resumed.handle_event(
+        MeetingEvent(
+            ts="2026-12-21T16:14:00Z",
+            type="participant_joined",
+            participant_id="sess-2",
+            participant_name="P1 Synthetic",
+        )
+    )
+    assert resumed.participants[0].rejoin_count == 1
+    assert resumed.participants[0].left_at is None
+    resumed.handle_event(
+        MeetingEvent(
+            ts="2026-12-21T16:40:00Z",
+            type="participant_left",
+            participant_id="sess-2",
+            participant_name="P1 Synthetic",
+        )
+    )
+    assert len(resumed.participants) == 1
+    assert resumed.participants[0].id == "sess-1"
+    assert resumed.participants[0].left_at == "2026-12-21T16:40:00Z"
