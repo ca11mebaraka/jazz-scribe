@@ -15,13 +15,13 @@
 
 ## 0. База: что на `main`, что требует открытых PR
 
-Сверка `gh` / `git fetch` на момент аудита (**2026-12-12**, Europe/Moscow):
+Сверка `gh` / `git fetch` на момент аудита (**2026-12-21**, Europe/Moscow):
 
 | Ref | Commit | Версия (`pyproject.toml`) |
 |-----|--------|---------------------------|
-| `origin/main` | `6ccb867fe42d1a7927881b68c546523eb8dcf2df` | **0.1.34** |
+| `origin/main` | `046fa204e53e813efb4eccf47e3425b5c49ea71f` | **0.1.37** |
 
-Влито (учтено в базе на 2026-12-13): #215, #217, #220, #221, #222 (M1 closeout / #3), #223, #228 (Dot audit docs), #232 (preflight `.env` + `live --mock` без SDK key), #233 (0.1.34), #224 (`evals dashboard`), #245/#246 (audit #235/#236 code fix), #247/#248 (docs/ASR assessment). **Не** влито (открыто / в приёмке): #208, #209, #211 — macOS MVP **не** считать shipped.
+Влито (учтено в базе): #215–#224, #228, #232–#233, #245–#249, #252–#253, #255–#256, #258–#259, #261 (в т.ч. release **0.1.37**). Трекер живой приёмки M3: [#250](https://github.com/ca11mebaraka/jazz-scribe/issues/250). **Не** влито (открыто / в приёмке): #208, #209, #211 — macOS MVP **не** считать shipped.
 
 ### Уже в `main` (колонка «Требует PR» = `main` / «—»)
 
@@ -47,7 +47,8 @@
 | [#211](https://github.com/ca11mebaraka/jazz-scribe/pull/211) draft `macos/mvp-combined` | **open, НЕ МЕРЖИТЬ** | Интеграция #208+#209 (+ cherry-pick #212) для локальной сборки zip владельцем |
 
 **Рекомендуемый checkout для P0 упаковки:** ветка `macos/mvp-combined` (codeload zip исходников) → `./scripts/package-macos.sh` на M3.  
-Не трогать / не мержить draft #211 агентом.
+Не трогать / не мержить draft #211 агентом.  
+Короткий операторский чек-лист (готовые команды + CI artifact): [`docs/runbook/macos-acceptance-ru.md`](../runbook/macos-acceptance-ru.md) §«Быстрый чек-лист живой приёмки».
 
 ### Что уже доказано зелёным CI `macos-15` (не заменяет M3)
 
