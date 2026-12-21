@@ -69,23 +69,35 @@ def _flush(
     )
 
 
+# Field-like long copies: ≥10 tokens, 1–3 boundary words, Jaccard ~0.80–0.90.
+_LONG_ECHO = "коллеги давайте завтра утром обсудим бюджет маркетинга на следующий квартал и риски"
+_LONG_ECHO_COPY = _LONG_ECHO + " проекта пожалуйста"
+
+
 def test_echo_bodies_match_fuzzy_boundaries_and_extra_word() -> None:
-    left = _normalize_echo_body("давайте перенесём срок релиза на пятницу утром")
-    right = _normalize_echo_body("давайте перенесём срок релиза на пятницу утром пожалуйста")
+    left = _normalize_echo_body(_LONG_ECHO)
+    right = _normalize_echo_body(_LONG_ECHO_COPY)
     assert left != right
     assert _echo_bodies_match(left, right)
+    one_extra = _normalize_echo_body(_LONG_ECHO + " пожалуйста")
+    assert _echo_bodies_match(left, one_extra)
+    long_base = (
+        "коллеги давайте завтра утром пожалуйста обсудим общий бюджет маркетинга "
+        "на следующий квартал и основные риски отдела продаж"
+    )
+    three_extra = _normalize_echo_body(long_base + " проекта сегодня вечером")
+    assert _echo_bodies_match(_normalize_echo_body(long_base), three_extra)
     different = _normalize_echo_body("совершенно другая длинная реплика второго спикера")
     assert not _echo_bodies_match(left, different)
+    # Short fuzzy copies stay: better a rare short repeat than a dropped live reply.
+    short_left = _normalize_echo_body("давайте перенесём срок релиза на пятницу утром")
+    short_right = _normalize_echo_body("давайте перенесём срок релиза на пятницу утром пожалуйста")
+    assert not _echo_bodies_match(short_left, short_right)
 
 
 def test_fuzzy_echo_same_second_keeps_one_line(tmp_path: Path) -> None:
     """(a) Same phrase, extra word / different boundary, two tracks, same second."""
-    asr = _MapAsr(
-        {
-            "a": "давайте перенесём срок релиза на пятницу утром",
-            "b": "давайте перенесём срок релиза на пятницу утром пожалуйста",
-        }
-    )
+    asr = _MapAsr({"a": _LONG_ECHO, "b": _LONG_ECHO_COPY})
     pipe = _pipe(tmp_path, "echo-fuzzy", asr)
     t0 = "2026-12-21T10:00:00Z"
     _flush(pipe, "a", t0, amplitude=8000, seq=0)
@@ -118,12 +130,7 @@ def test_short_affirmations_are_not_echo_suppressed(tmp_path: Path) -> None:
 
 def test_same_phrase_minutes_later_is_kept(tmp_path: Path) -> None:
     """(c) Repeating a similar phrase minutes later is a real utterance."""
-    asr = _MapAsr(
-        {
-            "a": "давайте перенесём срок релиза на пятницу утром",
-            "b": "давайте перенесём срок релиза на пятницу утром пожалуйста",
-        }
-    )
+    asr = _MapAsr({"a": _LONG_ECHO, "b": _LONG_ECHO_COPY})
     pipe = _pipe(tmp_path, "echo-minutes", asr)
     _flush(pipe, "a", "2026-12-21T10:00:00Z", seq=0)
     _flush(pipe, "b", "2026-12-21T10:03:00Z", seq=1)
@@ -136,8 +143,8 @@ def test_fuzzy_echo_after_overlap_merge_uses_canonical_id(tmp_path: Path) -> Non
     """(d) After #263 overlap-merge, echo vs another speaker uses canonical id."""
     asr = _MapAsr(
         {
-            "b": "давайте перенесём срок релиза на пятницу утром",
-            "sess-2": "давайте перенесём срок релиза на пятницу утром пожалуйста",
+            "b": _LONG_ECHO,
+            "sess-2": _LONG_ECHO_COPY,
             "sess-1": "отдельная длинная реплика того же человека после склейки",
         }
     )
@@ -195,8 +202,8 @@ def test_same_person_aliases_are_not_cross_speaker_echo(tmp_path: Path) -> None:
     """Copies on two session ids of one merged person must not self-suppress."""
     asr = _MapAsr(
         {
-            "sess-1": "давайте перенесём срок релиза на пятницу утром",
-            "sess-2": "давайте перенесём срок релиза на пятницу утром пожалуйста",
+            "sess-1": _LONG_ECHO,
+            "sess-2": _LONG_ECHO_COPY,
         }
     )
     pipe = _pipe(tmp_path, "echo-alias-self", asr)
@@ -236,12 +243,7 @@ def test_same_person_aliases_are_not_cross_speaker_echo(tmp_path: Path) -> None:
 
 def test_deferred_fuzzy_echo_hours_apart_not_suppressed(tmp_path: Path) -> None:
     """Deferred catch-up: fuzzy copies hours apart by captured_at must both stay."""
-    asr = _MapAsr(
-        {
-            "a": "давайте перенесём срок релиза на пятницу утром",
-            "b": "давайте перенесём срок релиза на пятницу утром пожалуйста",
-        }
-    )
+    asr = _MapAsr({"a": _LONG_ECHO, "b": _LONG_ECHO_COPY})
     pipe = _pipe(tmp_path, "echo-deferred-fuzzy", asr)
     _flush(pipe, "a", "2026-12-21T08:00:00Z", seq=0)
     _flush(pipe, "b", "2026-12-21T11:00:00Z", seq=1)
@@ -333,8 +335,47 @@ def test_contained_short_phrase_first_then_long_is_kept(tmp_path: Path) -> None:
 
 
 def test_near_equal_boundary_shift_still_matches_as_echo() -> None:
-    """Field copies were nearly equal in length, with 1–3 boundary words."""
-    left = _normalize_echo_body("давайте завтра обсудим бюджет маркетинга на квартал и риски")
-    right = _normalize_echo_body("завтра обсудим бюджет маркетинга на квартал и риски проекта")
+    """Long field copies: nearly equal length, 1–3 boundary words, Jaccard ~0.80–0.90."""
+    left = _normalize_echo_body(
+        "коллеги давайте завтра утром обсудим бюджет маркетинга на следующий квартал и риски"
+    )
+    right = _normalize_echo_body(
+        "давайте завтра утром обсудим бюджет маркетинга на следующий квартал и риски проекта"
+    )
     assert left != right
     assert _echo_bodies_match(left, right)
+
+
+def test_review_short_live_replies_are_not_fuzzy_echo(tmp_path: Path) -> None:
+    """Review negatives: short contained / near-length replies stay on both tracks."""
+    cases = [
+        (
+            "согласен с этим предложением",
+            "согласен с этим предложением полностью",
+        ),
+        (
+            "пятнадцатого марта в десять утра",
+            "встреча пятнадцатого марта в десять утра",
+        ),
+        (
+            "сто двадцать тысяч рублей",
+            "бюджет сто двадцать тысяч рублей",
+        ),
+        (
+            "давайте обсудим бюджет маркетинга на квартал",
+            "давайте завтра обсудим бюджет маркетинга на квартал риски",
+        ),
+        (
+            "коллеги давайте завтра обсудим бюджет маркетинга на квартал риски",
+            "коллеги давайте завтра утром обсудим бюджет маркетинга на следующий квартал риски",
+        ),
+    ]
+    t0 = "2026-12-21T10:09:00Z"
+    for idx, (short, long) in enumerate(cases):
+        assert not _echo_bodies_match(_normalize_echo_body(short), _normalize_echo_body(long))
+        pipe = _pipe(tmp_path, f"echo-review-neg-{idx}", _MapAsr({"a": long, "b": short}))
+        _flush(pipe, "a", t0, seq=0)
+        _flush(pipe, "b", t0, seq=1)
+        rows = _rows(pipe)
+        assert len(rows) == 2, (short, long, rows)
+        assert pipe.metrics_snapshot()["echo_suppressed_count"] == 0

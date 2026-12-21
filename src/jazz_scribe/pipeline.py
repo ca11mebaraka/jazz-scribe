@@ -119,12 +119,13 @@ def _normalize_echo_body(body: str) -> str:
 
 
 _ECHO_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
-# Fuzzy copy: ASR boundary / extra word / quiet-track error. Exact match stays.
-# Jaccard is symmetric. A short live replica contained in a long one can have
-# coverage 1.0; require comparable length so that case is not treated as echo.
-_ECHO_JACCARD_MIN = 0.6
-_ECHO_LEN_RATIO_MIN = 0.75
-_ECHO_FUZZY_MIN_TOKENS = 3
+# Fuzzy copy only for substantive replicas. Exact #258 match stays (≥15 chars).
+# Field long copies: 14–65 tokens, length ratio 0.93–1.0, Jaccard 0.75–1.0.
+# Short fragments (3–7 tokens) are noisy; leave a rare short repeat rather
+# than drop a live reply.
+_ECHO_JACCARD_MIN = 0.80
+_ECHO_LEN_RATIO_MIN = 0.85
+_ECHO_FUZZY_MIN_TOKENS = 10
 
 
 def _echo_tokens(norm: str) -> frozenset[str]:
@@ -134,12 +135,10 @@ def _echo_tokens(norm: str) -> frozenset[str]:
 def _echo_bodies_match(left: str, right: str) -> bool:
     """True when two normalized bodies are the same utterance or a fuzzy copy.
 
-    Exact equality covers the original #258 gate. Otherwise both sides need at
-    least three word tokens, comparable length (shorter/longer ≥ 0.75), and
-    token Jaccard ≥ 0.6. One-sided coverage is not used: a short confirmation
-    whose words sit inside a longer replica would score 1.0 and drop live
-    speech. Field echo copies were nearly equal in length, with 1–3 boundary
-    words. Short affirmations never reach this helper (``_ECHO_MIN_CHARS``).
+    Exact equality covers the original #258 gate. Fuzzy match applies only
+    when both sides have at least 10 word tokens, length ratio ≥ 0.85, and
+    token Jaccard ≥ 0.80. Shorter phrases are not fuzzy-suppressed.
+    Short affirmations never reach this helper (``_ECHO_MIN_CHARS``).
     """
     if not left or not right:
         return False
@@ -468,8 +467,9 @@ class MeetingPipeline:
 
         Window is wall-clock ``captured_at`` (not ASR flush monotonic), so
         deferred catch-up of hours-apart identical phrases is not suppressed.
-        Match is exact normalized text or comparable-length token Jaccard,
-        because a loudspeaker copy often differs by a boundary word or ASR error.
+        Match is exact normalized text, or for phrases of ≥10 tokens a
+        comparable-length token Jaccard, because a loudspeaker copy often
+        differs by a boundary word or ASR error.
         ``participant_id`` must already be the roster canonical id so aliases of
         one person after overlap-merge are not compared as different speakers.
         Pure first-wins: once a copy is written, later cross-speaker duplicates
