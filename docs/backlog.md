@@ -33,7 +33,7 @@
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
 | [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
 | [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226) | **open** | — | Постоянный `[AUDIT]` журнал; не закрывать |
-| [#264](https://github.com/ca11mebaraka/jazz-scribe/issues/264) | **open** | draft PR (этот фикс; не мержить без решения) | P1: фильтр эха пропускает нечёткие копии фразы |
+| [#264](https://github.com/ca11mebaraka/jazz-scribe/issues/264) | **open** | draft [#265](https://github.com/ca11mebaraka/jazz-scribe/pull/265); не мержить без решения | P1: фильтр эха пропускает нечёткие копии фразы |
 
 ### Open — без активного merge-ready PR / в приёмке
 | ID | GitHub | Notes |
