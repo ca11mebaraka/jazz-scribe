@@ -1,0 +1,31 @@
+# macOS Apple Silicon hard pins for package-macos.sh / macos-15 ASR CI.
+#
+# NOT the Windows portable fingerprint lineage. Do not merge into
+# portable-constraints.txt / portable-asr.txt / portable-freeze-*.txt.
+#
+# Product ASR stack (exact):
+#   torch / torchaudio — PyPI macosx_11_0_arm64 (NOT pytorch.org +cpu)
+#   onnxruntime — macosx_11_0_universal2
+#   numpy — 1.26.4 (onnxruntime 1.17.3 ABI)
+#
+# av: Windows freeze uses 19.0.2 (cp312-abi3). On CPython 3.11 arm64 that
+# wheel is unavailable; newest PyPI wheel with cp311 macos arm64 is 18.1.1.
+# Documented macOS-only divergence forced by PBS 3.11.x.
+
+torch==2.5.1
+torchaudio==2.5.1
+onnxruntime==1.17.3
+numpy==1.26.4
+onnx==1.17.0
+av==18.1.1
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+gigaam==0.1.0
+huggingface_hub==2.6.0
+hf_xet==1.8.0
+sentencepiece==0.2.0
+tokenizers==0.23.3
+hydra-core==1.3.2
+omegaconf==2.3.0
+antlr4-python3-runtime==4.9.3
+sympy==1.13.1

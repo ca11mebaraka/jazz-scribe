@@ -1,0 +1,10 @@
+# Exact python-build-standalone pin for macOS arm64 portable zip / CI.
+# package-macos.sh and the macos-15 ASR job MUST verify sha256 before extract.
+# Do not substitute system Python, Homebrew Python, or setup-python for the
+# product runtime under runtime/python/.
+
+pbs_tag=20261208
+python_version=3.11.18
+archive_name=cpython-3.11.18+20261208-aarch64-apple-darwin-install_only.tar.gz
+sha256=0c43a8db2032961456bce4daf81173ac4fd00d315839a3b71c588528ab7fe702
+url=https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.11.18+20261208-aarch64-apple-darwin-install_only.tar.gz
