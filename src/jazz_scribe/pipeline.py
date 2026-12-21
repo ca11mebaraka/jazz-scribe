@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import queue
+import re
 import statistics
 import sys
 import threading
@@ -115,6 +116,43 @@ def _iso_add_seconds(ts: str, seconds: float) -> str:
 
 def _normalize_echo_body(body: str) -> str:
     return " ".join((body or "").casefold().split())
+
+
+_ECHO_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+# Fuzzy copy: ASR boundary / extra word / quiet-track error. Exact match stays.
+_ECHO_JACCARD_MIN = 0.6
+_ECHO_COVERAGE_MIN = 0.8
+_ECHO_FUZZY_MIN_TOKENS = 3
+
+
+def _echo_tokens(norm: str) -> frozenset[str]:
+    return frozenset(_ECHO_TOKEN_RE.findall(norm))
+
+
+def _echo_bodies_match(left: str, right: str) -> bool:
+    """True when two normalized bodies are the same utterance or a fuzzy copy.
+
+    Exact equality covers the original #258 gate. Otherwise token Jaccard ≥ 0.6
+    or coverage ≥ 80% of the shorter token set, provided both sides have at
+    least three word tokens. Short affirmations never reach this helper
+    (``_ECHO_MIN_CHARS``).
+    """
+    if not left or not right:
+        return False
+    if left == right:
+        return True
+    left_tokens = _echo_tokens(left)
+    right_tokens = _echo_tokens(right)
+    if len(left_tokens) < _ECHO_FUZZY_MIN_TOKENS or len(right_tokens) < _ECHO_FUZZY_MIN_TOKENS:
+        return False
+    inter = len(left_tokens & right_tokens)
+    if inter == 0:
+        return False
+    union = len(left_tokens | right_tokens)
+    shorter = min(len(left_tokens), len(right_tokens))
+    jaccard = inter / union
+    coverage = inter / shorter
+    return jaccard >= _ECHO_JACCARD_MIN or coverage >= _ECHO_COVERAGE_MIN
 
 
 def _echo_anchor_epoch(captured_at: str | None) -> float:
@@ -421,10 +459,14 @@ class MeetingPipeline:
         rms: float,
         captured_at: str | None = None,
     ) -> bool:
-        """Drop acoustic echo: same text, other speaker, within a short window.
+        """Drop acoustic echo: same or fuzzy-copied text, other speaker, short window.
 
         Window is wall-clock ``captured_at`` (not ASR flush monotonic), so
         deferred catch-up of hours-apart identical phrases is not suppressed.
+        Match is exact normalized text or token overlap (Jaccard / coverage),
+        because a loudspeaker copy often differs by a boundary word or ASR error.
+        ``participant_id`` must already be the roster canonical id so aliases of
+        one person after overlap-merge are not compared as different speakers.
         Pure first-wins: once a copy is written, later cross-speaker duplicates
         in the window are suppressed (including a louder late arrival). Choosing
         max-RMS would require delaying the write; ASR order is non-deterministic
@@ -441,7 +483,9 @@ class MeetingPipeline:
             row for row in self._recent_echo_keys if row[0] >= cutoff
         ]
         for other_ts, other_pid, other_norm, _other_rms in self._recent_echo_keys:
-            if other_norm != norm or other_pid == participant_id:
+            if other_pid == participant_id:
+                continue
+            if not _echo_bodies_match(other_norm, norm):
                 continue
             if abs(other_ts - now) > _ECHO_WINDOW_SECONDS:
                 continue

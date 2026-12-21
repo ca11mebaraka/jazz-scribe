@@ -117,7 +117,7 @@ Launcher aliases: `jazz-scribe.cmd --self-check|--doctor|--preflight|--fetch-mod
 VAD: default `energy`; `silero` только при `JAZZ_SILERO=1|true|yes`.  
 **Не путать** с Whisper internal `vad_filter=True`.
 
-Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет**. Длинный GigaAM: portable chunk stitch (default **20 s** окна, **0.5 s** overlap + pause-snap ±**1 s**, hard-clamp ≤**25 s** longform limit пакета `gigaam`, без pyannote; [ADR-0015](../adr/0015-gigaam-pause-snap-longform.md)).
+Атрибуция: `participant_id` на PCM-кадрах + roster (`roster.py`). Отдельного diarization-модуля **нет**. Кросс-спикерное акустическое эхо (копия из колонок на чужом треке) отбрасывается first-wins в окне ~2 с по `captured_at`: фразы ≥ 15 символов, точное равенство или нечёткое совпадение токенов (Jaccard ≥ 0.6 или покрытие ≥ 80% более короткой фразы). Сравнение по canonical id после склейки reconnect. Короткие подтверждения и повтор той же фразы вне окна не глушатся. Длинный GigaAM: portable chunk stitch (default **20 s** окна, **0.5 s** overlap + pause-snap ±**1 s**, hard-clamp ≤**25 s** longform limit пакета `gigaam`, без pyannote; [ADR-0015](../adr/0015-gigaam-pause-snap-longform.md)).
 
 ### Post-processing (polish)
 
