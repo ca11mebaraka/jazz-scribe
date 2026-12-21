@@ -272,6 +272,10 @@ def build_extractive_protocol(
 ) -> MeetingProtocol:
     people = []
     for p in participants or []:
+        if p.get("scribeLocal") or p.get("scribe_local") or (
+            p.get("bot") and (p.get("local") or p.get("isLocal"))
+        ):
+            continue
         pid = str(p.get("id") or "").strip()
         people.append(
             ProtocolParticipant(

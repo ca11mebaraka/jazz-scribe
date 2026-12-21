@@ -10,6 +10,44 @@ from jazz_scribe.types import EventType, MeetingEvent, ParticipantRecord
 
 # Name-only merge after leave→join (reconnect with a new SDK session id).
 _NAME_REJOIN_WINDOW = timedelta(minutes=30)
+# Join-before-left: old id often lingers a few seconds after the new session appears.
+_OVERLAP_REJOIN_WINDOW = timedelta(seconds=60)
+
+# Practical RU→Latn for display-name keys (casefold input). Not a full ISO 9 table.
+_CYR_TO_LAT = {
+    "а": "a",
+    "б": "b",
+    "в": "v",
+    "г": "g",
+    "д": "d",
+    "е": "e",
+    "ж": "zh",
+    "з": "z",
+    "и": "i",
+    "й": "y",
+    "к": "k",
+    "л": "l",
+    "м": "m",
+    "н": "n",
+    "о": "o",
+    "п": "p",
+    "р": "r",
+    "с": "s",
+    "т": "t",
+    "у": "u",
+    "ф": "f",
+    "х": "kh",
+    "ц": "ts",
+    "ч": "ch",
+    "ш": "sh",
+    "щ": "shch",
+    "ъ": "",
+    "ы": "y",
+    "ь": "",
+    "э": "e",
+    "ю": "yu",
+    "я": "ya",
+}
 
 
 def _safe_participant_name(raw: str | None, *, fallback: str) -> str:
@@ -17,10 +55,15 @@ def _safe_participant_name(raw: str | None, *, fallback: str) -> str:
     return sanitize_display_name(raw, fallback=fallback)
 
 
+def _transliterate_token(token: str) -> str:
+    return "".join(_CYR_TO_LAT.get(ch, ch) for ch in token)
+
+
 def normalize_participant_name_key(name: str) -> str:
-    """Casefold, ё→е, sort tokens — «Имя Фамилия» ≡ «Фамилия Имя»."""
+    """Casefold, ё→е, Cyrillic→Latn, sort tokens — «Имя Фамилия» ≡ «Familiya Imya»."""
     text = (name or "").casefold().replace("ё", "е")
-    tokens = [t for t in text.split() if t]
+    tokens = [_transliterate_token(t) for t in text.split() if t]
+    tokens = [t for t in tokens if t]
     return " ".join(sorted(tokens))
 
 
@@ -52,6 +95,17 @@ def extract_stable_identity(detail: dict | None) -> str | None:
     return None
 
 
+def is_scribe_local_detail(detail: dict | None) -> bool:
+    """Local recording bot from bridge snapshot (scribeLocal / isLocal / local)."""
+    if not isinstance(detail, dict):
+        return False
+    return bool(detail.get("scribeLocal") or detail.get("local") or detail.get("isLocal"))
+
+
+def _identities_conflict(left: str | None, right: str | None) -> bool:
+    return bool(left and right and left != right)
+
+
 def _parse_event_ts(ts: str | None) -> datetime | None:
     raw = (ts or "").strip()
     if not raw:
@@ -75,6 +129,7 @@ class Roster:
         # Alias / reconnect session id → canonical id.
         self._session_to_canonical: dict[str, str] = {}
         self._identity_to_canonical: dict[str, str] = {}
+        self._live_sessions: set[str] = set()
         self._seed_from_store()
 
     def _seed_from_store(self) -> None:
@@ -120,6 +175,11 @@ class Roster:
                 self._session_to_canonical[alias] = pid
             if identity:
                 self._identity_to_canonical[identity] = pid
+            if left_at is None:
+                # After restart we cannot know which alias is still in-room;
+                # treat the canonical id as live so a stale alias leave does
+                # not immediately hide a present person.
+                self._live_sessions.add(pid)
 
     @property
     def participants(self) -> list[ParticipantRecord]:
@@ -129,6 +189,10 @@ class Roster:
         if not session_id:
             return None
         return self._session_to_canonical.get(session_id, session_id)
+
+    def canonical_name(self, session_id: str | None) -> str | None:
+        rec = self._canonical_record(session_id) if session_id else None
+        return rec.name if rec is not None else None
 
     def handle_event(self, event: MeetingEvent) -> None:
         self._store.append_event(event)
@@ -155,6 +219,11 @@ class Roster:
         if session_id != canonical_id and session_id not in rec.aliases:
             rec.aliases.append(session_id)
 
+    def _has_live_session(self, rec: ParticipantRecord) -> bool:
+        if rec.id in self._live_sessions:
+            return True
+        return any(alias in self._live_sessions for alias in rec.aliases)
+
     def _find_merge_target(
         self,
         *,
@@ -178,6 +247,8 @@ class Roster:
                 continue
             # Never merge two currently present people on name alone.
             if rec.left_at is None:
+                continue
+            if _identities_conflict(rec.identity, identity):
                 continue
             if normalize_participant_name_key(rec.name) != name_key:
                 continue
@@ -206,7 +277,6 @@ class Roster:
         existing.name = name
         existing.left_at = None
         existing.rejoin_count += 1
-        existing.joined_at = event_ts
         if identity:
             existing.identity = identity
             self._identity_to_canonical[identity] = existing.id
@@ -216,8 +286,11 @@ class Roster:
         pid = event.participant_id
         if not pid:
             return
+        if is_scribe_local_detail(event.detail):
+            return
         name = _safe_participant_name(event.participant_name, fallback=pid)
         identity = extract_stable_identity(event.detail)
+        self._live_sessions.add(pid)
 
         if pid in self._session_to_canonical:
             existing = self._by_id[self._session_to_canonical[pid]]
@@ -251,18 +324,73 @@ class Roster:
         if identity:
             self._identity_to_canonical[identity] = pid
 
+    def _fold_survivor_into(
+        self, canonical: ParticipantRecord, survivor: ParticipantRecord
+    ) -> None:
+        if survivor.identity and not canonical.identity:
+            canonical.identity = survivor.identity
+        if canonical.identity:
+            self._identity_to_canonical[canonical.identity] = canonical.id
+        canonical.name = survivor.name
+        canonical.left_at = None
+        canonical.rejoin_count += 1
+        self._link_session(survivor.id, canonical.id)
+        for alias in list(survivor.aliases):
+            self._link_session(alias, canonical.id)
+        self._by_id.pop(survivor.id, None)
+
+    def _maybe_overlap_merge(self, leaving: ParticipantRecord, leave_ts: str) -> None:
+        """After old id leaves, fold a unique same-name session that joined during overlap."""
+        if leaving.left_at is None:
+            return
+        name_key = normalize_participant_name_key(leaving.name)
+        if not name_key:
+            return
+        leave_dt = _parse_event_ts(leave_ts)
+        joined_dt = _parse_event_ts(leaving.joined_at)
+        if leave_dt is None or joined_dt is None:
+            return
+        matches: list[ParticipantRecord] = []
+        for rec in self._by_id.values():
+            if rec.id == leaving.id:
+                continue
+            if rec.left_at is not None:
+                continue
+            if _identities_conflict(leaving.identity, rec.identity):
+                continue
+            if normalize_participant_name_key(rec.name) != name_key:
+                continue
+            surv_join = _parse_event_ts(rec.joined_at)
+            if surv_join is None:
+                continue
+            if surv_join < joined_dt or surv_join > leave_dt:
+                continue
+            if leave_dt - surv_join > _OVERLAP_REJOIN_WINDOW:
+                continue
+            matches.append(rec)
+        if len(matches) != 1:
+            return
+        self._fold_survivor_into(leaving, matches[0])
+
     def _on_leave(self, event: MeetingEvent) -> None:
         pid = event.participant_id
         if not pid:
             return
+        self._live_sessions.discard(pid)
         existing = self._canonical_record(pid)
         if existing is None:
             return
+        if self._has_live_session(existing):
+            existing.left_at = None
+            return
         existing.left_at = event.ts
+        self._maybe_overlap_merge(existing, event.ts)
 
     def _on_update(self, event: MeetingEvent) -> None:
         pid = event.participant_id
         if not pid:
+            return
+        if is_scribe_local_detail(event.detail):
             return
         existing = self._canonical_record(pid)
         if existing is None:

@@ -448,6 +448,17 @@ class MeetingPipeline:
             return True
         return False
 
+    def _canonical_speaker(self, session_id: str) -> tuple[str, str]:
+        """Map reconnect aliases to the roster canonical id / display name."""
+        canon = self.roster.resolve_canonical_id(session_id) or session_id
+        name = (
+            self.roster.canonical_name(session_id)
+            or self._names.get(session_id)
+            or self._names.get(canon)
+            or canon
+        )
+        return canon, name
+
     def _active_remote_participant_count(self) -> int:
         bot = self.commands.bot_id
         n = 0
@@ -1429,7 +1440,7 @@ class MeetingPipeline:
         err = asr_worker_crash(exc)
         with self._lock:
             self._asr_error_count += 1
-        name = self._names.get(segment.participant_id, segment.participant_id)
+        _, name = self._canonical_speaker(segment.participant_id)
         _console(f"[scribe] {err.format()}")
         _LOG.exception("ASR worker error on segment pid=%s", segment.participant_id)
         self.store.append_event(
@@ -1481,7 +1492,7 @@ class MeetingPipeline:
             except WatchdogTimeout as exc:
                 with self._lock:
                     self._asr_timeout_count += 1
-                name = self._names.get(segment.participant_id, segment.participant_id)
+                _, name = self._canonical_speaker(segment.participant_id)
                 _console(
                     f"[scribe] [warn] asr_timeout: сегмент pid={segment.participant_id} "
                     f"{exc.timeout_seconds:.0f}с — запись продолжается, сегмент пропущен"
@@ -1535,7 +1546,7 @@ class MeetingPipeline:
             with self._lock:
                 self._latency_ms_samples.append(latency_ms)
         cpu_seconds = max(0.0, cpu1 - cpu0)
-        name = self._names.get(segment.participant_id, segment.participant_id)
+        canon_id, name = self._canonical_speaker(segment.participant_id)
         model = getattr(self.asr, "model", None)
         engine_name = getattr(self.asr, "name", None)
         # Prefer per-call engine tag when the ASR router switches RU/EN mid-meeting.
@@ -1547,7 +1558,7 @@ class MeetingPipeline:
                 MeetingEvent(
                     ts=_utc_now(),
                     type=EventType.ASR_CHUNK.value,
-                    participant_id=segment.participant_id,
+                    participant_id=canon_id,
                     participant_name=name,
                     detail={
                         "engine": engine_name,
@@ -1580,7 +1591,7 @@ class MeetingPipeline:
             return
         body = text or raw_text
         # Reconnect / double PCM: skip exact consecutive duplicate for same speaker.
-        dedupe_key = (segment.participant_id, body)
+        dedupe_key = (canon_id, body)
         if dedupe_key == self._last_transcript_key:
             return
         from jazz_scribe.asr.postprocess import pcm_rms
@@ -1588,7 +1599,7 @@ class MeetingPipeline:
         rms = pcm_rms(segment.pcm16_le) if segment.pcm16_le else 0.0
         captured_at = getattr(segment, "captured_at", None)
         if self._is_cross_speaker_echo(
-            segment.participant_id, body, rms=rms, captured_at=captured_at
+            canon_id, body, rms=rms, captured_at=captured_at
         ):
             self._echo_suppressed_count += 1
             return
@@ -1600,7 +1611,7 @@ class MeetingPipeline:
                 TranscriptSegment(
                     ts_start=ts_start,
                     ts_end=ts_end,
-                    participant_id=segment.participant_id,
+                    participant_id=canon_id,
                     participant_name=name,
                     text=body,
                     engine=engine_name,
@@ -1615,7 +1626,7 @@ class MeetingPipeline:
             return
         self._last_transcript_key = dedupe_key
         self._remember_echo_key(
-            segment.participant_id, body, rms=rms, captured_at=captured_at
+            canon_id, body, rms=rms, captured_at=captured_at
         )
 
     def metrics_snapshot(self) -> dict[str, Any]:
