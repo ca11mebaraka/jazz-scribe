@@ -121,24 +121,53 @@ def _normalize_echo_body(body: str) -> str:
 _ECHO_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 # Fuzzy copy only for substantive replicas. Exact #258 match stays (≥15 chars).
 # Field long copies: 14–65 tokens, length ratio 0.93–1.0, Jaccard 0.75–1.0.
-# Short fragments (3–7 tokens) are noisy; leave a rare short repeat rather
-# than drop a live reply.
+# Short 4–9 token echoes (#268): stricter Jaccard ≥ 0.90 so a live reply
+# with an extra word (Jaccard ~0.78–0.83) stays. Fragments under 4 tokens
+# stay ungated by the fuzzy path.
 _ECHO_JACCARD_MIN = 0.80
 _ECHO_LEN_RATIO_MIN = 0.85
 _ECHO_FUZZY_MIN_TOKENS = 10
+_ECHO_SHORT_MIN_TOKENS = 4
+_ECHO_SHORT_MAX_TOKENS = 9
+_ECHO_SHORT_JACCARD_MIN = 0.90
 
 
 def _echo_tokens(norm: str) -> frozenset[str]:
     return frozenset(_ECHO_TOKEN_RE.findall(norm))
 
 
+def _echo_token_jaccard(left_tokens: frozenset[str], right_tokens: frozenset[str]) -> float:
+    if not left_tokens or not right_tokens:
+        return 0.0
+    inter = len(left_tokens & right_tokens)
+    if inter == 0:
+        return 0.0
+    union = len(left_tokens | right_tokens)
+    return inter / union
+
+
+def _echo_len_ratio_ok(left_tokens: frozenset[str], right_tokens: frozenset[str]) -> bool:
+    shorter = min(len(left_tokens), len(right_tokens))
+    longer = max(len(left_tokens), len(right_tokens))
+    if longer == 0:
+        return False
+    return (shorter / longer) >= _ECHO_LEN_RATIO_MIN
+
+
+def _echo_in_short_band(norm: str) -> bool:
+    n_tokens = len(_echo_tokens(norm))
+    return _ECHO_SHORT_MIN_TOKENS <= n_tokens <= _ECHO_SHORT_MAX_TOKENS
+
+
 def _echo_bodies_match(left: str, right: str) -> bool:
     """True when two normalized bodies are the same utterance or a fuzzy copy.
 
-    Exact equality covers the original #258 gate. Fuzzy match applies only
+    Exact equality covers the original #258 gate. Long fuzzy match applies
     when both sides have at least 10 word tokens, length ratio ≥ 0.85, and
-    token Jaccard ≥ 0.80. Shorter phrases are not fuzzy-suppressed.
-    Short affirmations never reach this helper (``_ECHO_MIN_CHARS``).
+    token Jaccard ≥ 0.80. Short fuzzy match (#268) applies when both sides
+    have 4–9 tokens, length ratio ≥ 0.85, and Jaccard ≥ 0.90. Copies with
+    an extra word (Jaccard ~0.78–0.83) stay. Short affirmations never reach
+    this helper (``_ECHO_MIN_CHARS``).
     """
     if not left or not right:
         return False
@@ -146,17 +175,19 @@ def _echo_bodies_match(left: str, right: str) -> bool:
         return True
     left_tokens = _echo_tokens(left)
     right_tokens = _echo_tokens(right)
-    if len(left_tokens) < _ECHO_FUZZY_MIN_TOKENS or len(right_tokens) < _ECHO_FUZZY_MIN_TOKENS:
+    if not _echo_len_ratio_ok(left_tokens, right_tokens):
         return False
-    shorter = min(len(left_tokens), len(right_tokens))
-    longer = max(len(left_tokens), len(right_tokens))
-    if shorter / longer < _ECHO_LEN_RATIO_MIN:
-        return False
-    inter = len(left_tokens & right_tokens)
-    if inter == 0:
-        return False
-    union = len(left_tokens | right_tokens)
-    return (inter / union) >= _ECHO_JACCARD_MIN
+    jaccard = _echo_token_jaccard(left_tokens, right_tokens)
+    left_n = len(left_tokens)
+    right_n = len(right_tokens)
+    if left_n >= _ECHO_FUZZY_MIN_TOKENS and right_n >= _ECHO_FUZZY_MIN_TOKENS:
+        return jaccard >= _ECHO_JACCARD_MIN
+    if (
+        _ECHO_SHORT_MIN_TOKENS <= left_n <= _ECHO_SHORT_MAX_TOKENS
+        and _ECHO_SHORT_MIN_TOKENS <= right_n <= _ECHO_SHORT_MAX_TOKENS
+    ):
+        return jaccard >= _ECHO_SHORT_JACCARD_MIN
+    return False
 
 
 def _echo_anchor_epoch(captured_at: str | None) -> float:
@@ -176,7 +207,18 @@ def _echo_anchor_epoch(captured_at: str | None) -> float:
 # Cross-speaker echo: only gate substantive phrases (short affirmations are common).
 _ECHO_MIN_CHARS = 15
 _ECHO_WINDOW_SECONDS = 2.0
+# Short-band copies may close several seconds apart while audio still overlaps.
+_ECHO_SHORT_OVERLAP_MIN = 0.5
+_ECHO_REMEMBER_SECONDS = 20.0
 _PCM_SILENCE_DEFAULT_SECONDS = 30.0
+
+
+def _echo_interval_overlap(
+    start_a: float, duration_a: float, start_b: float, duration_b: float
+) -> float:
+    end_a = start_a + max(0.0, duration_a)
+    end_b = start_b + max(0.0, duration_b)
+    return max(0.0, min(end_a, end_b) - max(start_a, start_b))
 
 
 class MeetingPipeline:
@@ -298,8 +340,8 @@ class MeetingPipeline:
         self._last_alert_codes: set[str] = set()
         # Skip identical consecutive transcript lines (reconnect PCM double-fire).
         self._last_transcript_key: tuple[str, str] | None = None
-        # Cross-speaker echo gate: (mono_ts, participant_id, norm_body, rms).
-        self._recent_echo_keys: list[tuple[float, str, str, float]] = []
+        # Cross-speaker echo gate: (ts, participant_id, norm_body, rms, duration_s).
+        self._recent_echo_keys: list[tuple[float, str, str, float, float]] = []
         self._echo_suppressed_count = 0
         # PCM / pcm_stats liveness (watchdog after profile switch / host sleep).
         self._last_pcm_activity_mono: float | None = None
@@ -444,16 +486,19 @@ class MeetingPipeline:
         *,
         rms: float,
         captured_at: str | None = None,
+        duration_s: float = 0.0,
     ) -> None:
         norm = _normalize_echo_body(body)
         if len(norm) < _ECHO_MIN_CHARS:
             return
         now = _echo_anchor_epoch(captured_at)
-        cutoff = now - _ECHO_WINDOW_SECONDS
+        cutoff = now - _ECHO_REMEMBER_SECONDS
         self._recent_echo_keys = [
             row for row in self._recent_echo_keys if row[0] >= cutoff
         ]
-        self._recent_echo_keys.append((now, participant_id, norm, float(rms)))
+        self._recent_echo_keys.append(
+            (now, participant_id, norm, float(rms), float(duration_s))
+        )
 
     def _is_cross_speaker_echo(
         self,
@@ -462,20 +507,25 @@ class MeetingPipeline:
         *,
         rms: float,
         captured_at: str | None = None,
+        duration_s: float = 0.0,
     ) -> bool:
         """Drop acoustic echo: same or fuzzy-copied text, other speaker, short window.
 
         Window is wall-clock ``captured_at`` (not ASR flush monotonic), so
         deferred catch-up of hours-apart identical phrases is not suppressed.
-        Match is exact normalized text, or for phrases of ≥10 tokens a
-        comparable-length token Jaccard, because a loudspeaker copy often
-        differs by a boundary word or ASR error.
+        Match is exact normalized text, a long comparable-length token Jaccard
+        (≥10 tokens, ≥0.80), or a short 4–9 token copy with Jaccard ≥ 0.90.
+        Long and exact copies still use the ~2 s ``captured_at`` window.
+        Short-band copies also match when segment intervals overlap ≥ 0.5 s,
+        because field copies can close several seconds apart.
         ``participant_id`` must already be the roster canonical id so aliases of
         one person after overlap-merge are not compared as different speakers.
         Pure first-wins: once a copy is written, later cross-speaker duplicates
         in the window are suppressed (including a louder late arrival). Choosing
         max-RMS would require delaying the write; ASR order is non-deterministic
         in the field, so first-wins avoids dual attribution (#254 / Dot review).
+        RMS stays unused as a takeover/gate signal: similar-level same-room
+        copies exist, and the short-band Jaccard already protects live replies.
         Same-speaker consecutive dedupe remains via ``_last_transcript_key``.
         """
         _ = rms  # kept for call-site / future metrics; not used for takeover
@@ -483,18 +533,23 @@ class MeetingPipeline:
         if len(norm) < _ECHO_MIN_CHARS:
             return False
         now = _echo_anchor_epoch(captured_at)
-        cutoff = now - _ECHO_WINDOW_SECONDS
+        cutoff = now - _ECHO_REMEMBER_SECONDS
         self._recent_echo_keys = [
             row for row in self._recent_echo_keys if row[0] >= cutoff
         ]
-        for other_ts, other_pid, other_norm, _other_rms in self._recent_echo_keys:
+        short_band = _echo_in_short_band(norm)
+        for other_ts, other_pid, other_norm, _other_rms, other_dur in self._recent_echo_keys:
             if other_pid == participant_id:
                 continue
             if not _echo_bodies_match(other_norm, norm):
                 continue
-            if abs(other_ts - now) > _ECHO_WINDOW_SECONDS:
-                continue
-            return True
+            dt = abs(other_ts - now)
+            if dt <= _ECHO_WINDOW_SECONDS:
+                return True
+            if short_band and _echo_in_short_band(other_norm):
+                overlap = _echo_interval_overlap(other_ts, other_dur, now, duration_s)
+                if overlap >= _ECHO_SHORT_OVERLAP_MIN:
+                    return True
         return False
 
     def _canonical_speaker(self, session_id: str) -> tuple[str, str]:
@@ -1648,7 +1703,11 @@ class MeetingPipeline:
         rms = pcm_rms(segment.pcm16_le) if segment.pcm16_le else 0.0
         captured_at = getattr(segment, "captured_at", None)
         if self._is_cross_speaker_echo(
-            canon_id, body, rms=rms, captured_at=captured_at
+            canon_id,
+            body,
+            rms=rms,
+            captured_at=captured_at,
+            duration_s=audio_seconds,
         ):
             self._echo_suppressed_count += 1
             return
@@ -1675,7 +1734,11 @@ class MeetingPipeline:
             return
         self._last_transcript_key = dedupe_key
         self._remember_echo_key(
-            canon_id, body, rms=rms, captured_at=captured_at
+            canon_id,
+            body,
+            rms=rms,
+            captured_at=captured_at,
+            duration_s=audio_seconds,
         )
 
     def metrics_snapshot(self) -> dict[str, Any]:
