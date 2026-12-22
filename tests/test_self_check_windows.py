@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from helpers_portable_home import make_minimal_app_home
@@ -27,10 +28,14 @@ def test_self_check_chromium_missing_warns_with_hint(tmp_path: Path) -> None:
     (home / "runtime").mkdir()
     (home / "runtime" / "browser").mkdir()
     result = run_self_check(app_home=home)
-    # Missing chrome under runtime/browser → warning with antivirus hint.
+    # Missing chrome under runtime/browser → platform-specific install hint.
     warn_text = "\n".join(result.warnings)
     assert "Chromium" in warn_text or "chromium" in warn_text.lower()
-    assert "антивирус" in warn_text.lower()
+    if sys.platform == "win32":
+        assert "антивирус" in warn_text.lower()
+    else:
+        assert "PLAYWRIGHT_BROWSERS_PATH" in warn_text
+        assert ".cmd" not in warn_text
 
 
 def test_self_check_cp1252_warning(tmp_path: Path, monkeypatch) -> None:

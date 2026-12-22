@@ -424,12 +424,20 @@ def sample_rss_tree(
         probe_base = "linux_vmrss_tree_v1"
     else:
         # macOS / other: self only (tree not in scope for #29).
+        # Still honor JAZZ_RSS_TREE=0 / tree_enabled=False in probe name
+        # so schema-2 clients and tests can detect the opt-out on darwin CI.
+        if self_mb is None:
+            probe = "unavailable"
+        elif not enabled:
+            probe = "self_only_disabled"
+        else:
+            probe = "self_only"
         return RssTreeSample(
             self_mb=self_mb,
             bridge_mb=None,
             tree_mb=self_mb,
             skipped=0,
-            probe="unavailable" if self_mb is None else "self_only",
+            probe=probe,
         )
 
     if not enabled:
