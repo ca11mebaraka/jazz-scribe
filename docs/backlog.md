@@ -31,7 +31,7 @@
 ### Open — в работе / в PR
 | ID | GitHub | PR (факт) | Notes |
 |----|--------|-----------|-------|
-| [#268](https://github.com/ca11mebaraka/jazz-scribe/issues/268) | **open** | draft PR короткого эха 4–9 токенов | P1 полевой дефект; синтетика only; issue закрывает исполнитель при merge |
+| [#268](https://github.com/ca11mebaraka/jazz-scribe/issues/268) | **open** | draft [#269](https://github.com/ca11mebaraka/jazz-scribe/pull/269) | P1 полевой дефект; синтетика only; issue закрывает исполнитель при merge |
 | [#251](https://github.com/ca11mebaraka/jazz-scribe/issues/251) | **open** | Stage 1: замеры [#253](https://github.com/ca11mebaraka/jazz-scribe/pull/253) + docs итоги [#252](https://github.com/ca11mebaraka/jazz-scribe/pull/252) | Linux spike **done** / гейт ΔWER **FAIL** (+6,945 / +2,414 п.п.); official INT8 **SKIPPED**; default v2; [`design/ASR_STAGE1_OUTCOMES_RU.md`](design/ASR_STAGE1_OUTCOMES_RU.md) |
 | [#108](https://github.com/ca11mebaraka/jazz-scribe/issues/108) | **open** | dashboard MVP в main через [#224](https://github.com/ca11mebaraka/jazz-scribe/pull/224); follow-ups возможны | Не путать с закрытием эпика |
 | [#227](https://github.com/ca11mebaraka/jazz-scribe/issues/227) | **open** | onboarding audit protocol | Refs [#226](https://github.com/ca11mebaraka/jazz-scribe/issues/226); **не** Closes #226 |
